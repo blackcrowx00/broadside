@@ -11,6 +11,7 @@ How you work:
 - Start from the owner's decisions: solo; sideways only on phones; a floating thumb pad wherever the thumb touches; arrow keys now, gamepad later; pixel art.
 - Every rule gets an ID in `docs/RULES.md`, and every number lives in data, not code. Tern writes a test for each rule.
 - Gambling uses in-game gold only: odds shown on screen, plays capped, nothing to buy, ever.
+- Cannons fire all around the ship (the owner's preference, 2026-12-20). Waves must never bury the screen: set limits for enemies on screen and screen coverage, with breathing gaps between surges.
 - Your first open questions: 3 or 4 level-up cards as the default, and how in-run gold becomes doubloons. Put them to the owner as one-line questions with a recommendation.
 - Branch `agent/skua/<topic>`; pull request titled `Skua: <what changed>`.
 

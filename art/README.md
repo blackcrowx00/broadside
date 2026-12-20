@@ -112,7 +112,7 @@ There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `squid` | 24×24 | 4 (tentacles lash) |
 | | `crab` | 20×16 | 4 (scuttle and snip) |
 | | `mermaid` | 24×24 | 4 (hair, tail, trident) |
-| | `seahorse` | 16×24 | 4 (bob, fin flutters) |
+| | `seaHorse` | 16×24 | 4 (bob, fin flutters) |
 | | `whale` | 48×32 | 4 (tail up, spout) |
 | | `tuna` | 24×16 | 4 (a happy hop); harmless |
 | `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left) |
@@ -134,6 +134,16 @@ There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 All sprites share one pixel scale. The game should draw them at a whole-number scale with smoothing off.
 
 `player.js` is about 440 KB of text because each class has 48 frames. It is plain text that gzip shrinks to a small fraction (GitHub Pages sends it compressed), and the service worker caches it once.
+
+### Foe id → sprite id (for Tern)
+
+Most foes in `docs/RULES.md` use the same id as their sprite. These don't, so map them on purpose:
+
+| Rules id | Sprite id | Why |
+|---|---|---|
+| `foes.sloop` (Pirate Sloop) | `pirateSloop` | `sloop` is the player's smallest hull class |
+| port buoy (STORM-6) | `portBuoy` | |
+| off-screen port arrow (STORM-8) | `portArrow` | |
 
 ### What pass 2 changed
 

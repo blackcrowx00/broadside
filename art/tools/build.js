@@ -134,7 +134,7 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
   ['squid', { w: 24, h: 24, anchor: [12, 21], fps: 6, frames: C.squid() }, 'Squid, 24 x 24: tentacles lash, the mantle pulses.'],
   ['crab', { w: 20, h: 16, anchor: [10, 14], fps: 8, frames: C.crab() }, 'Crab, 20 x 16: scuttles and snips.'],
   ['mermaid', { w: 24, h: 24, anchor: [13, 21], fps: 5, frames: C.mermaid() }, 'Mermaid, 24 x 24: hair sways, the tail flicks, the trident rises.'],
-  ['seahorse', { w: 16, h: 24, anchor: [9, 22], fps: 5, frames: C.seahorse() }, 'Sea horse, 16 x 24: bobs upright, its back fin flutters.'],
+  ['seaHorse', { w: 16, h: 24, anchor: [9, 22], fps: 5, frames: C.seaHorse() }, 'Sea horse, 16 x 24: bobs upright, its back fin flutters.'],
   ['whale', { w: 48, h: 32, anchor: [24, 27], fps: 3, frames: C.whale() }, 'Whale, 48 x 32 (large): surfaces, lifts its tail, blows a spout.'],
   ['tuna', { w: 24, h: 16, anchor: [12, 14], fps: 6, frames: C.tuna() }, 'Tuna, 24 x 16: hops happily. Harmless; it drops a health pack.'],
 ]);

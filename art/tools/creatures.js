@@ -125,7 +125,7 @@ export function mermaid() {
 }
 
 // ---------- sea horse, 16 x 24, 4 frames: bobs, its back fin flutters ----------
-export function seahorse() {
+export function seaHorse() {
   const WL = 22;
   return [0, 1, 2, 3].map(f => {
     const P = [];

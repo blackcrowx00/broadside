@@ -158,7 +158,7 @@ const TYPES = {
   rowboat: { spr: EN.rowboat, hp: 1, r: 8, speed: 13, gem: 'gemSmall' },
   shark: { spr: EN.shark, hp: 1, r: 6, speed: 20, gem: 'gemSmall' },
   crab: { spr: EN.crab, hp: 1, r: 6, speed: 16, gem: 'gemSmall' },
-  seahorse: { spr: EN.seahorse, hp: 1, r: 6, speed: 14, gem: 'gemSmall' },
+  seaHorse: { spr: EN.seaHorse, hp: 1, r: 6, speed: 14, gem: 'gemSmall' },
   squid: { spr: EN.squid, hp: 2, r: 8, speed: 11, gem: 'gemMedium' },
   mermaid: { spr: EN.mermaid, hp: 2, r: 8, speed: 10, gem: 'gemMedium', coin: true },
   pirate: { spr: EN.pirateSloop, hp: 3, r: 11, speed: 12, gem: 'gemMedium', coin: true },
@@ -195,7 +195,7 @@ function edgeSpawn(kind) {
 function addCrowd() { for (let i = 0; i < 150; i++) edgeSpawn('rowboat'); }
 const PLAN = [
   // kind, start, end, every
-  ['rowboat', 0, 32, 0.6], ['crab', 1, 30, 1.4], ['shark', 2, 30, 2.2], ['seahorse', 3, 28, 2.4], ['squid', 5, 28, 3.2],
+  ['rowboat', 0, 32, 0.6], ['crab', 1, 30, 1.4], ['shark', 2, 30, 2.2], ['seaHorse', 3, 28, 2.4], ['squid', 5, 28, 3.2],
   ['mermaid', 7, 28, 4], ['pirate', 4, 28, 3.6], ['fire', 10, 26, 4.5], ['serpent', 12, 26, 6], ['ghost', 15, 28, 5], ['whale', 9, 22, 20],
 ];
 const TUNA_AT = [3, 12, 21]; // harmless tuna swim across now and then
@@ -456,7 +456,7 @@ function onShipChange() { drawDirs(); redrawAll(); }
 
 // ---------- new enemies and pickups, on a strip of sea ----------
 const NEW = [
-  ['Squid', EN.squid], ['Crab', EN.crab], ['Mermaid', EN.mermaid], ['Pirate sloop', EN.pirateSloop], ['Sea horse', EN.seahorse],
+  ['Squid', EN.squid], ['Crab', EN.crab], ['Mermaid', EN.mermaid], ['Pirate sloop', EN.pirateSloop], ['Sea horse', EN.seaHorse],
   ['Tuna (harmless)', EN.tuna], ['Health pack', PK.healthPack], ['Whale', EN.whale], ['Port buoy', PT.portBuoy], ['Off-screen arrow', PT.portArrow],
 ];
 const newEl = document.getElementById('newfoes');
@@ -547,7 +547,7 @@ const SHEETS = [
   ['Squid', EN.squid, 'Enemy, 24 × 24. 4 frames: tentacles lash.'],
   ['Crab', EN.crab, 'Enemy, 20 × 16. 4 frames: scuttle and snip.'],
   ['Mermaid', EN.mermaid, 'Enemy, 24 × 24. 4 frames: hair, tail and trident.'],
-  ['Sea horse', EN.seahorse, 'Enemy, 16 × 24. 4 frames: bob and flutter.'],
+  ['Sea horse', EN.seaHorse, 'Enemy, 16 × 24. 4 frames: bob and flutter.'],
   ['Whale', EN.whale, 'Enemy, 48 × 32 (large). 4 frames: tail up, spout.'],
   ['Tuna', EN.tuna, 'Harmless fish, 24 × 16. 4 frames: a happy hop. Drops a health pack.'],
   ['Rowboat raiders', EN.rowboat, 'Enemy, 24 × 24. 3 frames: dig, pull, lift.'],

@@ -1761,7 +1761,7 @@ export const mermaid = { w: 24, h: 24, anchor: [13,21], fps: 5, frames: [
 ] };
 
 // Sea horse, 16 x 24: bobs upright, its back fin flutters.
-export const seahorse = { w: 16, h: 24, anchor: [9,22], fps: 5, frames: [
+export const seaHorse = { w: 16, h: 24, anchor: [9,22], fps: 5, frames: [
   [
     '......OuO.......',
     '......OuOO......',

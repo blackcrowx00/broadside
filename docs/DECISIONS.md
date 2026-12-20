@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-20 (publishing)
+- **GitHub Pages workflow added** (`.github/workflows/pages.yml`, the same shape as Kit's Color Splash): every push to `main` runs `npm test` and `npm run simulate`, then publishes `web/` to GitHub Pages. Pull requests run the tests only. Reason: the owner played 0.1.0 inside the claude.ai viewer, which "wasn't full screen", and asked to get it "pushed to git". Pages lets the game be added to the Home Screen and play full screen and offline. Publishing needs the owner to switch it on (Settings, Pages, Source: GitHub Actions), and the repo is private, which Pages only supports on a paid GitHub plan.
+
 ## 2026-12-20 (Tern, first playable build)
 - **Playwright 1.63.0 is a pinned dev dependency** (the version preinstalled here), used only by `tools/browser-check.js` (`npm run check:browser`). No runtime dependencies. Reason: CLAUDE.md's stack names Playwright for browser checks; pinning to the preinstalled version means no browser download. Petrel owns `tests/e2e/`; the tool is a smoke check, not the e2e suite.
 - **Drawing: a game-pixel buffer copied to the screen at the biggest whole-number scale that still shows the whole 360 × 165 reference view.** The buffer covers the full screen, so a phone may show a little more sea than the reference view (on an 844 × 390 iPhone at 3× the scale is 7 and the view is 362 × 168; at 2× it is 4 and 422 × 195). The simulation only ever uses the reference view (DET-6). Reason: crisp pixels with smoothing off and no black bars.

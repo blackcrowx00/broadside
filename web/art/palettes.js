@@ -1,0 +1,121 @@
+// Broadside palettes (Heron, art pass 1).
+//
+// Every sprite is drawn with the one-character codes in SLOTS. Each palette
+// gives one colour per slot, in the same order, so a level can swap the whole
+// look (Sunny Tropics -> Moonlit Curse -> Dusk Squall) with no new drawing.
+//
+// Ramps run dark -> light. Light always comes from the top left.
+// '.' in a sprite grid means a clear pixel.
+
+export const SLOTS = [
+  // [code, name]                      index
+  ['O', 'ink (outer outline)'],        // 0
+  ['o', 'line (inner dark)'],          // 1
+  ['d', 'wood darkest'],               // 2
+  ['w', 'wood dark'],                  // 3
+  ['W', 'wood'],                       // 4
+  ['h', 'wood light'],                 // 5
+  ['c', 'sail shadow'],                // 6
+  ['s', 'sail shade'],                 // 7
+  ['S', 'sail'],                       // 8
+  ['E', 'white'],                      // 9
+  ['r', 'enemy red dark'],             // 10
+  ['R', 'enemy red'],                  // 11
+  ['q', 'enemy red light'],            // 12
+  ['y', 'gold dark'],                  // 13
+  ['Y', 'gold'],                       // 14
+  ['u', 'gold light'],                 // 15
+  ['f', 'flame orange'],               // 16
+  ['F', 'flame core'],                 // 17
+  ['g', 'green darkest'],              // 18
+  ['G', 'green dark'],                 // 19
+  ['v', 'green'],                      // 20
+  ['V', 'green light'],                // 21
+  ['m', 'stone darkest'],              // 22
+  ['M', 'stone dark'],                 // 23
+  ['n', 'stone'],                      // 24
+  ['N', 'stone light'],                // 25
+  ['x', 'gem darkest'],                // 26
+  ['X', 'gem dark'],                   // 27
+  ['j', 'gem'],                        // 28
+  ['J', 'gem shine'],                  // 29
+  ['b', 'sea deepest'],                // 30
+  ['B', 'sea deep'],                   // 31
+  ['a', 'sea'],                        // 32
+  ['A', 'shallows'],                   // 33
+  ['L', 'foam'],                       // 34
+  ['t', 'wet sand'],                   // 35
+  ['T', 'sand'],                       // 36
+  ['i', 'sand light'],                 // 37
+  ['k', 'skin shade'],                 // 38
+  ['K', 'skin'],                       // 39
+  ['p', 'player blue dark'],           // 40
+  ['P', 'player blue'],                // 41
+  ['l', 'player blue light'],          // 42
+  ['z', 'ghost dark'],                 // 43
+  ['Z', 'ghost'],                      // 44
+  ['e', 'ghost glow'],                 // 45
+];
+
+// code -> palette index
+export const LEGEND = Object.fromEntries(SLOTS.map(([code], i) => [code, i]));
+
+// Style A, the base look: bright midday on a turquoise sea.
+const sunny = [
+  '#1f1220', '#4a2631',
+  '#5a2c22', '#8c4727', '#bd6d36', '#e6a35a',
+  '#b5a088', '#e0cba4', '#fff3d8', '#ffffff',
+  '#7a1630', '#c8283e', '#f45a46',
+  '#a35e10', '#e9a426', '#ffe066',
+  '#ff8a2a', '#fff2a6',
+  '#0f4a3c', '#1f8048', '#4cc05a', '#b6ec72',
+  '#333a4f', '#5e6678', '#959eb0', '#d6dbe6',
+  '#5c1859', '#b0277c', '#f0589c', '#ffc2de',
+  '#0a5482', '#1272a8', '#2499cc', '#52cfe0', '#c4f7ff',
+  '#c98b4a', '#ebbb72', '#ffe7aa',
+  '#c9785a', '#f8bf92',
+  '#1b2a78', '#2f5bd8', '#7fa6ff',
+  '#14605c', '#45c4a0', '#b4ffda',
+];
+
+// Style B: night sailing by lantern light; curse glow is the bright colour.
+const moonlit = [
+  '#04060e', '#151b31',
+  '#231b31', '#382c48', '#53465f', '#7a6c88',
+  '#45608a', '#7b98c2', '#b3cae8', '#eef5ff',
+  '#4a1230', '#8a2446', '#c8405c',
+  '#9a5a1a', '#ffb53e', '#ffe68e',
+  '#ff6f3c', '#fff0b8',
+  '#0c3836', '#1d7560', '#3dbd8d', '#90f6c8',
+  '#191f33', '#2f3953', '#535f86', '#8c98bf',
+  '#10405a', '#1e86a8', '#4fd8ee', '#caf8ff',
+  '#060c1c', '#0c1830', '#18325a', '#2a5584', '#8fb2d8',
+  '#3e3a52', '#5f5a76', '#8a86a2',
+  '#7c6078', '#b9939c',
+  '#232c74', '#4664d8', '#93abff',
+  '#1a6e66', '#5af2be', '#dcfff2',
+];
+
+// Style D: sunset under storm clouds; warm light, dark teal sea.
+const dusk = [
+  '#1c0e22', '#3a1d3a',
+  '#46282f', '#683c36', '#8c5a40', '#c48c5c',
+  '#9a6670', '#d4977c', '#f6c890', '#fff1cf',
+  '#561634', '#8e3650', '#d8584a',
+  '#a65a26', '#f39a4a', '#ffd47a',
+  '#ff8436', '#ffeaa8',
+  '#14353a', '#285a4c', '#4c875a', '#9cb96a',
+  '#262236', '#454056', '#71667e', '#a898a8',
+  '#4e1a52', '#9a3676', '#e86898', '#ffc0cc',
+  '#0b1d2a', '#132e3d', '#1f4c5a', '#367479', '#9ad3c0',
+  '#7e5246', '#b07a58', '#dcac78',
+  '#b07a62', '#e8b08a',
+  '#22306a', '#4b5cbc', '#8c9cec',
+  '#285a58', '#6ad0b0', '#d4ffe8',
+];
+
+export const PALETTES = {
+  sunny: { name: 'Sunny Tropics', colors: sunny },
+  moonlit: { name: 'Moonlit Curse', colors: moonlit },
+  dusk: { name: 'Dusk Squall', colors: dusk },
+};

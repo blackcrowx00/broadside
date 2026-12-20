@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Broadside art pass 1</title>
-<meta name="claude:search" content="Heron's first art pass for Broadside, the family's sideways pirate survivors game. It shows the new Sunny Tropics sprites next to the Lab concept, the player's ship turning through 8 directions, every animated sprite sheet, and a live sea battle with a switch for the Moonlit Curse and Dusk Squall palettes.">
+<title>Broadside art pass 2</title>
+<meta name="claude:search" content="Heron's second art pass for Broadside, the family's sideways pirate survivors game: a wider live sea view, three player ship classes turning through 16 directions with sail colours and upgrade parts, seven new sea creatures and a pirate sloop, a redrawn Fort Barnacle boss, a smaller smoke puff, a health pack and a way-to-port arrow, in the Sunny Tropics, Moonlit Curse and Dusk Squall palettes.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face { font-family: "OpenDyslexic"; src: url("fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
@@ -42,6 +42,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: bloc
 .stage { background: var(--stage); padding: 6px; display: inline-block; max-width: 100%; }
 .cap { font-size: 14px; color: var(--soft); margin-top: 6px; max-width: 44em; }
 .pairs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.pair.wide { grid-column: 1 / -1; }
 .pair { background: var(--card); padding: 12px; box-shadow: 3px 3px 0 var(--shade); }
 .pair .two { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .pair figure { margin: 0; }
@@ -54,6 +55,15 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: bloc
 .sheet .meta { font-size: 13px; color: var(--soft); }
 .sheet .strip { margin-top: 10px; }
 .dirs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.newfoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.newfoes figure { margin: 0; text-align: center; }
+.newfoes figcaption { font-size: 13px; color: var(--soft); margin-top: 4px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.picker .btn { font-size: 11px; gap: 8px; }
+.chip { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--shade); }
+.pickrow { margin: 0 0 6px; font-size: 14px; color: var(--soft); }
+.shipstage { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 8px 0; }
+#sea { max-width: 100%; height: auto !important; }
 .dirs figure { margin: 0; text-align: center; }
 .dirs figcaption { font-size: 13px; color: var(--soft); }
 .pal { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); margin: 0 0 8px; padding: 0; list-style: none; }
@@ -70,10 +80,10 @@ ul.notes li { margin-bottom: 6px; }
 <body>
 <header>
   <div class="wrap">
-    <h1>Broadside art pass 1</h1>
-    <p>Heron's first real sprite set, built on the Sunny Tropics look you picked. The ship now turns in 8 directions, every sprite moves, and the same drawings can be recoloured for night and storm levels.</p>
+    <h1>Broadside art pass 2</h1>
+    <p>Your notes on pass 1, done: a wider view so everything looks smaller, three ships that turn through 16 directions with upgrades you can see, seven new enemies, a new Fort Barnacle drawn as one creature, and a smaller smoke puff.</p>
     <nav class="jump" aria-label="Jump to a part of the page">
-      <a href="#scene">Live scene</a><a href="#compare">Before and after</a><a href="#turn">Turning</a><a href="#sheets">Sprites</a><a href="#palettes">Colours</a><a href="#next">Pass 2</a>
+      <a href="#scene">Live scene</a><a href="#ship">Your ship</a><a href="#new">New enemies</a><a href="#compare">Before and after</a><a href="#sheets">Sprites</a><a href="#palettes">Colours</a><a href="#next">Pass 3</a>
     </nav>
   </div>
 </header>
@@ -82,7 +92,7 @@ ul.notes li { margin-bottom: 6px; }
 <section id="scene">
   <div class="wrap">
     <h2>Live scene</h2>
-    <p>About 30 seconds at sea, held sideways like the game. The ship sails and turns, its cannons fire all round, enemies come in and sink, and gems drop and sparkle.</p>
+    <p>About 35 seconds at sea, held sideways like the game. The view is now 360 × 165 game pixels (it was 256 × 128), so you see about a quarter more sea and every sprite looks smaller. The cannons fire at the closest enemies whichever way the ship points. The gold arrow at the edge points to the port buoy.</p>
     <div class="bar" role="group" aria-label="Colour style for every picture on this page">
       <span class="lab">Style:</span>
       <button class="btn" type="button" data-style="sunny" aria-pressed="true">Sunny</button>
@@ -93,32 +103,48 @@ ul.notes li { margin-bottom: 6px; }
       <button class="btn" type="button" id="play" aria-pressed="false">Pause</button>
       <button class="btn" type="button" id="crowd" aria-pressed="false">Crowd test</button>
     </div>
-    <div class="stage"><canvas id="sea" role="img" aria-label="A sea battle: the player's sloop sails in loops and fires cannonballs in all directions at rowboats, sharks, fire ships, a sea serpent, ghost ships and the Fort Barnacle boss, next to a small island with palms."></canvas></div>
-    <p class="cap" id="seacap">Drawn at 256 × 128 game pixels and scaled up in whole steps, so every pixel stays sharp. Crowd test adds 150 rowboats to check they still read as separate boats.</p>
+    <div class="stage"><canvas id="sea" role="img" aria-label="A sea battle: the player's ship sails in loops and fires at the closest enemies: rowboats, crabs, sharks, sea horses, squid, mermaids, pirate sloops, fire ships, a sea serpent, ghost ships, a whale and the Fort Barnacle boss. Harmless tuna swim past. A gold arrow at the screen edge points to the port."></canvas></div>
+    <p class="cap">Scaled up in whole steps, so every pixel stays sharp. The ship in the scene uses whatever you pick under "Your ship". Smoke now sits under the ships and fades out fast. Crowd test adds 150 rowboats.</p>
+  </div>
+</section>
+
+<section id="ship">
+  <div class="wrap">
+    <h2>Your ship</h2>
+    <p>Three hull classes, each drawn in 16 directions with the light from the top left in every one. Upgrades are parts laid over the ship, and colours are swaps, so every mix works without new drawing.</p>
+    <p class="pickrow">Ship</p><div class="picker" id="pickClass" role="group" aria-label="Ship class"></div>
+    <p class="pickrow">Sails</p><div class="picker" id="pickSail" role="group" aria-label="Sail colour"></div>
+    <p class="pickrow">Trim (rail, flag, sail band)</p><div class="picker" id="pickTrim" role="group" aria-label="Trim colour"></div>
+    <p class="pickrow">Sail pattern</p><div class="picker" id="pickPattern" role="group" aria-label="Sail pattern"></div>
+    <p class="pickrow">Upgrade parts</p><div class="picker"><div class="picker" id="pickParts" role="group" aria-label="Upgrade parts" style="margin:0"></div><button class="btn" type="button" id="allParts">All parts</button></div>
+    <div class="shipstage">
+      <div class="stage"><canvas id="turntable" role="img" aria-label="Your ship turning on the spot through all 16 directions, bobbing on the water."></canvas></div>
+      <div class="stage"><canvas id="lineup" role="img" aria-label="The sloop, the brigantine and the frigate side by side with the same colours and parts."></canvas></div>
+    </div>
+    <div class="dirs" id="dirs"></div>
+  </div>
+</section>
+
+<section id="new">
+  <div class="wrap">
+    <h2>New enemies</h2>
+    <p>Squid, crab, mermaid, pirate sloop, sea horse and whale, all animated. The tuna is friendly-looking and harmless; it leaves a health pack. The pirate sloop has black sails, a tarred hull and red trim, so it never looks like your ship.</p>
+    <div class="newfoes" id="newfoes"></div>
   </div>
 </section>
 
 <section id="compare">
   <div class="wrap">
     <h2>Before and after</h2>
-    <p>The Lab concept on the left, pass 1 on the right, both at the same pixel size. The new sprites have twice the pixels, more shades per material, and they move.</p>
+    <p>Fort Barnacle from the concept, pass 1 and pass 2, then a few sprites next to the Lab concept, all at the same pixel size.</p>
     <div class="pairs" id="pairs"></div>
-  </div>
-</section>
-
-<section id="turn">
-  <div class="wrap">
-    <h2>Turning</h2>
-    <p>All 8 directions are drawn, with the light from the top left in every one, so nothing is flipped and the light never jumps. The flag, the sail stripe and the rail are the player's blue; enemies never use it. Red belongs to the enemies.</p>
-    <div class="stage"><canvas id="turntable" role="img" aria-label="The player's sloop turning on the spot through all 8 directions, bobbing on the water."></canvas></div>
-    <div class="dirs" id="dirs"></div>
   </div>
 </section>
 
 <section id="sheets">
   <div class="wrap">
     <h2>Every sprite</h2>
-    <p>Each sprite plays its frames on the left; every frame is laid out on the right. Enemies face right and the game mirrors them.</p>
+    <p>Each sprite plays its frames on the left; its frames are laid out on the right (for ships, one frame per direction). Enemies face right and the game mirrors them; ships and the arrow have their own directions.</p>
     <div class="sheets" id="sheetgrid"></div>
   </div>
 </section>
@@ -126,13 +152,13 @@ ul.notes li { margin-bottom: 6px; }
 <section id="palettes">
   <div class="wrap">
     <h2>Colours</h2>
-    <p>One list of 46 colour slots. Every sprite uses slot codes, so Moonlit Curse and Dusk Squall are the same drawings with a different list: new levels cost no new drawing.</p>
+    <p>One list of 52 colour slots (pass 2 added a violet and a slate ramp at the end). Every sprite uses slot codes, so Moonlit Curse and Dusk Squall are the same drawings with a different list: new levels cost no new drawing.</p>
     <div id="pals"></div>
     <h3>What changed from the concept's 25 colours</h3>
     <ul class="notes">
       <li>Every material now has 3 or 4 shades (wood, sails, stone, green, gems, sea, sand), so shapes look round instead of flat.</li>
       <li>A separate inner-line colour, lighter than the outline, for edges inside a sprite.</li>
-      <li>The player gets its own blue; the enemy colour is red. Neither is used by the other side.</li>
+      <li>The player's trim starts blue; any colour can now go on any sprite (pass 2: the red-only-on-enemies rule is gone).</li>
       <li>New ramps for the ghost glow, skin shade, flame core and darker sea, and the ink is a touch deeper.</li>
     </ul>
   </div>
@@ -140,12 +166,12 @@ ul.notes li { margin-bottom: 6px; }
 
 <section id="next">
   <div class="wrap">
-    <h2>Pass 2 would add</h2>
+    <h2>Pass 3 would add</h2>
     <ul class="notes">
-      <li>Turning and attack frames for the enemies (now they only mirror), and a sinking animation drawn for each one.</li>
-      <li>16 directions for the player's ship if steering feels steppy, plus a hand clean-up of the diagonal views.</li>
-      <li>Weapon and upgrade icons, the HUD, the level-up cards and the port screens in this style.</li>
-      <li>More island pieces (cliffs, docks, a port), whirlpools and the kraken.</li>
+      <li>Turning and attack frames for the enemies (they mirror for now), and a sinking animation drawn for each one.</li>
+      <li>Hull class and upgrade art matched to Skua's upgrade rules once you have decided how upgrades work.</li>
+      <li>Weapon and upgrade icons, the HUD, the level-up cards, and the port and tavern screens in this style.</li>
+      <li>More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.</li>
       <li>A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.</li>
     </ul>
     <p class="soft">Heron, Crow's Nest, 20 December 2026. All art is original to Broadside. Fonts: OpenDyslexic for reading and Press Start 2P for titles, both bundled under the SIL Open Font License.</p>

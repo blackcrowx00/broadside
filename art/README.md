@@ -1,6 +1,6 @@
 # Broadside art
 
-Heron's art for Broadside. Art pass 1 was finished on 20 December 2026.
+Heron's art for Broadside. Art pass 1 was finished on 20 December 2026, and art pass 2 (the owner's notes on pass 1) the same day.
 
 | Where | What | Ships to players? |
 |---|---|---|
@@ -17,11 +17,14 @@ The review page uses ES modules, so it needs a web server. Opening the file dire
 2. Open `/art/review/` on the phone or the computer.
 
 The page shows:
-- a live sea scene with a style switcher;
-- each sprite next to the Lab concept, at the same scale;
-- the ship turning through all eight directions;
+- a live sea scene at the game's pass 2 view, 360 × 165 game pixels, with a style switcher;
+- your ship: the three hull classes, sail and trim colours, sail patterns and upgrade parts, turning through 16 directions;
+- the new enemies, the health pack, the port buoy and the off-screen arrow;
+- Fort Barnacle from the concept, pass 1 and pass 2, and other sprites next to the Lab concept;
 - every sprite sheet;
 - the palettes.
+
+The view is 360 × 165 game pixels (pass 1 was 256 × 128): about a quarter more sea, so every sprite looks smaller on the same phone. Sprite sizes did not shrink; the player's ships grew a little to carry more detail (see the table).
 
 ## Sprite format
 
@@ -37,15 +40,19 @@ export const rowboat = {
 ```
 
 - Each character is a palette code (see below). A `.` is a clear pixel.
-- **The player ship** has `dirs: 8`, and its frames are `frames[dir][frame]`. The directions run clockwise from east, in screen terms: E, SE, S, SW, W, NW, N, NE. All eight directions are drawn from a 3D model, not mirrored. That keeps the light on the top left in every view, and it is why E and W are not mirror images (the sail is braced to one side).
-- **Enemies** face right. Flip them in code to face left.
+- **The player's ships** (`sloop`, `brigantine`, `frigate`) have `dirs: 16`, and their frames are `frames[dir][frame]`. The directions run clockwise from east, in screen terms: E, ESE, SE, SSE, S, ... ENE (direction `d` is `d × 22.5°`). All 16 are drawn from a 3D model, not mirrored or rotated. That keeps the light on the top left in every view, and it is why E and W are not mirror images (the sail is braced to one side). `bob: [0, -1, 0]` is how far the ship rises in each frame (frame 1 bobs up a pixel; the wake stays put).
+- **Upgrade parts** are small patches laid over a ship: `parts[name][dir] = { x, y, rows }` (or `null` when the part can't be seen from that side). Draw the frame, then each chosen part at the frame's top-left + `(x, y + bob[frame])`, in the order of `PART_ORDER`: `plain`, `stripes`, `emblem` (sail patterns: pick at most one; the bare ship has one trim band on its lowest sail), then `armour`, `cannons`, `figurehead`. Any mix works. Drawn this way, a full mix differs from a ship drawn whole with those parts by at most 9 pixels (inner line pixels), which nobody will spot.
+- **Sail and trim colours** are code swaps, so no colour is drawn twice. `SAIL_DYES` swaps the sail codes (`c s S E`, used only by sails) and `TRIM_DYES` swaps the trim codes (`p P l`: rail, sail band, stripes, flag). Merge the two maps and swap every pixel of the frame and its parts once, from the original codes. Cache the result per mix.
+- **Enemies** face right. Flip them in code to face left. The **pirate sloop** is the exception: it is a ship, with `dirs: 8` (E, SE, ... NE) and `frames[dir][frame]`, never mirrored.
+- **The off-screen arrow** (`portArrow`) has `dirs: 16` and 2 frames. Pin it to the screen edge on the line from the ship to the port buoy, and pick the direction nearest that line. It is drawn for every direction, so it is never rotated.
 - **Tiles** have no anchor and are drawn on a 16-pixel grid. The shore pieces `shore0`–`shore15` each carry a `corners` number: the corners of the tile that are land (1 = top-left, 2 = top-right, 4 = bottom-left, 8 = bottom-right). To build an island of any shape, mark land on the corner points of the map grid. Each cell then uses the shore piece that matches its four corners. Clear pixels in a shore piece show the animated deep water drawn under it.
 - **The muzzle flash** comes in two sprites: `flash`, pointing east, and `flashDiag`, pointing north-east. Rotating them in quarter turns covers all eight cannon directions. Their anchor is the cannon mouth.
+- **Smoke** goes on the water layer, under the ships, and is gone in under half a second, so it never hides the player in a crowd.
 - **The hit flash on a sprite** is not a separate drawing. Draw the same frame with every coloured pixel set to white. The review page does this.
 
 ## Palette slots
 
-There are 46 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
+There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
 
 | # | Code | Slot | # | Code | Slot |
 |---|---|---|---|---|---|
@@ -72,32 +79,51 @@ There are 46 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | 20 | `v` | green | 43 | `z` | ghost dark |
 | 21 | `V` | green light | 44 | `Z` | ghost |
 | 22 | `m` | stone darkest | 45 | `e` | ghost glow |
+| | | | 46 | `1` | violet dark (pass 2) |
+| | | | 47 | `2` | violet (pass 2) |
+| | | | 48 | `3` | violet light (pass 2) |
+| | | | 49 | `4` | slate dark (pass 2) |
+| | | | 50 | `5` | slate (pass 2) |
+| | | | 51 | `6` | slate light (pass 2) |
 
-**Colour rule:** player blue (`p P l`) is used only on the player's ship (flag, sail stripe, rail). Enemy red (`r R q`) is used only on enemies. That keeps the player easy to find in a crowd.
+**Colour guidance:** the player's trim starts blue (`p P l`: flag, sail band, rail), which helps find the ship in a crowd. Any other colour can go on any sprite: the pass 1 rule that red was only for enemies is gone (owner, pass 2 review). The pass 2 violet goes on the squid and as a sail and trim colour; the slate goes on the whale and the tuna's back.
 
 ### What changed from the Lab concept's 25 colours
 
 - Every material now has 3 or 4 shades (wood, sails, stone, green, gems, sea, sand), so shapes look round instead of flat.
 - There is a separate inner-line colour, lighter than the outline, for edges inside a sprite.
-- The player has its own blue, and the enemies have red. Neither side uses the other's colour.
+- The player has its own blue, and there is a red ramp (in pass 1 red was kept for enemies only; pass 2 dropped that rule).
 - New ramps cover the ghost glow, skin shade, flame core and a darker sea. The ink is a touch deeper.
 
-## Sizes and frames (pass 1)
+## Sizes and frames (pass 2)
 
 | File | Sprite | Size | Frames |
 |---|---|---|---|
-| `player.js` | `sloop` | 32×32 | 8 directions × 3 (bob and wake) |
+| `player.js` | `sloop` | 36×36 | 16 directions × 3 (bob and wake), + 6 parts per direction |
+| | `brigantine` | 44×44 | 16 × 3, + parts |
+| | `frigate` | 52×52 | 16 × 3, + parts |
+| | `PART_ORDER`, `SAIL_DYES`, `TRIM_DYES` | | data for upgrades and colours |
 | `enemies.js` | `rowboat` | 24×24 | 3 (oars) |
 | | `fireShip` | 32×32 | 3 (flames flicker) |
 | | `serpent` | 32×32 | 4 (coils roll) |
 | | `ghostShip` | 32×32 | 4 (glow fades in and out) |
 | | `shark` | 16×16 | 3 (fin and wake) |
-| `boss.js` | `fortBarnacle` | 48×48 | 3 (claws and legs) |
+| | `pirateSloop` | 36×36 | 8 directions × 3 |
+| | `squid` | 24×24 | 4 (tentacles lash) |
+| | `crab` | 20×16 | 4 (scuttle and snip) |
+| | `mermaid` | 24×24 | 4 (hair, tail, trident) |
+| | `seahorse` | 16×24 | 4 (bob, fin flutters) |
+| | `whale` | 48×32 | 4 (tail up, spout) |
+| | `tuna` | 24×16 | 4 (a happy hop); harmless |
+| `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left) |
 | `pickups.js` | `gemSmall` / `gemMedium` / `gemLarge` | 8 / 12 / 16 | 3 each (sparkle) |
 | | `doubloon` | 12×12 | 4 (spin) |
 | | `cannonball` | 8×8 | 1 |
+| | `healthPack` | 12×12 | 4 (a heart in a bubble; the tuna's drop) |
+| `port.js` | `portBuoy` | 16×16 | 3 (bob, lamp blinks) |
+| | `portArrow` | 15×15 | 16 directions × 2 (the second glows) |
 | `effects.js` | `flash`, `flashDiag` | 16×16 | 3 each |
-| | `smoke` | 16×16 | 4 |
+| | `smoke` | 10×10 | 4 (pass 1 was 16×16; the last frame thins out) |
 | | `splash` | 16×16 | 4 |
 | | `hit` | 16×16 | 3 |
 | `tiles.js` | `deepWater`, `shallowWater` | 16×16 | 3 each (tileable ripples) |
@@ -107,23 +133,34 @@ There are 46 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 
 All sprites share one pixel scale. The game should draw them at a whole-number scale with smoothing off.
 
+`player.js` is about 440 KB of text because each class has 48 frames. It is plain text that gzip shrinks to a small fraction (GitHub Pages sends it compressed), and the service worker caches it once.
+
+### What pass 2 changed
+
+- **Fort Barnacle** is redrawn as one creature: the hermit crab's shell is the fort, a spiral of stone whorls winding up to a watchtower, with battlements and cannons. The crab looks out of the shell's mouth with its claws in front. Every part is sculpted in one space with one light, one depth test and one outline (`art/tools/sculpt.js`), and barnacles, red coral and weed spread over stone and claws alike. Pass 1's drawing is kept in `art/review/boss-pass1.js` for the before-and-after only.
+- **The player's ships**: three hull classes from one model (`art/tools/fleet.js`), with rigging, a planked deck, hatches, gun ports, a cabin with lit stern windows and a lantern, a flag and a wake. 16 directions, all drawn, with cleaner diagonals (tidier inner lines and outline).
+- **Seven new enemies**, sculpted with the same light as the boss: squid, crab, mermaid, sea horse, whale, tuna, and the pirate sloop (the player's model with a black-sailed, tarred, red-trimmed look).
+- **Smaller smoke** that fades fast and sits under the ships.
+
 ## Adding or changing a sprite
 
 Don't edit `web/art/sprites/*.js` by hand. Those files are built.
 
 1. Draw the sprite in `art/tools/`:
    - Small or hand-drawn sprites are text grids (see `PALM` in `tiles.js` and the gems in `items.js`). Some are built from shapes with the helpers in `pix.js`: masks, `shade()` for top-left bevel shading, `outline()`.
-   - The player ship is a flat-shaded polygon model in `sloop2.js`, drawn by `poly3d.js` from any heading.
+   - The ships are flat-shaded polygon models in `fleet.js` (the classes, looks and upgrade parts), drawn by `poly3d.js` from any heading. The foam and wake come from `ships.js` and `model.js`.
+   - The boss and the pass 2 creatures are sculpted from round shapes in `sculpt.js` (`boss.js`, `creatures.js`), so they share one light.
 2. Add one line for it to the list in `art/tools/build.js`, giving its size, anchor, fps and a comment.
 3. Run `node art/tools/build.js` from the repo root. It rewrites the files in `web/art/sprites/`.
 4. If the sprite should appear on the review page, add it to the sheets list in `art/review/review.js`. Then check the page.
 
 Use only the palette codes. A new colour means a new slot in all three palettes, added at the end so the old indexes don't move.
 
-## Pass 2 would add
+## Pass 3 would add
 
-- Turning and attack frames for the enemies (they only mirror for now), and a sinking animation drawn for each one.
-- 16 directions for the player's ship if steering feels steppy, plus a hand clean-up of the diagonal views.
-- Weapon and upgrade icons, the HUD, the level-up cards and the port screens in this style.
-- More island pieces (cliffs, docks, a port), whirlpools and the kraken.
+- Turning and attack frames for the enemies (they mirror for now), and a sinking animation drawn for each one.
+- Ship and upgrade art matched to the upgrade rules once Skua and the owner settle how upgrades work (the parts and colour swaps already cover either way: buy a part, or level it up).
+- A longer wake trail drawn by the game behind the ship (the sprite's own wake is short, to keep the frames small).
+- Weapon and upgrade icons, the HUD, the level-up cards, and the port and tavern screens in this style.
+- More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.
 - A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.

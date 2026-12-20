@@ -1,13 +1,12 @@
 # Rules v1
 
-Skua, 2026-12-20. Draft v1: the run frame plus enough rules for the vertical slice (one sea leg, a port, the boss). Owner decisions in `docs/DECISIONS.md` always win over this file.
+Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (one sea leg, a port, the boss). The owner answered the first 8 open items on 2026-12-20 (see `docs/DECISIONS.md`). Owner decisions in `docs/DECISIONS.md` always win over this file.
 
 ## How to read this
 
 - Every rule has an ID. Tern writes one test per ID, with the ID in the test name. Petrel tests against the same IDs.
 - Numbers are data keys, written like `leg.durationSec` (270): the key, then its starting value. Every key is listed in [Starting values](#starting-values) with the `web/data/` file it lives in. Code never holds the number.
-- **(leaning)** marks rules that follow the owner's leaning to cannons firing all around the ship ("I prefer all sides I think", 2026-12-20). The owner confirms after playing it. The side-cannon version is written out in [GUN-S](#if-the-owner-picks-side-cannons).
-- **(proposal)** marks the wave and screen-coverage limits. They wait for the owner's yes (see [Open items](#open-items-for-the-owner)). Their tests say "(proposal)" in the name, and each sits behind a data switch so Petrel can play with and without.
+- Cannons firing all around the ship, the surges and lulls, and the screen limits are the owner's decisions (2026-12-20). Lulls and caps still sit behind data switches (WAVE-7, CAP-6) so Petrel can play with and without. The side-cannon rules are kept as an unused alternate ([GUN-S](#unused-alternate-side-cannons)).
 - **Words:** *world px* are the game's own pixels (art is drawn at whole-number zoom on top). A *tick* is one fixed simulation step. *Foes* are enemies. The *reference view* is the fixed-size patch of sea around the ship that the simulation treats as "the screen" (DET-6).
 
 ## 1. The run
@@ -26,12 +25,13 @@ Skua, 2026-12-20. Draft v1: the run frame plus enough rules for the vertical sli
 ### The Storm Front (how legs 1 and 2 end)
 
 - **STORM-1** When the leg timer reaches `leg.durationSec` on any leg except the last, the Storm Front begins and normal spawning stops.
-- **STORM-2** At storm start, every gem and coin on the sea flies to the ship and is collected.
+- **STORM-2** At storm start, every gem, coin and health pack (HEAL-1) on the sea flies to the ship and is collected.
 - **STORM-3** At storm start, a Port Buoy appears `storm.buoyDistPx` (400) from the ship, in a direction drawn from the loot stream. The HUD is told its direction.
 - **STORM-4** The storm wall is a straight line at right angles to the ship-to-buoy direction. It starts `storm.wallBehindPx` (200) behind the ship and moves toward the buoy at `storm.wallSpeedPxPerSec` (30), slower than the ship.
 - **STORM-5** While the ship is behind the wall it takes `storm.damagePerSec` (10) hull damage. A foe behind the wall sinks with no drops.
 - **STORM-6** When the ship comes within `storm.buoyRadiusPx` (24) of the buoy, the leg ends: remaining foes are cleared and the run goes to port.
 - **STORM-7** From storm start, foes no longer push the ship (FOE-2), so a crowd can't pin it behind the wall. They still deal touch damage.
+- **STORM-8** While the Port Buoy is off the drawn screen, a small arrow sits `hud.buoyArrowInsetPx` (16 CSS px) inside the screen edge (and inside the safe areas), on the line from the screen centre to the buoy, pointing at it. It hides once the buoy is on screen. Drawing only; the simulation is not involved. (Heron draws the arrow.)
 
 ### The boss (how the last leg ends)
 
@@ -60,14 +60,14 @@ Rules only; how the pad and prompts look is Heron's.
 
 - **GUN-1** Weapons fire on their own; there is no fire button. Every weapon except the Parrot has a cooldown: when it is ready and its target rule is met, it fires and the cooldown restarts. If no target is available it stays ready.
 - **GUN-2** The ship holds at most `slots.weapons` (6) weapons. Each goes from level 1 to `weapons.maxLevel` (8), and each level's stats come from that weapon's level table in data.
-- **GUN-3 (leaning)** Deck Cannons fire in any direction. Each volley fires `shots` cannonballs at the nearest foes within `rangePx`, one per foe, nearest first; if there are fewer foes than shots, the spare shots go at the nearest foe.
+- **GUN-3** Deck Cannons fire in any direction, whichever way the ship is pointing. Each volley fires `shots` cannonballs at the nearest foes within `rangePx`, one per foe, nearest first; if there are fewer foes than shots, the spare shots go at the nearest foe.
 - **GUN-4** A cannonball flies straight at `shotSpeedPxPerSec` toward where its target was when fired (no homing). It disappears after travelling `rangePx` or after `pierce` hits.
 - **GUN-5** A shot hits a foe when their circles overlap, and never hits the same foe twice. Damage per hit is the weapon's damage × the ship's damage multiplier (CREW-2).
 - **GUN-6** Powder Kegs: each cooldown drops `count` kegs at the ship's stern. A keg arms after `armSec` (0.3) and explodes when an armed keg touches a foe or after `fuseSec` (2), damaging every foe within `blastPx`.
 - **GUN-7** Parrot Familiar: `count` parrots circle the ship at `orbitPx` and `orbitDegPerSec`, spaced evenly. A parrot damages a foe it touches, at most once per `hitIntervalSec` (0.5) for each foe.
 - **GUN-8** Mortar: each cooldown, if a foe is inside the reference view and within `rangePx`, it lobs `shells` shells at the farthest such foes (one per foe, farthest first). Each shell lands where it was aimed after `flightSec` (0.8), passing over foes in flight, and damages every foe within `blastPx`.
 - **GUN-9** A foe whose hit points reach 0 sinks and drops its loot (FOE-5).
-- **GUN-10 (leaning)** The data switch `gun.mode` ("allAround") selects GUN-3. Setting it to "sides" swaps GUN-3 for GUN-S1 to GUN-S3 below, with no other code change.
+- **GUN-10** The data switch `gun.mode` ("allAround", the owner's decision) selects GUN-3. Setting it to "sides" swaps GUN-3 for the unused alternates GUN-S1 to GUN-S3 below, with no other code change.
 
 Weapons in v1 (level tables in `web/data/weapons.js`):
 
@@ -78,9 +78,9 @@ Weapons in v1 (level tables in `web/data/weapons.js`):
 | Parrot Familiar | damage 6, 1 parrot, orbit 36 px at 180°/s, body 6 | L2 +2 damage, L3 +60°/s, L4 +1 parrot, L5 +3 damage, L6 +8 orbit, L7 +1 parrot, L8 +4 damage |
 | Mortar | damage 30, cooldown 3.0 s, range 160, 1 shell, blast 28 | L2 +10 damage, L3 +1 shell, L4 +6 blast, L5 −15% cooldown, L6 +1 shell, L7 +10 damage, L8 +1 shell |
 
-### If the owner picks side cannons
+### Unused alternate: side cannons
 
-These rules are written but switched off (`gun.mode` = "sides" turns them on). Their tests are marked "(sides)".
+The owner chose all-around cannons (2026-12-20). These rules are kept only as an unused alternate, switched off (`gun.mode` = "sides" turns them on). Their tests are marked "(sides)".
 
 - **GUN-S1** Deck Cannons fire from both sides at once, at right angles to the heading. Each side fires `shots` balls spread across `gun.sideSpreadDeg` (20).
 - **GUN-S2** A side fires only when a foe is within `rangePx` inside that side's arc of ± `gun.sideArcDeg` (45) around its firing line; otherwise that side stays ready.
@@ -105,7 +105,7 @@ Crew in v1 (`web/data/crew.js`), effect per level:
 | Carpenter | repairs 0.2 hull per second |
 | Ship's Cook | +20 max hull (and repairs 20 when taken) |
 | Sailmaker | +8% ship speed |
-| Lucky Doubloon | +10% chance of a 4th level-up card (LVL-2) |
+| Lucky Doubloon | +1 level-up reroll (LVL-7), given when that level is taken |
 
 ### Evolutions
 
@@ -113,7 +113,7 @@ Crew in v1 (`web/data/crew.js`), effect per level:
 - **EVO-2** An evolution happens only when the ship opens a chest on leg `evo.minLeg` (2) or later while holding a full recipe. The chest then gives the evolution instead of its normal reward.
 - **EVO-3** The evolved weapon replaces its base weapon in the same slot. It has no levels and is never offered on cards or in the shop.
 - **EVO-4** If several recipes are ready, one chest evolves only the first one in data order.
-- **EVO-5 (leaning)** Thunder Battery: Deck Cannons' level-8 stats plus `evo.thunderBattery.extraShots` (2) shots per volley, and every `evo.thunderBattery.ringEvery` (4th) volley also fires `evo.thunderBattery.ringShots` (12) balls evenly spaced around the ship.
+- **EVO-5** Thunder Battery: Deck Cannons' level-8 stats plus `evo.thunderBattery.extraShots` (2) shots per volley, and every `evo.thunderBattery.ringEvery` (4th) volley also fires `evo.thunderBattery.ringShots` (12) balls evenly spaced around the ship.
 - **EVO-6** Blackpowder Wake: Powder Kegs' level-8 stats with cooldown × `evo.blackpowderWake.cooldownMult` (0.5); an exploding keg sets off every other keg within `evo.blackpowderWake.chainPx` (40).
 - **EVO-7** Once the ship holds both halves of a recipe (at any levels), the run marks that recipe as known, so the build view can show it as a ghost slot.
 
@@ -126,57 +126,79 @@ Crew in v1 (`web/data/crew.js`), effect per level:
 
 ## 4. Foes and waves
 
-- **FOE-1** Foe types come from data. v1: Rowboat Raider, Shark and Fire Ship; the Sea Serpent elite; the Fort Barnacle boss. Each type has hit points, speed, touch damage, body radius, cover radius (CAP-2), gem tier, coin chance and coin value.
-- **FOE-2** Foes steer straight at the ship and push apart from their neighbours. A push never moves the ship more than `crowd.maxPushPx` (1.0) in one tick. A data check keeps `crowd.maxPushPx` × `sim.tickHz` below `ship.speedPxPerSec` (60 against 80 px/s), so a crowd can never hold the ship still.
+- **FOE-1** Foe types come from data. v1: Rowboat Raider, Shark, Fire Ship, Sea Horse, Crab, Tuna, Squid, Mermaid, Pirate Sloop and Whale; the Sea Serpent elite; the Fort Barnacle boss. Each type has hit points, speed, touch damage, body radius, cover radius (CAP-2), gem tier, coin chance, coin value, a way of moving (`move`) and the first leg it can appear in (`firstLeg`).
+- **FOE-2** Foes steer straight at the ship (unless their own rule below says otherwise) and push apart from their neighbours. A push never moves the ship more than `crowd.maxPushPx` (1.0) in one tick. A data check keeps `crowd.maxPushPx` × `sim.tickHz` below `ship.speedPxPerSec` (60 against 80 px/s), so a crowd can never hold the ship still.
 - **FOE-3** A foe touching the ship deals its touch damage at most once per `foe.touchCooldownSec` (0.5).
 - **FOE-4** A Fire Ship that touches the ship explodes: it deals its touch damage once and sinks, dropping its loot.
 - **FOE-5** A sunk foe drops one gem of its tier where it sank and, with its coin chance (loot stream), one coin worth its coin value. An elite also drops a chest.
 - **FOE-6** A foe farther than `foe.recycleDistPx` (600) from the ship is moved to a random point on the spawn ring (sea stream), keeping its hit points. This includes elites, but never the boss.
 - **FOE-7** Foes sunk by the storm wall (STORM-5) or cleared at a leg's end (STORM-6) drop nothing.
 
-Foes in v1 (`web/data/enemies.js`):
+How the new foes move (each kept simple; their numbers are in the foe table and Starting values):
 
-| Foe | HP | Speed | Touch | Body r | Cover r | Gem | Coin |
-|---|---|---|---|---|---|---|---|
-| Rowboat Raider | 10 | 40 | 5 | 6 | 8 | small | 15%, 1 gold |
-| Shark | 6 | 70 | 4 | 5 | 8 | small | 10%, 1 gold |
-| Fire Ship | 30 | 28 | 15 | 8 | 10 | medium | 40%, 3 gold |
-| Sea Serpent (elite) | 400 | 45 | 12 | 14 | 16 | large | 100%, 20 gold, plus a chest |
-| Fort Barnacle (boss) | 6000 | 20 | 25 | 30 | 32 | none | none |
+- **FOE-8** Sea Horse wobbles: it heads for the ship like FOE-2, but sways side to side across its path by up to `foes.seaHorse.wobblePx` (10) at `foes.seaHorse.wobbleHz` (1) swings per second.
+- **FOE-9** Crab is slow and tough for its size. It heads straight for the ship (FOE-2) and has no other trick.
+- **FOE-10** Squid jets: it always faces the ship and repeats a dash of `foes.squid.jetSec` (0.5) at `foes.squid.jetSpeedPxPerSec` (110), then a drift of `foes.squid.driftSec` (1.0) at `foes.squid.driftSpeedPxPerSec` (15).
+- **FOE-11** Mermaid dives: every `foes.mermaid.diveEverySec` (5) she dives for `foes.mermaid.diveSec` (1.5) and keeps swimming at the ship. While under water she can't be targeted or hit (shots pass over her) and deals no touch damage. She still counts toward the caps.
+- **FOE-12** Pirate Sloop keeps its distance: it steers toward the ship when farther than `foes.sloop.holdRangePx` (110) and away from it when nearer. Every `foes.sloop.shotSec` (2.5), if the ship is within `foes.sloop.shotRangePx` (200), it fires one cannonball straight at the ship at `foes.sloop.shotSpeedPxPerSec` (100). The ball deals `foes.sloop.shotDamage` (6) if it hits the ship, then disappears; it also disappears after `foes.sloop.shotRangePx`. Sloop balls never hit foes and don't count toward coverage.
+- **FOE-13** Whale charges: it heads slowly for the ship, and every `foes.whale.chargeEverySec` (6), if the ship is within `foes.whale.chargeRangePx` (150), it rushes in a straight line toward where the ship was, at its speed × `foes.whale.chargeSpeedMult` (3), for `foes.whale.chargeSec` (1), without turning. Its push on the ship is still limited by FOE-2.
+- **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
+- **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) every `foes.tuna.everySec` (50) of leg time, during surges and lulls and the boss fight, but not during a Storm Front. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
+- **FOE-16** A sunk tuna drops its gem and a health pack where it sank.
+- **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
 
-The cover radius is half the drawn sprite's size; Heron updates it when the real sprites land.
+Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 25). Speed is in px/s. "First leg" is the first leg the foe can appear in (WAVE-8, WAVE-9).
+
+| Foe | HP | Speed | Touch | Body r | Cover r | Gem | Coin | First leg |
+|---|---|---|---|---|---|---|---|---|
+| Rowboat Raider | 10 | 40 | 5 | 6 | 8 | small | 15%, 1 gold | 1 |
+| Shark | 6 | 70 | 4 | 5 | 8 | small | 10%, 1 gold | 1 |
+| Fire Ship | 30 | 28 | 15 | 8 | 10 | medium | 40%, 3 gold | 1 |
+| Sea Horse | 5 | 55 | 3 | 4 | 6 | small | 10%, 1 gold | 1 |
+| Crab | 24 | 25 | 6 | 6 | 8 | small | 20%, 1 gold | 1 |
+| Tuna (harmless) | 20 | 60 | 0 | 7 | 9 | small, plus a health pack | none | 1 |
+| Squid | 30 | 110 dash, 15 drift | 8 | 7 | 10 | medium | 30%, 2 gold | 2 |
+| Mermaid | 35 | 45 | 8 | 6 | 9 | medium | 30%, 2 gold | 2 |
+| Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 3 gold | 2 |
+| Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
+| Sea Serpent (elite) | 400 | 45 | 12 | 14 | 16 | large | 100%, 20 gold, plus a chest | 1 |
+| Fort Barnacle (boss) | 6000 | 20 | 25 | 30 | 32 | none | none | 3 |
+
+Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn sprite's size; Heron updates it when the real sprites land.
 
 ### Waves
 
 - **WAVE-1** Foes spawn on the spawn ring: a random point (sea stream) on the edge of the reference view grown by `spawn.ringMarginPx` (24) on every side, so they arrive from just off screen.
 - **WAVE-2** Each leg's wave table gives, for each minute of the leg, a spawn rate in foes per second and a mix of foe weights. Each spawn picks its type by weight (sea stream).
 - **WAVE-3** Spawn budget: each tick, the budget grows by the current rate ÷ `sim.tickHz` (60). While the budget is 1 or more, one spawn is due and the budget drops by 1. The current rate is the table rate × `leg.rateMult` × the lull multiplier when in a lull.
-- **WAVE-4 (proposal)** Surges and lulls: each leg repeats a surge of `wave.surgeSec` (45) followed by a lull of `wave.lullSec` (15), starting with a surge at 0:00.
-- **WAVE-5 (proposal)** In a lull the spawn rate is × `wave.lullRateMult` (0.15), and an elite due in a lull waits for the next surge to begin.
+- **WAVE-4** Surges and lulls: each leg repeats a surge of `wave.surgeSec` (45) followed by a lull of `wave.lullSec` (15), starting with a surge at 0:00.
+- **WAVE-5** In a lull the spawn rate is × `wave.lullRateMult` (0.15), and an elite due in a lull waits for the next surge to begin.
 - **WAVE-6** Elites spawn at the leg times in `waves.leg1.elitesAtSec` (130 and 190), one at each time, on the spawn ring.
-- **WAVE-7 (proposal)** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
+- **WAVE-7** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
+- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 4. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) Their own tables come with the Content phase.
+- **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's table, newcomers and FOE-15).
 
-Leg 1 wave table (`web/data/waves.js`). In v1 legs 2 and 3 reuse it, made harder by `leg.rateMult` and `leg.hpMult`; their own tables come with the Content phase.
+Leg 1 wave table (`web/data/waves.js`):
 
 | Minute | Spawn rate (foes/s, in a surge) | Mix |
 |---|---|---|
 | 0 | 1.5 | Raider 100% |
-| 1 | 2.2 | Raider 80%, Shark 20% |
-| 2 | 3.0 | Raider 60%, Shark 30%, Fire Ship 10% |
-| 3 | 3.8 | Raider 50%, Shark 30%, Fire Ship 20% |
-| 4 (4:00 to 4:30) | 4.5 | Raider 40%, Shark 35%, Fire Ship 25% |
+| 1 | 2.2 | Raider 70%, Shark 20%, Sea Horse 10% |
+| 2 | 3.0 | Raider 50%, Shark 25%, Sea Horse 15%, Fire Ship 10% |
+| 3 | 3.8 | Raider 40%, Shark 20%, Sea Horse 10%, Crab 10%, Fire Ship 20% |
+| 4 (4:00 to 4:30) | 4.5 | Raider 30%, Shark 25%, Sea Horse 10%, Crab 10%, Fire Ship 25% |
 
-### Screen limits (proposal)
+### Screen limits
 
-The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). These limits keep the sea busy but readable. All of them wait for the owner's yes.
+The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). These limits keep the sea busy but readable. The owner agreed to them on 2026-12-20, with more foes allowed as the run goes on; coverage stays capped so the screen never fills.
 
-- **CAP-1 (proposal)** At most `caps.maxAlive` (200) foes are alive at once, on screen or off.
-- **CAP-2 (proposal)** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (4) world px (72 × 33 = 2,376 cells). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
-- **CAP-3 (proposal)** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens.
-- **CAP-4 (proposal)** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
-- **CAP-5 (proposal)** Elites and the boss ignore the caps and always spawn, but they count toward them.
-- **CAP-6 (proposal)** The data switch `caps.enabled` (true) turns CAP-1 to CAP-5 on or off together.
-- **CAP-7 (proposal, playtest check)** In `npm run simulate`, coverage should fall below `caps.lullTargetCoverage` (0.10) by the end of every lull. Petrel reports each lull that misses as a balance flag, with its seed and time; it does not fail the build.
+- **CAP-1** At most `caps.maxAlive` foes for the current leg (200, 250, 300) are alive at once, on screen or off.
+- **CAP-2** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (5) world px (72 × 33 = 2,376 cells on the 360 × 165 view). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
+- **CAP-3** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens. This does not grow by leg.
+- **CAP-4** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
+- **CAP-5** Elites, tuna (FOE-15) and the boss ignore the caps and always spawn, but they count toward them.
+- **CAP-6** The data switch `caps.enabled` (true) turns CAP-1 to CAP-5 on or off together.
+- **CAP-7 (playtest check)** In `npm run simulate`, coverage should fall below `caps.lullTargetCoverage` (0.10) by the end of every lull. Petrel reports each lull that misses as a balance flag, with its seed and time; it does not fail the build.
 
 ## 5. XP and level-ups
 
@@ -190,12 +212,12 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 ### The level-up picker
 
 - **LVL-1** A level-up pauses play and opens the picker. Card taps and keys are ignored for the first `levelUp.inputLockSec` (0.4) so a steering thumb doesn't pick by accident.
-- **LVL-2** The picker shows `levelUp.cards` (3) cards. With Lucky Doubloon, one roll (loot stream) can add a 4th card, with a chance of its level × `crew.luckyDoubloon.fourthCardPerLevel` (0.10). Never more than `levelUp.maxCards` (4).
+- **LVL-2** The picker always shows `levelUp.cards` (3) cards, no more and no fewer (LVL-5 fills gaps). Lucky Doubloon gives extra rerolls instead of extra cards (LVL-7).
 - **LVL-3** The pool holds: a new weapon (if a weapon slot is free), the next level of each owned weapon below max, a new crew member (if a crew slot is free) and the next level of each owned crew member below max. Each unowned weapon and each unowned crew member is its own item in the pool. Banished items and evolved weapons are left out.
 - **LVL-4** Cards are drawn from the pool with no repeats (loot stream). Each item's weight is its data `weight` (1), × `levelUp.ownedWeightMult` (1.5) for something the ship already has.
 - **LVL-5** If the pool has fewer items than cards, fill-in cards fill the gaps, in order: Patch Hull (+`levelUp.patchHull` (20) hull), then Gold Pouch (+`levelUp.goldPouch` (15) gold), repeating as needed. A picker never shows zero cards.
-- **LVL-6** Picking a card applies it and closes the picker, or opens the next queued one. On a keyboard, keys 1 to 4 pick cards.
-- **LVL-7** Reroll redraws every card. The ship has `levelUp.rerolls` (3) per run, plus Shipyard ranks; at 0 the button is off.
+- **LVL-6** Picking a card applies it and closes the picker, or opens the next queued one. On a keyboard, keys 1 to 3 pick cards (one key per card).
+- **LVL-7** Reroll redraws every card. The ship has `levelUp.rerolls` (3) per run, plus Shipyard ranks; at 0 the button is off. Each level of Lucky Doubloon taken adds `crew.luckyDoubloon.rerollsPerLevel` (1) to the rerolls left, once, when that level is taken (up to 5 more at its max level). Rerolls left are shown on the button.
 - **LVL-8** Skip closes the picker with no upgrade and gives `levelUp.skipGold` (5) gold. Skips are unlimited.
 - **LVL-9** Banish removes one shown card's item from the pool for the rest of the run and redraws only that card. The ship has `levelUp.banishes` (1) per run. Fill-in cards can't be banished.
 - **LVL-10** Upgrades bought in the shop (SHOP-3) and won from chests (CHEST-2) follow the same pool and slot rules as cards.
@@ -206,7 +228,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **GOLD-2** "Gold earned at sea" is all gold the run gains outside the tavern: coins, skip gold, Gold Pouch cards from level-ups and chest gold. Gold that comes from the tavern (winnings, Wheel gold, a Gold Pouch picked from a Wheel upgrade) is tavern gold and never counts (TAV-9). Tavern losses don't lower it, and neither does spending.
 - **GOLD-3** Gold never goes below 0, and nothing can be bought for more gold than the ship has.
 - **GOLD-4** Gold can never be bought with real money or anything outside the game. The game has no purchases, no ads and no payment code (a test scans `web/` for payment APIs and store links).
-- **META-1** When a run ends, doubloons earned = floor(gold earned at sea ÷ `meta.goldPerDoubloon` (10)), × `meta.winMult` (1.5) for a win, rounded down. They are banked for a win, a loss or a quit alike. (Open item 2.)
+- **META-1** When a run ends, doubloons earned = floor(gold earned at sea ÷ `meta.goldPerDoubloon` (10)), × `meta.winMult` (1.5) for a win, rounded down. They are banked for a win, a loss or a quit alike. (Owner agreed, 2026-12-20.)
 
 ### The port
 
@@ -311,10 +333,10 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the 4th-card roll, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, including tuna, foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
-- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (288 × 132 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing.
+- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Widened from 288 × 132 on 2026-12-20, same shape, because the owner found the view too zoomed in; Heron's art review page uses the same view.)
 - **DET-7** The run seed is part of the results (RUN-9), so any run can be replayed from its seed and input log.
 
 ## Balance targets (for Petrel's tuning, not rules)
@@ -333,19 +355,14 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - More weapons (Swivel Gun, Grapeshot, Chain Shot, Harpoon Line, Boarding Crew, Signal Flares), more crew (Spyglass, Iron Figurehead, Quartermaster, Ship's Cat), more evolutions (Storm Parrot and others) and two-weapon unions.
 - Legs 2 and 3's own wave tables and foes, swarm events, islands and reefs, the night leg (Moonlit Curse) and storm leg (Dusk Squall).
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
-- Ships and captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
+- Ship classes, looks and upgrades (open item 1), captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - Gamepad (later build), mid-run saves, save export, leaderboards.
 
 ## Open items (for the owner)
 
-1. **Level-up cards:** 3 or 4 by default? *Skua recommends 3*, with the Lucky Doubloon crew member giving a chance at a 4th; it keeps each pick simple for kids and makes the 4th card a treat. (If 4, Lucky Doubloon needs a new effect.)
-2. **Gold to doubloons:** OK that every 10 gold you pick up at sea becomes 1 doubloon at the end of the run, kept even if you sink, ×1.5 for a win? *Skua recommends yes*: spending gold in port and the tavern never cost you doubloons, so nobody hoards.
-3. **Wave limits (proposal):** OK to cap the sea at 200 foes and a quarter of the screen covered, with a 15-second calm after every 45-second surge? *Skua recommends yes*, then tune after Petrel's first coverage playtest.
-4. **All-around cannons:** OK that "all sides" means each cannonball aims at the nearest enemy in any direction, like the Lab demo? *Skua recommends yes*; a fixed ring of shots is the other reading.
-5. **Leg ending:** OK that legs 1 and 2 end with a Storm Front that chases you to a port buoy and sinks the leftover enemies? *Skua recommends yes*; it is gentle and always ends the leg.
-6. **Tavern games for v1:** start with High Tide (higher or lower, each guess pays by its odds) and the Wheel of the Four Winds, with Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager later? *Skua recommends yes*.
-7. **Family mode:** should the tavern start in Family mode (play chips worth nothing) or with gold? *Skua recommends gold*. It is already gold-only and capped, and counted in gold alone it never loses on average: High Tide returns 100% to 113%, the Wheel 105% to 113%.
-8. **Opening pace:** keep the Lab curve (level 6 at about 1:00) for the first playtest, or speed it up to about 0:30 like PokéSurvivor? *Skua recommends* keeping it for the first playtest, then deciding after playing.
+The first 8 were answered on 2026-12-20 (see `docs/DECISIONS.md`). Still open:
+
+1. **Ship variants and upgrades:** how should the player's ship grow? *Skua recommends both kinds*: a few hull classes (for example Sloop, Brig, Frigate, each with its own hull, speed and look) unlocked with doubloons in the Shipyard, plus the ship's look changing during a run as upgrades stack (more guns on deck, bigger sails, a figurehead), with paint and flag colours as free cosmetic picks. Heron draws the looks first; Skua then writes the classes as rules.
 
 ## Starting values
 
@@ -365,11 +382,12 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `storm.damagePerSec` | 10 | `web/data/run.js` |
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
 | `sim.tickHz` | 60 | `web/data/sim.js` |
-| `view.refW`, `view.refH` | 288, 132 | `web/data/sim.js` |
+| `view.refW`, `view.refH` | 360, 165 | `web/data/sim.js` |
 | `spawn.ringMarginPx` | 24 | `web/data/sim.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `pad.deadZonePx` | 8 (CSS px) | `web/data/input.js` |
 | `pad.fullPx` | 48 (CSS px) | `web/data/input.js` |
+| `hud.buoyArrowInsetPx` | 16 (CSS px) | `web/data/hud.js` |
 | `ship.hull` | 100 | `web/data/ship.js` |
 | `ship.speedPxPerSec` | 80 | `web/data/ship.js` |
 | `ship.accelPxPerSec2` | 400 | `web/data/ship.js` |
@@ -378,9 +396,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `ship.pickupRadiusPx` | 28 | `web/data/ship.js` |
 | `ship.hullRegenPerSec` | 0 | `web/data/ship.js` |
 | `stats.minCooldownMult` | 0.4 | `web/data/ship.js` |
-| `gun.mode` | "allAround" (leaning) | `web/data/weapons.js` |
-| `gun.sideSpreadDeg` | 20 (sides only) | `web/data/weapons.js` |
-| `gun.sideArcDeg` | 45 (sides only) | `web/data/weapons.js` |
+| `gun.mode` | "allAround" (owner's decision) | `web/data/weapons.js` |
+| `gun.sideSpreadDeg` | 20 (unused alternate, sides only) | `web/data/weapons.js` |
+| `gun.sideArcDeg` | 45 (unused alternate, sides only) | `web/data/weapons.js` |
 | `slots.weapons` | 6 | `web/data/weapons.js` |
 | `weapons.maxLevel` | 8 | `web/data/weapons.js` |
 | `weapons.deckCannons` | damage 10, cooldownSec 1.0, rangePx 140, shots 1, shotSpeedPxPerSec 220, pierce 1, levels as in section 3 | `web/data/weapons.js` |
@@ -403,12 +421,23 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.carpenter.hullPerSec` | 0.2 | `web/data/crew.js` |
 | `crew.shipsCook.maxHull` | 20 | `web/data/crew.js` |
 | `crew.sailmaker.speedPct` | 8 | `web/data/crew.js` |
-| `crew.luckyDoubloon.fourthCardPerLevel` | 0.10 | `web/data/crew.js` |
+| `crew.luckyDoubloon.rerollsPerLevel` | 1 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
-| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaSerpent` | as in the foe table, section 4 | `web/data/enemies.js` |
+| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec, touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
+| `foes.seaHorse.wobblePx`, `foes.seaHorse.wobbleHz` | 10, 1 | `web/data/enemies.js` |
+| `foes.squid.jetSec`, `foes.squid.jetSpeedPxPerSec` | 0.5, 110 | `web/data/enemies.js` |
+| `foes.squid.driftSec`, `foes.squid.driftSpeedPxPerSec` | 1.0, 15 | `web/data/enemies.js` |
+| `foes.mermaid.diveEverySec`, `foes.mermaid.diveSec` | 5, 1.5 | `web/data/enemies.js` |
+| `foes.sloop.holdRangePx` | 110 | `web/data/enemies.js` |
+| `foes.sloop.shotSec`, `foes.sloop.shotRangePx` | 2.5, 200 | `web/data/enemies.js` |
+| `foes.sloop.shotSpeedPxPerSec`, `foes.sloop.shotDamage` | 100, 6 | `web/data/enemies.js` |
+| `foes.whale.chargeEverySec`, `foes.whale.chargeRangePx` | 6, 150 | `web/data/enemies.js` |
+| `foes.whale.chargeSpeedMult`, `foes.whale.chargeSec` | 3, 1 | `web/data/enemies.js` |
+| `foes.tuna.everySec` | 50 | `web/data/enemies.js` |
+| `healthPack.hull` | 20 | `web/data/enemies.js` |
 | `boss.id` | "fortBarnacle" | `web/data/enemies.js` |
 | `boss.hp` | 6000 | `web/data/enemies.js` |
 | `boss.speedPxPerSec` | 20 | `web/data/enemies.js` |
@@ -426,15 +455,16 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `waves.leg1.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
 | `waves.leg1.mixPerMin` | as in the wave table, section 4 | `web/data/waves.js` |
 | `waves.leg1.elitesAtSec` | [130, 190] | `web/data/waves.js` |
-| `wave.lullsEnabled` | true (proposal) | `web/data/waves.js` |
-| `wave.surgeSec` | 45 (proposal) | `web/data/waves.js` |
-| `wave.lullSec` | 15 (proposal) | `web/data/waves.js` |
-| `wave.lullRateMult` | 0.15 (proposal) | `web/data/waves.js` |
-| `caps.enabled` | true (proposal) | `web/data/waves.js` |
-| `caps.maxAlive` | 200 (proposal) | `web/data/waves.js` |
-| `caps.maxCoverage` | 0.25 (proposal) | `web/data/waves.js` |
-| `caps.lullTargetCoverage` | 0.10 (proposal) | `web/data/waves.js` |
-| `coverage.cellPx` | 4 | `web/data/waves.js` |
+| `waves.newcomers` | leg 2: squid 10, mermaid 8, sloop 6; leg 3: squid 10, mermaid 8, sloop 6, whale 4 | `web/data/waves.js` |
+| `wave.lullsEnabled` | true | `web/data/waves.js` |
+| `wave.surgeSec` | 45 (owner agreed) | `web/data/waves.js` |
+| `wave.lullSec` | 15 (owner agreed) | `web/data/waves.js` |
+| `wave.lullRateMult` | 0.15 | `web/data/waves.js` |
+| `caps.enabled` | true | `web/data/waves.js` |
+| `caps.maxAlive` | [200, 250, 300] by leg (owner agreed to 200, growing) | `web/data/waves.js` |
+| `caps.maxCoverage` | 0.25 (owner agreed) | `web/data/waves.js` |
+| `caps.lullTargetCoverage` | 0.10 | `web/data/waves.js` |
+| `coverage.cellPx` | 5 | `web/data/waves.js` |
 | `xp.first` | 6 | `web/data/xp.js` |
 | `xp.growth` | 4 | `web/data/xp.js` |
 | `xp.curve` | 0.35 | `web/data/xp.js` |
@@ -443,8 +473,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `coins.max` | 200 | `web/data/xp.js` |
 | `pickup.flySpeedPxPerSec` | 240 | `web/data/xp.js` |
 | `levelUp.inputLockSec` | 0.4 | `web/data/levelup.js` |
-| `levelUp.cards` | 3 (open item 1) | `web/data/levelup.js` |
-| `levelUp.maxCards` | 4 | `web/data/levelup.js` |
+| `levelUp.cards` | 3 (owner agreed) | `web/data/levelup.js` |
 | `levelUp.ownedWeightMult` | 1.5 | `web/data/levelup.js` |
 | `levelUp.rerolls` | 3 | `web/data/levelup.js` |
 | `levelUp.banishes` | 1 | `web/data/levelup.js` |
@@ -466,7 +495,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `tavern.maxReturn` | 1.15 | `web/data/tavern.js` |
 | `tavern.botPlays` | 1,000,000 | `web/data/tavern.js` |
 | `tavern.botToleranceSE` | 4 (standard errors) | `web/data/tavern.js` |
-| `tavern.familyMode` | false (open item 7) | `web/data/tavern.js` |
+| `tavern.familyMode` | false (owner agreed) | `web/data/tavern.js` |
 | `highTide.topCard` | 10 | `web/data/tavern.js` |
 | `highTide.returnTarget` | 1.03 | `web/data/tavern.js` |
 | `highTide.maxGuesses` | 4 | `web/data/tavern.js` |
@@ -475,7 +504,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `wheel.slices` | as in the Wheel table, section 7 (weights 40, 25, 15, 10, 10) | `web/data/tavern.js` |
 | `wheel.patchFullHullGold` | 5 | `web/data/tavern.js` |
 | `wheel.emptyUpgradeGold` | 5 | `web/data/tavern.js` |
-| `meta.goldPerDoubloon` | 10 (open item 2) | `web/data/meta.js` |
-| `meta.winMult` | 1.5 (open item 2) | `web/data/meta.js` |
+| `meta.goldPerDoubloon` | 10 (owner agreed) | `web/data/meta.js` |
+| `meta.winMult` | 1.5 (owner agreed) | `web/data/meta.js` |
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |
 | `meta.shipyard` | as in the Shipyard table, section 8 | `web/data/meta.js` |

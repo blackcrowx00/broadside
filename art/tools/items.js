@@ -120,7 +120,7 @@ export function flash(diag = false) {
     // side jets
     if (f === 0) for (const sgn of [-1, 1]) poly(m, rot([[4.5, 8], [7, 8 + sgn * 4.6], [7.6, 8 + sgn * 1.6]], a));
     const g = bands(m, f === 2 ? ['f', 'u'] : ['f', 'u', 'F', 'E']);
-    const out = outline(g, 'r');
+    const out = outline(g, 'y');
     if (f === 2) for (const [x, y] of rot([[12, 5], [13, 11], [10, 3]], a)) set(out, Math.round(x), Math.round(y), 'u');
     return rows(out);
   });

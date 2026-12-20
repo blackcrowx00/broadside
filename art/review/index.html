@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Broadside art pass 1</title>
+<meta name="claude:search" content="Heron's first art pass for Broadside, the family's sideways pirate survivors game. It shows the new Sunny Tropics sprites next to the Lab concept, the player's ship turning through 8 directions, every animated sprite sheet, and a live sea battle with a switch for the Moonlit Curse and Dusk Squall palettes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "OpenDyslexic"; src: url("fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: url("fonts/press-start-2p-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --page: #0a1f2e; --band: #0e2a3c; --card: #123447; --edge: #2b6a84; --shade: #04141d;
+  --ink: #f3ead7; --soft: #c6d8de; --gold: #f2b632; --stage: #03090d;
+}
+:root[data-theme="light"] { color-scheme: light; --page: #e8f1f3; --band: #d6e7ec; --card: #ffffff; --edge: #6f9fb2; --shade: #9dbcc8; --ink: #10222c; --soft: #2c4a57; --gold: #8a4b00; --stage: #10222c; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) { color-scheme: light; --page: #e8f1f3; --band: #d6e7ec; --card: #ffffff; --edge: #6f9fb2; --shade: #9dbcc8; --ink: #10222c; --soft: #2c4a57; --gold: #8a4b00; --stage: #10222c; }
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "OpenDyslexic", "Comic Sans MS", system-ui, sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+h1, h2, h3, .px { font-family: "Press Start 2P", "Courier New", monospace; font-weight: 400; line-height: 1.4; margin: 0; }
+h1 { font-size: clamp(20px, 6vw, 34px); color: var(--gold); margin-bottom: 14px; }
+h2 { font-size: clamp(16px, 4.6vw, 24px); color: var(--gold); margin-bottom: 12px; }
+h3 { font-size: 14px; margin: 20px 0 8px; }
+p { margin: 0 0 12px; max-width: 44em; }
+a { color: var(--gold); text-underline-offset: 3px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header { padding: 28px 0 18px; background: var(--band); }
+section { padding: 30px 0 26px; border-top: 4px solid var(--shade); }
+section:nth-of-type(even) { background: var(--band); }
+.soft { color: var(--soft); font-size: 15px; }
+.small { font-size: 14px; color: var(--soft); }
+nav.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.btn, nav.jump a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 6px 14px; border: 2px solid var(--gold); border-radius: 0; text-decoration: none; font-family: "Press Start 2P", monospace; font-size: 13px; color: var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--shade); cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--gold); color: var(--page); }
+.btn:focus-visible, nav.jump a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.bar .lab { font-size: 14px; color: var(--soft); margin-right: 4px; }
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.stage { background: var(--stage); padding: 6px; display: inline-block; max-width: 100%; }
+.cap { font-size: 14px; color: var(--soft); margin-top: 6px; max-width: 44em; }
+.pairs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.pair { background: var(--card); padding: 12px; box-shadow: 3px 3px 0 var(--shade); }
+.pair .two { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.pair figure { margin: 0; }
+.pair figcaption { font-size: 13px; color: var(--soft); text-align: center; margin-top: 4px; }
+.pair p { font-size: 14px; margin: 8px 0 0; }
+.sheets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.sheet { background: var(--card); padding: 12px; box-shadow: 3px 3px 0 var(--shade); }
+.sheet .top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.sheet .name { font-size: 15px; }
+.sheet .meta { font-size: 13px; color: var(--soft); }
+.sheet .strip { margin-top: 10px; }
+.dirs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.dirs figure { margin: 0; text-align: center; }
+.dirs figcaption { font-size: 13px; color: var(--soft); }
+.pal { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); margin: 0 0 8px; padding: 0; list-style: none; }
+.pal li { background: var(--card); padding: 3px; text-align: center; }
+.pal i { display: block; height: 22px; border: 2px solid var(--shade); }
+.pal span { display: block; font-family: "Courier New", monospace; font-size: 13px; line-height: 1.5; }
+details { background: var(--card); padding: 8px 12px; margin: 8px 0; box-shadow: 3px 3px 0 var(--shade); }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; }
+ul.notes { max-width: 44em; padding-left: 20px; }
+ul.notes li { margin-bottom: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Broadside art pass 1</h1>
+    <p>Heron's first real sprite set, built on the Sunny Tropics look you picked. The ship now turns in 8 directions, every sprite moves, and the same drawings can be recoloured for night and storm levels.</p>
+    <nav class="jump" aria-label="Jump to a part of the page">
+      <a href="#scene">Live scene</a><a href="#compare">Before and after</a><a href="#turn">Turning</a><a href="#sheets">Sprites</a><a href="#palettes">Colours</a><a href="#next">Pass 2</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="scene">
+  <div class="wrap">
+    <h2>Live scene</h2>
+    <p>About 30 seconds at sea, held sideways like the game. The ship sails and turns, its cannons fire all round, enemies come in and sink, and gems drop and sparkle.</p>
+    <div class="bar" role="group" aria-label="Colour style for every picture on this page">
+      <span class="lab">Style:</span>
+      <button class="btn" type="button" data-style="sunny" aria-pressed="true">Sunny</button>
+      <button class="btn" type="button" data-style="moonlit" aria-pressed="false">Moonlit</button>
+      <button class="btn" type="button" data-style="dusk" aria-pressed="false">Dusk</button>
+    </div>
+    <div class="bar">
+      <button class="btn" type="button" id="play" aria-pressed="false">Pause</button>
+      <button class="btn" type="button" id="crowd" aria-pressed="false">Crowd test</button>
+    </div>
+    <div class="stage"><canvas id="sea" role="img" aria-label="A sea battle: the player's sloop sails in loops and fires cannonballs in all directions at rowboats, sharks, fire ships, a sea serpent, ghost ships and the Fort Barnacle boss, next to a small island with palms."></canvas></div>
+    <p class="cap" id="seacap">Drawn at 256 × 128 game pixels and scaled up in whole steps, so every pixel stays sharp. Crowd test adds 150 rowboats to check they still read as separate boats.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>Before and after</h2>
+    <p>The Lab concept on the left, pass 1 on the right, both at the same pixel size. The new sprites have twice the pixels, more shades per material, and they move.</p>
+    <div class="pairs" id="pairs"></div>
+  </div>
+</section>
+
+<section id="turn">
+  <div class="wrap">
+    <h2>Turning</h2>
+    <p>All 8 directions are drawn, with the light from the top left in every one, so nothing is flipped and the light never jumps. The flag, the sail stripe and the rail are the player's blue; enemies never use it. Red belongs to the enemies.</p>
+    <div class="stage"><canvas id="turntable" role="img" aria-label="The player's sloop turning on the spot through all 8 directions, bobbing on the water."></canvas></div>
+    <div class="dirs" id="dirs"></div>
+  </div>
+</section>
+
+<section id="sheets">
+  <div class="wrap">
+    <h2>Every sprite</h2>
+    <p>Each sprite plays its frames on the left; every frame is laid out on the right. Enemies face right and the game mirrors them.</p>
+    <div class="sheets" id="sheetgrid"></div>
+  </div>
+</section>
+
+<section id="palettes">
+  <div class="wrap">
+    <h2>Colours</h2>
+    <p>One list of 46 colour slots. Every sprite uses slot codes, so Moonlit Curse and Dusk Squall are the same drawings with a different list: new levels cost no new drawing.</p>
+    <div id="pals"></div>
+    <h3>What changed from the concept's 25 colours</h3>
+    <ul class="notes">
+      <li>Every material now has 3 or 4 shades (wood, sails, stone, green, gems, sea, sand), so shapes look round instead of flat.</li>
+      <li>A separate inner-line colour, lighter than the outline, for edges inside a sprite.</li>
+      <li>The player gets its own blue; the enemy colour is red. Neither is used by the other side.</li>
+      <li>New ramps for the ghost glow, skin shade, flame core and darker sea, and the ink is a touch deeper.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <h2>Pass 2 would add</h2>
+    <ul class="notes">
+      <li>Turning and attack frames for the enemies (now they only mirror), and a sinking animation drawn for each one.</li>
+      <li>16 directions for the player's ship if steering feels steppy, plus a hand clean-up of the diagonal views.</li>
+      <li>Weapon and upgrade icons, the HUD, the level-up cards and the port screens in this style.</li>
+      <li>More island pieces (cliffs, docks, a port), whirlpools and the kraken.</li>
+      <li>A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.</li>
+    </ul>
+    <p class="soft">Heron, Crow's Nest, 20 December 2026. All art is original to Broadside. Fonts: OpenDyslexic for reading and Press Start 2P for titles, both bundled under the SIL Open Font License.</p>
+  </div>
+</section>
+</main>
+
+<script type="module" src="review.js"></script>
+</body>
+</html>

@@ -37,7 +37,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 
 - **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) spawns on the spawn ring instead of a Storm Front. Normal waves stop; escorts then spawn at `boss.escortRatePerSec` (1.0) using the leg's last-minute mix (WAVE-2), still under the caps (CAP rules).
 - **BOSS-2** The boss has `boss.hp` (6000) hit points, moves at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3) and has a body radius of `boss.radiusPx` (30).
-- **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (8) if it hits the ship, then disappears.
+- **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (8) if it overlaps the ship, then disappears.
 - **BOSS-4** Once the boss has been alive for `boss.enrageAfterSec` (120), its speed and all its damage are multiplied by `boss.enrageMult` (1.25), and again every `boss.enrageEverySec` (30) after that, so a boss fight always ends.
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
 
@@ -139,13 +139,14 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-8** Sea Horse wobbles: it heads for the ship like FOE-2, but sways side to side across its path by up to `foes.seaHorse.wobblePx` (10) at `foes.seaHorse.wobbleHz` (1) swings per second.
 - **FOE-9** Crab is slow and tough for its size. It heads straight for the ship (FOE-2) and has no other trick.
 - **FOE-10** Squid jets: it always faces the ship and repeats a dash of `foes.squid.jetSec` (0.5) at `foes.squid.jetSpeedPxPerSec` (110), then a drift of `foes.squid.driftSec` (1.0) at `foes.squid.driftSpeedPxPerSec` (15).
-- **FOE-11** Mermaid dives: every `foes.mermaid.diveEverySec` (5) she dives for `foes.mermaid.diveSec` (1.5) and keeps swimming at the ship. While under water she can't be targeted or hit (shots pass over her) and deals no touch damage. She still counts toward the caps.
-- **FOE-12** Pirate Sloop keeps its distance: it steers toward the ship when farther than `foes.sloop.holdRangePx` (110) and away from it when nearer. Every `foes.sloop.shotSec` (2.5), if the ship is within `foes.sloop.shotRangePx` (200), it fires one cannonball straight at the ship at `foes.sloop.shotSpeedPxPerSec` (100). The ball deals `foes.sloop.shotDamage` (6) if it hits the ship, then disappears; it also disappears after `foes.sloop.shotRangePx`. Sloop balls never hit foes and don't count toward coverage.
-- **FOE-13** Whale charges: it heads slowly for the ship, and every `foes.whale.chargeEverySec` (6), if the ship is within `foes.whale.chargeRangePx` (150), it rushes in a straight line toward where the ship was, at its speed × `foes.whale.chargeSpeedMult` (3), for `foes.whale.chargeSec` (1), without turning. Its push on the ship is still limited by FOE-2.
-- **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
-- **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) every `foes.tuna.everySec` (50) of leg time, during surges and lulls and the boss fight, but not during a Storm Front. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
+- **FOE-11** Mermaid dives: her dive timer starts at spawn. Every `foes.mermaid.diveEverySec` (5) she dives for `foes.mermaid.diveSec` (1.5) (so her first dive starts 5 s after she spawns), and she keeps swimming at the ship. While under water: she can't be targeted, and nothing from the ship hurts her: cannonballs and Parrots pass over her (GUN-4, GUN-7), Powder Keg and Mortar blasts skip her (GUN-6, GUN-8), and an armed keg does not go off when she touches it. She deals no touch damage. The storm wall still sinks her (STORM-5). She still counts toward the caps and coverage.
+- **FOE-12** Pirate Sloop keeps its distance: it steers toward the ship when farther than `foes.sloop.holdRangePx` (110) and away from it when nearer. Its gun timer starts at spawn, so the first shot can come `foes.sloop.shotSec` (2.5) after it spawns. When the timer is up and the ship is within `foes.sloop.shotRangePx` (200), it fires one cannonball straight at the ship at `foes.sloop.shotSpeedPxPerSec` (100), and the timer restarts. If the ship is out of range, the gun stays ready (like GUN-1) and fires on the first tick the ship is in range. The ball has radius `foes.sloop.shotRadiusPx` (2) and deals `foes.sloop.shotDamage` (6) if it overlaps the ship, then disappears; it also disappears after `foes.sloop.shotRangePx`. Sloop balls never hit foes and don't count toward coverage.
+- **FOE-13** Whale charges: it heads slowly for the ship. Its charge timer starts at spawn. When `foes.whale.chargeEverySec` (6) is up and the ship is within `foes.whale.chargeRangePx` (150), it rushes in a straight line toward where the ship was, at its speed × `foes.whale.chargeSpeedMult` (3), for `foes.whale.chargeSec` (1), without turning; the timer restarts when the charge starts. If the ship is out of range, the charge stays ready (like GUN-1) and starts on the first tick the ship is in range. Its push on the ship is still limited by FOE-2.
+- Timers in FOE-11 to FOE-13 carry over when a foe is recycled (FOE-6).
+- **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns. Tuna and other foes push each other apart like any foes (FOE-2); a pushed tuna keeps its heading and does not steer back to its old line. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
+- **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) each time the leg timer reaches a whole multiple of `foes.tuna.everySec` (50): at 50, 100, 150, 200 and 250 s, during surges and lulls alike. No tuna come once a Storm Front has begun. On the last leg the leg timer keeps counting through the boss fight (RUN-3: it counts play ticks), so tuna keep coming at 300, 350 s and so on until the run ends. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
 - **FOE-16** A sunk tuna drops its gem and a health pack where it sank.
-- **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
+- **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. A pack picked up at full hull is used up and gives nothing. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
 
 Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 25). Speed is in px/s. "First leg" is the first leg the foe can appear in (WAVE-8, WAVE-9).
 
@@ -157,12 +158,12 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Sea Horse | 5 | 55 | 3 | 4 | 6 | small | 10%, 1 gold | 1 |
 | Crab | 24 | 25 | 6 | 6 | 8 | small | 20%, 1 gold | 1 |
 | Tuna (harmless) | 20 | 60 | 0 | 7 | 9 | small, plus a health pack | none | 1 |
-| Squid | 30 | 110 dash, 15 drift | 8 | 7 | 10 | medium | 30%, 2 gold | 2 |
+| Squid | 30 | none (uses its dash 110 and drift 15, FOE-10) | 8 | 7 | 10 | medium | 30%, 2 gold | 2 |
 | Mermaid | 35 | 45 | 8 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 3 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
 | Sea Serpent (elite) | 400 | 45 | 12 | 14 | 16 | large | 100%, 20 gold, plus a chest | 1 |
-| Fort Barnacle (boss) | 6000 | 20 | 25 | 30 | 32 | none | none | 3 |
+| Fort Barnacle (boss) | 6000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
 Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn sprite's size; Heron updates it when the real sprites land.
 
@@ -336,7 +337,7 @@ Shipyard v1 (`web/data/meta.js`):
 - **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, including tuna, foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
-- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Widened from 288 × 132 on 2026-12-20, same shape, because the owner found the view too zoomed in; Heron's art review page uses the same view.)
+- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page shows 360 × 165 for the owner to confirm.)
 - **DET-7** The run seed is part of the results (RUN-9), so any run can be replayed from its seed and input log.
 
 ## Balance targets (for Petrel's tuning, not rules)
@@ -346,6 +347,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - Level 6 by about 1:00, level 15 by the end of leg 1, level 25 by the end of leg 2, about level 30 at the boss.
 - About 100 to 150 gold at the first port.
 - About 30 to 60 doubloons for an average run, so the first Shipyard rank comes after one or two runs.
+- The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
 
 ## Deferred (not in v1)
@@ -355,14 +357,14 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - More weapons (Swivel Gun, Grapeshot, Chain Shot, Harpoon Line, Boarding Crew, Signal Flares), more crew (Spyglass, Iron Figurehead, Quartermaster, Ship's Cat), more evolutions (Storm Parrot and others) and two-weapon unions.
 - Legs 2 and 3's own wave tables and foes, swarm events, islands and reefs, the night leg (Moonlit Curse) and storm leg (Dusk Squall).
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
-- Ship classes, looks and upgrades (open item 1), captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
+- Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - Gamepad (later build), mid-run saves, save export, leaderboards.
 
 ## Open items (for the owner)
 
 The first 8 were answered on 2026-12-20 (see `docs/DECISIONS.md`). Still open:
 
-1. **Ship variants and upgrades:** how should the player's ship grow? *Skua recommends both kinds*: a few hull classes (for example Sloop, Brig, Frigate, each with its own hull, speed and look) unlocked with doubloons in the Shipyard, plus the ship's look changing during a run as upgrades stack (more guns on deck, bigger sails, a figurehead), with paint and flag colours as free cosmetic picks. Heron draws the looks first; Skua then writes the classes as rules.
+1. **Ship variants and upgrades:** how should the player's ship grow, and in v1 or later? *Skua recommends both kinds, after the vertical slice* (v1 keeps one ship so the first playtest stays simple): a few hull classes (for example Sloop, Brig, Frigate, each with its own hull, speed and look) unlocked with doubloons in the Shipyard, plus the ship's look changing during a run as upgrades stack (more guns on deck, bigger sails, a figurehead), with paint and flag colours as free cosmetic picks. Heron draws the looks first; Skua then writes the classes as rules.
 
 ## Starting values
 
@@ -426,7 +428,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
-| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec, touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
+| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
 | `foes.seaHorse.wobblePx`, `foes.seaHorse.wobbleHz` | 10, 1 | `web/data/enemies.js` |
 | `foes.squid.jetSec`, `foes.squid.jetSpeedPxPerSec` | 0.5, 110 | `web/data/enemies.js` |
 | `foes.squid.driftSec`, `foes.squid.driftSpeedPxPerSec` | 1.0, 15 | `web/data/enemies.js` |
@@ -434,6 +436,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foes.sloop.holdRangePx` | 110 | `web/data/enemies.js` |
 | `foes.sloop.shotSec`, `foes.sloop.shotRangePx` | 2.5, 200 | `web/data/enemies.js` |
 | `foes.sloop.shotSpeedPxPerSec`, `foes.sloop.shotDamage` | 100, 6 | `web/data/enemies.js` |
+| `foes.sloop.shotRadiusPx` | 2 | `web/data/enemies.js` |
 | `foes.whale.chargeEverySec`, `foes.whale.chargeRangePx` | 6, 150 | `web/data/enemies.js` |
 | `foes.whale.chargeSpeedMult`, `foes.whale.chargeSec` | 3, 1 | `web/data/enemies.js` |
 | `foes.tuna.everySec` | 50 | `web/data/enemies.js` |
@@ -447,6 +450,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.volleyShots` | 12 | `web/data/enemies.js` |
 | `boss.shotSpeedPxPerSec` | 90 | `web/data/enemies.js` |
 | `boss.shotRangePx` | 300 | `web/data/enemies.js` |
+| `boss.shotRadiusPx` | 3 | `web/data/enemies.js` |
 | `boss.shotDamage` | 8 | `web/data/enemies.js` |
 | `boss.escortRatePerSec` | 1.0 | `web/data/enemies.js` |
 | `boss.enrageAfterSec` | 120 | `web/data/enemies.js` |
@@ -461,8 +465,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `wave.lullSec` | 15 (owner agreed) | `web/data/waves.js` |
 | `wave.lullRateMult` | 0.15 | `web/data/waves.js` |
 | `caps.enabled` | true | `web/data/waves.js` |
-| `caps.maxAlive` | [200, 250, 300] by leg (owner agreed to 200, growing) | `web/data/waves.js` |
-| `caps.maxCoverage` | 0.25 (owner agreed) | `web/data/waves.js` |
+| `caps.maxAlive` | [200, 250, 300] by leg (owner agreed to 200 and to growth; 250 and 300 are Skua's starting numbers) | `web/data/waves.js` |
+| `caps.maxCoverage` | 0.25 (owner agreed; keeping it fixed as foes grow is Skua's starting choice) | `web/data/waves.js` |
 | `caps.lullTargetCoverage` | 0.10 | `web/data/waves.js` |
 | `coverage.cellPx` | 5 | `web/data/waves.js` |
 | `xp.first` | 6 | `web/data/xp.js` |

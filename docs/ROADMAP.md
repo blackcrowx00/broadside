@@ -5,7 +5,7 @@
 - [x] Heron: art pass 1, a much better Sunny Tropics sprite set (ship with turning angles, enemies, boss, pickups, tiles), shown on a page the owner can open next to the Lab concept.
   - Art pass 1 drawn 2026-12-20: palettes and sprites in `web/art/`, review page at `art/review/index.html` (serve the repo, then open it), notes in `art/README.md`. Jack approved (broadside #3). Pass 2 list: cleaner diagonal ship views, less smoke over the player in crowds, owner feedback.
 - [x] Skua: `docs/RULES.md` v1: the run (three legs, ports), cannons all around, level-ups, wave and screen-coverage limits, gold and doubloons.
-  - 2026-12-20: owner's 8 answers written in (3 cards with Lucky Doubloon rerolls, caps agreed and growing by leg, all-around cannons, buoy arrow, wider 360 × 165 view, 7 new foe types and health packs); one open item left (ship variants). Jack approved (broadside #2).
+  - 2026-12-20: owner's 8 answers written in (3 cards with Lucky Doubloon rerolls, caps agreed and growing by leg, all-around cannons, buoy arrow, wider 360 × 165 view, 7 new foe types and health packs); the last open item (ship variants) answered the same day (broadside #4). Jack approved (broadside #2).
 - [ ] Tern: bring the Lab prototype in as the start of `web/engine/` and `web/js/`, set up `npm test` and `npm run simulate`, and the offline web app shell (service worker and version).
 - [ ] Petrel: a playtest check for screen coverage and stuck runs.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.

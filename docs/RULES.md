@@ -1,6 +1,6 @@
 # Rules v1
 
-Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (one sea leg, a port, the boss). The owner answered the first 8 open items on 2026-12-20 (see `docs/DECISIONS.md`). Owner decisions in `docs/DECISIONS.md` always win over this file.
+Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (one sea leg, a port, the boss). The owner answered all 9 open items on 2026-12-20 (see `docs/DECISIONS.md`). Owner decisions in `docs/DECISIONS.md` always win over this file.
 
 ## How to read this
 

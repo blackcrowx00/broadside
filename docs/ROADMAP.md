@@ -1,13 +1,13 @@
 # Roadmap
 
 ## Phase 1: foundations (current)
-- [ ] Team hired (this pull request).
+- [x] Team hired (broadside #1, merged 2026-12-20).
 - [ ] Heron: art pass 1, a much better Sunny Tropics sprite set (ship with turning angles, enemies, boss, pickups, tiles), shown on a page the owner can open next to the Lab concept.
   - Art pass 1 drawn 2026-12-20: palettes and sprites in `web/art/`, review page at `art/review/index.html` (serve the repo, then open it), notes in `art/README.md`. Waiting on Jack and the owner.
 - [ ] Skua: `docs/RULES.md` v1: the run (three legs, ports), cannons all around (owner's leaning, to confirm), level-ups (3 or 4 cards), proposed wave and screen-coverage limits for the owner, gold and doubloons.
 - [ ] Tern: bring the Lab prototype in as the start of `web/engine/` and `web/js/`, set up `npm test` and `npm run simulate`, and the offline web app shell (service worker and version).
 - [ ] Petrel: a playtest check for screen coverage and stuck runs.
-- [ ] Name: pick the real name from the Lab's name research.
+- [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
 ## Later phases (from the Lab build plan)
 - Vertical slice: one full sea leg with real art, a port and a boss.

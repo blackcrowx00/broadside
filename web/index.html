@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a5482">
+<title>Broadside</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="game" aria-label="The sea"></canvas>
+
+<div id="hud" hidden>
+  <div class="bars">
+    <div class="bar"><div id="hull"></div></div>
+    <div class="bar xp"><div id="xpbar"></div></div>
+  </div>
+  <div class="readout"><span id="legno"></span> · <span id="level"></span> · <span id="clock"></span> · <span id="gold"></span> · <span id="sunk"></span></div>
+</div>
+<button id="pausebtn" aria-label="Pause" hidden>II</button>
+<div id="debug" hidden></div>
+
+<section id="title" class="screen">
+  <h1>Broadside</h1>
+  <p>Steer with your thumb anywhere on the sea (or the arrow keys / WASD). Your cannons fire on their own at the nearest foe.</p>
+  <div class="row">
+    <button data-leg="1" class="big">Set sail</button>
+  </div>
+  <div class="row">
+    <button data-leg="2">Leg 2 preview</button>
+    <button data-leg="3">Leg 3 preview</button>
+  </div>
+  <p class="small">First playable build: no level-up cards, port or boss yet. <span id="version"></span></p>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <h2>Paused</h2>
+  <div class="row">
+    <button id="continue" class="big">Continue</button>
+    <button id="quit">Quit run</button>
+  </div>
+</section>
+
+<section id="over" class="screen" hidden>
+  <h2>Ship sunk</h2>
+  <p id="overtext"></p>
+  <div class="row"><button data-again class="big">Sail again</button></div>
+</section>
+
+<section id="legend" class="screen" hidden>
+  <h2>Leg survived!</h2>
+  <p id="legendtext"></p>
+  <p class="small">The Storm Front, the port and the boss come in the next build.</p>
+  <div class="row"><button data-again class="big">Sail again</button></div>
+</section>
+
+<section id="rotate" class="screen" hidden>
+  <div class="phone" aria-hidden="true"></div>
+  <h2>Turn your phone sideways</h2>
+  <p>Broadside plays sideways. Then tap Continue.</p>
+</section>
+
+<canvas id="pad" aria-hidden="true"></canvas>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

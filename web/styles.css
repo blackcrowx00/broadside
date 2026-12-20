@@ -1,0 +1,69 @@
+/* Broadside: first playable shell (Tern). Heron owns the look and will
+   restyle this; it only lays out the HUD and screens so they work on a phone:
+   safe areas on both sides, tap targets of at least 44 px, sideways only.
+   System fonts for now: the game's own fonts are Heron's and the owner's call. */
+:root {
+  --ink: #1f1220;
+  --sail: #fff3d8;
+  --sea: #0a5482;
+  --gold: #e9a426;
+  --hull: #4cc05a;
+  --blue: #2f5bd8;
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--ink);
+  overscroll-behavior: none; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--sail); }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+/* The thumb pad is drawn above everything, HUD and screens included (MOVE-3). */
+#pad { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+#hud {
+  position: fixed; top: max(6px, var(--safe-t)); left: max(10px, var(--safe-l)); right: max(64px, calc(var(--safe-r) + 64px));
+  pointer-events: none; z-index: 10; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink);
+}
+#hud[hidden] { display: none; }
+.bars { display: flex; gap: 8px; max-width: 420px; }
+.bar { flex: 1; height: 9px; background: rgba(31, 18, 32, .6); border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.bar > div { height: 100%; width: 0; background: var(--hull); }
+.bar.xp > div { background: var(--blue); }
+.readout { margin-top: 4px; font-size: 13px; font-weight: 600; }
+
+#pausebtn {
+  position: fixed; top: max(6px, var(--safe-t)); right: max(10px, var(--safe-r)); z-index: 20;
+  min-width: 44px; min-height: 44px; font: inherit; font-size: 17px; font-weight: 700;
+  color: var(--sail); background: rgba(31, 18, 32, .55); border: 2px solid var(--sail); border-radius: 10px;
+}
+#pausebtn[hidden] { display: none; }
+#debug {
+  position: fixed; left: max(8px, var(--safe-l)); bottom: max(6px, var(--safe-b)); z-index: 10;
+  font: 11px ui-monospace, monospace; background: rgba(0, 0, 0, .55); padding: 3px 6px; border-radius: 4px; pointer-events: none;
+}
+#debug[hidden] { display: none; }
+
+.screen {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; background: rgba(10, 20, 40, .72);
+  padding: max(12px, var(--safe-t)) max(16px, var(--safe-r)) max(12px, var(--safe-b)) max(16px, var(--safe-l));
+}
+.screen[hidden] { display: none; }
+.screen h1 { margin: 0; font-size: 34px; letter-spacing: 2px; color: var(--gold); text-shadow: 0 3px 0 var(--ink); }
+.screen h2 { margin: 0; font-size: 26px; }
+.screen p { margin: 0; max-width: 520px; font-size: 15px; line-height: 1.4; }
+.screen .small { font-size: 12px; opacity: .8; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.screen button {
+  min-width: 44px; min-height: 44px; padding: 0 18px; font: inherit; font-size: 16px; font-weight: 700;
+  color: var(--ink); background: var(--sail); border: 3px solid var(--ink); border-radius: 12px;
+}
+.screen button.big { min-height: 52px; padding: 0 28px; font-size: 19px; background: var(--gold); }
+#rotate { z-index: 40; background: var(--ink); }
+#rotate .phone { width: 34px; height: 60px; border: 4px solid var(--sail); border-radius: 8px; animation: turn 1.6s ease-in-out infinite; }
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

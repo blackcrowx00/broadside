@@ -1,0 +1,19 @@
+{
+  "name": "broadside",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Broadside (working title): a solo, sideways pirate survivors-style roguelike for phones. Offline web app in web/.",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "simulate": "node tools/simulate.js",
+    "start": "node tools/serve.js",
+    "check:browser": "node tools/browser-check.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

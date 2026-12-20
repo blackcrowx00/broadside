@@ -13,7 +13,7 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-18
 - **Solo game.** One player, one ship. Reason: owner's call.
 - **Sideways only on phones.** Held upright, the game asks you to turn the phone. Reason: owner's call; PokéSurvivor plays this way and it works.
-- **Floating thumb pad.** It appears wherever the thumb touches, anywhere on screen, drawn on top of everything; Reason: owner's description of how it should feel. (Lab design adds: a tap on Pause still pauses.)
+- **Floating thumb pad.** It appears wherever the thumb touches, anywhere on screen, drawn on top of everything. Reason: owner's description of how it should feel. (Lab design adds: a tap on Pause still pauses.)
 - **Computers: arrow keys now, a plugged-in controller in a later build.** Reason: owner's note. (Lab design adds WASD.)
 - **Gambling with in-game gold only**, odds shown, plays capped, nothing to buy. Reason: Lab design and studio choice for a family game (not an owner decision; the owner hasn't objected).
 - **Original game.** PokéSurvivor was studied for how it works, never copied (its code license is noncommercial). Reason: studio rule.

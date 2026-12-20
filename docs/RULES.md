@@ -31,6 +31,7 @@ Skua, 2026-12-20. Draft v1: the run frame plus enough rules for the vertical sli
 - **STORM-4** The storm wall is a straight line at right angles to the ship-to-buoy direction. It starts `storm.wallBehindPx` (200) behind the ship and moves toward the buoy at `storm.wallSpeedPxPerSec` (30), slower than the ship.
 - **STORM-5** While the ship is behind the wall it takes `storm.damagePerSec` (10) hull damage. A foe behind the wall sinks with no drops.
 - **STORM-6** When the ship comes within `storm.buoyRadiusPx` (24) of the buoy, the leg ends: remaining foes are cleared and the run goes to port.
+- **STORM-7** From storm start, foes no longer push the ship (FOE-2), so a crowd can't pin it behind the wall. They still deal touch damage.
 
 ### The boss (how the last leg ends)
 
@@ -126,7 +127,7 @@ Crew in v1 (`web/data/crew.js`), effect per level:
 ## 4. Foes and waves
 
 - **FOE-1** Foe types come from data. v1: Rowboat Raider, Shark and Fire Ship; the Sea Serpent elite; the Fort Barnacle boss. Each type has hit points, speed, touch damage, body radius, cover radius (CAP-2), gem tier, coin chance and coin value.
-- **FOE-2** Foes steer straight at the ship and push apart from their neighbours. A push never moves the ship more than `crowd.maxPushPx` (1.5) in one tick.
+- **FOE-2** Foes steer straight at the ship and push apart from their neighbours. A push never moves the ship more than `crowd.maxPushPx` (1.0) in one tick. A data check keeps `crowd.maxPushPx` × `sim.tickHz` below `ship.speedPxPerSec` (60 against 80 px/s), so a crowd can never hold the ship still.
 - **FOE-3** A foe touching the ship deals its touch damage at most once per `foe.touchCooldownSec` (0.5).
 - **FOE-4** A Fire Ship that touches the ship explodes: it deals its touch damage once and sinks, dropping its loot.
 - **FOE-5** A sunk foe drops one gem of its tier where it sank and, with its coin chance (loot stream), one coin worth its coin value. An elite also drops a chest.
@@ -170,7 +171,7 @@ Leg 1 wave table (`web/data/waves.js`). In v1 legs 2 and 3 reuse it, made harder
 The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). These limits keep the sea busy but readable. All of them wait for the owner's yes.
 
 - **CAP-1 (proposal)** At most `caps.maxAlive` (200) foes are alive at once, on screen or off.
-- **CAP-2 (proposal)** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (4) world px (72 × 33 = 2,376 cells). A cell is covered when its centre lies inside at least one foe's cover circle (its cover radius, boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once.
+- **CAP-2 (proposal)** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (4) world px (72 × 33 = 2,376 cells). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
 - **CAP-3 (proposal)** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens.
 - **CAP-4 (proposal)** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
 - **CAP-5 (proposal)** Elites and the boss ignore the caps and always spawn, but they count toward them.
@@ -190,7 +191,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 
 - **LVL-1** A level-up pauses play and opens the picker. Card taps and keys are ignored for the first `levelUp.inputLockSec` (0.4) so a steering thumb doesn't pick by accident.
 - **LVL-2** The picker shows `levelUp.cards` (3) cards. With Lucky Doubloon, one roll (loot stream) can add a 4th card, with a chance of its level × `crew.luckyDoubloon.fourthCardPerLevel` (0.10). Never more than `levelUp.maxCards` (4).
-- **LVL-3** The pool holds: a new weapon (if a weapon slot is free), the next level of each owned weapon below max, a new crew member (if a crew slot is free) and the next level of each owned crew member below max. Banished items and evolved weapons are left out.
+- **LVL-3** The pool holds: a new weapon (if a weapon slot is free), the next level of each owned weapon below max, a new crew member (if a crew slot is free) and the next level of each owned crew member below max. Each unowned weapon and each unowned crew member is its own item in the pool. Banished items and evolved weapons are left out.
 - **LVL-4** Cards are drawn from the pool with no repeats (loot stream). Each item's weight is its data `weight` (1), × `levelUp.ownedWeightMult` (1.5) for something the ship already has.
 - **LVL-5** If the pool has fewer items than cards, fill-in cards fill the gaps, in order: Patch Hull (+`levelUp.patchHull` (20) hull), then Gold Pouch (+`levelUp.goldPouch` (15) gold), repeating as needed. A picker never shows zero cards.
 - **LVL-6** Picking a card applies it and closes the picker, or opens the next queued one. On a keyboard, keys 1 to 4 pick cards.
@@ -202,7 +203,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 ## 6. Gold and doubloons
 
 - **GOLD-1** Gold is in-run money. It starts at 0 each run, coins add their value, and it is gone when the run ends.
-- **GOLD-2** "Gold earned at sea" is all gold the run gains outside the tavern: coins, skip gold, Gold Pouch cards and chest gold. Tavern wins and losses don't count, and spending never lowers it.
+- **GOLD-2** "Gold earned at sea" is all gold the run gains outside the tavern: coins, skip gold, Gold Pouch cards from level-ups and chest gold. Gold that comes from the tavern (winnings, Wheel gold, a Gold Pouch picked from a Wheel upgrade) is tavern gold and never counts (TAV-9). Tavern losses don't lower it, and neither does spending.
 - **GOLD-3** Gold never goes below 0, and nothing can be bought for more gold than the ship has.
 - **GOLD-4** Gold can never be bought with real money or anything outside the game. The game has no purchases, no ads and no payment code (a test scans `web/` for payment APIs and store links).
 - **META-1** When a run ends, doubloons earned = floor(gold earned at sea ÷ `meta.goldPerDoubloon` (10)), × `meta.winMult` (1.5) for a win, rounded down. They are banked for a win, a loss or a quit alike. (Open item 2.)
@@ -234,20 +235,25 @@ Gold only, odds shown, plays capped, nothing to buy, ever (hard rule 8).
 - **TAV-5** The odds are on screen in plain words before the player stakes. They come from the same code and data that decide the result, so the shown odds always equal the real odds.
 - **TAV-6** A result is decided (tavern stream) the moment the play is committed, before any animation. The animation only shows that result; there are no designed near-misses.
 - **TAV-7** The tavern uses its own random stream, so playing or not never changes what happens at sea or in the loot.
-- **TAV-8** For any choices the player makes, each game's expected return (average payout ÷ stake, before rounding to whole gold) lies between `tavern.minReturn` (1.00) and `tavern.maxReturn` (1.15). It is computed from data when the game loads, and a seeded bot test of `tavern.botPlays` (1,000,000) plays must land within `tavern.botTolerance` (0.01) of it.
-- **TAV-9** Tavern results never change doubloons or Shipyard ranks (GOLD-2, META-1).
+- **TAV-8** Expected return is counted in whole gold actually paid (after HT-6's rounding), divided by the stake. Hull, upgrade cards and any other non-gold prize count as 0. For every named strategy and game state in TAV-13, it lies between `tavern.minReturn` (1.00) and `tavern.maxReturn` (1.15).
+- **TAV-9** Tavern results never change doubloons or Shipyard ranks. Any gold that comes from the tavern is tavern gold, never sea gold (GOLD-2), including a Gold Pouch or Patch gold won there.
 - **TAV-10** No pressure: no countdowns, streaks, "one more go" prompts or auto-replays, and Leave is one tap from every tavern screen.
 - **TAV-11** Family mode (`tavern.familyMode`, false): games use fun chips worth nothing, gold never changes, and plays are still capped.
 - **TAV-12** v1 has two games, High Tide and the Wheel of the Four Winds, and both are open at every port (`tavern.games`).
+- **TAV-13** TAV-8 is checked in two ways for each named strategy below.
+  - **Exact:** the return is computed by listing every possible outcome. For High Tide that is all 30,240 deals of the 5 cards a play can use. HT-6's fair rounding pays the exact pot on average, so the listing gives the rounded-gold average exactly. For the Wheel, it is the slice weights.
+  - **Bot:** a seeded run of `tavern.botPlays` (1,000,000) plays through the real engine must land within `tavern.botToleranceSE` (4) standard errors of the exact value. The standard error is computed exactly from that strategy's own spread of payouts. The run is seeded, so it gives the same result every time and is never flaky.
+  - **High Tide strategies:** *Safe-k* always picks the side with more winning cards (Higher on an even split) and cashes out after k right guesses, for k = 0 to 4. *Long-k* always picks the side with fewer winning cards (the only open side if one is off) and cashes out after k right guesses, for k = 1 to 4. *Random* picks a side and a stopping point from the test's own seed.
+  - **Wheel states:** below full hull with upgrades left in the pool; full hull with upgrades left; full hull with an empty pool (the highest-paying state).
 
 ### High Tide (higher or lower)
 
 - **HT-1** The deck is one card of each value from 1 to `highTide.topCard` (10), shuffled for each play (tavern stream). There are never ties.
 - **HT-2** After the stake is placed, one card is turned face up. The player picks Higher, Lower or Cash Out.
-- **HT-3** Each button shows its chance in plain words ("Higher: 6 of 9 cards, 67%") and what it pays ("pays ×1.54"). A button with no winning cards left is off.
+- **HT-3** Each button shows its chance in plain words ("Higher: 6 of 9 cards, 67%"), what it pays ("×1.54") and what the pot becomes ("pot 7.70 gold"). A button with no winning cards left is off. Percentages shown are rounded to whole numbers; the "6 of 9" is exact.
 - **HT-4** A guess's payout factor = floor(`highTide.returnTarget` (1.03) × 100 × cards left ÷ winning cards) ÷ 100, in whole hundredths. So every guess, wise or wild, returns between 1.02 and 1.03 on average.
-- **HT-5** A right guess multiplies the pot by that factor, and the new card becomes the face card. A wrong guess loses the pot and ends the play.
-- **HT-6** Cash Out pays the pot (rounded down to whole gold) at any time. After `highTide.maxGuesses` (4) right guesses the game cashes out by itself.
+- **HT-5** A right guess multiplies the pot by that factor, and the new card becomes the face card. A wrong guess loses the pot and ends the play. The pot is kept exact, with no rounding until cash-out (whole-number maths, so Node and Safari agree).
+- **HT-6** Cash Out pays the pot at any time, in whole gold with fair rounding. The whole part is paid for sure, plus 1 more gold with a chance equal to the part after the point (tavern stream, decided when Cash Out is tapped). The button shows both amounts and their chances, for example "Cash out: 6 gold (75%) or 5 gold (25%)", or just one amount when the pot is whole. So every shown payout is paid as shown, and the average paid equals the exact pot. After `highTide.maxGuesses` (4) right guesses the game cashes out by itself, the same way.
 - **HT-7** Cashing out before any guess returns the stake; the play is still used.
 
 High Tide, first guess (9 cards left):
@@ -265,20 +271,23 @@ High Tide, first guess (9 cards left):
 | 9 | 1 of 9 (11%), ×9.27 | 8 of 9 (89%), ×1.15 |
 | 10 | off | 9 of 9 (100%), ×1.03 |
 
+High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to at most 1.03⁴ ≈ 1.126 (four guesses), for any choices.
+
 ### Wheel of the Four Winds
 
 - **WHL-1** The stake is a fee of `wheel.fee` (15) gold. Each port allows `wheel.spinsPerPort` (1) spin, which counts as a tavern play.
 - **WHL-2** Slices and their weights come from data. The wheel draws each slice with an angle share equal to its weight ÷ the total weight, and lists each slice's chance in words.
-- **WHL-3** A Free Upgrade opens a picker of `levelUp.cards` cards drawn from the tavern stream, with no reroll or banish. Hull +20 never goes above max hull.
-- **WHL-4** The expected return uses each slice's `goldValue` from data (table below): 16.25 gold back for a 15-gold fee, 108%.
+- **WHL-3** A Free Upgrade opens a picker of up to `levelUp.cards` real upgrades drawn from the tavern stream, with no fill-in cards and no reroll or banish. If the pool is empty, it pays `wheel.emptyUpgradeGold` (5) gold instead.
+- **WHL-4** Patch gives +20 hull, never above max hull. If the hull is already full when the wheel is spun, Patch pays `wheel.patchFullHullGold` (5) gold instead. The wheel shows this before the spin.
+- **WHL-5** Counted in gold alone (TAV-8), the wheel returns 15.75 gold for a 15-gold fee (105%) in every state. With a full hull it returns 16.50 (110%), and with a full hull and an empty pool 17.00 (113%). Hull and upgrades are extras on top and are never counted.
 
-| Slice | Chance | Prize | Gold value (for the average) |
+| Slice | Chance | Prize | Gold counted (TAV-8) |
 |---|---|---|---|
-| Fair Wind | 30% | 30 gold (double the fee) | 30 |
-| Fee Back | 15% | 15 gold | 15 |
-| Patch | 20% | +20 hull | 10 (the Shipwright's repair price) |
-| Free Upgrade | 15% | one card pick (WHL-3) | 20 (the cheapest shop upgrade) |
-| Becalmed | 20% | nothing | 0 |
+| Fair Wind | 40% | 30 gold (double the fee) | 30 |
+| Fee Back | 25% | 15 gold | 15 |
+| Patch | 15% | +20 hull, or 5 gold if the hull is full | 0, or 5 if full |
+| Free Upgrade | 10% | one card pick (WHL-3), or 5 gold if none left | 0, or 5 if none left |
+| Becalmed | 10% | nothing | 0 |
 
 ## 8. Meta upgrades (between runs)
 
@@ -323,7 +332,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
 - More weapons (Swivel Gun, Grapeshot, Chain Shot, Harpoon Line, Boarding Crew, Signal Flares), more crew (Spyglass, Iron Figurehead, Quartermaster, Ship's Cat), more evolutions (Storm Parrot and others) and two-weapon unions.
 - Legs 2 and 3's own wave tables and foes, swarm events, islands and reefs, the night leg (Moonlit Curse) and storm leg (Dusk Squall).
-- The tavern games Bones, the Shell Game, the Bounty Wager, and the Cursed Treasure event at sea.
+- The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Ships and captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - Gamepad (later build), mid-run saves, save export, leaderboards.
 
@@ -334,8 +343,8 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 3. **Wave limits (proposal):** OK to cap the sea at 200 foes and a quarter of the screen covered, with a 15-second calm after every 45-second surge? *Skua recommends yes*, then tune after Petrel's first coverage playtest.
 4. **All-around cannons:** OK that "all sides" means each cannonball aims at the nearest enemy in any direction, like the Lab demo? *Skua recommends yes*; a fixed ring of shots is the other reading.
 5. **Leg ending:** OK that legs 1 and 2 end with a Storm Front that chases you to a port buoy and sinks the leftover enemies? *Skua recommends yes*; it is gentle and always ends the leg.
-6. **Tavern games for v1:** start with High Tide (higher or lower, each guess pays by its odds) and the Wheel of the Four Winds, with Liar's Dice later? *Skua recommends yes*.
-7. **Family mode:** should the tavern start in Family mode (play chips worth nothing) or with gold? *Skua recommends gold*, since it is already gold-only, capped and slightly in the player's favour.
+6. **Tavern games for v1:** start with High Tide (higher or lower, each guess pays by its odds) and the Wheel of the Four Winds, with Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager later? *Skua recommends yes*.
+7. **Family mode:** should the tavern start in Family mode (play chips worth nothing) or with gold? *Skua recommends gold*. It is already gold-only and capped, and counted in gold alone it never loses on average: High Tide returns 100% to 113%, the Wheel 105% to 113%.
 8. **Opening pace:** keep the Lab curve (level 6 at about 1:00) for the first playtest, or speed it up to about 0:30 like PokéSurvivor? *Skua recommends* keeping it for the first playtest, then deciding after playing.
 
 ## Starting values
@@ -358,7 +367,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `sim.tickHz` | 60 | `web/data/sim.js` |
 | `view.refW`, `view.refH` | 288, 132 | `web/data/sim.js` |
 | `spawn.ringMarginPx` | 24 | `web/data/sim.js` |
-| `crowd.maxPushPx` | 1.5 | `web/data/sim.js` |
+| `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `pad.deadZonePx` | 8 (CSS px) | `web/data/input.js` |
 | `pad.fullPx` | 48 (CSS px) | `web/data/input.js` |
 | `ship.hull` | 100 | `web/data/ship.js` |
@@ -456,14 +465,16 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `tavern.minReturn` | 1.00 | `web/data/tavern.js` |
 | `tavern.maxReturn` | 1.15 | `web/data/tavern.js` |
 | `tavern.botPlays` | 1,000,000 | `web/data/tavern.js` |
-| `tavern.botTolerance` | 0.01 | `web/data/tavern.js` |
+| `tavern.botToleranceSE` | 4 (standard errors) | `web/data/tavern.js` |
 | `tavern.familyMode` | false (open item 7) | `web/data/tavern.js` |
 | `highTide.topCard` | 10 | `web/data/tavern.js` |
 | `highTide.returnTarget` | 1.03 | `web/data/tavern.js` |
 | `highTide.maxGuesses` | 4 | `web/data/tavern.js` |
 | `wheel.fee` | 15 | `web/data/tavern.js` |
 | `wheel.spinsPerPort` | 1 | `web/data/tavern.js` |
-| `wheel.slices` | as in the Wheel table, section 7 (weights 30, 15, 20, 15, 20) | `web/data/tavern.js` |
+| `wheel.slices` | as in the Wheel table, section 7 (weights 40, 25, 15, 10, 10) | `web/data/tavern.js` |
+| `wheel.patchFullHullGold` | 5 | `web/data/tavern.js` |
+| `wheel.emptyUpgradeGold` | 5 | `web/data/tavern.js` |
 | `meta.goldPerDoubloon` | 10 (open item 2) | `web/data/meta.js` |
 | `meta.winMult` | 1.5 (open item 2) | `web/data/meta.js` |
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |

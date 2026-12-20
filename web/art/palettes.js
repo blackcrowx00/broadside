@@ -1,4 +1,4 @@
-// Broadside palettes (Heron, art pass 1).
+// Broadside palettes (Heron, art passes 1 and 2).
 //
 // Every sprite is drawn with the one-character codes in SLOTS. Each palette
 // gives one colour per slot, in the same order, so a level can swap the whole
@@ -55,6 +55,13 @@ export const SLOTS = [
   ['z', 'ghost dark'],                 // 43
   ['Z', 'ghost'],                      // 44
   ['e', 'ghost glow'],                 // 45
+  // added in art pass 2 (new slots go at the end so the old indexes never move)
+  ['1', 'violet dark'],                // 46
+  ['2', 'violet'],                     // 47
+  ['3', 'violet light'],               // 48
+  ['4', 'slate dark'],                 // 49
+  ['5', 'slate'],                      // 50
+  ['6', 'slate light'],                // 51
 ];
 
 // code -> palette index
@@ -76,6 +83,8 @@ const sunny = [
   '#c9785a', '#f8bf92',
   '#1b2a78', '#2f5bd8', '#7fa6ff',
   '#14605c', '#45c4a0', '#b4ffda',
+  '#43206e', '#7a44b8', '#b88cf0',
+  '#2a3654', '#4d6890', '#8eaed0',
 ];
 
 // Style B: night sailing by lantern light; curse glow is the bright colour.
@@ -94,6 +103,8 @@ const moonlit = [
   '#7c6078', '#b9939c',
   '#232c74', '#4664d8', '#93abff',
   '#1a6e66', '#5af2be', '#dcfff2',
+  '#2c1652', '#5e36a4', '#a284ec',
+  '#161e34', '#2e4066', '#5e78a4',
 ];
 
 // Style D: sunset under storm clouds; warm light, dark teal sea.
@@ -112,6 +123,8 @@ const dusk = [
   '#b07a62', '#e8b08a',
   '#22306a', '#4b5cbc', '#8c9cec',
   '#285a58', '#6ad0b0', '#d4ffe8',
+  '#3a1a50', '#70408e', '#b484c6',
+  '#202638', '#3e4a66', '#7884a2',
 ];
 
 export const PALETTES = {

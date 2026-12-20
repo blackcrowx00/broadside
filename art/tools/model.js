@@ -6,7 +6,7 @@
 // World axes: X east (screen right), Y north (screen up), Z up.
 // Model axes: x forward (bow), y port (left), z up. The waterline is z = 0.
 
-import { LEGEND } from '../../web/art/palettes.js';
+import { LEGEND, SLOTS } from '../../web/art/palettes.js';
 
 const PHI = 55 * Math.PI / 180; // the same camera as poly3d.js
 const CP = Math.cos(PHI), SP = Math.sin(PHI);
@@ -15,7 +15,8 @@ const V = [0, -CP, SP];  // towards the camera
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const CODES = Object.keys(LEGEND);
+// codes in slot order (not Object.keys: digit codes would sort first)
+const CODES = SLOTS.map(([code]) => code);
 export function toRows(img) {
   const rows = [];
   for (let j = 0; j < img.h; j++) {

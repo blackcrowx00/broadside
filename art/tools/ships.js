@@ -37,8 +37,8 @@ export function shipFoam({ W, xs, xb, frame, wakeW, len, spread = 0.42, ring = 0
       const edge = wakeW + back * spread;
       const k = Math.abs(Math.abs(y) - edge);
       const dash = ((back * 0.55 + frame * 0.6) % 2 + 2) % 2;
-      if (k < 0.5 && dash < 1.25 * dense) return back < len * 0.55 ? 'L' : 'a';
-      if (Math.abs(y) < wakeW * 0.6 && back < 3.5 && hash(Math.floor(x * 1.3), Math.floor(y * 1.3), frame) < 0.35) return 'a';
+      if (k < 0.55 && dash < 1.4 * dense) return back < len * 0.6 ? 'L' : 'A';
+      if (Math.abs(y) < wakeW * 0.6 && back < 3.5 && hash(Math.floor(x * 1.3), Math.floor(y * 1.3), frame) < 0.4) return 'A';
     }
     return null;
   };

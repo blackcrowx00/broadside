@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-20 (Tern, first playable build)
+- **Playwright 1.63.0 is a pinned dev dependency** (the version preinstalled here), used only by `tools/browser-check.js` (`npm run check:browser`). No runtime dependencies. Reason: CLAUDE.md's stack names Playwright for browser checks; pinning to the preinstalled version means no browser download. Petrel owns `tests/e2e/`; the tool is a smoke check, not the e2e suite.
+- **Drawing: a game-pixel buffer copied to the screen at the biggest whole-number scale that still shows the whole 360 × 165 reference view.** The buffer covers the full screen, so a phone may show a little more sea than the reference view (on an 844 × 390 iPhone at 3× the scale is 7 and the view is 362 × 168; at 2× it is 4 and 422 × 195). The simulation only ever uses the reference view (DET-6). Reason: crisp pixels with smoothing off and no black bars.
+- **Touch damage cooldown is per foe** (FOE-3: "a foe ... at most once per 0.5 s"), not a ship-wide safe time like the Lab prototype's. Reason: the rule's wording; Skua to confirm.
+- **Foes stop at the ship's edge** instead of sailing over it; a foe within `crowd.touchSlackPx` (1) of touching counts as touching, and only foes pushed inside the edge by the crowd push the ship (FOE-2, capped at `crowd.maxPushPx`). Diving mermaids and tuna pass under the ship and never push it. Reason: the rules don't say how close foes come; this keeps the ship visible in a crowd. Skua to confirm.
+- **Mermaid dives start every 5 s from spawn** (at 5, 10, 15 s ...), each lasting 1.5 s (FOE-11). Reason: the rule's "every 5 s ... first dive starts 5 s after she spawns"; Skua to confirm.
+- **A leg that reaches 4:30 ends on a "Leg survived" screen** for now, in place of the Storm Front and the boss (next phase). Reason: stay inside Phase 1.
+- **Leg 2 and Leg 3 preview buttons** on the title screen start a run on that leg, so the owner can see the later foes (squid, mermaid, pirate sloop, whale) before the full run exists. Reason: the owner asked to play with the new art; these use the existing leg rules (RUN-4, WAVE-8) and add no new rules.
+- **Prototype numbers with no RULES key live in `web/data/`, marked "(prototype value, Skua to confirm)"**: crowd spacing, the cannonball radius (3), pool sizes, the grid, the hit flash, and `waves.leg1.elite` (which foe is the elite). Reason: hard rule 3; Skua owns the numbers.
+
 ## 2026-12-20 (owner's answers to Skua's questions)
 Reason for items 1 to 8: the owner's answers to Skua's 8 open questions in `docs/RULES.md`. They replace the "leaning" and "proposal" entries further down.
 1. **3 level-up cards.** Lucky Doubloon now gives extra level-up rerolls (+1 per crew level, `crew.luckyDoubloon.rerollsPerLevel`) instead of a chance at a 4th card. Owner: "Yes but lucky crew member allows for reroll of the options."

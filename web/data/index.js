@@ -1,0 +1,21 @@
+// All game data in one object, so the engine gets every number from here.
+import { run, leg, storm, port } from './run.js';
+import { sim, view, spawn, crowd, limits, grid, fx } from './sim.js';
+import { pad } from './input.js';
+import { hud } from './hud.js';
+import { ship, stats } from './ship.js';
+import { xp, gems, coins, pickup } from './xp.js';
+import { gun, slots, weapons, evo } from './weapons.js';
+import { chest, foe, foes, healthPack, boss } from './enemies.js';
+import { waves, wave, caps, coverage } from './waves.js';
+
+export const DATA = {
+  run, leg, storm, port,
+  sim, view, spawn, crowd, limits, grid, fx,
+  pad, hud,
+  ship, stats,
+  xp, gems, coins, pickup,
+  gun, slots, weapons, evo,
+  chest, foe, foes, healthPack, boss,
+  waves, wave, caps, coverage,
+};

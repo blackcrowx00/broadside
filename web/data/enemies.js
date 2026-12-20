@@ -1,0 +1,54 @@
+// Foes, their tricks, health packs, chests and the boss. Skua owns these
+// numbers (docs/RULES.md, section 4 and "Starting values").
+//
+// gem: 'small' | 'medium' | 'large' | null. coinChance is 0 to 1.
+// move: how the foe moves (FOE-2 and FOE-8 to FOE-14).
+// sprite: which sprite in web/art/sprites/ draws it (art/README.md has the
+// foe -> sprite id table).
+export const chest = {
+  fallbackGold: 25,
+};
+
+export const foe = {
+  touchCooldownSec: 0.5,
+  recycleDistPx: 600,
+};
+
+export const foes = {
+  raider:     { name: 'Rowboat Raider', hp: 10, speedPxPerSec: 40, touchDamage: 5, radiusPx: 6, coverRadiusPx: 8, gem: 'small', coinChance: 0.15, coinValue: 1, firstLeg: 1, move: 'chase', sprite: 'rowboat' },
+  shark:      { name: 'Shark', hp: 6, speedPxPerSec: 70, touchDamage: 4, radiusPx: 5, coverRadiusPx: 8, gem: 'small', coinChance: 0.10, coinValue: 1, firstLeg: 1, move: 'chase', sprite: 'shark' },
+  fireShip:   { name: 'Fire Ship', hp: 30, speedPxPerSec: 28, touchDamage: 15, radiusPx: 8, coverRadiusPx: 10, gem: 'medium', coinChance: 0.40, coinValue: 3, firstLeg: 1, move: 'chase', explodes: true, sprite: 'fireShip' },
+  seaHorse:   { name: 'Sea Horse', hp: 5, speedPxPerSec: 55, touchDamage: 3, radiusPx: 4, coverRadiusPx: 6, gem: 'small', coinChance: 0.10, coinValue: 1, firstLeg: 1, move: 'wobble', wobblePx: 10, wobbleHz: 1, sprite: 'seaHorse' },
+  crab:       { name: 'Crab', hp: 24, speedPxPerSec: 25, touchDamage: 6, radiusPx: 6, coverRadiusPx: 8, gem: 'small', coinChance: 0.20, coinValue: 1, firstLeg: 1, move: 'chase', sprite: 'crab' },
+  tuna:       { name: 'Tuna', hp: 20, speedPxPerSec: 60, touchDamage: 0, radiusPx: 7, coverRadiusPx: 9, gem: 'small', coinChance: 0, coinValue: 0, firstLeg: 1, move: 'swimPast', everySec: 50, dropsHealthPack: true, sprite: 'tuna' },
+  squid:      { name: 'Squid', hp: 30, speedPxPerSec: 0, touchDamage: 8, radiusPx: 7, coverRadiusPx: 10, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'jet', jetSec: 0.5, jetSpeedPxPerSec: 110, driftSec: 1.0, driftSpeedPxPerSec: 15, sprite: 'squid' },
+  mermaid:    { name: 'Mermaid', hp: 35, speedPxPerSec: 45, touchDamage: 8, radiusPx: 6, coverRadiusPx: 9, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'dive', diveEverySec: 5, diveSec: 1.5, sprite: 'mermaid' },
+  sloop:      { name: 'Pirate Sloop', hp: 50, speedPxPerSec: 35, touchDamage: 10, radiusPx: 9, coverRadiusPx: 12, gem: 'medium', coinChance: 0.50, coinValue: 3, firstLeg: 2, move: 'keepDistance', holdRangePx: 110, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 6, shotRadiusPx: 2, sprite: 'pirateSloop' },
+  whale:      { name: 'Whale', hp: 250, speedPxPerSec: 18, touchDamage: 20, radiusPx: 18, coverRadiusPx: 22, gem: 'large', coinChance: 0.60, coinValue: 5, firstLeg: 3, move: 'charge', chargeEverySec: 6, chargeRangePx: 150, chargeSpeedMult: 3, chargeSec: 1, sprite: 'whale' },
+  seaSerpent: { name: 'Sea Serpent', hp: 400, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 20, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
+};
+
+export const healthPack = {
+  hull: 20,
+};
+
+// Not used yet (the boss comes with the vertical slice).
+export const boss = {
+  id: 'fortBarnacle',
+  hp: 6000,
+  speedPxPerSec: 20,
+  touchDamage: 25,
+  radiusPx: 30,
+  coverRadiusPx: 32,
+  volleySec: 3,
+  volleyShots: 12,
+  shotSpeedPxPerSec: 90,
+  shotRangePx: 300,
+  shotRadiusPx: 3,
+  shotDamage: 8,
+  escortRatePerSec: 1.0,
+  enrageAfterSec: 120,
+  enrageMult: 1.25,
+  enrageEverySec: 30,
+  sprite: 'fortBarnacle',
+};

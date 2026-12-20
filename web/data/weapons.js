@@ -1,0 +1,54 @@
+// Weapons, their level tables and evolutions. Skua owns these numbers
+// (docs/RULES.md, section 3 and "Starting values").
+//
+// `levels` lists what levels 2 to 8 add, in order: { stat: amount } adds a
+// flat amount; { statPct: n } changes that stat by n percent of its base.
+// Only Deck Cannons at level 1 are used so far (no level-ups yet).
+export const gun = {
+  mode: 'allAround', // owner's decision; "sides" is an unused alternate (GUN-S)
+  sideSpreadDeg: 20, // unused alternate, sides only
+  sideArcDeg: 45,    // unused alternate, sides only
+};
+
+export const slots = {
+  weapons: 6,
+};
+
+export const weapons = {
+  maxLevel: 8,
+  deckCannons: {
+    name: 'Deck Cannons',
+    weight: 1,
+    damage: 10, cooldownSec: 1.0, rangePx: 140, shots: 1, shotSpeedPxPerSec: 220, pierce: 1,
+    shotRadiusPx: 3, // (prototype value, Skua to confirm: the Lab's ball was 5 at a bigger pixel size)
+    levels: [{ shots: 1 }, { damage: 3 }, { cooldownSecPct: -10 }, { pierce: 1 }, { shots: 1 }, { damage: 3 }, { shots: 1 }],
+  },
+  powderKegs: {
+    name: 'Powder Kegs',
+    weight: 1,
+    damage: 25, cooldownSec: 2.5, count: 1, armSec: 0.3, fuseSec: 2, blastPx: 24,
+    levels: [{ damage: 5 }, { count: 1 }, { blastPx: 4 }, { cooldownSecPct: -10 }, { count: 1 }, { blastPx: 6 }, { damage: 10 }],
+  },
+  parrot: {
+    name: 'Parrot Familiar',
+    weight: 1,
+    damage: 6, count: 1, orbitPx: 36, orbitDegPerSec: 180, bodyPx: 6, hitIntervalSec: 0.5,
+    levels: [{ damage: 2 }, { orbitDegPerSec: 60 }, { count: 1 }, { damage: 3 }, { orbitPx: 8 }, { count: 1 }, { damage: 4 }],
+  },
+  mortar: {
+    name: 'Mortar',
+    weight: 1,
+    damage: 30, cooldownSec: 3.0, rangePx: 160, shells: 1, flightSec: 0.8, blastPx: 28,
+    levels: [{ damage: 10 }, { shells: 1 }, { blastPx: 6 }, { cooldownSecPct: -15 }, { shells: 1 }, { damage: 10 }, { shells: 1 }],
+  },
+};
+
+export const evo = {
+  minLeg: 2,
+  recipes: [
+    { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
+    { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
+  ],
+  thunderBattery: { extraShots: 2, ringEvery: 4, ringShots: 12 },
+  blackpowderWake: { cooldownMult: 0.5, chainPx: 40 },
+};

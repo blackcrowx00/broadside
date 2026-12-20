@@ -1,0 +1,71 @@
+// Service worker: keeps a copy of every game file on the phone so Broadside
+// opens and plays with no internet. Bump VERSION (here, in version.js and in
+// package.json) for every release; a test checks they match and that FILES
+// lists every file under web/. `node tools/update-sw.js` rewrites FILES.
+
+const VERSION = '0.1.0';
+const CACHE = `broadside-${VERSION}`;
+
+const FILES = [
+  './',
+  'art/palettes.js',
+  'art/sprites/boss.js',
+  'art/sprites/effects.js',
+  'art/sprites/enemies.js',
+  'art/sprites/pickups.js',
+  'art/sprites/player.js',
+  'art/sprites/port.js',
+  'art/sprites/tiles.js',
+  'data/enemies.js',
+  'data/hud.js',
+  'data/index.js',
+  'data/input.js',
+  'data/run.js',
+  'data/ship.js',
+  'data/sim.js',
+  'data/waves.js',
+  'data/weapons.js',
+  'data/xp.js',
+  'engine/bot.js',
+  'engine/grid.js',
+  'engine/rng.js',
+  'engine/sim.js',
+  'index.html',
+  'js/flow.js',
+  'js/input.js',
+  'js/keys.js',
+  'js/loop.js',
+  'js/main.js',
+  'js/pad.js',
+  'js/render.js',
+  'js/sprites.js',
+  'js/view.js',
+  'manifest.webmanifest',
+  'styles.css',
+  'version.js',
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('broadside-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Cache first (the files are versioned by CACHE); the start page for any page visit.
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(hit => {
+      if (hit) return hit;
+      if (req.mode === 'navigate') return caches.match('./').then(page => page || fetch(req));
+      return fetch(req);
+    }),
+  );
+});

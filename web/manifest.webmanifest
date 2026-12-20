@@ -1,0 +1,10 @@
+{
+  "name": "Broadside",
+  "short_name": "Broadside",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1f1220",
+  "theme_color": "#0a5482"
+}

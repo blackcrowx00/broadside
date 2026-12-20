@@ -362,9 +362,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 ## Open items (for the owner)
 
-The first 8 were answered on 2026-12-20 (see `docs/DECISIONS.md`). Still open:
-
-1. **Ship variants and upgrades:** how should the player's ship grow, and in v1 or later? *Skua recommends both kinds, after the vertical slice* (v1 keeps one ship so the first playtest stays simple): a few hull classes (for example Sloop, Brig, Frigate, each with its own hull, speed and look) unlocked with doubloons in the Shipyard, plus the ship's look changing during a run as upgrades stack (more guns on deck, bigger sails, a figurehead), with paint and flag colours as free cosmetic picks. Heron draws the looks first; Skua then writes the classes as rules.
+All open items were answered on 2026-12-20 (see `docs/DECISIONS.md`). None are open now.
 
 ## Starting values
 

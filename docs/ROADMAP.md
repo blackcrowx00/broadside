@@ -12,5 +12,6 @@
 
 ## Later phases (from the Lab build plan)
 - Vertical slice: one full sea leg with real art, a port and a boss.
+- After the vertical slice: ship upgrades (hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags). Owner, 2026-12-20.
 - Content: three legs, the full weapon and crew lists, the tavern games, meta upgrades.
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

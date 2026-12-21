@@ -544,6 +544,8 @@ addAnim(pairsEl, (t) => {
 // ---------- every sprite ----------
 const SHEETS = [
   ['Chest (pass 3)', PK.chest, 'Pickup, 16 × 12. 4 frames: it bobs and a glint runs over the lid.'],
+  ['Flotsam crate (0.1.8)', PK.crate, 'Pickup, 16 × 14. 4 frames: it bobs (rest, up, rest, low) and the foam moves.'],
+  ['Crate breaking open (0.1.8)', FX.crateOpen, 'Effect, 20 × 20. 5 frames: a flash, boards and splinters fly out, a ring of foam.'],
   ['Powder keg (pass 3)', AR.powderKeg, '12 × 13. Frames 1-2 afloat; 3-4 armed: the fuse sparks and the band glows.'],
   ['Parrot (pass 3)', AR.parrot, '18 × 12, faces right. 4 frames: wings up, level, down, level.'],
   ['Mortar shell (pass 3)', AR.mortarShell, '7 × 7. 2 frames: the fuse spits.'],

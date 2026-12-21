@@ -288,6 +288,28 @@ export const luckyDoubloon = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// Salvager: a grappling hook on a rope
+export const salvager = { w: 16, h: 16, frames: [
+  [
+    '.......OOO...OO.',
+    '......ONNnO.OTTO',
+    '.....ONOOMTOtOO.',
+    '.....OnNMmOTTO..',
+    '......ONMO.OO...',
+    '......OnMO......',
+    '.O....OnMO....O.',
+    'ONO.O.OnMO.O.ONO',
+    'OnOONOOnMOONOOmO',
+    'OnOOnOOnMOOmOOmO',
+    'OnO.OnOnMOmO.OmO',
+    '.OnOOnnNMmmOOmO.',
+    '..OnnNNMMmmmmO..',
+    '...OOnMMMmmOO...',
+    '.....OOOOOO.....',
+    '................',
+  ],
+] };
+
 // Patch Hull (fill-in card)
 export const patchHull = { w: 16, h: 16, frames: [
   [

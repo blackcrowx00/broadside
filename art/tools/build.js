@@ -12,6 +12,7 @@ import { boss } from './boss.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
 import * as I3 from './icons.js';
+import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -153,6 +154,7 @@ writeFile('pickups.js', 'Pickups.', [
   ['cannonball', { w: 8, h: 8, anchor: [4, 4], fps: 1, frames: I.cannonball() }, 'Cannonball.'],
   ['healthPack', { w: 12, h: 12, anchor: [6, 6], fps: 4, frames: I.healthPack() }, 'Health pack: a heart in a bubble (the tuna drops it).'],
   ['chest', { w: 16, h: 12, anchor: [8, 9], fps: 4, frames: A3.chest() }, 'Treasure chest (pass 3), 16 x 12: afloat and bobbing, a glint runs over the lid. The Sea Serpent drops it.'],
+  ['crate', { w: 16, h: 14, anchor: [8, 9], fps: 3, frames: FL.crate() }, 'Flotsam crate (HEAL-2 to HEAL-7), 16 x 14: a pale crate of ship\'s stores with a cross brace and a strand of weed; it bobs (rest, up, rest, low) in moving foam.'],
 ]);
 
 writeFile('effects.js', 'Effects.', [
@@ -163,6 +165,7 @@ writeFile('effects.js', 'Effects.', [
   ['hit', { w: 16, h: 16, anchor: [8, 8], fps: 15, frames: I.hit() }, 'Hit flash on an enemy.'],
   ['stormCloud', { w: 32, h: 32, fps: 8, frames: A3.stormCloud() }, 'The storm behind the wall line (pass 3): a 32 x 32 tile that repeats seamlessly; 3 frames of falling rain. Draw it at part opacity.'],
   ['stormPuff', { w: 16, h: 16, anchor: [8, 8], fps: 4, frames: A3.stormPuff() }, 'The billowing front of the storm wall (pass 3), laid along the wall line; 3 frames (it churns).'],
+  ['crateOpen', { w: 20, h: 20, anchor: [10, 13], fps: 12, frames: FL.crateOpen() }, 'A flotsam crate breaking open (HEAL-5), 20 x 20: a pale flash, boards and splinters fly out and fall into a ring of foam. Anchor on the crate\'s spot.'],
   ['lightning', { w: 10, h: 26, anchor: [5, 25], fps: 10, frames: A3.lightning() }, 'A lightning bolt on the storm wall (pass 3): strike, afterglow.'],
 ]);
 

@@ -20,25 +20,34 @@ test('DET-1 one step is one fixed tick of 1/sim.tickHz seconds and reads one inp
   assert.ok(Math.abs(s.ship.x - s.ship.vx * dt) < 1e-9);
 });
 
-function botRun(seed, maxTicks) {
-  const s = createRun(DATA, { seed });
+// Whole runs (three legs, two ports, the boss) on shorter legs and a weaker boss, so
+// five seeds twice over stay quick.
+const QUICK = structuredClone(DATA);
+QUICK.leg.durationSec = 40; QUICK.boss.hp = 800;
+
+function botRun(seed, maxTicks, data = QUICK) {
+  const s = createRun(data, { seed });
   const prints = [];
   while (running(s) && s.tick < maxTicks) { // the bot also picks cards in the level-up picker
     step(s, botInput(s));
     s.ev.n = 0;
     prints.push(fingerprint(s));
   }
-  return { prints, mode: s.mode, tick: s.tick };
+  return { prints, mode: s.mode, tick: s.tick, ending: s.ending, ports: s.ports };
 }
 
 test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, whole bot runs)', () => {
-  const maxTicks = DATA.leg.durationSec * DATA.sim.tickHz + 10;
+  const maxTicks = 3600 * DATA.sim.tickHz;
+  let ported = 0;
   for (const seed of [1, 2, 3, 42, 9001]) {
     const a = botRun(seed, maxTicks), b = botRun(seed, maxTicks);
-    assert.ok(!running(a), `seed ${seed}: the run should end`);
+    assert.ok(a.mode === 'over', `seed ${seed}: the run should end`);
+    assert.ok(['victory', 'sunk'].includes(a.ending), `seed ${seed}: ${a.ending}`);
+    ported += a.ports;
     assert.equal(a.prints.length, b.prints.length);
     for (let i = 0; i < a.prints.length; i++) assert.equal(a.prints[i], b.prints[i], `seed ${seed} tick ${i + 1}`);
   }
+  assert.ok(ported > 0, 'the runs go through port');
   // And different seeds give different runs.
   assert.notEqual(botRun(1, 600).prints.at(-1), botRun(2, 600).prints.at(-1));
 });

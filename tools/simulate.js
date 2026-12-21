@@ -1,86 +1,126 @@
 // Seeded bot runs through the real engine, to find stuck runs and to report
-// screen coverage (CAP-2, CAP-7).
-//   npm run simulate                 (default: 6 seeds × legs 1, 2 and 3)
-//   node tools/simulate.js --seeds 20 --legs 1
-// Two passes per seed and leg:
-//   - "play": the autopilot sails until it sinks or the leg ends;
-//   - "cover": the same seed with an unsinkable ship, so the whole leg's waves
-//     and coverage are seen.
-// A run is stuck (exit code 1) when it never ends, a number goes NaN, a pool
-// overflows its size, the foe count passes the CAP-1 cap, or a level-up picker
-// opens without its cards, or a chest reveal without its reward. The bot picks
-// cards with its seeded rule and closes chest reveals at once (bot.js). Lulls that end
-// above caps.lullTargetCoverage are balance flags (CAP-7), not failures.
+// how whole runs end and the screen coverage of each leg (CAP-2, CAP-7).
+//   npm run simulate                 (default: 6 seeds, whole runs)
+//   node tools/simulate.js --seeds 20 [--start 2]
+// Each seed plays a whole run (every leg, the Storm Fronts, the ports and the
+// boss) twice:
+//   - "play": the autopilot sails until Victory or it sinks;
+//   - "cover": the same seed with an unsinkable ship, so every leg's waves and
+//     coverage are seen (it ends when the bot sinks the boss).
+// A run is stuck (exit code 1) when it never ends, ends any other way than
+// Victory or sinking, a number goes NaN, a pool overflows its size, the foe
+// count passes the CAP-1 cap, or a level-up picker opens without its cards, or
+// a chest reveal without its reward, or the port without its offers. The bot
+// picks cards with its seeded rule, closes chest reveals at once, sails for the
+// Port Buoy, buys in port and fights the boss (bot.js). Lulls that end above
+// caps.lullTargetCoverage are balance flags (CAP-7), not failures.
+// Runs go to worker threads, one per core.
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
 import { DATA } from '../web/data/index.js';
-import { createRun, step, running } from '../web/engine/sim.js';
+import { createRun, step, running, results } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
 
-const args = process.argv.slice(2);
-const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
-const nSeeds = Number(arg('seeds', 6));
-const legs = String(arg('legs', '1,2,3')).split(',').map(Number);
 const HZ = DATA.sim.tickHz;
-const legTicks = Math.round(DATA.leg.durationSec * HZ);
-const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ), surge = Math.round(DATA.wave.surgeSec * HZ);
+const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ);
+// The longest a whole run may take before it counts as stuck: every leg, a
+// generous storm, and a long boss fight (BOSS-4 makes it end).
+const LIMIT = (DATA.run.legs * (DATA.leg.durationSec + 120) + 900) * HZ;
+const exempt = new Set([DATA.waves.leg1.elite, DATA.boss.id, ...Object.keys(DATA.foes).filter(t => DATA.foes[t].everySec)]);
 
 function check(s) {
   const p = s.ship;
   if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== DATA.levelUp.cards)) return 'a level-up picker without its cards';
   if (s.mode === 'chest' && !s.reveals.length) return 'a chest reveal without its reward';
-  for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp]) if (!Number.isFinite(v)) return 'NaN in the ship';
+  if (s.mode === 'port' && (!s.shop || s.shop.offers.length !== DATA.shop.offers)) return 'a port without its offers';
+  for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, p.gold]) if (!Number.isFinite(v)) return 'NaN in the ship';
+  if (p.gold < 0) return 'gold below 0 (GOLD-3)';
   const f = s.foes;
   for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) return `NaN in foe ${i}`;
   for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
-  const normalCap = DATA.caps.maxAlive[s.leg - 1];
-  // Elites and tuna may go past the cap (CAP-5); allow for those.
-  const extras = (s.count.byType[DATA.waves.leg1.elite] || 0) + (s.count.byType.tuna || 0);
-  if (DATA.caps.enabled && f.n > normalCap + extras) return `${f.n} foes alive, over the cap of ${normalCap}`;
+  // Elites, tuna and the boss may go past the cap (CAP-5, BOSS-5); leave them out.
+  let normal = 0;
+  for (let i = 0; i < f.n; i++) if (!exempt.has(s.types[f.type[i]])) normal++;
+  const cap = DATA.caps.maxAlive[s.leg - 1];
+  if (DATA.caps.enabled && normal > cap) return `${normal} foes alive, over the cap of ${cap}`;
   return null;
 }
 
-function runOne(seed, leg, god) {
-  const s = createRun(DATA, { seed, leg, god });
-  let maxCover = 0, sumCover = 0, atCap = 0, maxFoes = 0, err = null;
-  const lullMisses = [];
-  const limit = legTicks + 10;
-  let calls = 0;
-  while (running(s) && s.tick < limit && calls++ < limit * 4) {
+function runOne({ seed, god, start }) {
+  const s = createRun(DATA, { seed, god, leg: start });
+  const legs = {};
+  let err = null, calls = 0, bossAt = -1, portCalls = 0;
+  const leg = () => (legs[s.leg] ||= { maxCover: 0, sumCover: 0, ticks: 0, maxFoes: 0, lullMisses: [], levelAtEnd: 0 });
+  while (running(s) && s.tick < LIMIT && calls++ < LIMIT * 4) {
     const t0 = s.tick;
+    if (s.mode === 'port' && ++portCalls > 1000) { err = 'stuck in port'; break; }
     step(s, botInput(s));
     s.ev.n = 0;
     err = check(s);
     if (err) break;
-    if (s.tick === t0) continue; // a pick or a closed reveal that opened the next one: no tick
-    maxCover = Math.max(maxCover, s.coverage);
-    sumCover += s.coverage;
-    if (s.coverage >= DATA.caps.maxCoverage) atCap++;
-    maxFoes = Math.max(maxFoes, s.foes.n);
-    // CAP-7: coverage at the last tick of every lull.
-    if (DATA.wave.lullsEnabled && s.legTick % cycle === 0 && s.coverage >= DATA.caps.lullTargetCoverage) {
-      lullMisses.push(`${(s.legTick / HZ).toFixed(0)} s ${(100 * s.coverage).toFixed(0)}%`);
+    if (s.tick === t0) continue; // a pick, a closed reveal or a port command: no tick
+    const L = leg();
+    L.maxCover = Math.max(L.maxCover, s.coverage);
+    L.sumCover += s.coverage;
+    L.ticks++;
+    L.maxFoes = Math.max(L.maxFoes, s.foes.n);
+    L.levelAtEnd = s.ship.level;
+    if (s.phase === 'boss' && bossAt < 0) bossAt = s.tick;
+    // CAP-7: coverage at the last tick of every lull (waves only).
+    if (s.phase === 'waves' && DATA.wave.lullsEnabled && s.legTick % cycle === 0 && s.coverage >= DATA.caps.lullTargetCoverage) {
+      L.lullMisses.push(`leg ${s.leg} ${(s.legTick / HZ).toFixed(0)} s ${(100 * s.coverage).toFixed(0)}%`);
     }
   }
-  if (!err && running(s)) err = `never ended (still at sea after ${s.tick} ticks)`;
-  return { seed, leg, god, err, mode: s.mode, sec: s.legTick / HZ, level: s.ship.level, sunk: s.ship.sunk, gold: s.ship.gold,
-    maxCover, meanCover: sumCover / Math.max(1, s.tick), atCapShare: atCap / Math.max(1, s.tick), maxFoes, lullMisses };
+  if (!err && running(s)) err = `never ended (still going after ${s.tick} ticks, leg ${s.leg}, ${s.mode}, ${s.phase})`;
+  if (!err && s.ending !== 'victory' && s.ending !== 'sunk') err = `ended as "${s.ending}"`;
+  const r = results(s);
+  return { seed, god, err, ending: s.ending, leg: s.leg, sec: s.tick / HZ, level: s.ship.level, sunk: s.ship.sunk,
+    gold: r.goldAtSea, doubloons: r.doubloons, ports: s.ports, bossSec: bossAt >= 0 ? (s.tick - bossAt) / HZ : null, legs };
 }
 
-const pct = v => `${(100 * v).toFixed(1)}%`;
-const t0 = Date.now();
-let stuck = 0, flags = 0;
-console.log(`Broadside bot simulation: ${nSeeds} seeds × legs ${legs.join(', ')}`);
-for (const leg of legs) {
-  console.log(`\nLeg ${leg}`);
-  console.log('  seed  play: ending     time  lvl  sunk gold | cover (unsinkable): max   mean  at-cap  max foes  lull flags');
+if (!isMainThread) {
+  parentPort.on('message', job => parentPort.postMessage(job ? runOne(job) : null));
+} else {
+  const args = process.argv.slice(2);
+  const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
+  const nSeeds = Number(arg('seeds', 6));
+  const start = Number(arg('start', 1));
+  const jobs = [];
+  for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) jobs.push({ seed: 1000 + k * 7919, god, start });
+  const t0 = Date.now();
+  const out = [];
+  await new Promise(done => {
+    let next = 0, live = 0;
+    for (let w = 0; w < Math.min(availableParallelism(), jobs.length); w++) {
+      const worker = new Worker(new URL(import.meta.url));
+      live++;
+      const feed = () => worker.postMessage(next < jobs.length ? jobs[next++] : null);
+      worker.on('message', r => { if (r) { out.push(r); feed(); } else { worker.terminate(); if (--live === 0) done(); } });
+      worker.on('error', e => { out.push({ err: String(e), seed: '?', god: false, legs: {} }); if (--live === 0) done(); });
+      feed();
+    }
+  });
+  const key = r => `${r.seed}:${r.god}`;
+  const byKey = new Map(out.map(r => [key(r), r]));
+  const pct = v => `${(100 * v).toFixed(1)}%`;
+  const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  let stuck = 0, flags = 0;
+  console.log(`Broadside bot simulation: ${nSeeds} seeds, whole runs from leg ${start} (${DATA.run.legs} legs, the Storm Fronts, the ports, ${DATA.boss.name})`);
+  console.log('\n  seed  play: ending           time   lvl  sunk  gold  dbl  boss fight | cover (unsinkable): ending    boss fight  worst cover by leg     lull flags');
   for (let k = 0; k < nSeeds; k++) {
-    const seed = 1000 + k * 7919;
-    const play = runOne(seed, leg, false), cover = runOne(seed, leg, true);
-    for (const r of [play, cover]) if (r.err) { stuck++; console.log(`  STUCK seed ${seed} leg ${leg}${r.god ? ' (unsinkable)' : ''}: ${r.err}`); }
-    flags += cover.lullMisses.length;
-    const ending = play.mode === 'over' ? 'sunk' : play.mode === 'legEnd' ? 'survived' : play.mode;
-    console.log(`  ${String(seed).padStart(5)}  ${ending.padEnd(9)} ${play.sec.toFixed(0).padStart(5)} s ${String(play.level).padStart(4)} ${String(play.sunk).padStart(5)} ${String(play.gold).padStart(4)} |`
-      + `                ${pct(cover.maxCover).padStart(6)} ${pct(cover.meanCover).padStart(6)} ${pct(cover.atCapShare).padStart(7)} ${String(cover.maxFoes).padStart(9)}  ${cover.lullMisses.join(', ') || '-'}`);
+    const seed = 1000 + k * 7919, play = byKey.get(`${seed}:false`), cover = byKey.get(`${seed}:true`);
+    for (const r of [play, cover]) if (!r || r.err) { stuck++; console.log(`  STUCK seed ${seed}${r && r.god ? ' (unsinkable)' : ''}: ${r ? r.err : 'no result'}`); }
+    if (!play || !cover) continue;
+    const ending = r => (r.ending === 'victory' ? 'Victory' : `sunk, leg ${r.leg}`);
+    const legCover = Object.keys(cover.legs).map(l => `${l}: ${pct(cover.legs[l].maxCover)}`).join(', ');
+    const misses = Object.values(cover.legs).flatMap(L => L.lullMisses);
+    flags += misses.length;
+    console.log(`  ${String(seed).padStart(5)}  ${ending(play).padEnd(14)} ${fmt(play.sec).padStart(7)} ${String(play.level).padStart(5)} ${String(play.sunk).padStart(5)} ${String(play.gold).padStart(5)} ${String(play.doubloons).padStart(4)} ${(play.bossSec == null ? '-' : `${play.bossSec.toFixed(0)} s`).padStart(10)} |`
+      + `                     ${ending(cover).padEnd(9)} ${(cover.bossSec == null ? '-' : `${cover.bossSec.toFixed(0)} s`).padStart(10)}  ${legCover.padEnd(22)} ${misses.length ? misses.join('; ') : '-'}`);
   }
+  const plays = out.filter(r => !r.god && !r.err), wins = plays.filter(r => r.ending === 'victory').length;
+  const covers = out.filter(r => r.god && !r.err), coverWins = covers.filter(r => r.ending === 'victory').length;
+  console.log(`\nHow runs end: play ${wins} Victory, ${plays.length - wins} sunk (${plays.map(r => r.ending === 'victory' ? 'V' : r.leg).join(' ')}); unsinkable ${coverWins} of ${covers.length} sank the boss.`);
+  console.log(`${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
+  process.exit(stuck ? 1 : 0);
 }
-console.log(`\n${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
-process.exit(stuck ? 1 : 0);

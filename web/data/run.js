@@ -11,7 +11,7 @@ export const leg = {
   rateMult: [1, 1.3, 1.6],
 };
 
-// Not used yet (the Storm Front comes with the vertical slice).
+// The Storm Front that ends every leg but the last (STORM rules).
 export const storm = {
   buoyDistPx: 400,
   buoyRadiusPx: 24,
@@ -20,7 +20,7 @@ export const storm = {
   damagePerSec: 10,
 };
 
-// Not used yet (the port comes with the vertical slice).
+// The port between legs (PORT rules).
 export const port = {
   freeRepairShare: 0.2,
 };

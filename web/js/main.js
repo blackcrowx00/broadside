@@ -1,19 +1,22 @@
 // Wires the pure simulation to the browser: the fixed-timestep loop, input,
 // the renderer, the HUD and the screens (title, pause, the level-up picker,
-// the chest reveal, turn your phone, sunk, leg survived).
+// the chest reveal, the Storm Front and Fort Barnacle banners, the port and
+// the Shipwright, turn your phone, the results), and the save (save.js).
 //
 // URL options (for testing):
 //   ?seed=7       which run to play (otherwise a fresh seed each run)
-//   ?leg=2        start on leg 2 or 3 (more foe types; the title screen has buttons too)
+//   ?leg=2        start the run on leg 2 or 3 (for testing the later foes, the second port and the boss)
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
 //   ?debug=1      show frames per second and counts
 import { DATA } from '../data/index.js';
-import { createRun, command } from '../engine/sim.js';
-import { botInput, botPick } from '../engine/bot.js';
+import { createRun, command, offerInfo, rerollPrice, bossIndex } from '../engine/sim.js';
+import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
-import { chestText, revealOver } from './chest.js';
+import { chestText, createRevealClock, revealTick } from './chest.js';
+import { browserStorage, loadSave } from './save.js';
+import { finishRun, resultText } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
@@ -35,12 +38,14 @@ const HZ = DATA.sim.tickHz;
 const flow = createFlow();
 const clock = createClock(HZ);
 const renderer = createRenderer($('game'), DATA);
+const storage = browserStorage();
+let save = loadSave(storage, DATA);
 let sim = newRun(opts.leg);
 
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target });
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, ranks: save.ranks }); // META-5
 }
 
 const input = createInput(DATA.pad, {
@@ -55,11 +60,12 @@ const input = createInput(DATA.pad, {
 });
 
 // --- The chest reveal (CHEST rules; the reward is already applied, CHEST-3) ---
-let shownReveal = 0, revealAt = 0;
+// Its clock counts only while it is on screen (chest.js), so turning the phone
+// upright doesn't close it.
+const revealClock = createRevealClock();
 function renderChest() {
   const r = sim.reveals[0];
   if (!r) return;
-  if (r.id !== shownReveal) { shownReveal = r.id; revealAt = nowSec(); }
   const t = chestText(DATA, r);
   $('chesthead').textContent = r.kind === 'evolution' ? 'Evolution!' : 'Treasure chest!';
   $('chesttitle').textContent = t.title;
@@ -130,15 +136,123 @@ $('banish').addEventListener('click', () => {
   renderPicker();
 });
 
+// --- The Storm Front and Fort Barnacle banners (play goes on under them) ---
+let noticeFor = '', noticeLeft = 0;
+function showNotice() {
+  noticeFor = `${sim.seed}:${sim.leg}`;
+  noticeLeft = DATA.hud.noticeSec;
+  const storm = sim.phase === 'storm';
+  $('legendtitle').textContent = storm ? `Leg ${sim.leg} survived!` : `${DATA.boss.name}!`;
+  $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : `${DATA.boss.name} rises from the sea. Sink it to win the run.`;
+  $('legend').hidden = false;
+}
+
+// --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
+const offerEls = [];
+for (let k = 0; k < DATA.shop.offers; k++) {
+  const el = document.createElement('div');
+  el.className = 'offer';
+  el.innerHTML = '<b></b><i></i><span class="what"></span><div class="buttons"><button class="buy">Buy</button><button class="lock">Lock</button></div>';
+  el.querySelector('.buy').addEventListener('click', () => shopDo('buy', k));
+  el.querySelector('.lock').addEventListener('click', () => shopDo('lock', k));
+  $('offers').append(el);
+  offerEls.push(el);
+}
+const hullText = p => `hull ${Math.round(p.hull)}/${Math.round(p.maxHull)}`;
+function renderPort() {
+  const p = sim.ship;
+  $('porttitle').textContent = `In port after leg ${sim.leg}`;
+  $('porttext').textContent = `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}): ${hullText(p)} · ${p.gold} gold. Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`;
+}
+function renderShop() {
+  const p = sim.ship;
+  $('shoptext').textContent = `${p.gold} gold · ${hullText(p)}`;
+  offerEls.forEach((el, k) => {
+    const o = offerInfo(sim, k);
+    el.classList.toggle('sold', !o);
+    el.classList.toggle('locked', !!(o && o.locked));
+    const t = o ? cardText(DATA, o.item) : { title: 'Sold', tag: '', body: 'Reroll for a new offer.' };
+    el.querySelector('b').textContent = t.title;
+    el.querySelector('i').textContent = t.tag;
+    el.querySelector('.what').textContent = t.body;
+    const buy = el.querySelector('.buy'), lock = el.querySelector('.lock');
+    buy.textContent = o ? `Buy (${o.price} gold)` : 'Sold';
+    buy.disabled = !o || !o.canBuy; // GOLD-3, LVL-10
+    lock.textContent = o && o.locked ? 'Locked' : 'Lock';
+    lock.disabled = !o;
+    lock.classList.toggle('on', !!(o && o.locked));
+  });
+  const rp = rerollPrice(sim);
+  $('shopreroll').textContent = `Reroll (${rp} gold)`;
+  $('shopreroll').disabled = rp > p.gold;
+  $('repair').textContent = `Repair +${DATA.shop.repairHull} hull (${DATA.shop.repairPrice} gold)`;
+  $('repair').disabled = p.hull >= p.maxHull || DATA.shop.repairPrice > p.gold;
+}
+function shopDo(cmd, arg) {
+  if (flow.mode !== 'shop') return;
+  command(sim, cmd, arg);
+  renderShop();
+}
+function openShop() { if (flowEvent(flow, 'shop') === 'shop') { renderShop(); focusFirst('shop'); } }
+function backToPort() { if (flowEvent(flow, 'shopBack') === 'port') { renderPort(); focusFirst('port'); } }
+function castOff() {
+  if (flow.mode !== 'port' && flow.mode !== 'shop') return;
+  if (command(sim, 'castOff').error) return;
+  flowEvent(flow, 'castOff');
+  input.reset();
+  clock.acc = 0;
+}
+$('shipwright').addEventListener('click', openShop);
+$('castoff').addEventListener('click', castOff);
+$('shopback').addEventListener('click', backToPort);
+$('shopreroll').addEventListener('click', () => shopDo('shopReroll'));
+$('repair').addEventListener('click', () => shopDo('repair'));
+// The autopilot uses the port the same way as `npm run simulate` (bot.js).
+function botInPort() {
+  const b = botPort(sim);
+  if (b.cmd === 'castOff') { castOff(); return; }
+  command(sim, b.cmd, b.arg);
+}
+
+// --- The run's end: bank the doubloons, then show the results (RUN-8, RUN-9) ---
+function endOfRun() {
+  const { results: r, save: s } = finishRun(sim, storage, DATA);
+  save = s;
+  const t = resultText(DATA, r, s);
+  $('overtitle').textContent = t.title;
+  $('overtext').textContent = t.line;
+  $('overgold').textContent = t.gold;
+  $('overcoins').textContent = t.doubloons;
+  $('overseed').textContent = t.seed;
+  const body = $('overdmg').querySelector('tbody');
+  body.replaceChildren(...t.damage.map(x => {
+    const tr = document.createElement('tr');
+    for (const v of [x.name, x.total, x.perSec]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+    return tr;
+  }));
+  $('legend').hidden = true;
+  flowEvent(flow, 'runOver');
+  showBank();
+}
+const showBank = () => { $('bank').textContent = save.doubloons ? `${save.doubloons} doubloons banked.` : ''; };
+showBank();
+
+// Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
+function focusFirst(id) {
+  const b = [...$(id).querySelectorAll('button')].find(x => !x.disabled && !x.hidden);
+  if (b) b.focus({ preventScroll: true });
+}
+
 function start(leg) {
   if (flow.mode !== 'play') {
     sim = newRun(leg);
+    noticeFor = ''; $('legend').hidden = true;
     clock.acc = 0;
     input.reset();
     flowEvent(flow, 'start');
   }
 }
-for (const btn of document.querySelectorAll('[data-leg]')) btn.addEventListener('click', () => start(Number(btn.dataset.leg)));
+for (const btn of document.querySelectorAll('[data-leg]')) btn.addEventListener('click', () => start(opts.leg));
 for (const btn of document.querySelectorAll('[data-again]')) btn.addEventListener('click', () => flowEvent(flow, 'title'));
 $('continue').addEventListener('click', () => { flowEvent(flow, 'continue'); input.reset(); });
 $('quit').addEventListener('click', () => flowEvent(flow, 'quit'));
@@ -152,7 +266,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', legEnd: 'legend' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
@@ -160,11 +274,9 @@ function showScreen() {
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
   $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate';
   $('pausebtn').hidden = flow.mode !== 'play';
-  if (flow.mode === 'over' || flow.mode === 'legEnd') {
-    const p = sim.ship, t = Math.floor(sim.legTick / HZ);
-    const line = `${fmtTime(t)} at sea · level ${p.level} · ${p.sunk} foes sunk · ${p.gold} gold · seed ${sim.seed}`;
-    $(flow.mode === 'over' ? 'overtext' : 'legendtext').textContent = line;
-  }
+  if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
+  else if (flow.mode === 'shop') renderShop();
+  else if (flow.mode === 'over') focusFirst('over');
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -176,12 +288,15 @@ function hud() {
   $('clock').textContent = fmtTime(Math.floor(sim.legTick / HZ));
   $('gold').textContent = `${p.gold} gold`;
   $('sunk').textContent = `${p.sunk} sunk`;
-  $('legno').textContent = `Leg ${sim.leg}`;
+  $('legno').textContent = sim.phase === 'storm' ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  const b = bossIndex(sim);
+  $('bosshud').hidden = b < 0;
+  if (b >= 0) { $('bossname').textContent = DATA.boss.name; $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`; }
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
-window.__game = { stats, flow, pad: input.pad, get sim() { return sim; }, version: VERSION };
+window.__game = { stats, flow, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
 const readInput = s => (opts.auto ? botInput(s) : input.read());
 
@@ -192,15 +307,22 @@ function frame(now) {
   if (dt > 0.25) dt = 0.25;
   const t0 = performance.now();
   stats.ticks += advance(clock, sim, flow, readInput, dt, 4);
-  if (flow.mode === 'quitting') { command(sim, 'quit'); flowEvent(flow, 'runOver'); }
-  else if (sim.mode === 'over' && flow.mode === 'play') flowEvent(flow, 'runOver');
-  else if (sim.mode === 'legEnd' && flow.mode === 'play') flowEvent(flow, 'legEnd');
-  else if (sim.mode === 'chest' && flow.mode === 'play') { flowEvent(flow, 'chest'); input.reset(); renderChest(); revealAt = nowSec(); }
+  if (flow.mode === 'quitting') { command(sim, 'quit'); endOfRun(); }
+  else if (sim.mode === 'over' && flow.mode === 'play') endOfRun(); // RUN-5, RUN-6
+  else if (sim.mode === 'chest' && flow.mode === 'play') { flowEvent(flow, 'chest'); input.reset(); renderChest(); }
   else if (sim.mode === 'levelUp' && flow.mode === 'play') { flowEvent(flow, 'levelUp'); input.reset(); renderPicker(); }
-  // CHEST-4: the reveal ends by itself after chest.revealSec (the autopilot closes it at once).
-  if (flow.mode === 'chest' && (opts.auto || revealOver(revealAt, nowSec(), DATA.chest.revealSec))) closeChest();
-  // The autopilot picks for itself (the same seeded rule as `npm run simulate`).
+  else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); $('legend').hidden = true; }
+  // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
+  if (sim.mode !== 'over' && sim.phase !== 'waves' && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
+  if (!$('legend').hidden && flow.mode === 'play' && (noticeLeft -= dt) <= 0) $('legend').hidden = true;
+  // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).
+  if (sim.mode === 'chest' && sim.reveals[0]) {
+    const shown = revealTick(revealClock, sim.reveals[0].id, dt, flow.mode === 'chest');
+    if (flow.mode === 'chest' && (opts.auto || shown >= DATA.chest.revealSec - 1e-9)) closeChest();
+  }
+  // The autopilot picks for itself and uses the port (the same seeded rules as `npm run simulate`).
   if (opts.auto && flow.mode === 'levelUp' && sim.mode === 'levelUp') { const b = botPick(sim); command(sim, b.cmd, b.arg); afterPicker(); }
+  if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
   const t1 = performance.now();
   stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0);
   drawPad($('pad'), input.pad);

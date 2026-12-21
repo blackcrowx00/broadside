@@ -106,7 +106,8 @@ test('RUN-3 the leg timer counts play ticks only, and the sea phase lasts leg.du
   ticks(t, 2 * HZ - 1);
   assert.equal(t.mode, 'sea');
   step(t, { mx: 0, my: 0 });
-  assert.equal(t.mode, 'legEnd', 'the sea phase ends (the Storm Front comes next phase)');
+  assert.equal(t.phase, 'storm', 'the sea phase ends: the Storm Front begins (STORM-1)');
+  assert.equal(t.mode, 'sea', 'and play goes on toward the Port Buoy');
   assert.equal(t.legTick, 2 * HZ);
 });
 

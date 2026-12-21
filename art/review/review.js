@@ -7,6 +7,9 @@ import * as PK from '../../web/art/sprites/pickups.js';
 import * as FX from '../../web/art/sprites/effects.js';
 import * as PT from '../../web/art/sprites/port.js';
 import * as TL from '../../web/art/sprites/tiles.js';
+import * as IC from '../../web/art/sprites/icons.js';
+import * as AR from '../../web/art/sprites/weapons.js';
+import * as SK from '../../web/art/sprites/sinking.js';
 import { CONCEPT, CONCEPT_STYLE } from './concept.js';
 import { fortBarnaclePass1 } from './boss-pass1.js';
 
@@ -540,6 +543,18 @@ addAnim(pairsEl, (t) => {
 
 // ---------- every sprite ----------
 const SHEETS = [
+  ['Chest (pass 3)', PK.chest, 'Pickup, 16 × 12. 4 frames: it bobs and a glint runs over the lid.'],
+  ['Powder keg (pass 3)', AR.powderKeg, '12 × 13. Frames 1-2 afloat; 3-4 armed: the fuse sparks and the band glows.'],
+  ['Parrot (pass 3)', AR.parrot, '18 × 12, faces right. 4 frames: wings up, level, down, level.'],
+  ['Mortar shell (pass 3)', AR.mortarShell, '7 × 7. 2 frames: the fuse spits.'],
+  ['Keg blast (pass 3)', AR.kegBlast26, 'Radius 26 (there is a 34 too). 5 frames: flash, fireball, smoke ring with splinters, fading smoke.'],
+  ['Mortar blast (pass 3)', AR.shellBlast26, 'Radius 26 (and 34). 5 frames: a white flash and a ring of sea thrown up.'],
+  ["Fort Barnacle's shot (pass 3)", AR.bossShot, '10 × 10. 3 frames: a red-hot stone that flickers.'],
+  ["Pirate sloop's ball (pass 3)", AR.foeBall, '7 × 7: tarred iron with a red glint, so it never looks like yours.'],
+  ['Storm (pass 3)', FX.stormCloud, 'Tile, 32 × 32, repeats with no seams. 3 frames of rain. Drawn at part strength behind the wall.'],
+  ['Storm front (pass 3)', FX.stormPuff, '16 × 16. 3 frames: billows laid along the wall line.'],
+  ['Lightning (pass 3)', FX.lightning, '10 × 26. Strike and afterglow, now and then along the wall.'],
+  ...['rowboat', 'shark', 'seaHorse', 'crab', 'fireShip', 'serpent', 'tuna'].map(n => [`${n} sinking (pass 3)`, SK[n], 'Leg 1 foe going under: it tips, darkens and slides below, leaving foam and bubbles. 6 frames. Every foe has one.']),
   ['Sloop', PL.sloop, 'Player ship, 36 × 36. 16 directions × 3 frames: bob and wake. Plus 6 upgrade parts per direction.'],
   ['Brigantine', PL.brigantine, 'Player ship, 44 × 44. 16 directions × 3 frames, plus parts.'],
   ['Frigate', PL.frigate, 'Player ship, 52 × 52. 16 directions × 3 frames, plus parts.'],
@@ -717,3 +732,20 @@ crowdBtn.addEventListener('click', () => {
   redrawAll();
 });
 kick();
+
+// ---------- pass 3: the icons ----------
+const iconGrid = document.getElementById('icons');
+if (iconGrid) {
+  const draws = [];
+  for (const [name, spr] of Object.entries(IC)) {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', name);
+    const sc = spr.w <= 10 ? 4 : spr.w <= 16 ? 3 : 2;
+    const cap = document.createElement('figcaption'); cap.textContent = name;
+    fig.append(c, cap); iconGrid.append(fig);
+    draws.push(() => { const x = fit(c, spr.w, spr.h, sc); x.clearRect(0, 0, spr.w, spr.h); x.drawImage(img(spr.frames[0]), 0, 0); });
+  }
+  const drawIcons = () => draws.forEach(d => d());
+  drawIcons();
+  for (const b of document.querySelectorAll('[data-style]')) b.addEventListener('click', () => setTimeout(drawIcons, 0));
+}

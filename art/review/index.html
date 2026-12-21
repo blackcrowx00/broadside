@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Broadside art pass 2</title>
-<meta name="claude:search" content="Heron's second art pass for Broadside, the family's sideways pirate survivors game: a wider live sea view, three player ship classes turning through 16 directions with sail colours and upgrade parts, seven new sea creatures and a pirate sloop, a redrawn Fort Barnacle boss, a smaller smoke puff, a health pack and a way-to-port arrow, in the Sunny Tropics, Moonlit Curse and Dusk Squall palettes.">
+<title>Broadside art pass 3</title>
+<meta name="claude:search" content="Heron's third art pass for Broadside: the screens, HUD, icons, weapon sprites, storm wall and sinking animations for the vertical slice. Before it, the second art pass for Broadside, the family's sideways pirate survivors game: a wider live sea view, three player ship classes turning through 16 directions with sail colours and upgrade parts, seven new sea creatures and a pirate sloop, a redrawn Fort Barnacle boss, a smaller smoke puff, a health pack and a way-to-port arrow, in the Sunny Tropics, Moonlit Curse and Dusk Squall palettes.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face { font-family: "OpenDyslexic"; src: url("fonts/opendyslexic-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
@@ -74,21 +74,54 @@ details { background: var(--card); padding: 8px 12px; margin: 8px 0; box-shadow:
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; }
 ul.notes { max-width: 44em; padding-left: 20px; }
 ul.notes li { margin-bottom: 6px; }
+.shots { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.shot { background: var(--card); padding: 10px; box-shadow: 3px 3px 0 var(--shade); }
+.shot img { width: 100%; height: auto; display: block; border: 2px solid var(--shade); }
+.shot .two { display: grid; gap: 6px; }
+.shot p { font-size: 14px; margin: 8px 0 0; }
+.icongrid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.icongrid figure { margin: 0; text-align: center; background: var(--card); padding: 8px; box-shadow: 3px 3px 0 var(--shade); }
+.icongrid figcaption { font-size: 12px; color: var(--soft); margin-top: 4px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>Broadside art pass 2</h1>
-    <p>Your notes on pass 1, done: a wider view so everything looks smaller, three ships that turn through 16 directions with upgrades you can see, seven new enemies, a new Fort Barnacle drawn as one creature, and a smaller smoke puff.</p>
+    <h1>Broadside art pass 3</h1>
+    <p>Real art for the vertical slice: the level-up cards, chest, port, Shipwright, results and banners restyled, a new HUD, icons for every weapon, crew member and card, sprites for the kegs, parrots, mortar shells, blasts, chest, storm wall and enemy shots, and a sinking animation for every foe. Pass 2 (your ships, the new enemies, Fort Barnacle) is further down.</p>
     <nav class="jump" aria-label="Jump to a part of the page">
-      <a href="#scene">Live scene</a><a href="#ship">Your ship</a><a href="#new">New enemies</a><a href="#compare">Before and after</a><a href="#sheets">Sprites</a><a href="#palettes">Colours</a><a href="#next">Pass 3</a>
+      <a href="#pass3">Pass 3 screens</a><a href="#icons-sec">Icons</a><a href="#scene">Live scene</a><a href="#ship">Your ship</a><a href="#new">New enemies</a><a href="#compare">Before and after</a><a href="#sheets">Sprites</a><a href="#palettes">Colours</a><a href="#next">Still to come</a>
     </nav>
   </div>
 </header>
 
 <main>
+<section id="pass3">
+  <div class="wrap">
+    <h2>Pass 3: the slice's screens</h2>
+    <p>Screenshots from the game on an iPhone 15 held sideways (852 × 393, with the notch's safe areas). Each shows the plain screen before (top) and pass 3 after (bottom). The runs are random, so the sea behind differs.</p>
+    <div class="shots">
+      <div class="shot"><h3>A busy leg 1 at 3:21</h3><div class="two"><img src="shots/before-sea.png" alt="A busy leg 1 at 3:21, before: Tern's plain version" loading="lazy"><img src="shots/after-sea.png" alt="A busy leg 1 at 3:21, after: pass 3" loading="lazy"></div><p>The HUD: a life ring and hull bar, a gem and XP bar with your level, then the leg, an hourglass timer, gold and foes sunk. On the sea: a mortar blast throws up a ring of water (left), a crab sinks under it, the parrot circles the ship.</p></div>
+      <div class="shot"><h3>The level-up picker</h3><div class="two"><img src="shots/before-picker.png" alt="The level-up picker, before: Tern's plain version" loading="lazy"><img src="shots/after-picker.png" alt="The level-up picker, after: pass 3" loading="lazy"></div><p>Parchment cards in a wooden frame, each with its icon. The coloured tag says what it is: red for weapons, blue for crew, violet for evolutions, green for Patch Hull and Gold Pouch.</p></div>
+      <div class="shot"><h3>The chest reveal</h3><div class="two"><img src="shots/before-chest.png" alt="The chest reveal, before: Tern's plain version" loading="lazy"><img src="shots/after-chest.png" alt="The chest reveal, after: pass 3" loading="lazy"></div><p>An open chest beside the prize card, with the prize's icon.</p></div>
+      <div class="shot"><h3>The Storm Front</h3><div class="two"><img src="shots/before-storm.png" alt="The Storm Front, before: Tern's plain version" loading="lazy"><img src="shots/after-storm.png" alt="The Storm Front, after: pass 3" loading="lazy"></div><p>The banner with a storm cloud, the HUD chip turns slate, and the storm wall (top left): dark rain clouds with billows along the front and lightning now and then.</p></div>
+      <div class="shot"><h3>The port</h3><div class="two"><img src="shots/before-port.png" alt="The port, before: Tern's plain version" loading="lazy"><img src="shots/after-port.png" alt="The port, after: pass 3" loading="lazy"></div><p>Three big tiles: Shipwright, the Tavern (shown, coming later) and Cast Off. The news is on a parchment card in three short lines, which also keeps the ship (drawn at the screen's centre) out from under the words; the HUD no longer says "Storm" in port.</p><img src="shots/after-port-se.png" alt="The port on an iPhone SE size screen, before leg 3" loading="lazy"><p>The same on an iPhone SE size screen, before leg 3.</p></div>
+      <div class="shot"><h3>The Shipwright</h3><div class="two"><img src="shots/before-shipwright.png" alt="The Shipwright, before: Tern's plain version" loading="lazy"><img src="shots/after-shipwright.png" alt="The Shipwright, after: pass 3" loading="lazy"></div><p>Offers as cards with icons; a locked offer gets a gold frame; Buy buttons are gold.</p></div>
+      <div class="shot"><h3>Fort Barnacle</h3><div class="two"><img src="shots/before-boss.png" alt="Fort Barnacle, before: Tern's plain version" loading="lazy"><img src="shots/after-boss.png" alt="Fort Barnacle, after: pass 3" loading="lazy"></div><p>A red banner with its claw, and its hit points under the HUD.</p></div>
+      <div class="shot"><h3>Victory</h3><div class="two"><img src="shots/before-results.png" alt="Victory, before: Tern's plain version" loading="lazy"><img src="shots/after-results.png" alt="Victory, after: pass 3" loading="lazy"></div><p>The run on a parchment card, the damage table with each weapon's icon, and a treasure chest by the title (a skull when the ship sinks).</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="icons-sec">
+  <div class="wrap">
+    <h2>Icons</h2>
+    <p>The 4 weapons, 2 evolutions, 7 crew, Patch Hull and Gold Pouch, the port buttons, the HUD and the banners, and the open chest. Each is a small pixel drawing in the same palette and light as the sprites, shown on the cards, the Shipwright and the results.</p>
+    <div class="icongrid" id="icons"></div>
+  </div>
+</section>
+
 <section id="scene">
   <div class="wrap">
     <h2>Live scene</h2>
@@ -166,15 +199,15 @@ ul.notes li { margin-bottom: 6px; }
 
 <section id="next">
   <div class="wrap">
-    <h2>Pass 3 would add</h2>
+    <h2>Still to come</h2>
     <ul class="notes">
-      <li>Turning and attack frames for the enemies (they mirror for now), and a sinking animation drawn for each one.</li>
+      <li>Turning and attack frames for the enemies (they mirror for now). Sinking animations are done (pass 3).</li>
       <li>Hull class and upgrade art matched to Skua's upgrade rules once you have decided how upgrades work.</li>
-      <li>Weapon and upgrade icons, the HUD, the level-up cards, and the port and tavern screens in this style.</li>
+      <li>The tavern screen, a drawn port scene behind the port buttons, and a game font if you want one (the game uses the phone's own font).</li>
       <li>More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.</li>
       <li>A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.</li>
     </ul>
-    <p class="soft">Heron, Crow's Nest, 20 December 2026. All art is original to Broadside. Fonts: OpenDyslexic for reading and Press Start 2P for titles, both bundled under the SIL Open Font License.</p>
+    <p class="soft">Heron, Crow's Nest, 20 December 2026; pass 3 on 21 December 2026. All art is original to Broadside. Fonts: OpenDyslexic for reading and Press Start 2P for titles, both bundled under the SIL Open Font License.</p>
   </div>
 </section>
 </main>

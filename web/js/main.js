@@ -21,6 +21,7 @@ import { createFlow, flowEvent } from './flow.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
+import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
@@ -71,6 +72,8 @@ function renderChest() {
   $('chesttitle').textContent = t.title;
   $('chesttag').textContent = t.tag;
   $('chestwhat').textContent = t.body;
+  setIcon($('chesticon'), iconFor(r)); // Heron's icons (art pass 3)
+  $('chest').dataset.kind = kindOf(r);
 }
 // One tap ends the reveal (CHEST-3); the next chest's reveal or a waiting level-up follows.
 function closeChest() {
@@ -101,6 +104,8 @@ function renderPicker() {
     btn.querySelector('b').textContent = t.title;
     btn.querySelector('i').textContent = t.tag;
     btn.querySelector('.what').textContent = t.body;
+    setIcon(btn.querySelector('canvas'), iconFor(c));
+    btn.dataset.kind = kindOf(c);
     btn.disabled = banishing && (c.kind === 'patchHull' || c.kind === 'goldPouch'); // LVL-9: fill-ins can't be banished
   });
   $('reroll').textContent = `Reroll (${sim.rerolls})`;
@@ -144,6 +149,8 @@ function showNotice() {
   const storm = sim.phase === 'storm';
   $('legendtitle').textContent = storm ? `Leg ${sim.leg} survived!` : `${DATA.boss.name}!`;
   $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : `${DATA.boss.name} rises from the sea. Sink it to win the run.`;
+  $('legend').classList.toggle('boss', !storm);
+  setIcon($('legendicon'), storm ? 'storm' : 'boss');
   $('legend').hidden = false;
 }
 
@@ -152,7 +159,7 @@ const offerEls = [];
 for (let k = 0; k < DATA.shop.offers; k++) {
   const el = document.createElement('div');
   el.className = 'offer';
-  el.innerHTML = '<b></b><i></i><span class="what"></span><div class="buttons"><button class="buy">Buy</button><button class="lock">Lock</button></div>';
+  el.innerHTML = '<canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><div class="buttons"><button class="buy">Buy</button><button class="lock">Lock</button></div>';
   el.querySelector('.buy').addEventListener('click', () => shopDo('buy', k));
   el.querySelector('.lock').addEventListener('click', () => shopDo('lock', k));
   $('offers').append(el);
@@ -162,7 +169,12 @@ const hullText = p => `hull ${Math.round(p.hull)}/${Math.round(p.maxHull)}`;
 function renderPort() {
   const p = sim.ship;
   $('porttitle').textContent = `In port after leg ${sim.leg}`;
-  $('porttext').textContent = `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}): ${hullText(p)} · ${p.gold} gold. Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`;
+  // Three short lines on a parchment card (it also keeps the ship, drawn at the screen's centre, out from under the words).
+  $('porttext').replaceChildren(...[
+    `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}).`,
+    `Hull ${Math.round(p.hull)}/${Math.round(p.maxHull)} · ${p.gold} gold`,
+    `Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`,
+  ].map(t => { const el = document.createElement('span'); el.textContent = t; return el; }));
 }
 function renderShop() {
   const p = sim.ship;
@@ -175,6 +187,8 @@ function renderShop() {
     el.querySelector('b').textContent = t.title;
     el.querySelector('i').textContent = t.tag;
     el.querySelector('.what').textContent = t.body;
+    setIcon(el.querySelector('canvas'), o ? iconFor(o.item) : '');
+    el.dataset.kind = o ? kindOf(o.item) : '';
     const buy = el.querySelector('.buy'), lock = el.querySelector('.lock');
     buy.textContent = o ? `Buy (${o.price} gold)` : 'Sold';
     buy.disabled = !o || !o.canBuy; // GOLD-3, LVL-10
@@ -225,11 +239,19 @@ function endOfRun() {
   $('overcoins').textContent = t.doubloons;
   $('overseed').textContent = t.seed;
   const body = $('overdmg').querySelector('tbody');
-  body.replaceChildren(...t.damage.map(x => {
+  body.replaceChildren(...t.damage.map((x, i) => {
     const tr = document.createElement('tr');
     for (const v of [x.name, x.total, x.perSec]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+    const ic = document.createElement('canvas'); ic.dataset.scale = '1'; ic.className = 'icon'; ic.setAttribute('aria-hidden', 'true');
+    setIcon(ic, r.damage[i].id);
+    tr.firstChild.prepend(ic);
     return tr;
   }));
+  $('over').classList.toggle('win', r.ending === 'victory');
+  const win = r.ending === 'victory';
+  $('overicon').dataset.scale = win ? '2' : '4'; // a treasure chest, or a skull
+  $('overicon').dataset.shown = '';
+  setIcon($('overicon'), win ? 'chestOpen' : 'hudSunk');
   $('legend').hidden = true;
   flowEvent(flow, 'runOver');
   showBank();
@@ -286,9 +308,11 @@ function hud() {
   $('xpbar').style.width = `${Math.min(100, 100 * p.xp / p.xpNext)}%`;
   $('level').textContent = `Lv ${p.level}`;
   $('clock').textContent = fmtTime(Math.floor(sim.legTick / HZ));
-  $('gold').textContent = `${p.gold} gold`;
-  $('sunk').textContent = `${p.sunk} sunk`;
-  $('legno').textContent = sim.phase === 'storm' ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  $('gold').textContent = `${p.gold}`;
+  $('sunk').textContent = `${p.sunk}`;
+  const storm = sim.phase === 'storm' && sim.mode !== 'port'; // in port the storm is over
+  $('legno').textContent = storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim);
   $('bosshud').hidden = b < 0;
   if (b >= 0) { $('bossname').textContent = DATA.boss.name; $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`; }
@@ -337,6 +361,7 @@ function frame(now) {
   if ((hudT += dt) > 0.1) { hudT = 0; hud(); }
 }
 $('version').textContent = `v${VERSION}`;
+paintIcons();
 $('debug').hidden = !opts.debug;
 requestAnimationFrame(frame);
 

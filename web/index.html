@@ -16,11 +16,11 @@
 
 <div id="hud" hidden>
   <div class="bars">
-    <div class="bar"><div id="hull"></div></div>
-    <div class="bar xp"><div id="xpbar"></div></div>
+    <div class="meter"><canvas data-icon="hudHull" data-scale="2" aria-hidden="true"></canvas><div class="bar hullbar"><div id="hull"></div></div></div>
+    <div class="meter"><canvas data-icon="hudXp" data-scale="2" aria-hidden="true"></canvas><div class="bar xp"><div id="xpbar"></div></div><span id="level" class="badge"></span></div>
   </div>
-  <div class="readout"><span id="legno"></span> · <span id="level"></span> · <span id="clock"></span> · <span id="gold"></span> · <span id="sunk"></span></div>
-  <div id="bosshud" hidden><span id="bossname"></span><div class="bar boss"><div id="bossbar"></div></div></div>
+  <div class="readout"><span class="chip leg"><span id="legno"></span></span><span class="chip"><canvas data-icon="hudClock" data-scale="2" aria-hidden="true"></canvas><span id="clock"></span></span><span class="chip"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="gold"></span></span><span class="chip"><canvas data-icon="hudSunk" data-scale="2" aria-hidden="true"></canvas><span id="sunk"></span></span></div>
+  <div id="bosshud" hidden><canvas data-icon="boss" data-scale="1" aria-hidden="true"></canvas><span id="bossname"></span><div class="bar boss"><div id="bossbar"></div></div></div>
 </div>
 <button id="pausebtn" aria-label="Pause" hidden>II</button>
 <div id="debug" hidden></div>
@@ -45,9 +45,9 @@
 <section id="levelup" class="screen" hidden>
   <h2>Level up!</h2>
   <div class="row cards">
-    <button class="card" data-card="0"><span class="key">1</span><b></b><i></i><span class="what"></span></button>
-    <button class="card" data-card="1"><span class="key">2</span><b></b><i></i><span class="what"></span></button>
-    <button class="card" data-card="2"><span class="key">3</span><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="0"><span class="key">1</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="1"><span class="key">2</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="2"><span class="key">3</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
   </div>
   <div class="row">
     <button id="reroll">Reroll</button>
@@ -59,33 +59,35 @@
 
 <section id="chest" class="screen" hidden>
   <h2 id="chesthead">Treasure chest!</h2>
-  <div class="prize"><b id="chesttitle"></b><i id="chesttag"></i><span id="chestwhat"></span></div>
+  <div class="reveal"><canvas data-icon="chestOpen" data-scale="3" aria-hidden="true"></canvas>
+  <div class="prize"><canvas id="chesticon" class="icon" data-scale="2" aria-hidden="true"></canvas><b id="chesttitle"></b><i id="chesttag"></i><span id="chestwhat"></span></div></div>
   <div class="row"><button id="chestgo" class="big">Sail on</button></div>
   <p class="small">Tap anywhere to sail on.</p>
 </section>
 
 <section id="over" class="screen" hidden>
-  <h2 id="overtitle">Ship sunk</h2>
-  <p id="overtext"></p>
-  <p id="overgold"></p>
-  <p id="overcoins"></p>
-  <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
+  <div class="overhead"><canvas id="overicon" data-scale="2" aria-hidden="true"></canvas><h2 id="overtitle">Ship sunk</h2></div>
+  <div class="results">
+    <div class="sum"><p id="overtext"></p><p id="overgold"></p><p id="overcoins"></p></div>
+    <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
+  </div>
   <p class="small" id="overseed"></p>
   <div class="row"><button data-again class="big">Sail again</button></div>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">
-  <h2 id="legendtitle">Leg survived!</h2>
-  <p id="legendtext"></p>
+  <canvas id="legendicon" data-scale="2" aria-hidden="true"></canvas>
+  <div><h2 id="legendtitle">Leg survived!</h2>
+  <p id="legendtext"></p></div>
 </section>
 
 <section id="port" class="screen" hidden>
   <h2 id="porttitle">In port</h2>
   <p id="porttext"></p>
   <div class="row">
-    <button id="shipwright">Shipwright</button>
-    <button id="tavern" disabled>Tavern (coming later)</button>
-    <button id="castoff" class="big">Cast Off</button>
+    <button id="shipwright" class="tile"><canvas data-icon="shipwright" data-scale="2" aria-hidden="true"></canvas>Shipwright</button>
+    <button id="tavern" class="tile" disabled><canvas data-icon="tavern" data-scale="2" aria-hidden="true"></canvas>Tavern (coming later)</button>
+    <button id="castoff" class="big tile"><canvas data-icon="castOff" data-scale="2" aria-hidden="true"></canvas>Cast Off</button>
   </div>
 </section>
 

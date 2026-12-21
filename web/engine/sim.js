@@ -86,6 +86,16 @@ const legIndex = s => s.leg - 1;
 // Weapon and crew ids in data order (the data objects also hold maxLevel).
 const idsOf = obj => Object.keys(obj).filter(k => obj[k] && typeof obj[k] === 'object');
 
+// Who dealt damage (RUN-9), by index: the weapons, then the evolutions. Blast
+// events carry this index in `k` (`s.dmgIds`).
+export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes)];
+// A weapon's or evolution's kind (an evolution keeps its base weapon's kind, EVO-5).
+export function weaponKind(data, id) {
+  const r = data.evo.recipes.find(x => x.becomes === id);
+  const w = data.weapons[r ? r.weapon : id];
+  return w ? w.kind : null;
+}
+
 // The run is still being played: at sea, in the level-up picker, in a chest reveal or in port.
 export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'port';
 
@@ -111,7 +121,7 @@ export function createRun(data, opts = {}) {
   const { types, defs } = foeTypes(data);
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
-  const dmgIds = [...weaponIds, ...data.evo.recipes.map(r => r.becomes)];
+  const dmgIds = dmgIdsOf(data);
   const startWeapon = data.run.startWeapon;
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const s = {
@@ -156,7 +166,7 @@ export function createRun(data, opts = {}) {
       ['type', U8], ['mv', U8], ['uid', I32], ['flash', F32], ['touchCd', F64], ['timer', F64], ['act', U8],
       ['hx', F64], ['hy', F64], ['mvx', F32], ['mvy', F32], ['wob', F64], ['aux', F64], ['gone', U8], ['pnext', I32, L.parrots]]),
     shots: makePool(L.shots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F64], ['pierce', I32], ['r', F32], ['nHit', U8], ['src', U8], ['hits', I32, L.shotHitMemory]]),
-    foeShots: makePool(L.foeShots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F32], ['r', F32]]),
+    foeShots: makePool(L.foeShots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F32], ['r', F32], ['kind', U8]]),
     gems: makePool(data.gems.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
     coins: makePool(data.coins.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
     packs: makePool(L.healthPacks, [['x', F64], ['y', F64], ['pull', U8]]),
@@ -582,13 +592,14 @@ function spreadCrowd(s) {
   }
 }
 
-function fireFoeShot(s, x, y, ux, uy, def) {
+// `kind` is the foe type (index into s.types) that fired it, for drawing.
+function fireFoeShot(s, x, y, ux, uy, def, kind) {
   const p = s.foeShots;
   if (p.n >= p.cap) return;
   const i = p.n++;
   p.x[i] = x; p.y[i] = y;
   p.vx[i] = ux * def.shotSpeedPxPerSec; p.vy[i] = uy * def.shotSpeedPxPerSec;
-  p.left[i] = def.shotRangePx; p.dmg[i] = def.shotDamage; p.r[i] = def.shotRadiusPx;
+  p.left[i] = def.shotRangePx; p.dmg[i] = def.shotDamage; p.r[i] = def.shotRadiusPx; p.kind[i] = kind;
   emit(s, EV.FOE_FIRE, x, y, Math.atan2(uy, ux));
 }
 
@@ -600,11 +611,11 @@ export function bossMult(data, ageSec) {
 }
 
 // BOSS-3: volleyShots shots evenly spaced around the boss, the first straight at the ship.
-function bossVolley(s, x, y, ux, uy, def, mult) {
+function bossVolley(s, x, y, ux, uy, def, mult, kind) {
   const a0 = Math.atan2(uy, ux), shot = { shotSpeedPxPerSec: def.shotSpeedPxPerSec, shotRangePx: def.shotRangePx, shotDamage: def.shotDamage * mult, shotRadiusPx: def.shotRadiusPx };
   for (let k = 0; k < def.volleyShots; k++) {
     const a = a0 + k * 2 * Math.PI / def.volleyShots;
-    fireFoeShot(s, x, y, Math.cos(a), Math.sin(a), shot);
+    fireFoeShot(s, x, y, Math.cos(a), Math.sin(a), shot, kind);
   }
   emit(s, EV.VOLLEY, x, y);
 }
@@ -661,7 +672,7 @@ function updateFoes(s) {
         const dir = dist > def.holdRangePx ? 1 : dist < def.holdRangePx ? -1 : 0;
         vx = ux * f.spd[i] * dir; vy = uy * f.spd[i] * dir;
         if (t >= def.shotSec - EPS && dist <= def.shotRangePx) {
-          fireFoeShot(s, x, y, ux, uy, def);
+          fireFoeShot(s, x, y, ux, uy, def, f.type[i]);
           f.timer[i] = 0;
         }
         break;
@@ -683,7 +694,7 @@ function updateFoes(s) {
         f.spd[i] = def.speedPxPerSec * m; f.dmg[i] = def.touchDamage * m;
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
         f.aux[i] += dt;
-        if (f.aux[i] >= def.volleySec - EPS) { bossVolley(s, x, y, ux, uy, def, m); f.aux[i] = 0; }
+        if (f.aux[i] >= def.volleySec - EPS) { bossVolley(s, x, y, ux, uy, def, m, f.type[i]); f.aux[i] = 0; }
         break;
       }
       default: // FOE-2, FOE-9: chase
@@ -885,7 +896,7 @@ function blast(s, x, y, radius, dmg, src) {
     if (f.hp[e] <= 0 || isDiving(s, e)) continue;
     hitFoe(s, e, dmg, src);
   }
-  emit(s, EV.BLAST, x, y, radius);
+  emit(s, EV.BLAST, x, y, radius, src); // k: whose blast (s.dmgIds index)
 }
 
 // GUN-6: kegs arm after armSec, blow when an armed keg touches a foe or after fuseSec.

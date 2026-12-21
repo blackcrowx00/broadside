@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (owner, Phase 2 starts)
+- **The vertical slice is a whole run: three legs, the port with the Shipwright, Fort Barnacle and the results screen.** The tavern games and the Shipyard stay in the Content phase, and the Tavern button says "coming later". Reason: the owner said "start vertical slice and keep progressing". `docs/RULES.md` v1 already describes the whole run, and the engine already plays all three legs.
+- **Every change under `web/` bumps the version, data files included.** Reason: broadside #9 changed `web/data/waves.js` without a bump, so phones that had cached 0.1.0 would have kept the old foe caps. 0.1.1 fixes that.
+
 ## 2026-12-21 (owner, lower foe caps)
 - **The foe cap (`caps.maxAlive`, CAP-1) changes from 200, 250, 300 to 200, 220, 240 by leg.** Leg 1 stays at the 200 the owner agreed to, and the cap still grows each leg (the owner's 2026-12-20 decision). Reason: Petrel's playtest found leg 3 coverage reaching 44.7% against the 0.25 cap (CAP-3), because the herd of up to 300 sails into view after spawning has stopped. The owner picked this option (B) over 140/150/160 (fixes coverage but the bot almost never sinks) and 200/180/160 (drops the growth). Corvin's what-if (50 seeds, starter cannon, no level-ups): worst coverage leg 1 24.7%, leg 2 27.3%, leg 3 33.0% (over 0.25 for 0.3% of leg 3, at most 4.8 s); bot sunk 15, 12 and 31 of 50. Revisit once level-up cards exist.
 

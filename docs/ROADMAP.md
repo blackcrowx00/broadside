@@ -49,7 +49,7 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
   - Left for later (art/README.md "Still to come"): enemy turning and attack frames, the tavern screen, a drawn port scene, a game font (owner's call).
 - [x] Tern: review follow-ups (Jack's notes on #12 to #15). 2026-12-21 (branch `agent/tern/review-fixes`, v0.1.6): a save that is JSON but not a save object is kept aside like an unreadable one; each unreadable save is kept, numbered, up to 3 (then the oldest goes); test runs (`?god`, `?auto`, `?leg`, `?target`) don't bank and the results say "test run, not banked"; blast events carry their weapon and foe shots the foe that fired them, and the renderer draws from those. `npm test` 166 tests; `npm run simulate` 0 stuck; `npm run check:browser` and `npm run test:e2e` pass.
 - [x] Skua: healing options for the owner (`docs/healing-options.md`). Owner picked Flotsam crates and the Salvager on 2026-12-21; rules HEAL-2 to HEAL-7 and CREW-5 in `docs/RULES.md`.
-- [ ] Tern: build Flotsam crates and the Salvager (HEAL-2…, crew)
+- [ ] Tern: build Flotsam crates and the Salvager (HEAL-2 to HEAL-7 and CREW-5), and make the `crew.salvager.hullPerSink` row in the `docs/RULES.md` Starting values table a plain `0.1` once `web/data/crew.js` has the key, so the data test checks it.
 - [ ] Heron: flotsam crate sprite and Salvager icon
 - [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist). Now follows the healing build, and includes leg 3's damage.
 - [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).

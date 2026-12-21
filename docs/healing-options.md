@@ -1,8 +1,8 @@
-# Healing options (for the owner to pick)
+# Healing options (the owner picked 1 + 4)
 
-Owner picked 1 + 4 on 2026-12-21; rules in RULES.md HEAL-2 to HEAL-7 and the crew table (CREW-5).
+**Decided 2026-12-21:** the owner picked options 1 and 4. The rules are in `docs/RULES.md` (HEAL-2 to HEAL-7, and CREW-5 in the crew table). When writing them, Skua narrowed option 1: crates stay where they appear (no drifting) and can't be shot open; you sail over them. The study below is kept as it was written, before the pick.
 
-Skua, 2026-12-21. Asked by the owner after playing 0.1.4: "Healing can be an issue." Nothing here is decided and no rule or data default has changed. Pick what you like, mix them, or add your own.
+Skua, 2026-12-21. Asked by the owner after playing 0.1.4: "Healing can be an issue." (Before the pick:) Pick what you like, mix them, or add your own.
 
 ## The problem
 

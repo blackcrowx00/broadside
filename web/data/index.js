@@ -10,6 +10,8 @@ import { slots as crewSlots, crew } from './crew.js';
 import { levelUp } from './levelup.js';
 import { chest, foe, foes, healthPack, boss } from './enemies.js';
 import { waves, wave, caps, coverage } from './waves.js';
+import { shop } from './shop.js';
+import { meta, save } from './meta.js';
 
 export const DATA = {
   run, leg, storm, port,
@@ -21,4 +23,5 @@ export const DATA = {
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss,
   waves, wave, caps, coverage,
+  shop, meta, save,
 };

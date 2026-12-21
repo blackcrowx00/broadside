@@ -1,9 +1,13 @@
 // A simple autopilot (from the Lab prototype): steer away from nearby foes and
 // enemy cannonballs, toward the nearest pickup, and keep circling so the ship
 // never parks. In the level-up picker it picks a card (botPick); a chest
-// reveal it closes at once (the reward is already applied, CHEST-3). Pure, so Node
-// tests, `npm run simulate` and the browser's ?auto=1 all use the same code.
+// reveal it closes at once (the reward is already applied, CHEST-3). In a
+// Storm Front it sails for the Port Buoy; in port it repairs if the hull is low,
+// buys what it can afford (a seeded pick) and casts off (botPort); against Fort
+// Barnacle it circles at cannon range. Pure, so Node tests, `npm run simulate`
+// and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
+import { bossIndex, offerInfo } from './sim.js';
 import { makeRng, streamSeed, rand } from './rng.js';
 
 // How much the bot likes each kind of card (a simple rule, not game data).
@@ -24,7 +28,29 @@ export function botPick(s) {
   return { cmd: 'pick', arg };
 }
 
+// Bot tuning (how it sails, not game data).
+const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6 };
+
+// A seeded number in [0, 1) for the bot's own choices (never the game's streams).
+const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
+
+// In port: repair while the hull is low, then buy affordable offers one at a
+// time (weighted by kind, seeded), then Cast Off (PORT-3). Every command spends
+// gold or leaves, so the port always ends.
+export function botPort(s) {
+  const p = s.ship, d = s.data;
+  if (p.hull < p.maxHull * BOT.repairBelow && p.gold >= d.shop.repairPrice) return { cmd: 'repair' };
+  const can = [];
+  for (let k = 0; k < d.shop.offers; k++) { const o = offerInfo(s, k); if (o && o.canBuy) can.push(k); }
+  if (!can.length) return { cmd: 'castOff' };
+  const w = can.map(k => LIKES[s.shop.offers[k].kind] || 1), total = w.reduce((a, b) => a + b, 0);
+  let roll = botRand(s, s.ports * 1000 + p.gold + 7) * total, j = 0;
+  while (j < can.length - 1 && (roll -= w[j]) >= 0) j++;
+  return { cmd: 'buy', arg: can[j] };
+}
+
 export function botInput(s) {
+  if (s.mode === 'port') return { mx: 0, my: 0, ...botPort(s) };
   const out = steer(s);
   if (s.mode === 'levelUp') Object.assign(out, botPick(s));
   else if (s.mode === 'chest') out.cmd = 'closeChest';
@@ -43,6 +69,19 @@ function steer(s) {
   for (let i = 0; i < fs.n; i++) {
     const dx = p.x - fs.x[i], dy = p.y - fs.y[i], d2 = dx * dx + dy * dy + 1;
     if (d2 < 60 * 60) { fx += (dx / d2) * 30; fy += (dy / d2) * 30; }
+  }
+  if (s.phase === 'storm' && s.storm) { // sail for the Port Buoy, ahead of the wall
+    const dx = s.storm.bx - p.x, dy = s.storm.by - p.y, d = Math.hypot(dx, dy) || 1;
+    fx += (dx / d) * BOT.buoyPull; fy += (dy / d) * BOT.buoyPull;
+    const len = Math.hypot(fx, fy) || 1;
+    return { mx: fx / len, my: fy / len };
+  }
+  const bi = s.phase === 'boss' ? bossIndex(s) : -1;
+  if (bi >= 0) { // hold at cannon range from the boss and circle it
+    const dx = f.x[bi] - p.x, dy = f.y[bi] - p.y, d = Math.hypot(dx, dy) || 1;
+    const radial = Math.max(-1, Math.min(1, (d - BOT.bossRangePx) / BOT.bossBandPx));
+    fx += (dx / d) * radial * BOT.bossPull + (-dy / d) * BOT.bossCircle;
+    fy += (dy / d) * radial * BOT.bossPull + (dx / d) * BOT.bossCircle;
   }
   let best = -1, bd = 160 * 160, pool = null;
   for (const pl of [s.chests, s.packs, s.gems, s.coins]) {

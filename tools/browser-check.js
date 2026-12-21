@@ -5,7 +5,10 @@
 // ship moves with the keys and with a touch drag, foes come, the cannons fire
 // at the nearest foe, pause and the turn-your-phone screen stop the clock, the
 // level-up picker (cards, input lock, keys 1 to 3, reroll, banish, skip), the
-// chest reveal (no ticks, one tap ends it, it ends by itself), and
+// chest reveal (no ticks, one tap ends it, it ends by itself, turning the phone
+// upright doesn't close it), the whole run (the Storm Front banner and the Port
+// Buoy, the port with the Shipwright, a disabled Tavern and Cast Off, the
+// boss, Victory, the sunk screen, the results and the banked doubloons), and
 // the game loads and plays offline. It also measures frames per second with a
 // few hundred foes (a rough guide: headless Chromium draws in software).
 import { chromium } from 'playwright';
@@ -42,7 +45,7 @@ const forceLevelUp = page => page.evaluate(async () => {
   await page.goto(base);
   await page.waitForSelector('#title:not([hidden])');
   const sizes = await page.$$eval('button', bs => bs.filter(b => b.offsetParent).map(b => [b.textContent.trim(), b.offsetWidth, b.offsetHeight]));
-  ok(sizes.length >= 3 && sizes.every(([, w, h]) => w >= 44 && h >= 44), `title buttons at least 44 px: ${sizes.map(s => `${s[0]} ${s[1]}×${s[2]}`).join(', ')}`);
+  ok(sizes.length >= 1 && sizes.every(([, w, h]) => w >= 44 && h >= 44), `title buttons at least 44 px: ${sizes.map(s => `${s[0]} ${s[1]}×${s[2]}`).join(', ')}`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   const scale = await page.evaluate(() => [document.getElementById('game').width, document.getElementById('game').height]);
@@ -183,6 +186,127 @@ const forceLevelUp = page => page.evaluate(async () => {
   }
   ok(page.errors.length === 0, `no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   ok(page.remote.length === 0, `no remote requests${page.remote.length ? ': ' + page.remote.join(', ') : ''}`);
+  await context.close();
+}
+
+// --- The whole run ---------------------------------------------------------
+const buttonsOf = (page, id) => page.$$eval(`#${id} button`, bs => bs.filter(b => b.offsetParent).map(b => ({ text: b.textContent.trim(), w: b.offsetWidth, h: b.offsetHeight, disabled: b.disabled })));
+const inside = (page, id) => page.$$eval(`#${id} h2, #${id} p, #${id} button, #${id} table`, (els) => els.filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed').every(e => {
+  const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
+}));
+const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+{
+  const { context, page } = await newPage(2);
+  await page.goto(`${base}?seed=1000`);
+  await page.evaluate(() => localStorage.clear());
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  // The Storm Front: a banner, play goes on, the Port Buoy and its arrow.
+  await toLegEnd(page);
+  await page.waitForSelector('#legend:not([hidden])');
+  const st = await sim(page, () => { const s = window.__game.sim; return { phase: s.phase, d: Math.hypot(s.storm.bx - s.ship.x, s.storm.by - s.ship.y), flow: window.__game.flow.mode, tick: s.tick }; });
+  ok(st.phase === 'storm' && Math.abs(st.d - 400) < 5, `the Storm Front begins and the Port Buoy appears ${st.d.toFixed(0)} px away`);
+  ok((await page.textContent('#legend')).includes('Port Buoy') && await inside(page, 'legend'), 'a "sail for the Port Buoy" banner, on screen');
+  await sleep(500);
+  ok(await sim(page, () => window.__game.flow.mode) === 'play' && (await sim(page, () => window.__game.sim.tick)) > st.tick, 'play goes on under the banner');
+  await sleep(1000 * (await sim(page, () => window.__game.sim.data.hud.noticeSec)));
+  ok(await page.isHidden('#legend'), 'the banner goes after hud.noticeSec');
+  ok((await page.textContent('#legno')).includes('Storm'), 'the HUD says Storm');
+  // A chest reveal survives the phone turned upright for longer than its clock (Jack's #12 note).
+  await clearPicker(page);
+  await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim; dropChest(s, s.ship.x, s.ship.y); });
+  await page.waitForSelector('#chest:not([hidden])');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sleep(1000 * (await sim(page, () => window.__game.sim.data.chest.revealSec)) + 500);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await sleep(300);
+  ok(await page.isVisible('#chest'), 'turning the phone upright during a reveal and back keeps the reveal open');
+  await page.tap('#chest h2');
+  await clearPicker(page);
+  // Reach the buoy: the port.
+  await page.evaluate(() => { const s = window.__game.sim; s.ship.hull = 50; s.ship.gold = 300; s.ship.x = s.storm.bx; s.ship.y = s.storm.by; });
+  await page.waitForSelector('#port:not([hidden])', { timeout: 5000 }).catch(() => {});
+  for (let k = 0; k < 10 && !(await page.isVisible('#port')); k++) { await clearPicker(page); if (await page.isVisible('#chest')) await page.tap('#chest h2'); await sleep(300); }
+  ok(await page.isVisible('#port'), 'reaching the buoy goes to port');
+  const pt = await sim(page, () => window.__game.sim.tick);
+  const pb = await buttonsOf(page, 'port');
+  ok(pb.length === 3 && pb.every(b => b.w >= 44 && b.h >= 44) && pb.some(b => /Shipwright/.test(b.text)) && pb.some(b => /Cast Off/.test(b.text)), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
+  ok(pb.some(b => /Tavern/.test(b.text) && /coming later/.test(b.text) && b.disabled), 'the Tavern is shown, disabled, "coming later"');
+  ok(await sim(page, () => window.__game.sim.ship.hull) === 50 + 0.2 * 100, 'the free repair on arrival');
+  ok(await inside(page, 'port'), 'the port screen fits');
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.closest('#port') !== null), 'keyboard: a port button has focus');
+  await sleep(300);
+  ok((await sim(page, () => window.__game.sim.tick)) === pt, 'no ticks in port');
+  // The Shipwright.
+  await page.keyboard.press('Enter'); // the focused Shipwright button
+  await page.waitForSelector('#shop:not([hidden])', { timeout: 2000 }).catch(() => {});
+  ok(await page.isVisible('#shop'), 'Enter on the focused button opens the Shipwright');
+  const sb = await buttonsOf(page, 'shop');
+  ok(sb.length >= 2 * 4 + 3 && sb.every(b => b.w >= 44 && b.h >= 44), `Shipwright: ${sb.length} buttons, all at least 44 px (${sb.map(b => `${b.w}×${b.h}`).join(' ')})`);
+  ok(await inside(page, 'shop'), 'the Shipwright fits on the screen');
+  await page.tap('#offers .offer:nth-child(1) .lock');
+  ok((await page.textContent('#offers .offer:nth-child(1) .lock')) === 'Locked', 'Lock toggles an offer');
+  const before = await sim(page, () => ({ gold: window.__game.sim.ship.gold, owned: JSON.stringify([window.__game.sim.weapons, window.__game.sim.crew]) }));
+  await page.tap('#offers .offer:nth-child(2) .buy');
+  const after = await sim(page, () => ({ gold: window.__game.sim.ship.gold, owned: JSON.stringify([window.__game.sim.weapons, window.__game.sim.crew]) }));
+  ok(after.gold < before.gold && after.owned !== before.owned && (await page.textContent('#offers .offer:nth-child(2) .buy')) === 'Sold', `Buy applies the upgrade and spends gold (${before.gold} -> ${after.gold})`);
+  await page.tap('#shopreroll');
+  ok(await sim(page, () => window.__game.sim.ship.gold) === after.gold - 5 && (await page.textContent('#offers .offer:nth-child(1) .lock')) === 'Locked', 'Reroll costs 5 gold and keeps the locked offer');
+  await page.tap('#repair');
+  ok(await sim(page, () => window.__game.sim.ship.hull) === 80, 'Repair adds 10 hull');
+  await page.tap('#shopback');
+  await page.tap('#castoff');
+  await sleep(300);
+  ok(await sim(page, () => window.__game.flow.mode === 'play' && window.__game.sim.leg === 2 && window.__game.sim.legTick > 0), 'Cast Off sails leg 2');
+  // Sunk: the results screen.
+  await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; });
+  await page.waitForSelector('#over:not([hidden])');
+  ok((await page.textContent('#overtitle')) === 'Ship sunk' && (await page.textContent('#overtext')).includes('leg 2') && await inside(page, 'over'), 'sunk: the results screen');
+  await page.tap('#over [data-again]');
+  ok(page.errors.length === 0, `whole run, legs 1 and 2: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  await context.close();
+}
+{
+  // The boss, Victory and the banked doubloons.
+  const { context, page } = await newPage(2, { width: 667, height: 375 });
+  await page.goto(`${base}?leg=3&seed=4242`);
+  await page.evaluate(() => localStorage.clear());
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await toLegEnd(page);
+  await page.waitForSelector('#legend:not([hidden])');
+  ok((await page.textContent('#legendtitle')).includes('Fort Barnacle') && await sim(page, () => window.__game.sim.phase === 'boss' && !window.__game.sim.storm), 'leg 3 ends with Fort Barnacle, no storm');
+  await sleep(300);
+  ok(await page.isVisible('#bosshud'), 'the boss\'s hit points show in the HUD');
+  await clearPicker(page);
+  await page.evaluate(async () => { const { bossIndex } = await import('./engine/sim.js'); const s = window.__game.sim; s.goldEarned = 100; s.foes.hp[bossIndex(s)] = 0; });
+  await page.waitForSelector('#over:not([hidden])');
+  const res = await page.evaluate(() => ({ title: document.getElementById('overtitle').textContent, rows: document.querySelectorAll('#overdmg tbody tr').length, seed: document.getElementById('overseed').textContent, coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem('broadside.save')) }));
+  ok(res.title === 'Victory!' && res.rows >= 1 && res.seed.includes('4242'), `Victory: the results (${res.rows} weapon rows, ${res.seed})`);
+  ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 1 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
+  ok(await inside(page, 'over'), 'the results fit an iPhone SE');
+  const ob = await buttonsOf(page, 'over');
+  ok(ob.length === 1 && ob[0].w >= 44 && ob[0].h >= 44, 'results: Sail again, 44 px');
+  await page.tap('#over [data-again]');
+  ok((await page.textContent('#bank')).includes('15 doubloons'), 'the title screen shows the bank');
+  await page.reload();
+  ok((await page.textContent('#bank')).includes('15 doubloons'), 'and it is still there after a reload');
+  ok(page.errors.length === 0, `boss and Victory: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  await context.close();
+}
+{
+  // The autopilot plays a whole run in the browser: storm, port and boss (fast-forwarded with the bot).
+  const { context, page } = await newPage(2);
+  await page.goto(`${base}?seed=1000&auto=1&god=1`);
+  await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  let ports = 0;
+  for (let k = 0; k < 80 && !(await page.isVisible('#over')); k++) {
+    await fastForward(page, 60 * 60);
+    ports = await sim(page, () => window.__game.sim.ports);
+    await sleep(150);
+  }
+  ok(await page.isVisible('#over') && ports === 2, `the autopilot plays a whole run in the browser (${ports} ports, ${await page.textContent('#overtitle')})`);
+  ok(page.errors.length === 0, `autopilot run: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }
 

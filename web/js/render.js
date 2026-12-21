@@ -5,9 +5,12 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving } from '../engine/sim.js';
+import { EV, MOVE, isDiving, foeTypes } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { pixelScale, dirIndex } from './view.js';
+import { buoyArrow } from './hud.js';
+import * as BOSS from '../art/sprites/boss.js';
+import * as PORT from '../art/sprites/port.js';
 import * as PLAYER from '../art/sprites/player.js';
 import * as ENEMIES from '../art/sprites/enemies.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
@@ -18,7 +21,8 @@ const FX_MAX = 160;
 const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5 };
 // Stand-in looks for the kegs, parrots, mortar shells, blasts and chests until
 // Heron's sprites land (plain shapes, drawing only).
-const LOOK = { chest: '#8a5a2b', chestBand: '#2b1a12', chestLock: '#ffd04a', keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
+// The storm wall is a plain dark band with a pale edge until Heron draws it.
+const LOOK = { storm: 'rgba(36, 28, 64, 0.55)', stormEdge: 'rgba(225, 230, 255, 0.85)', stormRain: 'rgba(200, 210, 255, 0.35)', bossShot: '#ff7a3a', chest: '#8a5a2b', chestBand: '#2b1a12', chestLock: '#ffd04a', keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
 
 export function createRenderer(canvas, data, opts = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -26,7 +30,13 @@ export function createRenderer(canvas, data, opts = {}) {
   const b = buf.getContext('2d', { alpha: false });
   const bank = createSpriteBank(opts.palette || 'sunny');
   const shipSprite = PLAYER.sloop;
-  const foeSprites = Object.values(data.foes).map(f => ENEMIES[f.sprite]);
+  const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
+  // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)';
+  document.body.append(probe);
+  let safe = [0, 0, 0, 0], dpr = 1, safeAt = -1;
+  const readSafe = () => { const cs = getComputedStyle(probe); safe = [cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].map(x => parseFloat(x) || 0); };
   const water = TILES.deepWater;
   const waterPatterns = water.frames.map(rows => b.createPattern(bank.get(rows), 'repeat'));
 
@@ -55,8 +65,10 @@ export function createRenderer(canvas, data, opts = {}) {
 
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
-    const v = pixelScale(w, h, devicePixelRatio || 1, data.view.refW, data.view.refH);
+    dpr = devicePixelRatio || 1;
+    const v = pixelScale(w, h, dpr, data.view.refW, data.view.refH);
     scale = v.scale; bufW = v.bufW; bufH = v.bufH;
+    readSafe();
     canvas.width = v.devW; canvas.height = v.devH;
     buf.width = bufW; buf.height = bufH;
     ctx.imageSmoothingEnabled = false;
@@ -191,6 +203,12 @@ export function createRenderer(canvas, data, opts = {}) {
     }
     if (!shipDrawn) drawShip();
 
+    // The Port Buoy (STORM-3).
+    if (s.storm) {
+      const by = PORT.portBuoy;
+      bank.draw(b, by, by.frames[bank.frameAt(by, time)], s.storm.bx, s.storm.by);
+    }
+
     // Cannonballs (the player's and the Pirate Sloops').
     const ball = PICKUPS.cannonball, ballRows = ball.frames[0];
     for (const pool of [s.shots, s.foeShots]) {
@@ -210,6 +228,9 @@ export function createRenderer(canvas, data, opts = {}) {
       b.fillStyle = LOOK.parrot; b.fillRect(x - 2, y - 1, 4, 3); b.fillRect(x - 3 - flap, y - 2 + flap, 1, 2); b.fillRect(x + 2 + flap, y - 2 + flap, 1, 2);
       b.fillStyle = LOOK.beak; b.fillRect(x - 1, y - 2, 2, 1);
     }
+
+    // The storm wall (STORM-4): everything behind the line is under the storm.
+    if (s.storm) drawStorm(s.storm, camX, camY);
 
     // Flashes and hit sparks on top.
     for (let i = 0; i < fx.n; i++) {
@@ -237,11 +258,46 @@ export function createRenderer(canvas, data, opts = {}) {
       }
     }
 
+    // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
+    if (s.storm && s.mode !== 'over') {
+      if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
+      const k = dpr / scale; // game px per CSS px
+      const a = buoyArrow({ w: canvas.width / scale, h: canvas.height / scale, cx: p.x - camX, cy: p.y - camY,
+        bx: s.storm.bx - camX, by: s.storm.by - camY, safe: safe.map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
+      if (a.show) {
+        const ar = PORT.portArrow, frames = ar.frames[dirIndex(a.angle, ar.dirs)];
+        bank.draw(b, ar, frames[bank.frameAt(ar, time)], a.x + camX, a.y + camY);
+      }
+    }
+
     // Copy the buffer to the screen at a whole-number scale.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bufW, bufH, 0, 0, bufW * scale, bufH * scale);
     return n;
+  }
+
+  // A dark band behind the wall line, its edge, and some slanted rain, in world px.
+  function drawStorm(st, camX, camY) {
+    const L = 4 * (bufW + bufH), ux = st.ux, uy = st.uy, vx = -uy, vy = ux;
+    const px = ux * st.wall, py = uy * st.wall;
+    b.fillStyle = LOOK.storm;
+    b.beginPath();
+    b.moveTo(px + vx * L, py + vy * L); b.lineTo(px - vx * L, py - vy * L);
+    b.lineTo(px - vx * L - ux * L, py - vy * L - uy * L); b.lineTo(px + vx * L - ux * L, py + vy * L - uy * L);
+    b.closePath(); b.fill();
+    b.strokeStyle = LOOK.stormEdge; b.lineWidth = 2;
+    b.beginPath(); b.moveTo(px + vx * L, py + vy * L); b.lineTo(px - vx * L, py - vy * L); b.stroke();
+    // Rain streaks behind the line: a few short lines that scroll with time.
+    b.strokeStyle = LOOK.stormRain; b.lineWidth = 1;
+    const cx = camX + bufW / 2, cy = camY + bufH / 2, along = (cx - px) * vx + (cy - py) * vy;
+    b.beginPath();
+    for (let k = -24; k <= 24; k++) {
+      const t = along + k * 14, back = 6 + ((k * 37 + Math.floor(time * 40)) % 60 + 60) % 60;
+      const x = px + vx * t - ux * back, y = py + vy * t - uy * back;
+      b.moveTo(x, y); b.lineTo(x - ux * 5 + vx * 2, y - uy * 5 + vy * 2);
+    }
+    b.stroke();
   }
 
   return { draw, resize, get info() { return { scale, bufW, bufH }; } };

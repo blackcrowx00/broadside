@@ -33,9 +33,10 @@ export const healthPack = {
   hull: 20,
 };
 
-// Not used yet (the boss comes with the vertical slice).
+// The boss that ends the last leg (BOSS rules).
 export const boss = {
   id: 'fortBarnacle',
+  name: 'Fort Barnacle',
   hp: 6000,
   speedPxPerSec: 20,
   touchDamage: 25,

@@ -20,6 +20,7 @@
     <div class="bar xp"><div id="xpbar"></div></div>
   </div>
   <div class="readout"><span id="legno"></span> · <span id="level"></span> · <span id="clock"></span> · <span id="gold"></span> · <span id="sunk"></span></div>
+  <div id="bosshud" hidden><span id="bossname"></span><div class="bar boss"><div id="bossbar"></div></div></div>
 </div>
 <button id="pausebtn" aria-label="Pause" hidden>II</button>
 <div id="debug" hidden></div>
@@ -30,11 +31,7 @@
   <div class="row">
     <button data-leg="1" class="big">Set sail</button>
   </div>
-  <div class="row">
-    <button data-leg="2">Leg 2 preview</button>
-    <button data-leg="3">Leg 3 preview</button>
-  </div>
-  <p class="small">Early build: level-ups, four weapons, chests and evolutions; no port or boss yet. <span id="version"></span></p>
+  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="bank"></span> <span id="version"></span></p>
 </section>
 
 <section id="pause" class="screen" hidden>
@@ -68,16 +65,39 @@
 </section>
 
 <section id="over" class="screen" hidden>
-  <h2>Ship sunk</h2>
+  <h2 id="overtitle">Ship sunk</h2>
   <p id="overtext"></p>
+  <p id="overgold"></p>
+  <p id="overcoins"></p>
+  <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
+  <p class="small" id="overseed"></p>
   <div class="row"><button data-again class="big">Sail again</button></div>
 </section>
 
-<section id="legend" class="screen" hidden>
-  <h2>Leg survived!</h2>
+<section id="legend" class="banner" hidden aria-live="polite">
+  <h2 id="legendtitle">Leg survived!</h2>
   <p id="legendtext"></p>
-  <p class="small">The Storm Front, the port and the boss come in the next build.</p>
-  <div class="row"><button data-again class="big">Sail again</button></div>
+</section>
+
+<section id="port" class="screen" hidden>
+  <h2 id="porttitle">In port</h2>
+  <p id="porttext"></p>
+  <div class="row">
+    <button id="shipwright">Shipwright</button>
+    <button id="tavern" disabled>Tavern (coming later)</button>
+    <button id="castoff" class="big">Cast Off</button>
+  </div>
+</section>
+
+<section id="shop" class="screen" hidden>
+  <h2>Shipwright</h2>
+  <p id="shoptext"></p>
+  <div class="row offers" id="offers"></div>
+  <div class="row">
+    <button id="shopreroll">Reroll</button>
+    <button id="repair">Repair</button>
+    <button id="shopback" class="big">Back to port</button>
+  </div>
 </section>
 
 <section id="rotate" class="screen" hidden>

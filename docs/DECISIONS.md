@@ -2,8 +2,8 @@
 
 Newest first. Each entry: date, decision, reason.
 
-## 2026-12-21 (owner, Phase 2 starts)
-- **The vertical slice is a whole run: three legs, the port with the Shipwright, Fort Barnacle and the results screen.** The tavern games and the Shipyard stay in the Content phase, and the Tavern button says "coming later". Reason: the owner said "start vertical slice and keep progressing". `docs/RULES.md` v1 already describes the whole run, and the engine already plays all three legs.
+## 2026-12-21 (Corvin, Phase 2 plan)
+- **The vertical slice keeps the owner's scope: one full sea leg with real art, a port and the boss** (owner, 2026-12-20; `docs/RULES.md` intro). To reach the port and the boss the run frame is built as the rules already say (`run.legs` stays 3): leg 1 gets the full finish, and legs 2 and 3 use today's preview waves until the Content phase. The tavern games and the Shipyard also stay in the Content phase; the Tavern button says "coming later". Reason: the owner said "start vertical slice and keep progressing" on 2026-12-21; this is Corvin's plan for the owner's scope, not a new owner decision.
 - **Every change under `web/` bumps the version, data files included.** Reason: broadside #9 changed `web/data/waves.js` without a bump, so phones that had cached 0.1.0 would have kept the old foe caps. 0.1.1 fixes that.
 
 ## 2026-12-21 (owner, lower foe caps)

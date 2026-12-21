@@ -16,8 +16,13 @@
     - Partly: FOE-5 (gem and coin; the elite's chest waits for chests), XP-5 (levels and carry-over; the picker is next phase), RUN-2 (sea part; rerolls, banishes and Shipyard ranks wait for those features).
     - Not yet: RUN-1, RUN-5, RUN-8 to RUN-10, STORM-1 to STORM-8, BOSS-1 to BOSS-5, GUN-2, GUN-6 to GUN-8, GUN-10, GUN-S1 to GUN-S3, CREW-1 to CREW-4, EVO-1 to EVO-7, CHEST-1 to CHEST-4, FOE-7, LVL-1 to LVL-10, GOLD-2, GOLD-3, META-1 to META-6, PORT-1 to PORT-4, SHOP-1 to SHOP-6, TAV-1 to TAV-13, HT-1 to HT-7, WHL-1 to WHL-5, DET-7.
   - For Skua: the numbers marked "(prototype value, Skua to confirm)" in `web/data/sim.js` and `web/data/weapons.js`, and the new key `waves.leg1.elite`. For Heron: `web/styles.css` is a plain working shell to restyle; two foes use a sprite id that differs from the rules id and isn't in the art README table (`raider` → `rowboat`, `seaSerpent` → `serpent`); the game screens use the system font until a game font is chosen.
-- [ ] Petrel: a playtest check for screen coverage and stuck runs. (`npm run simulate` already reports coverage per leg and fails on stuck runs; Petrel owns `tests/e2e/`.)
+- [x] Petrel: a playtest check for screen coverage and stuck runs.
+  - 2026-12-21 (branch `agent/petrel/coverage-playtest`): `npm run playtest` (100 seeds × 3 legs, caps on, caps off and lulls off; about 20 minutes on 4 cores) and `npm run test:e2e` (Chromium, three sideways phone sizes with the notch emulated). Report in `docs/PLAYTESTS.md`.
+  - Found: no stuck runs in 1,800. Leg 3 coverage reaches 44.7% against the 0.25 cap (the foe cap's herd of 300 sails into view; the coverage gate only stops spawns). Many lulls end above 10% (CAP-7). The browser and Node play the same seed differently (`Math.sin`, `Math.cos` and `Math.atan2` round differently). Level 6 at 1:00 can't be reached with the current first minute (79 XP needed, about 71 on offer). Phones all pass.
+  - For Skua: the coverage options and the pace question in `docs/PLAYTESTS.md`. For Tern: the trig drift between engines.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
+
+**Next:** Phase 1's build items are done (the name stays parked). Skua and Tern to look at Petrel's findings if the owner wants them handled now; the vertical slice starts only when the owner says so.
 
 ## Later phases (from the Lab build plan)
 - Vertical slice: one full sea leg with real art, a port and a boss.

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Petrel, coverage playtest)
+- **`npm run playtest` and `npm run test:e2e` are separate from `npm test`.** `npm test` stays unit-only and fast. The playtest takes about 20 minutes on 4 cores, and the e2e check needs the preinstalled Chromium. Reason: keep the gate (`npm test` and `npm run simulate`) quick and browser-free; Petrel runs these for playtest reports.
+- **The playtest tries other settings on a copy of the data** (caps off, lulls off, and the what-ifs `gate20` and `alive60`); the data defaults are never changed. Reason: CAP-6 and WAVE-7 exist for this comparison, and hard rule 6.
+- **The e2e check emulates the iPhone's notch** by setting the page's safe-area variables (`--safe-l` and the rest in `web/styles.css`) to the iPhone's landscape insets (59 px each side, 21 px at the bottom). Reason: Chromium has no notch, so `env(safe-area-inset-*)` is always 0 there.
+- **`tools/browser-kit.js` holds the browser helpers** (a phone-like page that records errors and remote requests, and the bot fast-forward). `tools/browser-check.js` and `tests/e2e/` both use it. Reason: reuse Tern's smoke-check code rather than copy it.
+- **A run that drifts between Chromium and Node is reported, not failed**, in `npm run test:e2e`. Reason: DET-2 holds within each engine, and making runs match across engines is an engine change for Tern and Skua to decide.
+
 ## 2026-12-20 (publishing)
 - **GitHub Pages workflow added** (`.github/workflows/pages.yml`, the same shape as Kit's Color Splash): every push to `main` runs `npm test` and `npm run simulate`, then publishes `web/` to GitHub Pages. Pull requests run the tests only. Reason: the owner played 0.1.0 inside the claude.ai viewer, which "wasn't full screen", and asked to get it "pushed to git". Pages lets the game be added to the Home Screen and play full screen and offline. Publishing needs the owner to switch it on (Settings, Pages, Source: GitHub Actions), and the repo is private, which Pages only supports on a paid GitHub plan.
 

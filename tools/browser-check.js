@@ -10,6 +10,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
+import { newPage as kitNewPage, fastForward } from './browser-kit.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -20,24 +21,8 @@ const problems = [];
 const ok = (cond, what) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`); if (!cond) problems.push(what); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function newPage(dsf = 2, viewport = { width: 844, height: 390 }) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: dsf, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  page.errors = []; page.remote = [];
-  page.on('pageerror', e => page.errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()); });
-  page.on('request', r => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname)) page.remote.push(r.url()); });
-  return { context, page };
-}
+const newPage = (dsf, viewport) => kitNewPage(browser, dsf, viewport);
 const sim = (page, fn) => page.evaluate(fn);
-// Fast-forward the live run with the bot, through the same engine modules the page uses.
-const fastForward = (page, ticks) => page.evaluate(async n => {
-  const { step } = await import('./engine/sim.js');
-  const { botInput } = await import('./engine/bot.js');
-  const s = window.__game.sim;
-  for (let i = 0; i < n && s.mode === 'sea'; i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
-  return s.legTick;
-}, ticks);
 
 // --- Play check ---------------------------------------------------------
 {

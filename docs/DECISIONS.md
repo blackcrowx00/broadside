@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Corvin, Phase 2 plan)
+- **The vertical slice keeps the owner's scope: one full sea leg with real art, a port and the boss** (owner, 2026-12-20; `docs/RULES.md` intro). To reach the port and the boss the run frame is built as the rules already say (`run.legs` stays 3): leg 1 gets the full finish, and legs 2 and 3 use today's preview waves until the Content phase. The tavern games and the Shipyard also stay in the Content phase; the Tavern button says "coming later". Reason: the owner said "start vertical slice and keep progressing" on 2026-12-21; this is Corvin's plan for the owner's scope, not a new owner decision.
+- **Every change under `web/` bumps the version, data files included.** Reason: broadside #9 changed `web/data/waves.js` without a bump, so phones that had cached 0.1.0 would have kept the old foe caps. 0.1.1 fixes that.
+
 ## 2026-12-21 (owner, lower foe caps)
 - **The foe cap (`caps.maxAlive`, CAP-1) changes from 200, 250, 300 to 200, 220, 240 by leg.** Leg 1 stays at the 200 the owner agreed to, and the cap still grows each leg (the owner's 2026-12-20 decision). Reason: Petrel's playtest found leg 3 coverage reaching 44.7% against the 0.25 cap (CAP-3), because the herd of up to 300 sails into view after spawning has stopped. The owner picked this option (B) over 140/150/160 (fixes coverage but the bot almost never sinks) and 200/180/160 (drops the growth). Corvin's what-if (50 seeds, starter cannon, no level-ups): worst coverage leg 1 24.7%, leg 2 27.3%, leg 3 33.0% (over 0.25 for 0.3% of leg 3, at most 4.8 s); bot sunk 15, 12 and 31 of 50. Revisit once level-up cards exist.
 

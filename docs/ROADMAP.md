@@ -1,6 +1,6 @@
 # Roadmap
 
-## Phase 1: foundations (current)
+## Phase 1: foundations (done 2026-12-21)
 - [x] Team hired (broadside #1, merged 2026-12-20).
 - [x] Heron: art pass 1, a much better Sunny Tropics sprite set (ship with turning angles, enemies, boss, pickups, tiles), shown on a page the owner can open next to the Lab concept.
   - Art pass 1 drawn 2026-12-20: palettes and sprites in `web/art/`, review page at `art/review/index.html` (serve the repo, then open it), notes in `art/README.md`. Jack approved (broadside #3). Pass 2 list: cleaner diagonal ship views, less smoke over the player in crowds, owner feedback.
@@ -23,10 +23,20 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1's build items are done (the name stays parked). Skua and Tern to look at Petrel's findings if the owner wants them handled now; the vertical slice starts only when the owner says so.
+**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21.
+
+## Phase 2: vertical slice (current; owner started it 2026-12-21)
+The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
+- [x] Corvin: 0.1.1, so phones pick up the new foe caps (broadside #9 changed `web/data/` without a version bump); this plan.
+- [ ] Tern: level-ups and weapons. The picker with reroll, skip and banish; Powder Kegs, Parrot Familiar and Mortar; the crew; stats (XP-5, XP-6, LVL-1 to LVL-9, GUN-2, GUN-6 to GUN-8, GUN-10, CREW-1 to CREW-4). A plain picker screen; Heron restyles it later.
+- [ ] Tern: chests and evolutions (FOE-5, CHEST-1 to CHEST-4, EVO-1 to EVO-7, LVL-10).
+- [ ] Tern: the whole run. Storm Front and Port Buoy, the port with Shipwright and Cast Off, Fort Barnacle, Victory, the results screen and doubloon banking (RUN-1, RUN-5, RUN-8 to RUN-10, FOE-7, GOLD-2, GOLD-3, STORM-1 to STORM-8, PORT-1 to PORT-4, SHOP-1 to SHOP-6, BOSS-1 to BOSS-5, META-1, META-2, META-6, DET-7). The Tavern button shows "coming later".
+- [ ] Heron: real art for the slice: the picker, chest reveal, port, Shipwright and results screens, the HUD (hull, XP, timer, gold, buoy arrow), and the art pass 3 list for leg 1's sea, ship and foes.
+- [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist).
+- [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).
+- [ ] Release 0.2.0 on GitHub Pages.
 
 ## Later phases (from the Lab build plan)
-- Vertical slice: one full sea leg with real art, a port and a boss.
 - After the vertical slice: ship upgrades (hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags). Owner, 2026-12-20.
-- Content: three legs, the full weapon and crew lists, the tavern games, meta upgrades.
+- Content: legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern games, meta upgrades.
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

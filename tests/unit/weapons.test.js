@@ -217,7 +217,7 @@ test('GUN-10 gun.mode "allAround" (the owner\'s decision) selects GUN-3', () => 
   assert.equal(s.shots.n, 1, 'fires straight ahead at the nearest foe');
 });
 
-test('GUN-10 (sides) gun.mode "sides" swaps in side cannons: each side fires shots across gun.sideSpreadDeg, only at a foe inside its ± gun.sideArcDeg arc', () => {
+test('GUN-10 GUN-S1 GUN-S2 (sides) gun.mode "sides" swaps in side cannons: each side fires shots across gun.sideSpreadDeg, only at a foe inside its ± gun.sideArcDeg arc', () => {
   const sides = d => { still(d); d.gun.mode = 'sides'; d.weapons.deckCannons.shots = 3; };
   const s = run(sides);
   s.ship.heading = 0; // east: starboard is south (+y), port is north (−y)

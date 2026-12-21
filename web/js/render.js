@@ -20,10 +20,10 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8 };
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
-const LOOK = { crate: '#a0703a', crateEdge: '#4a2c14', shadow: 'rgba(20, 10, 30, 0.35)', shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
+const LOOK = { shadow: 'rgba(20, 10, 30, 0.35)', shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
 const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
@@ -101,7 +101,8 @@ export function createRenderer(canvas, data, opts = {}) {
         const k = ev.k[i];
         if (sinkSprites[k]) pushFx(FX.SINK, ev.x[i], ev.y[i], (k + 1) * (ev.x[i] > lastShipX ? -1 : 1));
         else pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
-      } else if (t === EV.SPLASH || t === EV.CRATE_OPEN) pushFx(FX.SPLASH, ev.x[i], ev.y[i]); // a crate opening splashes (HEAL-5)
+      } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
+      else if (t === EV.CRATE_OPEN) pushFx(FX.CRATE, ev.x[i], ev.y[i]); // a crate breaks open (HEAL-5)
       else if (t === EV.HURT) { shake = 0.18; hurtFlash = 0.12; }
       else if (t === EV.BLAST) {
         pushFx(shellBlast[ev.k[i]] ? FX.SHELL_BLAST : FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
@@ -162,15 +163,8 @@ export function createRenderer(canvas, data, opts = {}) {
     drawPool(s.packs, () => PICKUPS.healthPack, x0, y0, x1, y1, 0.2);
     // Chests (FOE-5), afloat.
     drawPool(s.chests, () => PICKUPS.chest, x0, y0, x1, y1, 0.1);
-    // Flotsam crates (HEAL-5): a plain bobbing box with planks until Heron's sprite.
-    const cr = s.crates, half = Math.round(data.flotsam.radiusPx);
-    for (let i = 0; i < cr.n; i++) {
-      const x = Math.round(cr.x[i]), y = Math.round(cr.y[i]) + (Math.floor(time * 2 + i * 0.5) % 2);
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-      b.fillStyle = LOOK.crateEdge; b.fillRect(x - half, y - half, 2 * half, 2 * half);
-      b.fillStyle = LOOK.crate; b.fillRect(x - half + 1, y - half + 1, 2 * half - 2, 2 * half - 2);
-      b.fillStyle = LOOK.crateEdge; b.fillRect(x - half + 1, y - 1, 2 * half - 2, 1); b.fillRect(x - 1, y - half + 1, 1, 2 * half - 2);
-    }
+    // Flotsam crates (HEAL-5), afloat and bobbing.
+    drawPool(s.crates, () => PICKUPS.crate, x0, y0, x1, y1, 0.3);
 
     // Powder Kegs afloat (frames 2-3 once armed: the fuse sparks), and the shadows where Mortar shells will land.
     const kg = s.kegs, keg = ARMS.powderKeg;
@@ -264,6 +258,9 @@ export function createRenderer(canvas, data, opts = {}) {
         }
       } else if (k === FX.BLAST || k === FX.SHELL_BLAST) {
         const spr = blastSprite(k === FX.BLAST ? 'keg' : 'shell', fx.v[i]), fr = Math.floor(fx.age[i] * spr.fps);
+        if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
+      } else if (k === FX.CRATE) {
+        const spr = EFFECTS.crateOpen, fr = Math.floor(fx.age[i] * spr.fps);
         if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
       } else if (k === FX.HIT) {
         const spr = EFFECTS.hit, fr = Math.floor(fx.age[i] * spr.fps);

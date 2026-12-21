@@ -14,6 +14,11 @@ Newest first. Each entry: date, decision, reason.
 - **`npm run playtest` reads `--patch '<json>'`** (a what-if merged into each setup's copy of the data) and now reports the level at the end of leg 2 and at the boss, and hull lost and mended a minute per leg. Reason: balance what-ifs without editing data; hard rule 6.
 - **Test changes for the new numbers:** XP-4 and XP-5 expect the new curve's numbers; the foe table check expects Squid and Mermaid touch 12; FOE-4 sets `xp.first` 100 in its own copy so the Fire Ship's gem doesn't level the ship up mid-test; WAVE-8 waits 120 s (was 60) for every newcomer to spawn, since leg 3's whale is now rare. Nothing was skipped or loosened.
 
+## 2026-12-21 (Heron, flotsam crate and Salvager art)
+- **The crate is square and pale (sun-bleached boards, a cross brace, a strand of weed); the chest stays wide, dark and gold-banded; the health pack stays a round bubble.** Reason: all three float and are collected, so each needs its own shape and colour at phone size in a crowd.
+- **The crate's break-open effect replaces the plain splash on `CRATE_OPEN`** (drawing only, in `web/js/render.js`). Reason: the owner asked for a small puff or splinter effect; the event was already there.
+- **The Salvager's icon is a grappling hook (four thin prongs, no stock)**, so it doesn't read as an anchor or as the Carpenter's hammer. Reason: salvage means hauling up wreckage.
+
 ## 2026-12-21 (Tern, Flotsam crates and the Salvager)
 - **Readings of HEAL-2 to HEAL-7 and CREW-5, for Skua to confirm** (no rule text was changed):
   - Crates come whether or not foe waves are switched on (the unit tests' `waves: false` and the fps checks' foe target): crates aren't foes (HEAL-7).

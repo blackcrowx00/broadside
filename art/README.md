@@ -121,12 +121,14 @@ There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `doubloon` | 12×12 | 4 (spin) |
 | | `cannonball` | 8×8 | 1 |
 | | `healthPack` | 12×12 | 4 (a heart in a bubble; the tuna's drop) |
+| | `crate` | 16×14 | 4 (bob: rest, up, rest, low; the foam moves). Flotsam crate, 0.1.8 |
 | `port.js` | `portBuoy` | 16×16 | 3 (bob, lamp blinks) |
 | | `portArrow` | 15×15 | 16 directions × 2 (the second glows) |
 | `effects.js` | `flash`, `flashDiag` | 16×16 | 3 each |
 | | `smoke` | 10×10 | 4 (pass 1 was 16×16; the last frame thins out) |
 | | `splash` | 16×16 | 4 |
 | | `hit` | 16×16 | 3 |
+| | `crateOpen` | 20×20 | 5 (flash, boards and splinters fly, foam ring). 0.1.8 |
 | `tiles.js` | `deepWater`, `shallowWater` | 16×16 | 3 each (tileable ripples) |
 | | `shore0`–`shore15` | 16×16 | 2 each (surf) |
 | | `palm` | 16×16 | 1 |
@@ -171,7 +173,7 @@ Use only the palette codes. A new colour means a new slot in all three palettes,
 
 **Screens and HUD** (`web/styles.css`; the HTML hooks are in `web/index.html`). Parchment cards in a wooden frame with hard pixel-style edges and drop shadows, all in Sunny palette colours. Buttons are parchment with a pressed-in lower edge (gold for the main one) and sink 2 px when tapped. Card tags are coloured by kind: red weapon, blue crew, violet evolution, green supplies (Patch Hull, Gold Pouch). The HUD: a life ring and hull bar, a gem and XP bar (pink, like the XP gems) with a gold level badge, then chips for the leg (slate in a storm), an hourglass timer, gold and foes sunk. The Storm Front banner is slate with a storm cloud; Fort Barnacle's is red with its claw, and sits below the boss bar. The results put the run on a parchment card beside the damage table, with each weapon's icon, and a chest (Victory) or a skull (sunk) by the title. The players' screens keep the phone's own font (changing it is the owner's call).
 
-**Icons** (`icons.js`, from `art/tools/icons.js`): 16 × 16 for the 4 weapons, 2 evolutions, 7 crew, Patch Hull, Gold Pouch, the port buttons (Shipwright, Tavern, Cast Off) and the banners (storm, boss); 10 × 10 for the HUD (hull, XP, clock, gold, sunk); 24 × 24 for the open chest. One frame each, no anchor. `web/js/icons.js` paints them into small canvases at a whole number of device pixels per art pixel (`data-scale` sets the CSS size); `iconFor(card)` picks the icon for a card, offer or chest reward (the weapon or crew id, the evolution's id, `patchHull`, `goldPouch`).
+**Icons** (`icons.js`, from `art/tools/icons.js`): 16 × 16 for the 4 weapons, 2 evolutions, 8 crew (the Salvager's grappling hook since 0.1.8), Patch Hull, Gold Pouch, the port buttons (Shipwright, Tavern, Cast Off) and the banners (storm, boss); 10 × 10 for the HUD (hull, XP, clock, gold, sunk); 24 × 24 for the open chest. One frame each, no anchor. `web/js/icons.js` paints them into small canvases at a whole number of device pixels per art pixel (`data-scale` sets the CSS size); `iconFor(card)` picks the icon for a card, offer or chest reward (the weapon or crew id, the evolution's id, `patchHull`, `goldPouch`).
 
 **World sprites** (from `art/tools/arms.js`):
 
@@ -192,7 +194,9 @@ Use only the palette codes. A new colour means a new slot in all three palettes,
 
 The game tells a mortar blast from a keg blast by where it lands (a shell's target), and Fort Barnacle's shots from the sloops' by their radius (`boss.shotRadiusPx`). Sinking foes face the side they were chasing from. Draw time with 300 foes stayed near 60 fps in `npm run check:browser`.
 
-To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhone 15 sideways, notch insets emulated).
+**Flotsam crate and Salvager (0.1.8, from `art/tools/flotsam.js` and `art/tools/icons.js`).** The crate is a pale, sun-bleached crate of ship's stores with a cross brace on a darker recessed front and a strand of weed over its lid, bobbing in moving foam. It is kept apart from the other things afloat: square and pale, where the treasure chest is wide, dark and banded in gold, and the health pack is a round bubble with a heart. `crateOpen` plays where a crate breaks open (the `CRATE_OPEN` event): a pale flash, then boards and splinters fly out and fall into a ring of foam. Its anchor sits on the crate's spot, so the flash is over the crate and the foam on its waterline. The Salvager's icon is a four-pronged grappling hook on a rope (a grapnel, not an anchor: no stock, thin hooks), replacing the borrowed Patch Hull icon. In `web/js/`: `render.js` draws crates with `drawPool` and adds the `crateOpen` effect; `icons.js` drops the stand-in.
+
+To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhone 15 sideways, notch insets emulated). Add `heal` after the prefix for just the crate and Salvager shots.
 
 ## Still to come
 

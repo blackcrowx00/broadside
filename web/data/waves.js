@@ -30,7 +30,7 @@ export const wave = {
 
 export const caps = {
   enabled: true,
-  maxAlive: [200, 250, 300], // by leg
+  maxAlive: [200, 220, 240], // by leg (owner approved 2026-12-21, after Petrel's playtest)
   maxCoverage: 0.25,
   lullTargetCoverage: 0.10,
 };

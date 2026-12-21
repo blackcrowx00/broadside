@@ -8,6 +8,18 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 2. Open the address it prints (on a phone on the same Wi-Fi, use the "on your network" address) and hold the phone sideways.
 3. Tap **Set sail**. Put your thumb anywhere on the sea and drag to steer (or use the arrow keys / WASD). The cannons fire on their own. P or Esc pauses.
 
+## What's new
+
+### 0.2.0: the vertical slice (2026-12-21)
+- A whole run: three sea legs, a port stop after legs 1 and 2, and Fort Barnacle, the boss, at the end of leg 3.
+- Level-ups: pick one of 3 cards, with reroll, banish and skip. Weapons (Deck Cannons, Powder Kegs, Parrot Familiar, Mortar) and 8 crew.
+- Treasure chests from the Sea Serpent, and two evolutions: Thunder Battery and Blackpowder Wake.
+- The Storm Front ends legs 1 and 2: follow the arrow to the Port Buoy before the storm wall catches you.
+- The port: a free repair, the Shipwright (buy, lock, reroll, repair) and Cast Off. The Tavern is coming later.
+- Victory or a sinking opens the results screen; your gold becomes doubloons, banked on the phone.
+- Healing: Flotsam crates bob up at sea, and the Salvager crew mends the hull as foes sink.
+- Real pixel art for the sea, ship, foes, screens and HUD, and balance pass 1.
+
 ## For the team
 
 - `npm test`: unit tests (each rule ID from `docs/RULES.md` that is built has a test named with it).

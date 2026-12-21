@@ -143,7 +143,10 @@ $('banish').addEventListener('click', () => {
 });
 
 // --- The Storm Front and Fort Barnacle banners (play goes on under them) ---
+// noticeLeft is the banner's play time left; it shows only during play, so a
+// pause, picker, chest or rotate screen hides it and its clock waits.
 let noticeFor = '', noticeLeft = 0;
+const syncNotice = () => { const off = !(noticeLeft > 0 && flow.mode === 'play'); if ($('legend').hidden !== off) $('legend').hidden = off; };
 function showNotice() {
   noticeFor = `${sim.seed}:${sim.leg}`;
   noticeLeft = DATA.hud.noticeSec;
@@ -152,7 +155,7 @@ function showNotice() {
   $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : `${DATA.boss.name} rises from the sea. Sink it to win the run.`;
   $('legend').classList.toggle('boss', !storm);
   setIcon($('legendicon'), storm ? 'storm' : 'boss');
-  $('legend').hidden = false;
+  syncNotice();
 }
 
 // --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
@@ -253,7 +256,7 @@ function endOfRun() {
   $('overicon').dataset.scale = win ? '2' : '4'; // a treasure chest, or a skull
   $('overicon').dataset.shown = '';
   setIcon($('overicon'), win ? 'chestOpen' : 'hudSunk');
-  $('legend').hidden = true;
+  noticeLeft = 0; syncNotice();
   flowEvent(flow, 'runOver');
   showBank();
 }
@@ -269,7 +272,7 @@ function focusFirst(id) {
 function start(leg) {
   if (flow.mode !== 'play') {
     sim = newRun(leg);
-    noticeFor = ''; $('legend').hidden = true;
+    noticeFor = ''; noticeLeft = 0; syncNotice();
     clock.acc = 0;
     input.reset();
     flowEvent(flow, 'start');
@@ -336,10 +339,11 @@ function frame(now) {
   else if (sim.mode === 'over' && flow.mode === 'play') endOfRun(); // RUN-5, RUN-6
   else if (sim.mode === 'chest' && flow.mode === 'play') { flowEvent(flow, 'chest'); input.reset(); renderChest(); }
   else if (sim.mode === 'levelUp' && flow.mode === 'play') { flowEvent(flow, 'levelUp'); input.reset(); renderPicker(); }
-  else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); $('legend').hidden = true; }
+  else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); noticeLeft = 0; }
   // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
   if (sim.mode !== 'over' && sim.phase !== 'waves' && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
-  if (!$('legend').hidden && flow.mode === 'play' && (noticeLeft -= dt) <= 0) $('legend').hidden = true;
+  if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
+  syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).
   if (sim.mode === 'chest' && sim.reveals[0]) {
     const shown = revealTick(revealClock, sim.reveals[0].id, dt, flow.mode === 'chest');

@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Tern, release 0.2.0)
+- **STORM-8's 16 px is measured to the arrow's outer edge, not its centre.** `buoyArrow` in `web/js/hud.js` takes the sprite's reach from its anchor (`box`, by default the drawn `portArrow` in game px), so the whole arrow sits `hud.buoyArrowInsetPx` inside the screen edge and the safe areas. Reason: the rule says the arrow sits 16 px inside the edge "and inside the safe areas"; measured to the centre, the 3× arrow (35 CSS px wide) reached 3 px into the safe area (Petrel's slice playtest, problem 2). The data value is unchanged; the rule text needs no change, so this is a reading for Skua to confirm. The STORM-8 test now checks the whole sprite.
+- **The Shipwright's offer cards share the safe width** (`flex: 1 1 0; min-width: 0`, the row stretched to the screen's safe-area padding; `max-width` 172 px kept). Reason: four fixed 21vw cards were 796 px on an iPhone 15 against 734 px of safe width (hard rule 7). The smallest CSS change, made by Tern with Corvin's leave for this release (Heron owns `web/styles.css`; Heron may restyle it).
+- **The banners show only during play.** The banner's time left is the state; a pause, picker, chest or turn-your-phone screen hides it and its 3 s wait. Reason: Petrel's note 7 ("Paused" sat on the banner's edge); hiding it while its clock is stopped matches how it already counted only play time.
+- **The release notes are a "What's new" section in `README.md`.** Reason: the game has no What's New screen or changelog yet; a screen would be a new feature outside the phase.
+
 ## 2026-12-21 (Petrel, slice playtest)
 - **The slice walk's screenshots are made only with `SHOTS=1`** (`SHOTS=1 npm run test:e2e`). Reason: a plain test run then doesn't rewrite the PNGs in `art/review/shots/` every time.
 - **The new e2e check stays red until the two layout problems are fixed** (the Shipwright under the iPhone 15's notch, and the buoy arrow 3 px into the safe area at 3×). Reason: the task says to report real problems and not to weaken a check; hard rule 7.

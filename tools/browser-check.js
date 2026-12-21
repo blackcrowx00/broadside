@@ -297,6 +297,17 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok((await page.textContent('#legendtitle')).includes('Fort Barnacle') && await sim(page, () => window.__game.sim.phase === 'boss' && !window.__game.sim.storm), 'leg 3 ends with Fort Barnacle, no storm');
   await sleep(300);
   ok(await page.isVisible('#bosshud'), 'the boss\'s hit points show in the HUD');
+  // A screen over the sea hides the banner, and its clock waits (Petrel's slice playtest, note 7).
+  await clearPicker(page);
+  if (await sim(page, () => window.__game.flow.mode) === 'play' && await page.isVisible('#legend')) {
+    await page.click('#pausebtn');
+    await page.waitForSelector('#pause:not([hidden])');
+    await sleep(100);
+    const hid = await page.isHidden('#legend');
+    await page.click('#continue');
+    await sleep(100);
+    ok(hid && await page.isVisible('#legend'), 'pause hides the banner, and it comes back after Continue');
+  } else ok(false, 'the Fort Barnacle banner is up during play, to check it hides under pause');
   await clearPicker(page);
   await page.evaluate(async () => { const { bossIndex } = await import('./engine/sim.js'); const s = window.__game.sim; s.goldEarned = 100; s.foes.hp[bossIndex(s)] = 0; });
   await page.waitForSelector('#over:not([hidden])');

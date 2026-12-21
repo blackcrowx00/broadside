@@ -1,5 +1,6 @@
 // A simple autopilot (from the Lab prototype): steer away from nearby foes and
-// enemy cannonballs, toward the nearest pickup, and keep circling so the ship
+// enemy cannonballs, toward the nearest pickup (and the nearest flotsam crate
+// when hurt), and keep circling so the ship
 // never parks. In the level-up picker it picks a card (botPick); a chest
 // reveal it closes at once (the reward is already applied, CHEST-3). In a
 // Storm Front it sails for the Port Buoy; in port it repairs if the hull is low,
@@ -29,7 +30,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6 };
+const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -82,6 +83,14 @@ function steer(s) {
     const radial = Math.max(-1, Math.min(1, (d - BOT.bossRangePx) / BOT.bossBandPx));
     fx += (dx / d) * radial * BOT.bossPull + (-dy / d) * BOT.bossCircle;
     fy += (dy / d) * radial * BOT.bossPull + (dx / d) * BOT.bossCircle;
+  }
+  // Hurt by at least half a pack: head for the nearest flotsam crate (HEAL-5), however far.
+  const c = s.crates;
+  if (c.n && p.maxHull - p.hull >= s.data.healthPack.hull / 2) {
+    let ci = 0, cd = Infinity;
+    for (let i = 0; i < c.n; i++) { const d2 = (c.x[i] - p.x) ** 2 + (c.y[i] - p.y) ** 2; if (d2 < cd) { cd = d2; ci = i; } }
+    const dx = c.x[ci] - p.x, dy = c.y[ci] - p.y, d = Math.sqrt(cd) || 1;
+    fx += (dx / d) * BOT.cratePull; fy += (dy / d) * BOT.cratePull;
   }
   let best = -1, bd = 160 * 160, pool = null;
   for (const pl of [s.chests, s.packs, s.gems, s.coins]) {

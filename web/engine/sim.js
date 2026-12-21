@@ -11,7 +11,8 @@
 // Cannons all around or, with gun.mode "sides", from the sides; Powder Kegs,
 // Parrot Familiar, Mortar), crew and stats (CREW rules), every v1 foe and its
 // trick (FOE rules), waves, surges, lulls, elites and tuna (WAVE rules), the
-// screen limits (CAP rules), gems, coins, health packs, levels and the
+// screen limits (CAP rules), gems, coins, health packs and flotsam crates
+// (HEAL rules), levels and the
 // level-up picker (XP and LVL rules), elite chests and their reveal (CHEST
 // rules), evolutions (EVO rules), and the whole run: the Storm Front and the
 // Port Buoy (STORM rules), the port and the Shipwright (PORT, SHOP rules),
@@ -21,7 +22,7 @@ import { makeStreams, rand, pickWeighted } from './rng.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
 export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7 };
@@ -159,6 +160,7 @@ export function createRun(data, opts = {}) {
     // and the recipes the ship has held both halves of (EVO-7).
     reveals: [], chestsOpened: 0, known: [],
     budget: 0, nextElite: 0, pendingElites: 0,
+    crateCount: 0, // flotsam crates that have appeared this run (HEAL-2)
     coverage: 0, cols, rows,
     count: { spawned: 0, skipped: 0, byType: {} },
     nextUid: 1,
@@ -171,6 +173,8 @@ export function createRun(data, opts = {}) {
     coins: makePool(data.coins.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
     packs: makePool(L.healthPacks, [['x', F64], ['y', F64], ['pull', U8]]),
     chests: makePool(L.chests, [['x', F64], ['y', F64], ['pull', U8]]),
+    // Flotsam crates afloat (HEAL-2 to HEAL-7); `born` orders them, oldest first (HEAL-4).
+    crates: makePool(Math.max(1, data.flotsam.maxOnSea), [['x', F64], ['y', F64], ['born', I32]]),
     kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
     shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
@@ -194,7 +198,7 @@ export function createRun(data, opts = {}) {
 // weapon, crew member, level or Shipyard rank changes (CREW-4).
 export function recomputeStats(s) {
   const d = s.data;
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
@@ -207,6 +211,7 @@ export function recomputeStats(s) {
   st.pickupRadiusPx = d.ship.pickupRadiusPx * (1 + sum.pickupPct / 100);
   st.maxHull = d.ship.hull + sum.maxHull;
   st.hullRegenPerSec = d.ship.hullRegenPerSec + sum.hullPerSec;
+  st.hullPerSink = sum.hullPerSink; // CREW-5: a flat stat with base 0; no percentage scales it
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
@@ -493,6 +498,47 @@ function spawner(s) {
     if (capped(s)) { s.count.skipped++; continue; }
     const type = pickWeighted(s.rng.sea, mixNow(s));
     if (type) spawnOnRing(s, type);
+  }
+}
+
+// --- Flotsam crates (HEAL-2 to HEAL-7) ---------------------------------------
+
+// HEAL-4: a crate on the sea at (x, y); when the sea is full the oldest goes first, leaving nothing.
+export function dropCrate(s, x, y) {
+  const c = s.crates;
+  if (c.n >= c.cap) {
+    let old = 0;
+    for (let i = 1; i < c.n; i++) if (c.born[i] < c.born[old]) old = i;
+    removeAt(c, old);
+  }
+  const i = c.n++;
+  c.x[i] = x; c.y[i] = y; c.born[i] = ++s.crateCount;
+  emit(s, EV.CRATE, x, y);
+}
+
+// HEAL-2, HEAL-3: one crate at each whole multiple of flotsam.everySec on the leg
+// timer (not at 0), surges and lulls alike, never in a storm, and not on the tick
+// the storm begins (the storm comes first). On the last leg they keep coming
+// through the boss fight. HEAL-7: no cap stops one. It runs after the spawner, so
+// a tuna due on the same tick draws from the sea stream first.
+function flotsamTick(s) {
+  const d = s.data, hz = tickHz(s), ticks = Math.round(d.flotsam.everySec * hz);
+  if (s.phase === 'storm' || ticks <= 0 || s.legTick % ticks !== 0) return;
+  if (s.phase === 'waves' && s.leg < d.run.legs && s.legTick >= Math.round(d.leg.durationSec * hz)) return; // STORM-1 first
+  const a = rand(s.rng.sea) * 2 * Math.PI; // HEAL-3: a direction, then a distance
+  const r = d.flotsam.minDistPx + rand(s.rng.sea) * (d.flotsam.maxDistPx - d.flotsam.minDistPx);
+  dropCrate(s, s.ship.x + Math.cos(a) * r, s.ship.y + Math.sin(a) * r);
+}
+
+// HEAL-5: the ship's body over a crate opens it into a health pack, unless the
+// hull is full (then it stays). HEAL-6: `all` opens every crate at any hull.
+function openCrates(s, all) {
+  const c = s.crates, p = s.ship, reach = s.data.ship.radiusPx + s.data.flotsam.radiusPx;
+  for (let i = c.n - 1; i >= 0; i--) {
+    if (!all && (p.hull >= p.maxHull || Math.hypot(c.x[i] - p.x, c.y[i] - p.y) >= reach)) continue;
+    dropPack(s, c.x[i], c.y[i]);
+    emit(s, EV.CRATE_OPEN, c.x[i], c.y[i]);
+    removeAt(c, i);
   }
 }
 
@@ -1079,6 +1125,8 @@ function removeSunk(s) {
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
     if (def.elite) dropChest(s, x, y); // FOE-5
+    // CREW-5: a sink that drops its loot repairs; a hull already at 0 this tick stays sunk (RUN-6).
+    if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
     s.ship.sunk++;
     removeAt(f, i);
   }
@@ -1102,6 +1150,7 @@ function pull(s, pool, collect) {
 
 function pickups(s) {
   const p = s.ship, d = s.data;
+  openCrates(s, false); // HEAL-5: before the packs fly, so its pack joins them
   pull(s, s.gems, i => { p.xp += s.gems.val[i]; emit(s, EV.PICKUP, s.gems.x[i], s.gems.y[i], s.gems.val[i]); });
   pull(s, s.coins, i => { earn(s, s.coins.val[i]); emit(s, EV.COIN, s.coins.x[i], s.coins.y[i], s.coins.val[i]); });
   pull(s, s.packs, i => { // HEAL-1
@@ -1136,6 +1185,7 @@ function startStorm(s) {
   const d = s.data, p = s.ship;
   s.phase = 'storm';
   s.pendingElites = 0;
+  openCrates(s, true); // HEAL-6: every crate opens first, so STORM-2 pulls its pack in
   for (const pool of [s.gems, s.coins, s.packs]) pool.pull.fill(1, 0, pool.n); // STORM-2
   const a = rand(s.rng.loot) * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a);
   // STORM-4: the wall is the line { q : q · u = wall }; behind it is q · u < wall.
@@ -1246,7 +1296,7 @@ function castOff(s) {
   s.legTick = 0;
   s.phase = 'waves'; s.storm = null;
   s.budget = 0; s.nextElite = 0; s.pendingElites = 0;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells']) s[name].n = 0;
+  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells']) s[name].n = 0;
   const p = s.ship;
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
   s.coverage = 0;
@@ -1302,6 +1352,7 @@ function endRun(s, result, ending) {
   s.picker = null;
   s.reveals.length = 0;
   s.toPort = false;
+  s.crates.n = 0; // HEAL-6: a crate still on the sea when the run ends is gone
 }
 
 // META-1: floor(gold earned at sea ÷ goldPerDoubloon), × winMult for a win, rounded down.
@@ -1394,6 +1445,7 @@ export function step(s, input) {
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
   spawner(s);
+  flotsamTick(s);
   updateFoes(s);
   fireGuns(s);
   updateShots(s);
@@ -1433,6 +1485,9 @@ export function fingerprint(s) {
   for (let i = 0; i < s.coins.n; i++) mix(s.coins.x[i]);
   for (let i = 0; i < s.kegs.n; i++) { mix(s.kegs.x[i]); mix(s.kegs.age[i]); mix(s.kegs.chain[i]); }
   for (let i = 0; i < s.chests.n; i++) { mix(s.chests.x[i]); mix(s.chests.y[i]); }
+  for (let i = 0; i < s.crates.n; i++) { mix(s.crates.x[i]); mix(s.crates.y[i]); }
+  for (let i = 0; i < s.packs.n; i++) { mix(s.packs.x[i]); mix(s.packs.y[i]); }
+  mix(s.crateCount);
   for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
   for (const w of s.weapons) mix(w.from ? -1 : w.level);

@@ -7,6 +7,9 @@ import { LEGEND, PALETTES } from '../art/palettes.js';
 
 const COLORS = PALETTES.sunny.colors;
 
+// Stand-in icons until Heron draws one (an id with its own icon always wins).
+const PLACEHOLDER = { salvager: 'patchHull' };
+
 // Which icon goes with a card, a shop offer or a chest reward.
 export function iconFor(item) {
   if (!item) return '';
@@ -14,7 +17,8 @@ export function iconFor(item) {
   if (item.kind === 'gold') return 'goldPouch';
   if (item.kind === 'evolution') return item.becomes;
   if (item.kind === 'upgrade') return iconFor(item.item);
-  return item.id || '';
+  const id = item.id || '';
+  return ICONS[id] || !PLACEHOLDER[id] ? id : PLACEHOLDER[id];
 }
 // A kind for the card's colours: weapon, crew, evolution or supplies.
 export function kindOf(item) {

@@ -9,6 +9,7 @@ import { gun, slots as weaponSlots, weapons, evo } from './weapons.js';
 import { slots as crewSlots, crew } from './crew.js';
 import { levelUp } from './levelup.js';
 import { chest, foe, foes, healthPack, boss } from './enemies.js';
+import { flotsam } from './flotsam.js';
 import { waves, wave, caps, coverage } from './waves.js';
 import { shop } from './shop.js';
 import { meta, save } from './meta.js';
@@ -21,7 +22,7 @@ export const DATA = {
   xp, gems, coins, pickup,
   gun, weapons, evo, crew, levelUp,
   slots: { ...weaponSlots, ...crewSlots },
-  chest, foe, foes, healthPack, boss,
+  chest, foe, foes, healthPack, boss, flotsam,
   waves, wave, caps, coverage,
   shop, meta, save,
 };

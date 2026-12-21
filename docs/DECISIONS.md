@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Tern, Flotsam crates and the Salvager)
+- **Readings of HEAL-2 to HEAL-7 and CREW-5, for Skua to confirm** (no rule text was changed):
+  - Crates come whether or not foe waves are switched on (the unit tests' `waves: false` and the fps checks' foe target): crates aren't foes (HEAL-7).
+  - A crate is drawn after all of that tick's foe spawns (elites, tuna, normal spawns), so a tuna due on the same tick always draws first (HEAL-2). On the last leg, a crate due on the tick the boss begins still appears; only the storm stops crates.
+  - "Overlaps" (HEAL-5) means the centres are closer than `ship.radiusPx` + `flotsam.radiusPx`; "full hull" means hull at or above max hull. The crate opens in the pickup step; its pack starts inside the pickup radius, so it flies in and is collected a tick or two later, like any pack.
+  - CREW-5's repair happens in the sink step and only while the hull is above 0, so a ship that reached 0 earlier that tick stays sunk (RUN-6). It shows no number on screen (0.1 to 0.5 hull is too small to read).
+  - The crate pool holds `flotsam.maxOnSea` crates; the oldest is the one that appeared first. Crates are also cleared at Cast Off and when the run ends.
+- **The Salvager sits after the Carpenter in `web/data/crew.js`** (the rules table's order). Reason: the table; adding a crew member changes the seeded card draws, so a seed plays differently from 0.1.6 (expected for a new crew member).
+- **The Starting values row reads `0.1 (per Salvager level; ...)`** so the data test checks it. Levels are 0.1 × level (even steps), so no separate per-level key was needed.
+- **The fingerprint (DET-2) now also reads crates and health packs.** Reason: crates are new run state; packs were missing from it.
+- **The bot heads for the nearest crate when it is missing at least half a pack of hull** (`healthPack.hull` ÷ 2), with a pull of 1.5 (`cratePull` in `web/engine/bot.js`, bot tuning, not game data). Reason: a crate does nothing at full hull, and the owner asked for simple, deterministic steering.
+- **Stand-ins until Heron's art:** the crate is a plain bobbing brown box with planks (`web/js/render.js`), a crate opening splashes, and the Salvager's card uses the Patch Hull icon (`PLACEHOLDER` in `web/js/icons.js`; a real `salvager` icon wins as soon as it exists).
+
 ## 2026-12-21 (owner's healing pick)
 - **Healing at sea: Flotsam crates plus the Salvager crew** (options 1 and 4 in `docs/healing-options.md`; the other options are not picked). Owner: "1-4", then confirmed "1 and 4 only" when Corvin asked. Reason: the owner found healing an issue after playing 0.1.4; the bot sank in leg 3 before the boss in most runs. On 30 seeded bot runs the pair took wins from 7% to 27% and reaching the boss from 7% to 43%. Rules: HEAL-2 to HEAL-7 and CREW-5 in `docs/RULES.md`.
 - **Starting values:** a crate every 25 s (`flotsam.everySec`) and 0.1 hull per sink per Salvager level (`crew.salvager.hullPerSink`), the values tried in the study. Skua's own starting choices, to tune in the balance pass: crates 48 to 80 px from the ship, at most 2 on the sea (a new one replaces the oldest), radius 6, the Salvager in even steps (0.1 to 0.5), crates opened only by sailing over them (not by shooting), crates kept coming in the boss fight, and no crates opening at full hull. Not every one of these details was in the study's sim, so Petrel re-measures after Tern's build.

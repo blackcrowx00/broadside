@@ -45,6 +45,7 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
   - For Skua: the readings and the one new prototype value in `docs/DECISIONS.md` (2026-12-21, Tern, whole run); leg 3's coverage now that runs arrive with full builds. For Petrel: the e2e "leg-survived screen" check now sees the Storm Front banner; the port, Shipwright and results screens could join the layout check. For Heron: the port, Shipwright, results, banners, storm wall and boss HUD are plain.
 - [ ] Heron: real art for the slice: the picker, chest reveal, port, Shipwright and results screens, the HUD (hull, XP, timer, gold, buoy arrow), and the art pass 3 list for leg 1's sea, ship and foes.
 - [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist).
+- [ ] Skua: healing options for the owner (`docs/healing-options.md`)
 - [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).
 - [ ] Release 0.2.0 on GitHub Pages.
 

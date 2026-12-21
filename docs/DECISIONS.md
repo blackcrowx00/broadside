@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (owner's healing pick)
+- **Healing at sea: Flotsam crates plus the Salvager crew** (options 1 and 4 in `docs/healing-options.md`; the other options are not picked). Owner: "1-4", then confirmed "1 and 4 only" when Corvin asked. Reason: the owner found healing an issue after playing 0.1.4; the bot sank in leg 3 before the boss in most runs. On 30 seeded bot runs the pair took wins from 7% to 27% and reaching the boss from 7% to 43%. Rules: HEAL-2 to HEAL-7 and CREW-5 in `docs/RULES.md`.
+- **Starting values:** a crate every 25 s (`flotsam.everySec`) and 0.1 hull per sink per Salvager level (`crew.salvager.hullPerSink`), the values tried in the study. Skua's own starting choices, to tune in the balance pass: crates 48 to 80 px from the ship, at most 2 on the sea (a new one replaces the oldest), radius 6, the Salvager in even steps (0.1 to 0.5), crates opened only by sailing over them (not by shooting), crates kept coming in the boss fight, and no crates opening at full hull. Not every one of these details was in the study's sim, so Petrel re-measures after Tern's build.
+- **The crate keys get their own file, `web/data/flotsam.js`** (crates aren't foes). Reason: the project test checks each Starting values row once its file exists, so the new file joins the check when Tern builds it and `npm test` stays green meanwhile. The Salvager's row reads "0.1 per level", which the test skips; Tern makes it a plain 0.1 when adding `crew.salvager` to `web/data/crew.js`, so the test checks it.
+- **Leg 3's damage is still part of Skua's balance pass.** With both picks it still deals about 58 hull a minute against about 31 repaired, so healing alone doesn't fix it.
+
 ## 2026-12-21 (Heron, art pass 3: the slice)
 - **The screens keep the phone's own font.** A pixel title font is bundled only for the owner's review page; using it in the game is the owner's call (studio rule). The pixel look comes from the frames, icons and colours instead.
 - **Icons are pixel grids like the sprites** (`web/art/sprites/icons.js`), painted into small canvases by `web/js/icons.js` at a whole number of device pixels per art pixel, so they stay crisp on any phone. Reason: no image files to keep in step with the palette; the same codes swap with the palette later.

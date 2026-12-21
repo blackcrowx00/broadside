@@ -23,7 +23,7 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); the owner picked the healing options (2026-12-21); Tern's healing build is done (0.1.7); next up is Heron's crate sprite and Salvager icon, then Skua's balance pass.
+**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); the owner picked the healing options (2026-12-21); Tern's healing build is done (0.1.7); Heron's crate sprite and Salvager icon are done (0.1.8); next up is Skua's balance pass.
 
 ## Phase 2: vertical slice (current; owner started it 2026-12-21)
 The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
@@ -54,7 +54,9 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
   - Tested: HEAL-2 to HEAL-7, CREW-5 (and the HEAL-3 data check). `npm test` 181 tests; `npm run simulate` 0 stuck; `npm run check:browser` (now with a crate pickup) and `npm run test:e2e` pass.
   - Playtest (30 seeds, caps on, whole runs): the bot wins 12 of 30 (sunk on leg 2: 3, leg 3: 15; 0.1.4 was 2 of 20). Worst coverage per leg (play pass) 26.0%, 28.5%, 39.5%; unsinkable 24.5%, 28.4%, 41.6%. Leg 1 is level 3.7 at 1:00 and 9.0 at the end (targets 6 and 15).
   - For Skua: the readings in `docs/DECISIONS.md` (2026-12-21, Tern, Flotsam crates). For Heron: the crate sprite and the Salvager icon (next item).
-- [ ] Heron: flotsam crate sprite and Salvager icon
+- [x] Heron: flotsam crate sprite and Salvager icon
+  - 2026-12-21 (branch `agent/heron/crate-art`, v0.1.8): a pale crate of ship's stores (16 × 14, cross brace, a strand of weed, 4 bob frames in moving foam), drawn so it can't be mistaken for the chest or the health pack; a 5-frame break-open effect (flash, boards and splinters, a ring of foam) on `CRATE_OPEN`; the Salvager's own icon, a grappling hook on a rope. `web/js/render.js` draws the crate with `drawPool` and plays the effect; `web/js/icons.js` drops the Patch Hull stand-in. No engine or data changes. Before and after shots on the review page (Pass 3).
+  - Checked: `npm test` 181 tests; `npm run simulate` 0 stuck; `npm run check:browser` passes (300 foes 59 fps, 600 foes 60 fps); `npm run test:e2e` passes.
 - [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist). Now follows the healing build, and includes leg 3's damage.
 - [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).
 - [ ] Release 0.2.0 on GitHub Pages.

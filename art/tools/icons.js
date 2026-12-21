@@ -261,6 +261,25 @@ export const luckyDoubloon = () => icon('luckyDoubloon', [ // a gold coin with a
   '................',
 ]);
 
+export const salvager = () => icon('salvager', [ // a grappling hook on a rope, for hauling up wreckage
+  '................',
+  '.......NNn...TT.',
+  '......N..MT.t...',
+  '......nNMm.TT...',
+  '.......NM.......',
+  '.......nM.......',
+  '.......nM.......',
+  '.N.....nM.....N.',
+  '.n..N..nM..N..m.',
+  '.n..n..nM..m..m.',
+  '.n...n.nM.m...m.',
+  '..n..nnNMmm..m..',
+  '...nnNNMMmmmm...',
+  '.....nMMMmm.....',
+  '................',
+  '................',
+]);
+
 // ---------- fill-in cards ----------
 export const patchHull = () => icon('patchHull', [ // hull planks with a nailed patch
   '................',
@@ -499,6 +518,7 @@ export const ICONS = [
   ['shipsCook', shipsCook, "Ship's Cook: a stew pot"],
   ['sailmaker', sailmaker, 'Sailmaker: a full sail and a needle'],
   ['luckyDoubloon', luckyDoubloon, 'Lucky Doubloon: a coin with a clover'],
+  ['salvager', salvager, 'Salvager: a grappling hook on a rope'],
   ['patchHull', patchHull, 'Patch Hull (fill-in card)'],
   ['goldPouch', goldPouch, 'Gold Pouch (fill-in card, and gold from a chest)'],
   ['shipwright', shipwright, 'The Shipwright button'],

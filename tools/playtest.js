@@ -20,6 +20,8 @@
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
 // full strength).
+// Runaway builds (play pass): the longest time at sea without losing hull, and
+// what the ship carried, so a build that stops taking damage shows up.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
@@ -74,7 +76,7 @@ function inView(s, k) {
 function newLeg() {
   return { maxCover: 0, maxAt: 0, sumCover: 0, ticks: 0, atCap: 0, longestAtCap: 0, episodes: [], lullMisses: [], maxFoes: 0,
     minMove1s: Infinity, minPath1s: Infinity, aliveCapTicks: 0, coverGateTicks: 0, level: 0, sunk: 0, endedHere: false,
-    hurt: 0, mended: 0, seaTicks: 0 };
+    hurt: 0, mended: 0, seaTicks: 0, calm: 0, longestCalm: 0, longestCalmAt: 0 };
 }
 
 function runOne({ setup, seed, god, start, patch }) {
@@ -85,7 +87,9 @@ function runOne({ setup, seed, god, start, patch }) {
   const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
   const s = createRun(data, { seed, god, leg: start });
-  const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {} };
+  const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {},
+    goldFirstPort: null, buildAtBoss: null, calmToEnd: 0 };
+  const buildOf = () => [...s.weapons.map(w => (w.from ? w.id : `${w.id}:${w.level}`)), ...s.crew.map(c => `${c.id}:${c.level}`)];
   // Every XP the ship has collected (XP-4, XP-5): the levels it has gained plus its progress.
   const xpTotal = () => { let t = s.ship.xp; for (let L = 1; L < s.ship.level; L++) t += xpToNext(data, L); return t; };
   let streak = 0, ep = null, lastX = 0, lastY = 0, path = 0, px0 = 0, py0 = 0, secTicks = 0, bossAt = -1, portCalls = 0, curLeg = 0;
@@ -108,12 +112,15 @@ function runOne({ setup, seed, god, start, patch }) {
       }
       const L = r.legs[curLeg], maxAlive = data.caps.maxAlive[s.leg - 1];
       const p = s.ship, f = s.foes;
-      if (s.phase === 'boss' && bossAt < 0) { bossAt = s.tick; r.levelAtBoss = p.level; r.xpAt.boss = xpTotal(); }
+      if (s.phase === 'boss' && bossAt < 0) { bossAt = s.tick; r.levelAtBoss = p.level; r.xpAt.boss = xpTotal(); r.buildAtBoss = buildOf(); }
+      if (s.mode === 'port' && r.goldFirstPort == null) r.goldFirstPort = { earned: s.goldEarned, onHand: p.gold };
       // Hull lost and mended at sea, per tick (a new leg's first tick and a max-hull change don't count).
       if (s.mode !== 'port' && s.ship.maxHull === max0 && s.tick === t0 + 1) {
         const dh = p.hull - hull0;
         if (dh < 0) L.hurt -= dh; else L.mended += dh;
         L.seaTicks++;
+        // Time at sea without losing hull (runaway builds).
+        if (dh < 0) { L.calm = 0; r.calmToEnd = 0; } else { L.calm++; r.calmToEnd++; if (L.calm > L.longestCalm) { L.longestCalm = L.calm; L.longestCalmAt = s.legTick / HZ; } }
       }
       path += Math.hypot(p.x - px0, p.y - py0);
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, p.gold, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
@@ -169,9 +176,12 @@ function runOne({ setup, seed, god, start, patch }) {
     for (const [l, L] of Object.entries(r.legs)) if (L.minPath1s < 10) throw new Error(`ship held still on leg ${l}: it sailed ${L.minPath1s.toFixed(1)} px in 1 s`);
   } catch (e) { r.err = String(e.message || e); }
   r.mode = s.mode; r.ending = s.ending; r.leg = s.leg; r.sec = s.tick / HZ; r.level = s.ship.level; r.sunk = s.ship.sunk;
+  r.phase = s.phase; r.endLegSec = s.legTick / HZ; r.build = buildOf(); r.calmToEnd /= HZ;
   r.bossSec = bossAt >= 0 ? (s.tick - bossAt) / HZ : null;
   const res = results(s);
   r.gold = res.goldAtSea; r.doubloons = res.doubloons;
+  const dmgAll = res.damage.reduce((a, x) => a + x.total, 0);
+  r.damage = res.damage.map(x => ({ id: x.id, share: dmgAll ? x.total / dmgAll : 0 }));
   return r;
 }
 
@@ -280,5 +290,37 @@ if (!isMainThread) {
   const byT = {}; for (const x of misses) { const k = `leg ${x.leg} ${x.god ? 'cover' : 'play'} ${x.t} s`; byT[k] = (byT[k] || 0) + 1; }
   for (const [k, n] of Object.entries(byT).sort()) console.log(`  ${k}: ${n}`);
   if (args.includes('--list-misses')) for (const x of misses) console.log(`    seed ${x.seed} leg ${x.leg} ${x.god ? 'cover' : 'play'} ${x.t} s ${pct(x.c)}`);
+  // Where the play pass sank (leg and phase), first-port gold, and runaway builds.
+  for (const setup of setups) {
+    const rs = runs.filter(r => r.setup === setup && !r.god && !r.err);
+    if (!rs.length) continue;
+    const sunk = rs.filter(r => r.ending === 'sunk');
+    const where = {}; for (const r of sunk) { const k = `leg ${r.leg} ${r.phase}`; where[k] = (where[k] || 0) + 1; }
+    console.log(`\n${setup}, play pass: where the bot sank: ${Object.entries(where).sort().map(([k, n]) => `${k} ${n}`).join(', ') || 'never'}`);
+    const fp = rs.filter(r => r.goldFirstPort).map(r => r.goldFirstPort);
+    if (fp.length) console.log(`  gold at the first port: earned ${mean(fp.map(x => x.earned)).toFixed(0)} mean (${Math.min(...fp.map(x => x.earned))} to ${Math.max(...fp.map(x => x.earned))}), on hand ${mean(fp.map(x => x.onHand)).toFixed(0)} mean (${fp.length} runs)`);
+    const dbl = rs.map(r => r.doubloons).sort((a, b) => a - b);
+    console.log(`  doubloons a run: mean ${mean(dbl).toFixed(0)}, median ${dbl[dbl.length >> 1]}, ${dbl[0]} to ${dbl.at(-1)}; wins ${mean(rs.filter(r => r.ending === 'victory').map(r => r.doubloons)).toFixed(0)}, losses ${mean(sunk.map(r => r.doubloons)).toFixed(0)}`);
+    // Runaway builds: the longest spell at sea without losing hull, by leg, and runs untouched to the end.
+    for (const leg of legs) {
+      const ls = rs.filter(r => r.legs[leg]).map(r => ({ seed: r.seed, calm: r.legs[leg].longestCalm / HZ, at: r.legs[leg].longestCalmAt }));
+      if (!ls.length) continue;
+      const w = ls.reduce((a, b) => (b.calm > a.calm ? b : a)), sorted = ls.map(x => x.calm).sort((a, b) => a - b);
+      console.log(`  leg ${leg}: longest spell without losing hull ${w.calm.toFixed(1)} s (seed ${w.seed}, ending at ${w.at.toFixed(0)} s), median ${sorted[sorted.length >> 1].toFixed(1)} s, ${ls.filter(x => x.calm >= 60).length} of ${ls.length} runs had a minute or more`);
+    }
+    const wins = rs.filter(r => r.ending === 'victory');
+    const tail = [...wins].sort((a, b) => b.calmToEnd - a.calmToEnd).slice(0, 5);
+    console.log(`  wins: no hull lost in the last ${tail.map(r => `${r.calmToEnd.toFixed(0)} s (seed ${r.seed})`).join(', ')}`);
+    // Win rate and boss fight by what the ship carried at the boss (weapons and evolutions; crew).
+    const has = {}; for (const r of rs.filter(r => r.buildAtBoss)) for (const it of new Set(r.buildAtBoss.map(x => x.split(':')[0]))) (has[it] ||= []).push(r);
+    console.log('  at the boss, by item carried: runs, wins, boss fight mean (wins), top damage share mean');
+    for (const [it, xs] of Object.entries(has).sort((a, b) => b[1].length - a[1].length)) {
+      const ws = xs.filter(r => r.ending === 'victory');
+      const share = xs.map(r => (r.damage.find(d => d.id === it) || { share: 0 }).share);
+      console.log(`    ${it.padEnd(16)} ${String(xs.length).padStart(4)} ${String(ws.length).padStart(4)}  ${ws.length ? mean(ws.map(r => r.bossSec)).toFixed(0).padStart(4) : '   -'} s  ${pct(mean(share)).padStart(6)} of damage`);
+    }
+    const top = rs.flatMap(r => r.damage.map(d => ({ ...d, seed: r.seed }))).sort((a, b) => b.share - a.share)[0];
+    if (top) console.log(`  biggest damage share in one run: ${top.id} ${pct(top.share)} (seed ${top.seed})`);
+  }
   process.exit(stuck.length ? 1 : 0);
 }

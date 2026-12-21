@@ -1,6 +1,66 @@
 # Playtests
 
-Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
+Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
+
+## 2026-12-21: Slice playtest (0.1.9)
+
+Ran: `npm run playtest -- --seeds 120 --setups caps` (120 seeds, each a whole run twice: a play pass and an unsinkable cover pass, so 240 runs through all three legs, both Storm Fronts, both ports and Fort Barnacle; caps on as in the data); `npm run test:e2e` with the new slice walk (`tests/e2e/slice.test.js`: one real run through every slice screen in sideways Chromium at iPhone SE 667 × 375, iPhone 15 852 × 393 and iPhone 15 Pro Max 932 × 430, the iPhone notch and home bar set as safe areas, 59 px each side and 21 px at the bottom; the SE has none); and the new saves test. Screenshots of each screen (iPhone 15, 2×): `art/review/shots/slice-*.png`, made with `SHOTS=1 npm run test:e2e`; I looked at every one.
+
+### Blocks 0.2.0: none of the hard kind
+No crash, no stuck run, no screen you can't use, and saves work: 0 stuck runs in 240, no page or console errors on any screen at any size, every button at least 44 px.
+
+**But two layout problems break hard rule 7 (safe areas on both sides) and keep `npm run test:e2e` red (7 of 9 pass) until they're fixed.** Both are small fixes, for Tern or Heron. I'd fix them before 0.2.0; that's Corvin's call.
+
+1. **The Shipwright reaches under the notch on an iPhone 15.** The four offer cards are 190 px wide each, so the row is 796 px, but the safe width is 734 (852 − 2 × 59). The first card starts at 34 px and the last ends at 818 px (the safe area runs from 59 to 793). The first Buy button (48 to 150 px), the last Lock button (748 to 804 px) and leg 2's Mortar text ("Lobs shells at the farthest foe", to 798 px) are inside the safe area. On a real iPhone 15 the Dynamic Island is about 11 to 48 px from the edge, so it sits right on the first card's border and next to "Buy". Every button can still be tapped. The SE (no notch) and the Pro Max (wider) fit.
+   - Steps: `?seed=1000`, Set sail, reach the first port, tap Shipwright, iPhone 15 sideways (`slice-shipwright.png`).
+   - Fix idea: let the offer cards shrink to the safe width (for example `flex: 1 1 0; min-width: 0` on `#shop .offer`).
+2. **The Port Buoy arrow's tip goes about 3 px into the safe area on 3× phones** (iPhone 15 and 15 Pro Max at their real 3×). STORM-8 puts the arrow's centre `hud.buoyArrowInsetPx` (16 CSS px) inside the safe edge. At 3× the game draws 7 device px per game px, so the 15-px arrow is 35 CSS px wide, and half of it (17.5 px) is more than 16. Pro Max, buoy to the right: the arrow spans 841 to 876 px, and the safe edge is at 873. At 2× it just fits. In a screenshot the tip touches the safe edge, which is still well clear of the island itself.
+   - Steps: Pro Max 932 × 430 at 3×, the Storm Front with the Port Buoy off to the right.
+   - Fix idea: inset the arrow by its drawn half-size as well as `buoyArrowInsetPx` (`web/js/render.js` or `hud.js`), or Skua raises the inset to 20.
+
+### After 0.2.0 (balance and polish)
+3. **Thunder Battery makes the boss easy.** In the 4 play runs that reached Fort Barnacle with it, the boss sank in 54 to 90 s (mean 68 s) against 177 s for all wins, and all 4 won (seeds 1000, 56433, 270246, 468221). In the cover pass it took 47 to 54 s. It's rare: only 9 of 120 runs evolve anything, because chests evolve only from leg 2. Blackpowder Wake reached the boss once (80 s). For Skua: keep it as the big reward, or tone it down.
+4. **The bot wins a little more than the target:** 67 of 120 (56%) against Skua's 35% to 55%. With 120 runs, that's at the edge of luck.
+5. **Doubloons and first-port gold run high.** Doubloons: 74 a run on average (median 87; 17 to 126 for 8 runs in 10), against a target of 30 to 60. Gold at the first port: 117 on average (median 120; 46 to 176 for 8 in 10; 49 of 120 runs inside 100 to 150), against a target of 100 to 150. For Skua.
+6. **Leg 3's worst coverage comes when the boss arrives.** Worst: 38.1% (seed 491978, leg 3, 272.4 s, unsinkable) and 35.3% in play (seed 911685, 291.8 s). Both are in the boss phase, where the boss and its escorts cover 17% to 19% of the screen. Leg 3 is at or over 25% for 0.4% (play) to 0.6% (unsinkable) of the time; the longest spell is 5.0 s (seed 713710, 640 s into a long unsinkable boss fight).
+7. **The banner shows through the pause screen.** A Storm Front or Fort Barnacle banner opened in its 3 s stays above the sea under any screen, and its clock stops while paused, so "Paused" sits on the banner's lower edge (`slice-pause.png`). For Heron: hide the banner while a screen is open.
+8. **CAP-7 lull misses: 172 of 2,800 lull ends** (play 89 of 1,360, unsinkable 83 of 1,440), mostly at 180 s and 240 s on legs 2 and 3. A miss is usually 12% to 14%. Worst: 24.5% (seed 626601, leg 3, 240 s, unsinkable) and 22.4% in play (seed 143542, leg 3, 240 s).
+9. **Leg 1 is very gentle for the bot:** it loses 10 hull a minute, never sinks there, and 119 of 120 runs had a minute or more without a hit; seed 365274 wasn't hit for the whole leg (274.7 s). That's by design (Skua's targets), but a player may find leg 1 slow. The pace is 6.0 at 1:00 (8 runs were only at level 4) and 13.3 at the end of leg 1 (target 15; 29 of 120 reach it).
+
+### Runaway builds: none
+- No win stops taking damage. The longest finish without losing hull is 127 s (seed 887928), and the median is 25 s.
+- The longest spell on leg 3 without losing hull is 211 s (seed 32676, a weak Deck Cannons build that did 94% of its damage with the cannon). That run then sank at the boss after 302 s, when the enrage (BOSS-4) caught it.
+- Apart from Thunder Battery, no weapon or crew stands out. Of the runs that reach the boss carrying a given item, 84% to 93% win, against 87% of all runs that reach the boss. Where the Mortar is carried, it does 49% of the damage.
+
+### Numbers (120 seeds, caps on)
+| | Play pass | Unsinkable pass |
+|---|---|---|
+| Wins | 67 of 120 (56%) | 120 of 120 |
+| Sunk on leg 1 / 2 / 3 | 0 / 20 / 33 | - |
+| of leg 2: in waves / in the storm | 18 / 2 (seeds 159380 and 927523, at 4:30 and 4:31) | - |
+| of leg 3: in waves / at the boss | 23 / 10 (2 within 4 s of the boss's arrival: seeds 816657 and 872090) | - |
+| Level at 1:00 / end of leg 1 / end of leg 2 / at the boss | 6.0 / 13.3 / 21.5 / 28.7 | 6.1 / 13.1 / 19.8 / 25.5 |
+| Worst coverage leg 1 | 28.7% (seed 294003, 257.9 s) | 26.9% (seed 222732, 256.8 s) |
+| Worst coverage leg 2 | 33.2% (seed 198975, 265.1 s) | 30.6% (seed 571168, 184.1 s) |
+| Worst coverage leg 3 | 35.3% (seed 911685, 291.8 s) | 38.1% (seed 491978, 272.4 s) |
+| Boss fight | 186 s mean, 77 fights; wins 177 s mean, median 181 s, 108 to 253 s for 8 in 10 (54 to 313 s) | 243 s mean (47 to 554 s) |
+| Doubloons a run | 74 mean (wins 109, losses 29) | 86 mean |
+| Stuck runs | 0 | 0 |
+
+- Stuck runs: none in 240. That means no exception, no NaN, no full pool, no foes over the cap, no picker, reveal or port without its contents, and every run ended in Victory or sinking. The least the ship sailed in any 1 s was 16.0 px (seed 56433, leg 3, unsinkable); full speed is 80.
+
+### Phones and saves
+- **Slice walk** (per screen: no errors, 44 px buttons, every text, icon, button, card, chip and bar inside the safe areas, no text cut off by its card, button or chip, no two texts overlapping):
+  - **iPhone SE:** every screen passes.
+  - **iPhone 15:** everything passes except the Shipwright (problem 1).
+  - **iPhone 15 Pro Max:** everything passes except the buoy arrow (problem 2).
+  - Screens covered: at sea, the level-up picker, a chest reveal, the Storm Front banner with the HUD, the Port Buoy arrow pointing to each notch side, both ports, the Shipwright (with an offer locked) after legs 1 and 2, the Fort Barnacle banner and boss bar, pause during the boss fight, the boss bar alone, and Victory with the results.
+  - The text checks measure each line's real glyph box. I checked that they catch overlaps, clipping and small buttons by breaking the picker on purpose.
+- **Saves: pass.**
+  - A real run (seed 4242, 200 s of leg 1, then Quit) banks exactly floor(gold ÷ 10) and shows "+N" on the results.
+  - The bank is still there after a reload, and the bank and a new run load offline after the first visit.
+  - A `?god=1` run that earns gold says "test run, not banked" and leaves the bank as it was.
+- `npm run check:browser` passes: 60 fps with 300 and 600 foes, in software drawing.
 
 ## 2026-12-21: Balance pass 1 (Skua, build 0.1.9)
 

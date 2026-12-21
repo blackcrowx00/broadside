@@ -5,7 +5,7 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, foeTypes } from '../engine/sim.js';
+import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
@@ -36,7 +36,8 @@ export function createRenderer(canvas, data, opts = {}) {
   const shipSprite = PLAYER.sloop;
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
-  const shellTargets = []; // where last frame's mortar shells were going, to tell their blasts from the kegs'
+  const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
+  const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)';
@@ -103,9 +104,7 @@ export function createRenderer(canvas, data, opts = {}) {
       } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       else if (t === EV.HURT) { shake = 0.18; hurtFlash = 0.12; }
       else if (t === EV.BLAST) {
-        const x = ev.x[i], y = ev.y[i];
-        const shell = shellTargets.some(([tx, ty]) => Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5);
-        pushFx(shell ? FX.SHELL_BLAST : FX.BLAST, x, y, ev.v[i]);
+        pushFx(shellBlast[ev.k[i]] ? FX.SHELL_BLAST : FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
       }
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
@@ -128,8 +127,6 @@ export function createRenderer(canvas, data, opts = {}) {
     drainEvents(s);
     const p = s.ship;
     lastShipX = p.x;
-    shellTargets.length = 0;
-    for (let i = 0; i < s.shells.n; i++) shellTargets.push([s.shells.tx[i], s.shells.ty[i]]);
     let camX = Math.round(p.x - bufW / 2), camY = Math.round(p.y - bufH / 2);
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
     if (hurtFlash > 0) hurtFlash -= frameDt;
@@ -227,9 +224,9 @@ export function createRenderer(canvas, data, opts = {}) {
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
     const ball = PICKUPS.cannonball, ballRows = ball.frames[0];
     for (let i = 0; i < s.shots.n; i++) bank.draw(b, ball, ballRows, s.shots.x[i], s.shots.y[i] - 3);
-    const fs = s.foeShots, bossR = data.boss.shotRadiusPx, hot = ARMS.bossShot, tar = ARMS.foeBall;
+    const fs = s.foeShots, hot = ARMS.bossShot, tar = ARMS.foeBall;
     for (let i = 0; i < fs.n; i++) {
-      if (fs.r[i] >= bossR) bank.draw(b, hot, hot.frames[bank.frameAt(hot, time, i * 0.37)], fs.x[i], fs.y[i] - 3);
+      if (bossShot[fs.kind[i]]) bank.draw(b, hot, hot.frames[bank.frameAt(hot, time, i * 0.37)], fs.x[i], fs.y[i] - 3);
       else bank.draw(b, tar, tar.frames[0], fs.x[i], fs.y[i] - 3);
     }
 

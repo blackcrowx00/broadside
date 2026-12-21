@@ -10,13 +10,14 @@
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
 //   ?debug=1      show frames per second and counts
+// A run with ?leg, ?auto, ?god or ?target is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, rerollPrice, bossIndex } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, loadSave } from './save.js';
-import { finishRun, resultText } from './results.js';
+import { finishRun, resultText, isTestRun } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
@@ -228,11 +229,11 @@ function botInPort() {
   command(sim, b.cmd, b.arg);
 }
 
-// --- The run's end: bank the doubloons, then show the results (RUN-8, RUN-9) ---
+// --- The run's end: bank the doubloons (not for a test run), then show the results (RUN-8, RUN-9) ---
 function endOfRun() {
-  const { results: r, save: s } = finishRun(sim, storage, DATA);
+  const { results: r, save: s, banked } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
   save = s;
-  const t = resultText(DATA, r, s);
+  const t = resultText(DATA, r, s, banked);
   $('overtitle').textContent = t.title;
   $('overtext').textContent = t.line;
   $('overgold').textContent = t.gold;

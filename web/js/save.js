@@ -23,6 +23,29 @@ export function migrateSave(raw, data) {
   return out;
 }
 
+// A save we can read: an object (not null or an array) or a bare doubloon count
+// (version 0). Anything else is unreadable and is kept aside before it is replaced.
+function parse(raw) {
+  try {
+    const v = JSON.parse(raw);
+    return typeof v === 'number' || (v && typeof v === 'object' && !Array.isArray(v)) ? { ok: true, v } : { ok: false };
+  } catch { return { ok: false }; }
+}
+
+// Where unreadable saves are kept: "<key>.unreadable" (oldest), then ".2", ".3" ...
+export function unreadableKeys(data) {
+  const n = Math.max(1, data.save.unreadableKeep | 0), base = `${data.save.key}.unreadable`;
+  return Array.from({ length: n }, (_, i) => (i ? `${base}.${i + 1}` : base));
+}
+// Keep `raw` aside in the first free slot; when all are full, the oldest goes.
+function keepAside(storage, data, raw) {
+  const keys = unreadableKeys(data);
+  const free = keys.findIndex(k => storage.getItem(k) == null);
+  if (free >= 0) { storage.setItem(keys[free], raw); return; }
+  for (let i = 0; i < keys.length - 1; i++) storage.setItem(keys[i], storage.getItem(keys[i + 1]));
+  storage.setItem(keys[keys.length - 1], raw);
+}
+
 function readRaw(storage, data) {
   try { return storage ? storage.getItem(data.save.key) : null; } catch { return null; }
 }
@@ -31,20 +54,20 @@ function readRaw(storage, data) {
 export function loadSave(storage, data) {
   const raw = readRaw(storage, data);
   if (raw == null) return blank(data);
-  try { return migrateSave(JSON.parse(raw), data); } catch { return blank(data); }
+  const p = parse(raw);
+  return p.ok ? migrateSave(p.v, data) : blank(data);
 }
 
 // RUN-8, META-1: add a finished run's doubloons and write the save. A save that
-// couldn't be read is kept aside under "<key>.unreadable" first, never wiped.
+// couldn't be read is kept aside first (keepAside), never wiped.
 export function bankDoubloons(storage, data, doubloons) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const raw = readRaw(storage, data);
-  let unreadable = false;
-  if (raw != null) { try { JSON.parse(raw); } catch { unreadable = true; } }
+  const unreadable = raw != null && !parse(raw).ok;
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
   try {
-    if (unreadable && storage.getItem(`${data.save.key}.unreadable`) == null) storage.setItem(`${data.save.key}.unreadable`, raw);
+    if (unreadable) keepAside(storage, data, raw);
     storage.setItem(data.save.key, JSON.stringify(save));
   } catch { /* storage is off (private browsing): the run still shows its results */ }
   return save;

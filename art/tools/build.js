@@ -11,6 +11,8 @@ import * as C from './creatures.js';
 import { boss } from './boss.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
+import * as I3 from './icons.js';
+import * as A3 from './arms.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, '../../web/art/sprites');
@@ -150,6 +152,7 @@ writeFile('pickups.js', 'Pickups.', [
   ['doubloon', { w: 12, h: 12, anchor: [6, 6], fps: 8, frames: I.doubloon() }, 'Doubloon: it spins.'],
   ['cannonball', { w: 8, h: 8, anchor: [4, 4], fps: 1, frames: I.cannonball() }, 'Cannonball.'],
   ['healthPack', { w: 12, h: 12, anchor: [6, 6], fps: 4, frames: I.healthPack() }, 'Health pack: a heart in a bubble (the tuna drops it).'],
+  ['chest', { w: 16, h: 12, anchor: [8, 9], fps: 4, frames: A3.chest() }, 'Treasure chest (pass 3), 16 x 12: afloat and bobbing, a glint runs over the lid. The Sea Serpent drops it.'],
 ]);
 
 writeFile('effects.js', 'Effects.', [
@@ -158,6 +161,9 @@ writeFile('effects.js', 'Effects.', [
   ['smoke', { w: 10, h: 10, anchor: [5, 6], fps: 8, frames: I.smoke() }, 'Smoke puff after a shot, 10 x 10. Draw it under the ships, on the water layer.'],
   ['splash', { w: 16, h: 16, anchor: [8, 12], fps: 10, frames: I.splash() }, 'Splash where a cannonball lands in the sea.'],
   ['hit', { w: 16, h: 16, anchor: [8, 8], fps: 15, frames: I.hit() }, 'Hit flash on an enemy.'],
+  ['stormCloud', { w: 32, h: 32, fps: 8, frames: A3.stormCloud() }, 'The storm behind the wall line (pass 3): a 32 x 32 tile that repeats seamlessly; 3 frames of falling rain. Draw it at part opacity.'],
+  ['stormPuff', { w: 16, h: 16, anchor: [8, 8], fps: 4, frames: A3.stormPuff() }, 'The billowing front of the storm wall (pass 3), laid along the wall line; 3 frames (it churns).'],
+  ['lightning', { w: 10, h: 26, anchor: [5, 25], fps: 10, frames: A3.lightning() }, 'A lightning bolt on the storm wall (pass 3): strike, afterglow.'],
 ]);
 
 writeFile('port.js', 'The way to port.', [
@@ -173,3 +179,28 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
   ['palm', { w: 16, h: 16, anchor: [10, 15], fps: 1, frames: T.palm() }, 'Palm tree.'],
   ['rocks', { w: 16, h: 16, anchor: [8, 13], fps: 1, frames: T.rocks() }, 'Two rocks (frames are two shapes, not animation).'],
 ]);
+
+// ---- art pass 3: icons for the screens and the HUD ----
+writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', I3.ICONS.map(([name, fn, note]) => {
+  const g = fn();
+  return [name, { w: g[0].length, h: g.length, frames: [g] }, note];
+}));
+
+// ---- art pass 3: the weapons' sprites, shots and blasts ----
+const blasts = A3.BLAST_SIZES.flatMap(r => [
+  [`kegBlast${r}`, { w: 2 * r + 3, h: 2 * r + 3, anchor: [r + 1, r + 1], fps: 18, r, frames: A3.kegBlast(r) }, `Powder keg blast for a blast radius of about ${r} px: flash, fireball, smoke ring with splinters, fading smoke.`],
+  [`shellBlast${r}`, { w: 2 * r + 3, h: 2 * r + 3, anchor: [r + 1, r + 1], fps: 18, r, frames: A3.shellBlast(r) }, `Mortar shell blast for a blast radius of about ${r} px: a white flash and a ring of sea thrown up.`],
+]);
+writeFile('weapons.js', 'Weapons and shots (art pass 3): powder kegs, the parrot, mortar shells, blasts, the boss\'s volley shots and the pirate sloop\'s cannonballs.', [
+  ['powderKeg', { w: 12, h: 13, anchor: [6, 10], fps: 4, frames: A3.powderKeg() }, 'Powder keg afloat, 12 x 13: frames 0-1 bob; frames 2-3 once armed (the fuse sparks, the band glows).'],
+  ['parrot', { w: 18, h: 12, anchor: [9, 7], fps: 12, frames: A3.parrot() }, 'Parrot Familiar, 18 x 12, faces right (mirror it to face left): wings up, level, down, level.'],
+  ['mortarShell', { w: 7, h: 7, anchor: [3, 4], fps: 12, frames: A3.mortarShell() }, 'Mortar shell in flight, 7 x 7: its fuse spits.'],
+  ['bossShot', { w: 10, h: 10, anchor: [5, 5], fps: 10, frames: A3.bossShot() }, "Fort Barnacle's volley shot, 10 x 10: a red-hot stone that flickers."],
+  ['foeBall', { w: 7, h: 7, anchor: [3, 3], fps: 1, frames: A3.foeBall() }, "The pirate sloop's cannonball, 7 x 7: tarred iron with a red-hot glint."],
+  ...blasts,
+]);
+
+// ---- art pass 3: a sinking animation for every foe, from its first frame ----
+const FOES = await import('../../web/art/sprites/enemies.js?' + Date.now());
+writeFile('sinking.js', 'Sinking animations (art pass 3), one per foe, built from its first frame: it tips, darkens and slides under, leaving foam and bubbles. Same size and anchor as the foe; 6 frames.',
+  Object.entries(FOES).map(([name, spr]) => [name, { w: spr.w, h: spr.h, anchor: spr.anchor, fps: 10, frames: A3.sinking(spr) }, `${name} sinking.`]));

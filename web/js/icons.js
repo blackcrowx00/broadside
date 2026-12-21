@@ -1,0 +1,53 @@
+// Heron's UI icons (web/art/sprites/icons.js) on the HTML screens and the HUD.
+// Each icon is a small <canvas> painted once per icon at a whole number of
+// device pixels per art pixel (crisp, no smoothing); CSS sizes it to
+// art pixels × data-scale. Drawing only.
+import * as ICONS from '../art/sprites/icons.js';
+import { LEGEND, PALETTES } from '../art/palettes.js';
+
+const COLORS = PALETTES.sunny.colors;
+
+// Which icon goes with a card, a shop offer or a chest reward.
+export function iconFor(item) {
+  if (!item) return '';
+  if (item.kind === 'patchHull' || item.kind === 'goldPouch') return item.kind;
+  if (item.kind === 'gold') return 'goldPouch';
+  if (item.kind === 'evolution') return item.becomes;
+  if (item.kind === 'upgrade') return iconFor(item.item);
+  return item.id || '';
+}
+// A kind for the card's colours: weapon, crew, evolution or supplies.
+export function kindOf(item) {
+  if (!item) return '';
+  if (item.kind === 'upgrade') return kindOf(item.item);
+  if (item.kind === 'newWeapon' || item.kind === 'weaponLevel') return 'weapon';
+  if (item.kind === 'newCrew' || item.kind === 'crewLevel') return 'crew';
+  if (item.kind === 'evolution') return 'evolution';
+  return 'supplies';
+}
+
+// Paint `name` into the canvas `c` (or clear it if there is no such icon).
+export function setIcon(c, name) {
+  if (!c || c.dataset.shown === name) return;
+  c.dataset.shown = name;
+  const spr = ICONS[name];
+  c.hidden = !spr;
+  if (!spr) return;
+  const scale = Number(c.dataset.scale || 2);
+  const k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
+  c.width = spr.w * k; c.height = spr.h * k;
+  c.style.width = `${spr.w * scale}px`; c.style.height = `${spr.h * scale}px`;
+  const g = c.getContext('2d');
+  const rows = spr.frames[0];
+  for (let y = 0; y < spr.h; y++) for (let x = 0; x < spr.w; x++) {
+    const ch = rows[y][x];
+    if (ch === '.') continue;
+    g.fillStyle = COLORS[LEGEND[ch]];
+    g.fillRect(x * k, y * k, k, k);
+  }
+}
+
+// Paint every <canvas data-icon="..."> under `root`.
+export function paintIcons(root = document) {
+  for (const c of root.querySelectorAll('canvas[data-icon]')) setIcon(c, c.dataset.icon);
+}

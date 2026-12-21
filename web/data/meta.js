@@ -20,4 +20,7 @@ export const meta = {
 export const save = {
   key: 'broadside.save',
   version: 1,
+  // How many unreadable saves are kept aside ("<key>.unreadable", then
+  // "<key>.unreadable.2" ...); past this the oldest goes. (Tern's value, storage only.)
+  unreadableKeep: 3,
 };

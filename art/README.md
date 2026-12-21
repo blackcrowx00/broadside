@@ -1,13 +1,14 @@
 # Broadside art
 
-Heron's art for Broadside. Art pass 1 was finished on 20 December 2026, and art pass 2 (the owner's notes on pass 1) the same day.
+Heron's art for Broadside. Art pass 1 was finished on 20 December 2026, and art pass 2 (the owner's notes on pass 1) the same day. Art pass 3 (real art for the vertical slice: screens, HUD, icons, weapon sprites, the storm wall and sinking) on 21 December 2026, in 0.1.5.
 
 | Where | What | Ships to players? |
 |---|---|---|
 | `web/art/palettes.js` | the colour slots and the three palettes | yes |
 | `web/art/sprites/*.js` | every sprite as text grids (built, not hand-edited) | yes |
 | `art/tools/` | the Node scripts that draw the sprites | no |
-| `art/review/` | the review page for the owner, with its fonts | no |
+| `art/review/` | the review page for the owner, with its fonts, and `shots/` (before and after screenshots) | no |
+| `web/styles.css` | the look of every screen and the HUD | yes |
 
 ## See it
 
@@ -166,7 +167,44 @@ Don't edit `web/art/sprites/*.js` by hand. Those files are built.
 
 Use only the palette codes. A new colour means a new slot in all three palettes, added at the end so the old indexes don't move.
 
-## Pass 3 would add
+## Art pass 3 (0.1.5): the slice
+
+**Screens and HUD** (`web/styles.css`; the HTML hooks are in `web/index.html`). Parchment cards in a wooden frame with hard pixel-style edges and drop shadows, all in Sunny palette colours. Buttons are parchment with a pressed-in lower edge (gold for the main one) and sink 2 px when tapped. Card tags are coloured by kind: red weapon, blue crew, violet evolution, green supplies (Patch Hull, Gold Pouch). The HUD: a life ring and hull bar, a gem and XP bar (pink, like the XP gems) with a gold level badge, then chips for the leg (slate in a storm), an hourglass timer, gold and foes sunk. The Storm Front banner is slate with a storm cloud; Fort Barnacle's is red with its claw, and sits below the boss bar. The results put the run on a parchment card beside the damage table, with each weapon's icon, and a chest (Victory) or a skull (sunk) by the title. The players' screens keep the phone's own font (changing it is the owner's call).
+
+**Icons** (`icons.js`, from `art/tools/icons.js`): 16 × 16 for the 4 weapons, 2 evolutions, 7 crew, Patch Hull, Gold Pouch, the port buttons (Shipwright, Tavern, Cast Off) and the banners (storm, boss); 10 × 10 for the HUD (hull, XP, clock, gold, sunk); 24 × 24 for the open chest. One frame each, no anchor. `web/js/icons.js` paints them into small canvases at a whole number of device pixels per art pixel (`data-scale` sets the CSS size); `iconFor(card)` picks the icon for a card, offer or chest reward (the weapon or crew id, the evolution's id, `patchHull`, `goldPouch`).
+
+**World sprites** (from `art/tools/arms.js`):
+
+| File | Sprite | Size | Frames |
+|---|---|---|---|
+| `weapons.js` | `powderKeg` | 12×13 | 4: two afloat, two armed (fuse sparks, band glows) |
+| | `parrot` | 18×12 | 4 wing beats; faces right, the game mirrors it (parrots fly clockwise) |
+| | `mortarShell` | 7×7 | 2 (fuse) |
+| | `kegBlast26`, `kegBlast34` | 55, 71 | 5: flash, fireball, smoke ring and splinters, fading smoke. `r` is the radius it was drawn for; the game picks the nearest |
+| | `shellBlast26`, `shellBlast34` | 55, 71 | 5: white flash, a ring of sea thrown up |
+| | `bossShot` | 10×10 | 3 (a red-hot stone, no outline: it glows) |
+| | `foeBall` | 7×7 | 1 (the pirate sloop's tarred ball with a red glint) |
+| `pickups.js` | `chest` | 16×12 | 4 (bob, a glint over the lid) |
+| `effects.js` | `stormCloud` | 32×32 tile | 3 (rain); drawn at part strength behind the wall line |
+| | `stormPuff` | 16×16 | 3 billows, laid along the wall line |
+| | `lightning` | 10×26 | 2 (strike, afterglow) |
+| `sinking.js` | one per foe (same names as `enemies.js`) | as the foe | 6: tips, darkens, slides under, foam ring and bubbles. Built from the foe's first frame, so a redrawn foe gets a new one on rebuild |
+
+The game tells a mortar blast from a keg blast by where it lands (a shell's target), and Fort Barnacle's shots from the sloops' by their radius (`boss.shotRadiusPx`). Sinking foes face the side they were chasing from. Draw time with 300 foes stayed near 60 fps in `npm run check:browser`.
+
+To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhone 15 sideways, notch insets emulated).
+
+## Still to come
+
+- Turning and attack frames for the enemies (they mirror for now). Sinking is done (pass 3).
+- The tavern screen, a drawn port scene behind the port's buttons, and a pixel game font if the owner wants one.
+- Ship and upgrade art matched to the upgrade rules once Skua and the owner settle how upgrades work (the parts and colour swaps already cover either way: buy a part, or level it up).
+- A longer wake trail drawn by the game behind the ship (the sprite's own wake is short, to keep the frames small).
+- More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.
+- A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.
+
+## Pass 2's list (kept for the record)
+
 
 - Turning and attack frames for the enemies (they mirror for now), and a sinking animation drawn for each one.
 - Ship and upgrade art matched to the upgrade rules once Skua and the owner settle how upgrades work (the parts and colour swaps already cover either way: buy a part, or level it up).

@@ -267,12 +267,14 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await context.close();
 }
 {
-  // The boss, Victory and the banked doubloons.
+  // The boss, Victory and the banked doubloons. A real run (no test options, so
+  // it banks): the check moves it to leg 3 itself, as toLegEnd moves the clock.
   const { context, page } = await newPage(2, { width: 667, height: 375 });
-  await page.goto(`${base}?leg=3&seed=4242`);
+  await page.goto(`${base}?seed=4242`);
   await page.evaluate(() => localStorage.clear());
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.evaluate(() => { window.__game.sim.leg = window.__game.sim.data.run.legs; });
   await toLegEnd(page);
   await page.waitForSelector('#legend:not([hidden])');
   ok((await page.textContent('#legendtitle')).includes('Fort Barnacle') && await sim(page, () => window.__game.sim.phase === 'boss' && !window.__game.sim.storm), 'leg 3 ends with Fort Barnacle, no storm');
@@ -296,8 +298,10 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
 }
 {
   // The autopilot plays a whole run in the browser: storm, port and boss (fast-forwarded with the bot).
+  // It is a test run (?auto=1&god=1): nothing is banked.
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000&auto=1&god=1`);
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 7, ranks: {} })));
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   let ports = 0;
   for (let k = 0; k < 80 && !(await page.isVisible('#over')); k++) {
@@ -306,6 +310,8 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
     await sleep(150);
   }
   ok(await page.isVisible('#over') && ports === 2, `the autopilot plays a whole run in the browser (${ports} ports, ${await page.textContent('#overtitle')})`);
+  const tr = await page.evaluate(() => ({ coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem('broadside.save')) }));
+  ok(tr.coins.includes('test run, not banked') && tr.saved.doubloons === 7, `a test run banks nothing: "${tr.coins}", save ${JSON.stringify(tr.saved)}`);
   ok(page.errors.length === 0, `autopilot run: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }

@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Heron, art pass 3: the slice)
+- **The screens keep the phone's own font.** A pixel title font is bundled only for the owner's review page; using it in the game is the owner's call (studio rule). The pixel look comes from the frames, icons and colours instead.
+- **Icons are pixel grids like the sprites** (`web/art/sprites/icons.js`), painted into small canvases by `web/js/icons.js` at a whole number of device pixels per art pixel, so they stay crisp on any phone. Reason: no image files to keep in step with the palette; the same codes swap with the palette later.
+- **Card colours say what a card is**: red weapon, blue crew, violet evolution, green supplies. Reason: the picker reads at a glance before the words.
+- **Blasts come in two drawn sizes (radius 26 and 34) and the game draws the nearest.** Reason: blast radii grow with levels (24 to 34); one drawing per level would be large, and a few pixels' difference doesn't show.
+- **Mortar and keg blasts look different** (sea thrown up vs fire and smoke). The renderer tells them apart by where the blast lands (a mortar shell's target); no engine change. Fort Barnacle's shots are told from the sloops' by radius (`boss.shotRadiusPx`).
+- **Sinking animations are built from each foe's first frame** (`art/tools/arms.js`), so every foe has one and a redrawn foe gets a new one on rebuild. Reason: art pass 3's list put sinking first; built frames cost no hand drawing per foe.
+- **The storm wall is a repeating storm tile at part strength with billows along the line and lightning now and then.** Reason: foes under the storm must still show (the wall sinks them, STORM-4).
+- **`web/js` changes for this pass (Tern owns `web/js`; approved for this task):** `render.js` draws the new sprites (kegs, parrots, shells, blasts, chest, storm, shots, sinking) in place of the plain shapes; `main.js` puts icons on the cards, offers, chest, banners and results, shows gold and sunk as numbers beside their icons, and marks the HUD in a storm; new `icons.js` paints the icons. No engine or data change.
+
 ## 2026-12-21 (Tern, the whole run)
 - **The leg's sea phase is a `phase` in the run state: "waves", then "storm" (legs 1 and 2) or "boss" (the last leg).** The port is an engine mode like the picker (`mode` "port", no ticks; PORT-1), with `command(s, 'buy' | 'lock' | 'shopReroll' | 'repair' | 'tavern' | 'castOff', k)`. The run ends in `mode` "over" with `ending` "victory", "sunk" or "quit", and `results(s)` gives the RUN-9 numbers. Reason: the engine decides every result (hard rule 1); the screens only show them.
 - **The Storm Front starts with a 3-second banner, not a screen, and play goes on under it** (`hud.noticeSec` 3, prototype value, Skua to confirm); Fort Barnacle gets the same banner. The old "Leg survived" screen is gone. Reason: STORM-1 to STORM-4 keep the wall moving from storm start, so stopping play there would be a pause the rules don't have. The banner keeps the id `legend`, so Petrel's e2e layout check still checks it.
@@ -62,6 +72,11 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-21 (owner, lower foe caps)
 - **The foe cap (`caps.maxAlive`, CAP-1) changes from 200, 250, 300 to 200, 220, 240 by leg.** Leg 1 stays at the 200 the owner agreed to, and the cap still grows each leg (the owner's 2026-12-20 decision). Reason: Petrel's playtest found leg 3 coverage reaching 44.7% against the 0.25 cap (CAP-3), because the herd of up to 300 sails into view after spawning has stopped. The owner picked this option (B) over 140/150/160 (fixes coverage but the bot almost never sinks) and 200/180/160 (drops the growth). Corvin's what-if (50 seeds, starter cannon, no level-ups): worst coverage leg 1 24.7%, leg 2 27.3%, leg 3 33.0% (over 0.25 for 0.3% of leg 3, at most 4.8 s); bot sunk 15, 12 and 31 of 50. Revisit once level-up cards exist.
+
+## 2026-12-21 (Tern, review follow-ups)
+- **Unreadable saves: up to `save.unreadableKeep` (3) copies, numbered** (`broadside.save.unreadable`, then `.unreadable.2`, `.unreadable.3`); a fourth drops the oldest. A save that is valid JSON but not an object or a bare number (`null`, `[]`, `"x"`) counts as unreadable. Reason: Jack's review; nothing is overwritten unkept, and storage can't grow without limit.
+- **Test runs don't bank.** A run started with `?god=1`, `?auto=1`, `?leg=2` or `3`, or `?target=` leaves the save untouched, and the results say "test run, not banked". `?seed` and `?debug` still bank. `npm run check:browser` now tests real banking on a plain `?seed=4242` run that the check moves to leg 3 itself. Reason: Jack's review; test play must not change the family's doubloons.
+- **Blast events carry their source in `k`** (the `s.dmgIds` index) and **foe shots carry `kind`** (the foe type that fired them); the renderer draws from these, not from where a blast lands or a shot's size. The fingerprint (DET-2) is unchanged: it doesn't read either field. Reason: Jack's review.
 
 ## 2026-12-21 (Petrel, coverage playtest)
 - **`npm run playtest` and `npm run test:e2e` are separate from `npm test`.** `npm test` stays unit-only and fast. The playtest takes about 20 minutes on 4 cores, and the e2e check needs the preinstalled Chromium. Reason: keep the gate (`npm test` and `npm run simulate`) quick and browser-free; Petrel runs these for playtest reports.

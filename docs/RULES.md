@@ -94,8 +94,9 @@ What else changes with side cannons: steering becomes aiming, so `ship.turnDegPe
 - **CREW-2** Each stat = (base + flat bonuses) × (1 + the sum of all percentage bonuses from crew and Shipyard). Percentages add together; they do not multiply each other.
 - **CREW-3** A cooldown = its base × the larger of `stats.minCooldownMult` (0.4) and (1 − the sum of all cooldown cuts).
 - **CREW-4** Stats are recomputed whenever a weapon, crew member, level or Shipyard rank changes, and at no other time in v1.
+- **CREW-5** Salvager (owner's pick, 2026-12-21): each foe sunk repairs `crew.salvager.hullPerSink` (0.1) hull per Salvager level, on the tick it sinks, never above max hull. A sink counts only when the foe drops its loot (FOE-4, FOE-5, FOE-16), so any foe sunk by the ship's weapons (evolved ones included) or a Fire Ship blowing up on the ship. Sinks that drop nothing don't count: the storm wall (STORM-5), the leg-end clear (STORM-6, FOE-7), a tuna swimming away (FOE-14), and the boss (it drops nothing, and its sinking ends the run). With CREW-2: repair per sink is a flat stat with base 0, so no percentage (crew or Shipyard) scales it; it is 0.1 × the Salvager's level. A repair can't save a ship whose hull reached 0 on that tick (RUN-6).
 
-Crew in v1 (`web/data/crew.js`), effect per level:
+Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 
 | Crew | Effect per level |
 |---|---|
@@ -103,6 +104,7 @@ Crew in v1 (`web/data/crew.js`), effect per level:
 | Powder Monkey | −8% cooldown |
 | Lookout | +20% pickup radius |
 | Carpenter | repairs 0.2 hull per second |
+| Salvager | repairs 0.1 hull per foe sunk (CREW-5): 0.1, 0.2, 0.3, 0.4, 0.5 at levels 1 to 5 (even steps: Skua's starting choice) |
 | Ship's Cook | +20 max hull (and repairs 20 when taken) |
 | Sailmaker | +8% ship speed |
 | Lucky Doubloon | +1 level-up reroll (LVL-7), given when that level is taken |
@@ -147,6 +149,15 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) each time the leg timer reaches a whole multiple of `foes.tuna.everySec` (50): at 50, 100, 150, 200 and 250 s, during surges and lulls alike. No tuna come once a Storm Front has begun. On the last leg the leg timer keeps counting through the boss fight (RUN-3: it counts play ticks), so tuna keep coming at 300, 350 s and so on until the run ends. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
 - **FOE-16** A sunk tuna drops its gem and a health pack where it sank.
 - **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. A pack picked up at full hull is used up and gives nothing. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
+
+Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near the ship now and then; sail over it for a health pack):
+
+- **HEAL-2** One flotsam crate appears each time the leg timer reaches a whole multiple of `flotsam.everySec` (25): at 25, 50, 75 s and so on (not at 0), during surges and lulls alike. No crates appear once a Storm Front has begun (STORM-1). On the last leg the timer keeps counting through the boss fight (RUN-3), so crates keep coming there (at 275, 300 s and so on), like tuna (FOE-15). No ticks run in port (PORT-1), so none appear there.
+- **HEAL-3** A crate appears at a point drawn from the sea stream: first a direction (any angle, evenly), then a distance from the ship between `flotsam.minDistPx` (48) and `flotsam.maxDistPx` (80), evenly. So it is never on the ship, and it is always inside the reference view (a data check keeps `flotsam.maxDistPx` below half of `view.refH`, 82.5). A crate stays where it appears: it doesn't drift, and nothing pushes it.
+- **HEAL-4** At most `flotsam.maxOnSea` (2) crates are on the sea. When a crate is due and the sea already holds that many, the oldest one is removed first (it leaves nothing) and the new one appears. Crates don't despawn any other way; a crate far behind the ship stays until it is replaced.
+- **HEAL-5** A crate opens when the ship's body (`ship.radiusPx`) overlaps it (`flotsam.radiusPx` 6): you sail over it. The pickup radius and the Lookout don't reach it. It leaves one health pack (HEAL-1) where it floated, which then flies in and repairs like any pack. At full hull sailing over a crate does nothing, and the crate stays for later. Crates can't be shot open: no weapon targets them, and cannonballs, Parrots, blasts and foe shots pass over them. Foes pass over them and never open them.
+- **HEAL-6** When a Storm Front begins, every crate on the sea opens into its health pack first, at any hull, so STORM-2 pulls the packs in. A crate still on the sea when the run ends is gone.
+- **HEAL-7** Crates and their packs aren't foes: they never count toward the caps or coverage (CAP-1, CAP-2), and the caps never stop a crate (CAP-3, CAP-4). Packs have no cap of their own (XP-3 is for gems and coins).
 
 Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 25). Speed is in px/s. "First leg" is the first leg the foe can appear in (WAVE-8, WAVE-9).
 
@@ -204,7 +215,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 ## 5. XP and level-ups
 
 - **XP-1** Gems come in three tiers worth `gems.value` XP: small 1, medium 5, large 25.
-- **XP-2** Gems, coins and chests within the ship's pickup radius `ship.pickupRadiusPx` (28) fly to it at `pickup.flySpeedPxPerSec` (240) and are collected on touch. Nothing on the sea despawns.
+- **XP-2** Gems, coins and chests within the ship's pickup radius `ship.pickupRadiusPx` (28) fly to it at `pickup.flySpeedPxPerSec` (240) and are collected on touch. Nothing on the sea despawns, except a flotsam crate replaced by a new one (HEAL-4).
 - **XP-3** At most `gems.max` (400) gems are on the sea. A new gem past the cap adds its value to the nearest gem instead, so no XP is lost. Coins work the same way with `coins.max` (200).
 - **XP-4** XP needed to go from level L to L+1 = `xp.first` + `xp.growth` × (L − 1) + floor(`xp.curve` × (L − 1)²), with 6, 4 and 0.35. (Level 1 needs 6, level 10 needs 70, level 15 needs 130.)
 - **XP-5** On reaching it, the level goes up by 1 and spare XP carries over. Several level-ups queue and open one after another.
@@ -334,7 +345,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, including tuna, foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -422,6 +433,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCook.maxHull` | 20 | `web/data/crew.js` |
 | `crew.sailmaker.speedPct` | 8 | `web/data/crew.js` |
 | `crew.luckyDoubloon.rerollsPerLevel` | 1 | `web/data/crew.js` |
+| `crew.salvager.hullPerSink` | 0.1 per level (tried in the healing study; even steps per level are Skua's starting choice) | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
@@ -439,6 +451,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foes.whale.chargeSpeedMult`, `foes.whale.chargeSec` | 3, 1 | `web/data/enemies.js` |
 | `foes.tuna.everySec` | 50 | `web/data/enemies.js` |
 | `healthPack.hull` | 20 | `web/data/enemies.js` |
+| `flotsam.everySec` | 25 (tried in the healing study) | `web/data/flotsam.js` |
+| `flotsam.minDistPx`, `flotsam.maxDistPx` | 48, 80 (Skua's starting choice; the max must stay below `view.refH` ÷ 2) | `web/data/flotsam.js` |
+| `flotsam.maxOnSea` | 2 (Skua's starting choice) | `web/data/flotsam.js` |
+| `flotsam.radiusPx` | 6 (Skua's starting choice; Heron updates it with the sprite) | `web/data/flotsam.js` |
 | `boss.id` | "fortBarnacle" | `web/data/enemies.js` |
 | `boss.hp` | 6000 | `web/data/enemies.js` |
 | `boss.speedPxPerSec` | 20 | `web/data/enemies.js` |

@@ -1,5 +1,7 @@
 # Healing options (for the owner to pick)
 
+Owner picked 1 + 4 on 2026-12-21; rules in RULES.md HEAL-2 to HEAL-7 and the crew table (CREW-5).
+
 Skua, 2026-12-21. Asked by the owner after playing 0.1.4: "Healing can be an issue." Nothing here is decided and no rule or data default has changed. Pick what you like, mix them, or add your own.
 
 ## The problem

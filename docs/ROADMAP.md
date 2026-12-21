@@ -23,7 +23,7 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); next up is Skua's balance pass.
+**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); the owner picked the healing options (2026-12-21); next up is Tern's healing build, then Skua's balance pass.
 
 ## Phase 2: vertical slice (current; owner started it 2026-12-21)
 The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
@@ -48,8 +48,10 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
   - Checked: `npm test` 161 tests; `npm run simulate` 0 stuck; `npm run check:browser` passes (300 foes 58 fps, 600 foes 59 fps); `npm run test:e2e` passes.
   - Left for later (art/README.md "Still to come"): enemy turning and attack frames, the tavern screen, a drawn port scene, a game font (owner's call).
 - [x] Tern: review follow-ups (Jack's notes on #12 to #15). 2026-12-21 (branch `agent/tern/review-fixes`, v0.1.6): a save that is JSON but not a save object is kept aside like an unreadable one; each unreadable save is kept, numbered, up to 3 (then the oldest goes); test runs (`?god`, `?auto`, `?leg`, `?target`) don't bank and the results say "test run, not banked"; blast events carry their weapon and foe shots the foe that fired them, and the renderer draws from those. `npm test` 166 tests; `npm run simulate` 0 stuck; `npm run check:browser` and `npm run test:e2e` pass.
-- [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist).
-- [ ] Skua: healing options for the owner (`docs/healing-options.md`)
+- [x] Skua: healing options for the owner (`docs/healing-options.md`). Owner picked Flotsam crates and the Salvager on 2026-12-21; rules HEAL-2 to HEAL-7 and CREW-5 in `docs/RULES.md`.
+- [ ] Tern: build Flotsam crates and the Salvager (HEAL-2…, crew)
+- [ ] Heron: flotsam crate sprite and Salvager icon
+- [ ] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist). Now follows the healing build, and includes leg 3's damage.
 - [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).
 - [ ] Release 0.2.0 on GitHub Pages.
 

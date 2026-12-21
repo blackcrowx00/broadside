@@ -17,34 +17,34 @@ export const crowd = {
   maxPushPx: 1.0, // must stay below ship.speedPxPerSec / sim.tickHz (a test checks)
 
   // How foes space themselves out (from the Lab prototype's crowd spacing).
-  feel: 1.0,        // how far a foe looks for neighbours, × its radius (prototype value, Skua to confirm)
-  space: 0.95,      // comfortable gap, × the two radii added (prototype value, Skua to confirm)
-  neighbours: 8,    // most neighbours a foe looks at per tick (prototype value, Skua to confirm)
-  strength: 120,    // push per second (prototype value, Skua to confirm)
-  foeMaxStepPx: 1.0, // most px a push moves a foe in one tick (prototype value 2.5, scaled to the smaller pixel size; Skua to confirm)
-  touchSlackPx: 1,  // a foe this close past touching still counts as touching, since foes stop at the ship's edge (prototype value, Skua to confirm)
+  feel: 1.0,        // how far a foe looks for neighbours, × its radius (prototype value; Skua confirmed 2026-12-21)
+  space: 0.95,      // comfortable gap, × the two radii added (prototype value; Skua confirmed 2026-12-21)
+  neighbours: 8,    // most neighbours a foe looks at per tick (prototype value; Skua confirmed 2026-12-21)
+  strength: 120,    // push per second (prototype value; Skua confirmed 2026-12-21)
+  foeMaxStepPx: 1.0, // most px a push moves a foe in one tick (prototype value 2.5, scaled to the smaller pixel size; Skua confirmed 2026-12-21)
+  touchSlackPx: 1,  // a foe this close past touching still counts as touching, since foes stop at the ship's edge (prototype value; Skua confirmed 2026-12-21)
 };
 
 // Pool sizes and the spatial grid: engine limits, not game balance.
 export const limits = {
-  foes: 2048,       // (prototype value 4000, lowered: caps hold 300; Skua to confirm)
-  shots: 800,       // player cannonballs (prototype value, Skua to confirm)
-  foeShots: 400,    // Pirate Sloop cannonballs (prototype value, Skua to confirm)
-  healthPacks: 256, // big enough that a pack is never lost (prototype value, Skua to confirm)
-  events: 2048,     // sim -> renderer messages per frame (prototype value 1024; Skua to confirm)
-  kegs: 128,        // Powder Kegs afloat (prototype value, Skua to confirm)
-  shells: 128,      // Mortar shells in flight (prototype value, Skua to confirm)
-  parrots: 8,       // most parrots at once; each foe remembers each parrot's last hit (prototype value, Skua to confirm)
-  chests: 32,       // chests on the sea at once; only elites drop them (prototype value, Skua to confirm)
-  shotHitMemory: 8, // most foes one cannonball remembers hitting, for GUN-5 (prototype value, Skua to confirm; pierce stays far below it)
+  foes: 2048,       // (prototype value 4000, lowered: caps hold 240; Skua confirmed 2026-12-21)
+  shots: 800,       // player cannonballs (prototype value; Skua confirmed 2026-12-21)
+  foeShots: 400,    // Pirate Sloop cannonballs (prototype value; Skua confirmed 2026-12-21)
+  healthPacks: 256, // big enough that a pack is never lost (prototype value; Skua confirmed 2026-12-21)
+  events: 2048,     // sim -> renderer messages per frame (prototype value 1024; Skua confirmed 2026-12-21)
+  kegs: 128,        // Powder Kegs afloat (prototype value; Skua confirmed 2026-12-21)
+  shells: 128,      // Mortar shells in flight (prototype value; Skua confirmed 2026-12-21)
+  parrots: 8,       // most parrots at once; each foe remembers each parrot's last hit (prototype value; Skua confirmed 2026-12-21)
+  chests: 32,       // chests on the sea at once; only elites drop them (prototype value; Skua confirmed 2026-12-21)
+  shotHitMemory: 8, // most foes one cannonball remembers hitting, for GUN-5 (prototype value; Skua confirmed 2026-12-21; pierce stays far below it)
 };
 
 // Looks that the simulation times.
 export const fx = {
-  hitFlashSec: 0.08, // how long a hit foe flashes white (prototype value, Skua to confirm)
+  hitFlashSec: 0.08, // how long a hit foe flashes white (prototype value; Skua confirmed 2026-12-21)
 };
 
 export const grid = {
-  cellPx: 32, // (prototype value 40, scaled to the smaller pixel size; Skua to confirm)
-  bits: 6,    // 64 × 64 wrapping cells (prototype value, Skua to confirm)
+  cellPx: 32, // (prototype value 40, scaled to the smaller pixel size; Skua confirmed 2026-12-21)
+  bits: 6,    // 64 × 64 wrapping cells (prototype value; Skua confirmed 2026-12-21)
 };

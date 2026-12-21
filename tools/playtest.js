@@ -14,6 +14,8 @@
 // Each seed runs a "play" pass (the bot sails until Victory or it sinks) and a
 // "cover" pass (unsinkable, so every leg is seen; it ends when the boss sinks).
 // Seeds are 1000 + k × 7919, so the first 6 match `npm run simulate`.
+// --patch '{"xp":{"first":4}}' merges a what-if into every setup's copy of the
+// data (objects merge key by key; arrays and numbers replace), for balance work.
 // Stuck: an exception, NaN, a pool overflow, normal foes over the CAP-1 cap,
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
@@ -22,7 +24,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { DATA } from '../web/data/index.js';
-import { createRun, step, running, results } from '../web/engine/sim.js';
+import { createRun, step, running, results, xpToNext } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
 
 const HZ = DATA.sim.tickHz;
@@ -37,7 +39,13 @@ const SETUPS = {
 const seedOf = k => 1000 + k * 7919;
 
 // A copy of DATA with one switch changed. Functions don't exist in data, so a JSON copy is enough.
-function dataFor(setup) { return SETUPS[setup](JSON.parse(JSON.stringify(DATA))); }
+function merge(d, p) {
+  for (const [k, v] of Object.entries(p)) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && d[k] && typeof d[k] === 'object') merge(d[k], v); else d[k] = v;
+  }
+  return d;
+}
+function dataFor(setup, patch) { return SETUPS[setup](merge(JSON.parse(JSON.stringify(DATA)), patch || {})); }
 
 // CAP-2 coverage of the reference view around the ship, for the foes that `keep(i)` says.
 function coverOf(s, keep) {
@@ -65,25 +73,28 @@ function inView(s, k) {
 
 function newLeg() {
   return { maxCover: 0, maxAt: 0, sumCover: 0, ticks: 0, atCap: 0, longestAtCap: 0, episodes: [], lullMisses: [], maxFoes: 0,
-    minMove1s: Infinity, minPath1s: Infinity, aliveCapTicks: 0, coverGateTicks: 0, level: 0, sunk: 0, endedHere: false };
+    minMove1s: Infinity, minPath1s: Infinity, aliveCapTicks: 0, coverGateTicks: 0, level: 0, sunk: 0, endedHere: false,
+    hurt: 0, mended: 0, seaTicks: 0 };
 }
 
-function runOne({ setup, seed, god, start }) {
-  const data = dataFor(setup);
+function runOne({ setup, seed, god, start, patch }) {
+  const data = dataFor(setup, patch);
   const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec)]);
   const cap = DATA.caps.maxCoverage;
   // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-4 makes it end).
   const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
   const s = createRun(data, { seed, god, leg: start });
-  const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, bossSec: null };
+  const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {} };
+  // Every XP the ship has collected (XP-4, XP-5): the levels it has gained plus its progress.
+  const xpTotal = () => { let t = s.ship.xp; for (let L = 1; L < s.ship.level; L++) t += xpToNext(data, L); return t; };
   let streak = 0, ep = null, lastX = 0, lastY = 0, path = 0, px0 = 0, py0 = 0, secTicks = 0, bossAt = -1, portCalls = 0, curLeg = 0;
   const closeEp = L => { if (ep) { ep.end = s.legTick / HZ; delete ep.uids; L.episodes.push(ep); ep = null; } };
   try {
     let calls = 0;
     while (running(s) && s.tick < limit && calls++ < limit * 4) {
       px0 = s.ship.x; py0 = s.ship.y;
-      const t0 = s.tick;
+      const t0 = s.tick, hull0 = s.ship.hull, max0 = s.ship.maxHull;
       if (s.mode === 'port' && ++portCalls > 1000) throw new Error('stuck in port');
       step(s, botInput(s));
       s.ev.n = 0;
@@ -97,7 +108,13 @@ function runOne({ setup, seed, god, start }) {
       }
       const L = r.legs[curLeg], maxAlive = data.caps.maxAlive[s.leg - 1];
       const p = s.ship, f = s.foes;
-      if (s.phase === 'boss' && bossAt < 0) bossAt = s.tick;
+      if (s.phase === 'boss' && bossAt < 0) { bossAt = s.tick; r.levelAtBoss = p.level; r.xpAt.boss = xpTotal(); }
+      // Hull lost and mended at sea, per tick (a new leg's first tick and a max-hull change don't count).
+      if (s.mode !== 'port' && s.ship.maxHull === max0 && s.tick === t0 + 1) {
+        const dh = p.hull - hull0;
+        if (dh < 0) L.hurt -= dh; else L.mended += dh;
+        L.seaTicks++;
+      }
       path += Math.hypot(p.x - px0, p.y - py0);
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, p.gold, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
       if (p.gold < 0) throw new Error('gold below 0 (GOLD-3)');
@@ -110,8 +127,9 @@ function runOne({ setup, seed, god, start }) {
         if (secTicks > HZ) { L.minPath1s = Math.min(L.minPath1s, path); L.minMove1s = Math.min(L.minMove1s, Math.hypot(p.x - lastX, p.y - lastY)); }
         lastX = p.x; lastY = p.y; path = 0;
       }
-      if (s.leg === 1 && s.legTick === 60 * HZ) r.levelAt60 = p.level;
-      if (s.leg === 1 && s.legTick === Math.round(data.leg.durationSec * HZ)) r.levelEndLeg1 = p.level;
+      if (s.leg === 1 && s.legTick === 60 * HZ) { r.levelAt60 = p.level; r.xpAt[60] = xpTotal(); }
+      if (s.leg === 1 && s.legTick === Math.round(data.leg.durationSec * HZ)) { r.levelEndLeg1 = p.level; r.xpAt.leg1 = xpTotal(); }
+      if (s.leg === 2 && s.legTick === Math.round(data.leg.durationSec * HZ)) { r.levelEndLeg2 = p.level; r.xpAt.leg2 = xpTotal(); }
       L.level = p.level; L.sunk = p.sunk;
       const c = s.coverage;
       // Which gate is shut this tick: CAP-1 (foe count) or CAP-3 (coverage).
@@ -163,6 +181,7 @@ if (!isMainThread) {
   const args = process.argv.slice(2);
   const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const nSeeds = Number(arg('seeds', 100));
+  const patch = arg('patch') ? JSON.parse(arg('patch')) : null;
   const legs = String(arg('legs', '1,2,3')).split(',').map(Number);
   const setups = String(arg('setups', 'caps,noCaps,noLulls')).split(',');
   const passes = String(arg('passes', 'cover,play')).split(',');
@@ -170,8 +189,8 @@ if (!isMainThread) {
   const jobs = [];
   for (const setup of setups) for (let k = 0; k < nSeeds; k++) {
     // The play pass (stuck checks, how runs end) for every setup; the cover pass sees every tick of every leg.
-    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start });
-    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start });
+    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start, patch });
+    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start, patch });
   }
   const t0 = Date.now();
   const runs = [];
@@ -197,6 +216,7 @@ if (!isMainThread) {
   // One record per run and leg it reached, for the per-leg tables.
   const legRecs = runs.flatMap(r => Object.entries(r.legs).map(([l, L]) => ({ ...L, leg: Number(l), setup: r.setup, seed: r.seed, god: r.god })));
   console.log(`Broadside playtest: ${nSeeds} seeds × setups ${setups.join(', ')}, whole runs from leg ${start} (${jobs.length} runs, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  if (patch) console.log(`  what-if patch: ${JSON.stringify(patch)}`);
   const stuck = runs.filter(r => r.err);
   console.log(`\nStuck runs: ${stuck.length}`);
   for (const r of stuck) console.log(`  ${r.setup} seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`);
@@ -211,8 +231,10 @@ if (!isMainThread) {
     const wins = rs.filter(r => r.ending === 'victory'), byLeg = l => rs.filter(r => r.ending === 'sunk' && r.leg === l).length;
     const fights = rs.filter(r => r.bossSec != null).map(r => r.bossSec), won = wins.map(r => r.bossSec);
     const at60 = rs.filter(r => r.levelAt60 != null).map(r => r.levelAt60), end1 = rs.filter(r => r.levelEndLeg1 != null).map(r => r.levelEndLeg1);
+    const end2 = rs.filter(r => r.levelEndLeg2 != null).map(r => r.levelEndLeg2), atBoss = rs.filter(r => r.levelAtBoss != null).map(r => r.levelAtBoss);
     console.log(`  ${setup}, ${god ? 'cover (unsinkable)' : 'play'}: ${wins.length} Victory / sunk ${Array.from({ length: DATA.run.legs }, (_, i) => byLeg(i + 1)).join(', ')} of ${rs.length}`
       + `; level ${mean(at60).toFixed(1)} at 1:00, ${end1.length ? mean(end1).toFixed(1) : '-'} at the end of leg 1 (${end1.length} runs)`
+      + `, ${end2.length ? mean(end2).toFixed(1) : '-'} at the end of leg 2 (${end2.length}), ${atBoss.length ? mean(atBoss).toFixed(1) : '-'} at the boss (${atBoss.length})`
       + `; boss fight ${fights.length ? `${mean(fights).toFixed(0)} s mean, ${Math.min(...fights).toFixed(0)} to ${Math.max(...fights).toFixed(0)} s (${fights.length} fights${won.length ? `, wins ${mean(won).toFixed(0)} s mean` : ''})` : '-'}`
       + `; gold ${mean(rs.map(r => r.gold)).toFixed(0)}, doubloons ${mean(rs.map(r => r.doubloons)).toFixed(0)} mean`);
   }
@@ -220,7 +242,7 @@ if (!isMainThread) {
   for (const setup of setups) for (const god of [true, false]) {
     if (!legRecs.some(r => r.setup === setup && r.god === god)) continue;
     console.log(`\n${setup}, ${god ? 'cover pass (unsinkable)' : 'play pass (until Victory or sunk)'}`);
-    console.log('  leg  runs  worst cover (seed, time)    mean  runs>=cap  time>=cap  longest>=cap  episodes  lull misses (runs)  max foes  sunk/survived  lvl end  CAP-1 shut  CAP-3 shut  foes sunk');
+    console.log('  leg  runs  worst cover (seed, time)    mean  runs>=cap  time>=cap  longest>=cap  episodes  lull misses (runs)  max foes  sunk/survived  lvl end  CAP-1 shut  CAP-3 shut  foes sunk  hull lost/mended a min');
     for (const leg of legs) {
       const rs = legRecs.filter(r => r.setup === setup && r.god === god && r.leg === leg);
       if (!rs.length) continue;
@@ -234,7 +256,8 @@ if (!isMainThread) {
         + `${pct(rs.reduce((a, r) => a + r.sumCover, 0) / ticks).padStart(5)}  ${String(rs.filter(r => r.atCap).length).padStart(9)}  ${pct(at / ticks).padStart(9)}  ${(Math.max(...rs.map(r => r.longestAtCap)) / HZ).toFixed(1).padStart(10)} s  ${String(eps).padStart(8)}`
         + `  ${String(misses).padStart(6)} (${missRuns})`.padEnd(20) + `  ${String(Math.max(...rs.map(r => r.maxFoes))).padStart(8)}  ${`${sunk}/${rs.length - sunk}`.padStart(13)}`
         + `  ${mean(rs.map(r => r.level)).toFixed(1).padStart(7)}`
-        + `  ${pct(rs.reduce((a, r) => a + r.aliveCapTicks, 0) / ticks).padStart(10)}  ${pct(rs.reduce((a, r) => a + r.coverGateTicks, 0) / ticks).padStart(10)}  ${mean(rs.map(r => r.sunk)).toFixed(0).padStart(9)}`);
+        + `  ${pct(rs.reduce((a, r) => a + r.aliveCapTicks, 0) / ticks).padStart(10)}  ${pct(rs.reduce((a, r) => a + r.coverGateTicks, 0) / ticks).padStart(10)}  ${mean(rs.map(r => r.sunk)).toFixed(0).padStart(9)}`
+        + (god ? '' : `  ${(rs.reduce((a, r) => a + r.hurt, 0) / ticks * HZ * 60).toFixed(0).padStart(5)} / ${(rs.reduce((a, r) => a + r.mended, 0) / ticks * HZ * 60).toFixed(0)}`));
     }
   }
   // Why coverage goes past the cap (caps on): the episodes' peaks.

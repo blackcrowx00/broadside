@@ -7,7 +7,7 @@
 // foe -> sprite id table).
 export const chest = {
   fallbackGold: 25,  // CHEST-2
-  revealSec: 3,      // how long the reveal screen shows before play goes on by itself; a tap ends it sooner (CHEST-3, CHEST-4) (prototype value, Skua to confirm)
+  revealSec: 3,      // how long the reveal screen shows before play goes on by itself; a tap ends it sooner (CHEST-3, CHEST-4) (prototype value; Skua confirmed 2026-12-21)
 };
 
 export const foe = {
@@ -22,9 +22,9 @@ export const foes = {
   seaHorse:   { name: 'Sea Horse', hp: 5, speedPxPerSec: 55, touchDamage: 3, radiusPx: 4, coverRadiusPx: 6, gem: 'small', coinChance: 0.10, coinValue: 1, firstLeg: 1, move: 'wobble', wobblePx: 10, wobbleHz: 1, sprite: 'seaHorse' },
   crab:       { name: 'Crab', hp: 24, speedPxPerSec: 25, touchDamage: 6, radiusPx: 6, coverRadiusPx: 8, gem: 'small', coinChance: 0.20, coinValue: 1, firstLeg: 1, move: 'chase', sprite: 'crab' },
   tuna:       { name: 'Tuna', hp: 20, speedPxPerSec: 60, touchDamage: 0, radiusPx: 7, coverRadiusPx: 9, gem: 'small', coinChance: 0, coinValue: 0, firstLeg: 1, move: 'swimPast', everySec: 50, dropsHealthPack: true, sprite: 'tuna' },
-  squid:      { name: 'Squid', hp: 30, speedPxPerSec: 0, touchDamage: 8, radiusPx: 7, coverRadiusPx: 10, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'jet', jetSec: 0.5, jetSpeedPxPerSec: 110, driftSec: 1.0, driftSpeedPxPerSec: 15, sprite: 'squid' },
-  mermaid:    { name: 'Mermaid', hp: 35, speedPxPerSec: 45, touchDamage: 8, radiusPx: 6, coverRadiusPx: 9, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'dive', diveEverySec: 5, diveSec: 1.5, sprite: 'mermaid' },
-  sloop:      { name: 'Pirate Sloop', hp: 50, speedPxPerSec: 35, touchDamage: 10, radiusPx: 9, coverRadiusPx: 12, gem: 'medium', coinChance: 0.50, coinValue: 3, firstLeg: 2, move: 'keepDistance', holdRangePx: 110, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 6, shotRadiusPx: 2, sprite: 'pirateSloop' },
+  squid:      { name: 'Squid', hp: 30, speedPxPerSec: 0, touchDamage: 12, radiusPx: 7, coverRadiusPx: 10, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'jet', jetSec: 0.5, jetSpeedPxPerSec: 110, driftSec: 1.0, driftSpeedPxPerSec: 15, sprite: 'squid' },
+  mermaid:    { name: 'Mermaid', hp: 35, speedPxPerSec: 45, touchDamage: 12, radiusPx: 6, coverRadiusPx: 9, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'dive', diveEverySec: 5, diveSec: 1.5, sprite: 'mermaid' },
+  sloop:      { name: 'Pirate Sloop', hp: 50, speedPxPerSec: 35, touchDamage: 10, radiusPx: 9, coverRadiusPx: 12, gem: 'medium', coinChance: 0.50, coinValue: 3, firstLeg: 2, move: 'keepDistance', holdRangePx: 110, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 10, shotRadiusPx: 2, sprite: 'pirateSloop' },
   whale:      { name: 'Whale', hp: 250, speedPxPerSec: 18, touchDamage: 20, radiusPx: 18, coverRadiusPx: 22, gem: 'large', coinChance: 0.60, coinValue: 5, firstLeg: 3, move: 'charge', chargeEverySec: 6, chargeRangePx: 150, chargeSpeedMult: 3, chargeSec: 1, sprite: 'whale' },
   seaSerpent: { name: 'Sea Serpent', hp: 400, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 20, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
 };
@@ -37,7 +37,7 @@ export const healthPack = {
 export const boss = {
   id: 'fortBarnacle',
   name: 'Fort Barnacle',
-  hp: 6000,
+  hp: 9000,         // balance pass 1 (2026-12-21): was 6000; a 2 to 4 minute fight for a levelled-up ship
   speedPxPerSec: 20,
   touchDamage: 25,
   radiusPx: 30,
@@ -47,7 +47,7 @@ export const boss = {
   shotSpeedPxPerSec: 90,
   shotRangePx: 300,
   shotRadiusPx: 3,
-  shotDamage: 8,
+  shotDamage: 12,   // balance pass 1 (2026-12-21): was 8
   escortRatePerSec: 1.0,
   enrageAfterSec: 120,
   enrageMult: 1.25,

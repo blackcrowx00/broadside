@@ -35,11 +35,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.1.7 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.1.9 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.1.7');
+  assert.equal(pkg.version, '0.1.9');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -113,7 +113,7 @@ test('data: web/data matches the RULES.md "Starting values" for every simple key
   }
   assert.ok(checked >= 60, `checked ${checked} keys`);
   // The foe table (section 4).
-  const t = { raider: [10, 40, 5, 6, 8], shark: [6, 70, 4, 5, 8], fireShip: [30, 28, 15, 8, 10], seaHorse: [5, 55, 3, 4, 6], crab: [24, 25, 6, 6, 8], tuna: [20, 60, 0, 7, 9], squid: [30, 0, 8, 7, 10], mermaid: [35, 45, 8, 6, 9], sloop: [50, 35, 10, 9, 12], whale: [250, 18, 20, 18, 22], seaSerpent: [400, 45, 12, 14, 16] };
+  const t = { raider: [10, 40, 5, 6, 8], shark: [6, 70, 4, 5, 8], fireShip: [30, 28, 15, 8, 10], seaHorse: [5, 55, 3, 4, 6], crab: [24, 25, 6, 6, 8], tuna: [20, 60, 0, 7, 9], squid: [30, 0, 12, 7, 10], mermaid: [35, 45, 12, 6, 9], sloop: [50, 35, 10, 9, 12], whale: [250, 18, 20, 18, 22], seaSerpent: [400, 45, 12, 14, 16] };
   for (const [id, [hp, sp, td, r, cr]] of Object.entries(t)) {
     const f = DATA.foes[id];
     assert.deepEqual([f.hp, id === 'squid' ? 0 : f.speedPxPerSec, f.touchDamage, f.radiusPx, f.coverRadiusPx], [hp, sp, td, r, cr], id);

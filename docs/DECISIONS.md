@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Tern, level-ups and weapons)
+- **The picker is an engine mode.** `step()` runs no ticks while `mode` is "levelUp" (MOVE-10, RUN-3); the picker's cards, rerolls, banishes and banished items live in the run state, and `command(s, 'pick' | 'reroll' | 'skip' | 'banish', card)` changes them. `pendingLevels` counts the level-ups still to pick, including the one shown. Reason: the engine decides every result (hard rule 1); the screen only shows it.
+- **The 0.4 s input lock (LVL-1) is kept in real time on the browser side** (`web/js/picker.js`), because no ticks run in the picker. It also covers Reroll, Banish and Skip, not only the cards and keys, so a steering thumb can't skip a level by accident. Reason: the rule's purpose; Skua to confirm.
+- **Readings of the rules, for Skua to confirm** (no rule text was changed):
+  - A Powder Keg or Mortar blast hurts a foe whose body reaches within `blastPx` (centre distance ≤ `blastPx` + the foe's radius), like a cannonball's overlap (GUN-5).
+  - A keg's `fuseSec` counts from when it drops, not from when it arms. Kegs drop every cooldown with or without foes near (GUN-6 names no target rule).
+  - The Parrot's `bodyPx` is its body radius. `hitIntervalSec` is per parrot and per foe: two parrots can each hit the same foe.
+  - With fewer foes in range than shells, the Mortar fires one shell per foe and the spare shells are not fired (GUN-8 says "one per foe").
+  - Cooldown cuts in a weapon's own level table (Deck Cannons L4, Kegs L5, Mortar L5) change that weapon's base cooldown; CREW-3's cuts and floor are the crew's and the Shipyard's.
+  - Patch Hull never repairs above max hull. Banish removes that weapon or crew member for the rest of the run, whether the card was "new" or a level.
+  - A level-up on the very tick a leg ends opens no picker yet; it stays queued (the Storm Front item decides what happens there).
+- **Shipyard ranks count as 0** (`s.shipyard`, all zeros) until the Shipyard is built in the Content phase; stats already add them in (CREW-2, META-5). Reason: owner's slice scope (Corvin's plan, 2026-12-21).
+- **New prototype values, marked "(prototype value, Skua to confirm)"**: `weapons.powderKegs.radiusPx` 3 (keg body), `sternPx` 10 (how far behind the ship kegs drop), `spreadPx` 8 (gap between kegs dropped together); `limits.kegs` 128, `limits.shells` 128, `limits.parrots` 8. Reason: hard rule 3; the rules give no number for these.
+- **Side cannons work behind `gun.mode` "sides"** (GUN-S1, GUN-S2), so GUN-10's switch needs no code change; GUN-S3 waits for evolutions. Reason: GUN-10 is in this item.
+- **The bot picks cards with a seeded rule** (`botPick` in `web/engine/bot.js`): new weapon 4, weapon level 3, crew 2, Patch Hull 1 (3 when the hull is below half), Gold Pouch 1, drawn from its own generator seeded by the run seed and the picker's number. It never rerolls, banishes or skips, and never draws from the game's streams. `botInput` carries the pick, so every `step(s, botInput(s))` loop keeps going. Reason: `npm run simulate`, `npm run playtest` and the e2e checks must keep finishing, deterministically.
+- **Kegs, parrots, Mortar shells and blasts are drawn as plain shapes** in `web/js/render.js` until Heron draws them. Reason: no sprites exist yet; drawing only.
+
 ## 2026-12-21 (Corvin, Phase 2 plan)
 - **The vertical slice keeps the owner's scope: one full sea leg with real art, a port and the boss** (owner, 2026-12-20; `docs/RULES.md` intro). To reach the port and the boss the run frame is built as the rules already say (`run.legs` stays 3): leg 1 gets the full finish, and legs 2 and 3 use today's preview waves until the Content phase. The tavern games and the Shipyard also stay in the Content phase; the Tavern button says "coming later". Reason: the owner said "start vertical slice and keep progressing" on 2026-12-21; this is Corvin's plan for the owner's scope, not a new owner decision.
 - **Every change under `web/` bumps the version, data files included.** Reason: broadside #9 changed `web/data/waves.js` without a bump, so phones that had cached 0.1.0 would have kept the old foe caps. 0.1.1 fixes that.

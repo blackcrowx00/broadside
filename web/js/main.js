@@ -1,6 +1,6 @@
 // Wires the pure simulation to the browser: the fixed-timestep loop, input,
-// the renderer, the HUD and the screens (title, pause, turn your phone, sunk,
-// leg survived).
+// the renderer, the HUD and the screens (title, pause, the level-up picker,
+// turn your phone, sunk, leg survived).
 //
 // URL options (for testing):
 //   ?seed=7       which run to play (otherwise a fresh seed each run)
@@ -11,7 +11,8 @@
 //   ?debug=1      show frames per second and counts
 import { DATA } from '../data/index.js';
 import { createRun, command } from '../engine/sim.js';
-import { botInput } from '../engine/bot.js';
+import { botInput, botPick } from '../engine/bot.js';
+import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
@@ -45,6 +46,60 @@ const input = createInput(DATA.pad, {
   canStartPad: () => flow.mode === 'play',
   onPauseButton: () => { flowEvent(flow, 'pauseButton'); input.reset(); },
   onPauseKey: () => { flowEvent(flow, 'pauseKey'); input.reset(); },
+  onKey: e => { const k = keyCard(e.code); if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } }, // LVL-6
+});
+
+// --- The level-up picker (LVL rules; the engine decides, this only shows it) ---
+const lock = createLock(DATA.levelUp.inputLockSec); // LVL-1
+let shownPicker = 0, banishing = false;
+const nowSec = () => performance.now() / 1000;
+const cardBtns = [...document.querySelectorAll('#levelup .card')];
+
+function renderPicker() {
+  const pk = sim.picker;
+  if (!pk) return;
+  if (pk.id !== shownPicker) { shownPicker = pk.id; banishing = false; lockOpen(lock, nowSec()); }
+  cardBtns.forEach((btn, i) => {
+    const c = pk.cards[i];
+    btn.hidden = !c;
+    if (!c) return;
+    const t = cardText(DATA, c);
+    btn.querySelector('b').textContent = t.title;
+    btn.querySelector('i').textContent = t.tag;
+    btn.querySelector('.what').textContent = t.body;
+    btn.disabled = banishing && (c.kind === 'patchHull' || c.kind === 'goldPouch'); // LVL-9: fill-ins can't be banished
+  });
+  $('reroll').textContent = `Reroll (${sim.rerolls})`;
+  $('reroll').disabled = sim.rerolls <= 0; // LVL-7: off at 0
+  $('banish').textContent = banishing ? 'Cancel banish' : `Banish (${sim.banishes})`;
+  $('banish').disabled = sim.banishes <= 0 && !banishing;
+  $('banish').classList.toggle('on', banishing);
+  $('skip').textContent = `Skip (+${DATA.levelUp.skipGold} gold)`;
+  $('levelup').classList.toggle('banishing', banishing);
+  $('pickhint').textContent = banishing ? 'Tap the card to banish for the rest of the run.' : 'Pick one (or keys 1 to 3).';
+}
+
+function pickerDo(cmd, arg) {
+  if (flow.mode !== 'levelUp' || !lockAllows(lock, nowSec())) return; // LVL-1
+  command(sim, cmd, arg);
+  afterPicker();
+}
+function afterPicker() {
+  banishing = false;
+  if (sim.mode === 'levelUp') renderPicker();
+  else if (flow.mode === 'levelUp') { flowEvent(flow, 'picked'); input.reset(); clock.acc = 0; }
+}
+function cardTap(i) {
+  if (banishing) { banishing = false; pickerDo('banish', i); renderPicker(); }
+  else pickerDo('pick', i);
+}
+cardBtns.forEach((btn, i) => btn.addEventListener('click', () => cardTap(i)));
+$('reroll').addEventListener('click', () => pickerDo('reroll'));
+$('skip').addEventListener('click', () => pickerDo('skip'));
+$('banish').addEventListener('click', () => {
+  if (flow.mode !== 'levelUp' || !lockAllows(lock, nowSec())) return;
+  banishing = !banishing && sim.banishes > 0;
+  renderPicker();
 });
 
 function start(leg) {
@@ -69,7 +124,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', rotate: 'rotate', over: 'over', legEnd: 'legend' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', rotate: 'rotate', over: 'over', legEnd: 'legend' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
@@ -112,6 +167,9 @@ function frame(now) {
   if (flow.mode === 'quitting') { command(sim, 'quit'); flowEvent(flow, 'runOver'); }
   else if (sim.mode === 'over' && flow.mode === 'play') flowEvent(flow, 'runOver');
   else if (sim.mode === 'legEnd' && flow.mode === 'play') flowEvent(flow, 'legEnd');
+  else if (sim.mode === 'levelUp' && flow.mode === 'play') { flowEvent(flow, 'levelUp'); input.reset(); renderPicker(); }
+  // The autopilot picks for itself (the same seeded rule as `npm run simulate`).
+  if (opts.auto && flow.mode === 'levelUp' && sim.mode === 'levelUp') { const b = botPick(sim); command(sim, b.cmd, b.arg); afterPicker(); }
   const t1 = performance.now();
   stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0);
   drawPad($('pad'), input.pad);

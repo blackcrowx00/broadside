@@ -3,7 +3,8 @@
 // On an iPhone-sized sideways screen (844 × 390) it checks: no page errors, no
 // requests leave the local server, the title screen and buttons (44 px), the
 // ship moves with the keys and with a touch drag, foes come, the cannons fire
-// at the nearest foe, pause and the turn-your-phone screen stop the clock, and
+// at the nearest foe, pause and the turn-your-phone screen stop the clock, the
+// level-up picker (cards, input lock, keys 1 to 3, reroll, banish, skip), and
 // the game loads and plays offline. It also measures frames per second with a
 // few hundred foes (a rough guide: headless Chromium draws in software).
 import { chromium } from 'playwright';
@@ -23,6 +24,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const newPage = (dsf, viewport) => kitNewPage(browser, dsf, viewport);
 const sim = (page, fn) => page.evaluate(fn);
+// A level-up that came up on its own during a check: skip it so play goes on.
+async function clearPicker(page) {
+  for (let k = 0; k < 20 && await sim(page, () => window.__game.flow.mode === 'levelUp'); k++) { await sleep(450); await page.tap('#skip'); }
+}
+// Give the ship just enough XP for one level-up; the picker opens on the next tick.
+const forceLevelUp = page => page.evaluate(async () => {
+  const { dropGem } = await import('./engine/sim.js');
+  const s = window.__game.sim;
+  dropGem(s, s.ship.x, s.ship.y, s.ship.xpNext - s.ship.xp);
+});
 
 // --- Play check ---------------------------------------------------------
 {
@@ -85,10 +96,40 @@ const sim = (page, fn) => page.evaluate(fn);
     requestAnimationFrame(watch);
   });
   await sleep(9000);
+  await clearPicker(page);
   const st = await sim(page, () => ({ foes: window.__game.sim.foes.n, sunk: window.__game.sim.ship.sunk, aim: window.__game.aim, mode: window.__game.sim.mode }));
   ok(st.foes > 3, `foes come (${st.foes} at sea after ~11 s)`);
   ok(st.sunk > 0, `cannons sink foes (${st.sunk} sunk)`);
   ok(st.aim.checked > 3 && st.aim.good / st.aim.checked >= 0.8, `cannonballs fly at the nearest foe (${st.aim.good} of ${st.aim.checked} checked)`);
+
+  // The level-up picker: play stops, 3 cards of 44 px or more, taps and keys locked
+  // for levelUp.inputLockSec, then key 1 picks; reroll, banish and skip work.
+  await forceLevelUp(page);
+  await page.waitForSelector('#levelup:not([hidden])');
+  const pt = await sim(page, () => window.__game.sim.tick);
+  await page.keyboard.press('Digit1');
+  ok(await sim(page, () => window.__game.flow.mode === 'levelUp'), 'a key right as the picker opens is ignored (input lock)');
+  const cards = await page.$$eval('#levelup button', bs => bs.filter(b => !b.hidden).map(b => [b.textContent.trim().slice(0, 24), b.offsetWidth, b.offsetHeight]));
+  ok(cards.length === 6 && cards.every(([, w, h]) => w >= 44 && h >= 44), `picker: 3 cards and 3 buttons, all at least 44 px (${cards.map(c => `${c[1]}×${c[2]}`).join(', ')})`);
+  await sleep(500);
+  ok((await sim(page, () => window.__game.sim.tick)) === pt, 'no ticks while the picker is open');
+  const before = await sim(page, () => JSON.stringify([window.__game.sim.weapons, window.__game.sim.crew, window.__game.sim.ship.hull, window.__game.sim.ship.gold]));
+  await page.keyboard.press('Digit1');
+  await sleep(200);
+  const after = await sim(page, () => JSON.stringify([window.__game.sim.weapons, window.__game.sim.crew, window.__game.sim.ship.hull, window.__game.sim.ship.gold]));
+  ok(await sim(page, () => window.__game.flow.mode === 'play') && after !== before, 'key 1 picks the first card and play goes on');
+  await forceLevelUp(page);
+  await page.waitForSelector('#levelup:not([hidden])');
+  await sleep(500);
+  const rr = await sim(page, () => window.__game.sim.rerolls); // Lucky Doubloon may have added some
+  await page.tap('#reroll');
+  ok(await sim(page, () => window.__game.sim.rerolls) === rr - 1 && (await page.textContent('#reroll')).includes(`(${rr - 1})`), `reroll redraws and shows the rerolls left (${rr} -> ${rr - 1})`);
+  await page.tap('#banish');
+  await page.tap('#levelup .card[data-card="1"]');
+  ok(await sim(page, () => window.__game.sim.banished.length === 1 && window.__game.sim.banishes === 0 && window.__game.flow.mode === 'levelUp'), 'banish, then a card: that card is banished and redrawn');
+  const gold = await sim(page, () => window.__game.sim.ship.gold);
+  await page.tap('#skip');
+  ok(await sim(page, () => window.__game.flow.mode === 'play') && (await sim(page, () => window.__game.sim.ship.gold)) === gold + 5, 'skip closes the picker and gives 5 gold');
 
   // Pause button stops the clock; Continue resumes.
   await page.tap('#pausebtn');
@@ -99,7 +140,8 @@ const sim = (page, fn) => page.evaluate(fn);
   ok(menu.length === 2 && menu.every(([, w, h]) => w >= 44 && h >= 44), `pause menu: ${menu.map(m => m[0]).join(' and ')}`);
   await page.tap('#continue');
   await sleep(300);
-  ok((await sim(page, () => window.__game.sim.tick)) > t0, 'Continue resumes');
+  ok((await sim(page, () => window.__game.sim.tick)) > t0 || await sim(page, () => window.__game.flow.mode === 'levelUp'), 'Continue resumes');
+  await clearPicker(page);
 
   // Upright: the turn-your-phone screen, paused; back sideways: still paused until Continue.
   await page.setViewportSize({ width: 390, height: 844 });

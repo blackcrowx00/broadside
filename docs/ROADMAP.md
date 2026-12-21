@@ -23,12 +23,16 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21.
+**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; next up is "Tern: chests and evolutions".
 
 ## Phase 2: vertical slice (current; owner started it 2026-12-21)
 The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
 - [x] Corvin: 0.1.1, so phones pick up the new foe caps (broadside #9 changed `web/data/` without a version bump); this plan.
-- [ ] Tern: level-ups and weapons. The picker with reroll, skip and banish; Powder Kegs, Parrot Familiar and Mortar; the crew; stats (XP-5, XP-6, LVL-1 to LVL-9, GUN-2, GUN-6 to GUN-8, GUN-10, CREW-1 to CREW-4). A plain picker screen; Heron restyles it later.
+- [x] Tern: level-ups and weapons. The picker with reroll, skip and banish; Powder Kegs, Parrot Familiar and Mortar; the crew; stats (XP-5, XP-6, LVL-1 to LVL-9, GUN-2, GUN-6 to GUN-8, GUN-10, CREW-1 to CREW-4). A plain picker screen; Heron restyles it later.
+  - 2026-12-21 (branch `agent/tern/level-ups`, v0.1.2): each level-up pauses play and opens a plain picker (3 cards, keys 1 to 3, Reroll, Banish, Skip; taps locked for 0.4 s). Powder Kegs, Parrot Familiar and Mortar fire; the 7 crew and their stats work; `gun.mode` "sides" swaps in side cannons (GUN-S1, GUN-S2). Kegs, parrots, shells and blasts are plain stand-in shapes until Heron's sprites. The bot picks cards with a seeded rule, so `npm run simulate` and `npm run playtest` play with upgrades.
+  - Tested: XP-5 and XP-6, LVL-1 to LVL-9, GUN-2, GUN-6 to GUN-8, GUN-10 (both modes), CREW-1 to CREW-4, RUN-2 (picker part), MOVE-10 (picker part). `npm test` 100 tests; `npm run simulate` 0 stuck; `npm run check:browser` and `npm run test:e2e` pass.
+  - Playtest (20 seeds, caps on): leg 3's worst coverage is 38.4% (cover pass; 27.8% in a normal run); leg 1 is level 3.5 at 1:00 and 9.0 at the end (targets 6 and 15).
+  - For Skua: the readings and prototype values in `docs/DECISIONS.md` (2026-12-21, Tern). Left for later items: LVL-10 (chests and shop), evolutions (EVO rules), GUN-S3, and Shipyard ranks (0 for now).
 - [ ] Tern: chests and evolutions (FOE-5, CHEST-1 to CHEST-4, EVO-1 to EVO-7, LVL-10).
 - [ ] Tern: the whole run. Storm Front and Port Buoy, the port with Shipwright and Cast Off, Fort Barnacle, Victory, the results screen and doubloon banking (RUN-1, RUN-5, RUN-8 to RUN-10, FOE-7, GOLD-2, GOLD-3, STORM-1 to STORM-8, PORT-1 to PORT-4, SHOP-1 to SHOP-6, BOSS-1 to BOSS-5, META-1, META-2, META-6, DET-7). The Tavern button shows "coming later".
 - [ ] Heron: real art for the slice: the picker, chest reveal, port, Shipwright and results screens, the HUD (hull, XP, timer, gold, buoy arrow), and the art pass 3 list for leg 1's sea, ship and foes.

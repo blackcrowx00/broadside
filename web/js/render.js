@@ -15,7 +15,10 @@ import * as EFFECTS from '../art/sprites/effects.js';
 import * as TILES from '../art/sprites/tiles.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5 };
+// Stand-in looks for the kegs, parrots, mortar shells and blasts until Heron's
+// sprites land (plain shapes, drawing only).
+const LOOK = { keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
 
 export function createRenderer(canvas, data, opts = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -75,6 +78,8 @@ export function createRenderer(canvas, data, opts = {}) {
       } else if (t === EV.HIT) pushFx(FX.HIT, ev.x[i], ev.y[i] - 4);
       else if (t === EV.SINK || t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       else if (t === EV.HURT) { shake = 0.18; hurtFlash = 0.12; }
+      else if (t === EV.BLAST) pushFx(FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
     ev.n = 0;
   }
@@ -122,6 +127,21 @@ export function createRenderer(canvas, data, opts = {}) {
     drawPool(s.coins, () => PICKUPS.doubloon, x0, y0, x1, y1, 0.5);
     drawPool(s.packs, () => PICKUPS.healthPack, x0, y0, x1, y1, 0.2);
 
+    // Powder Kegs afloat (a fuse spark once armed), and the shadows where Mortar shells will land.
+    const kg = s.kegs;
+    for (let i = 0; i < kg.n; i++) {
+      const x = Math.round(kg.x[i]), y = Math.round(kg.y[i]);
+      b.fillStyle = LOOK.kegBand; b.fillRect(x - 3, y - 3, 6, 6);
+      b.fillStyle = LOOK.keg; b.fillRect(x - 2, y - 2, 4, 4);
+      if (kg.age[i] >= kg.arm[i] && Math.floor(time * 12) % 2 === 0) { b.fillStyle = LOOK.fuse; b.fillRect(x, y - 4, 1, 1); }
+    }
+    const sh = s.shells;
+    b.fillStyle = LOOK.shadow;
+    for (let i = 0; i < sh.n; i++) {
+      const k = Math.min(1, sh.age[i] / sh.flight[i]), r = 2 + Math.round(3 * k);
+      b.fillRect(Math.round(sh.tx[i]) - r, Math.round(sh.ty[i]) - 1, 2 * r, 2);
+    }
+
     // Foes, back to front.
     const f = s.foes;
     let n = 0;
@@ -167,6 +187,20 @@ export function createRenderer(canvas, data, opts = {}) {
       for (let i = 0; i < pool.n; i++) bank.draw(b, ball, ballRows, pool.x[i], pool.y[i] - 3);
     }
 
+    // Mortar shells in their arc, and the parrots.
+    b.fillStyle = LOOK.shell;
+    for (let i = 0; i < sh.n; i++) {
+      const k = Math.min(1, sh.age[i] / sh.flight[i]);
+      const x = sh.sx[i] + (sh.tx[i] - sh.sx[i]) * k, y = sh.sy[i] + (sh.ty[i] - sh.sy[i]) * k - 4 * LOOK.shellArcPx * k * (1 - k);
+      b.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+    }
+    const pp = s.parrots;
+    for (let i = 0; i < pp.n; i++) {
+      const x = Math.round(pp.x[i]), y = Math.round(pp.y[i]) - 4, flap = Math.floor(time * 10 + i) % 2;
+      b.fillStyle = LOOK.parrot; b.fillRect(x - 2, y - 1, 4, 3); b.fillRect(x - 3 - flap, y - 2 + flap, 1, 2); b.fillRect(x + 2 + flap, y - 2 + flap, 1, 2);
+      b.fillStyle = LOOK.beak; b.fillRect(x - 1, y - 2, 2, 1);
+    }
+
     // Flashes and hit sparks on top.
     for (let i = 0; i < fx.n; i++) {
       const k = fx.kind[i];
@@ -176,6 +210,16 @@ export function createRenderer(canvas, data, opts = {}) {
         if (fr < fl.frames.length) {
           const c = bank.get(fl.frames[fr]);
           b.drawImage(c, Math.round(fx.x[i]) - fl.anchor[0], Math.round(fx.y[i]) - fl.anchor[1]);
+        }
+      } else if (k === FX.BLAST) {
+        const t = fx.age[i] / LOOK.blastSec;
+        if (t < 1) {
+          b.globalAlpha = 1 - t;
+          b.fillStyle = LOOK.blast;
+          b.beginPath(); b.arc(fx.x[i], fx.y[i], Math.max(1, fx.v[i] * (0.4 + 0.6 * t)), 0, Math.PI * 2); b.fill();
+          b.fillStyle = LOOK.blastCore;
+          b.beginPath(); b.arc(fx.x[i], fx.y[i], Math.max(1, fx.v[i] * 0.35 * (1 - t)), 0, Math.PI * 2); b.fill();
+          b.globalAlpha = 1;
         }
       } else if (k === FX.HIT) {
         const spr = EFFECTS.hit, fr = Math.floor(fx.age[i] * spr.fps);

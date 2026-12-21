@@ -1,8 +1,9 @@
 // Which screen the game is on, and whether the simulation may tick.
 // Pure, so Node tests MOVE-1, MOVE-2, MOVE-6, MOVE-7 and MOVE-10.
 //
-// Modes: title, play, paused (the pause menu), rotate (turn your phone),
-// quitting (Quit run was tapped; main.js ends the run), over, legEnd.
+// Modes: title, play, paused (the pause menu), levelUp (the level-up picker),
+// rotate (turn your phone), quitting (Quit run was tapped; main.js ends the
+// run), over, legEnd.
 export function createFlow() {
   return { mode: 'title', before: null, menu: [] };
 }
@@ -29,6 +30,8 @@ export function flowEvent(f, ev) {
     case 'landscape': // MOVE-1: never resumes by itself
       if (m === 'rotate') set(f, f.before === 'play' || f.before === 'paused' ? 'paused' : (f.before || 'title'));
       break;
+    case 'levelUp': if (m === 'play') set(f, 'levelUp'); break; // LVL-1, MOVE-10: no ticks in the picker
+    case 'picked': if (m === 'levelUp') set(f, 'play'); break;
     case 'runOver': if (m !== 'rotate') set(f, 'over'); else f.before = 'over'; break;
     case 'legEnd': if (m !== 'rotate') set(f, 'legEnd'); else f.before = 'legEnd'; break;
     case 'title': set(f, 'title'); break;

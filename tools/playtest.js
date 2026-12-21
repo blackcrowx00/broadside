@@ -19,7 +19,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { DATA } from '../web/data/index.js';
-import { createRun, step } from '../web/engine/sim.js';
+import { createRun, step, running } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
 
 const HZ = DATA.sim.tickHz;
@@ -71,15 +71,19 @@ function runOne({ setup, seed, leg, god }) {
     longestAtCap: 0, episodes: [], lullMisses: [], maxFoes: 0, minMove1s: Infinity, minPath1s: Infinity, levelAt60: null, aliveCapTicks: 0, coverGateTicks: 0 };
   let streak = 0, ep = null, lastX = 0, lastY = 0, path = 0, px0 = 0, py0 = 0;
   try {
-    while (s.mode === 'sea' && s.tick < legTicks + 10) {
+    let calls = 0;
+    while (running(s) && s.tick < legTicks + 10 && calls++ < (legTicks + 10) * 4) {
       px0 = s.ship.x; py0 = s.ship.y;
+      const t0 = s.tick;
       step(s, botInput(s));
       s.ev.n = 0;
+      if (s.tick === t0) continue; // a pick that opened the next queued picker: no tick
       const p = s.ship, f = s.foes;
       path += Math.hypot(p.x - px0, p.y - py0);
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
       for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) throw new Error(`NaN in foe ${i}`);
-      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
+      if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== data.levelUp.cards)) throw new Error('a level-up picker without its cards');
+      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
       let exemptAlive = 0;
       for (let i = 0; i < f.n; i++) if (exempt.has(s.types[f.type[i]])) exemptAlive++;
       if (data.caps.enabled && f.n - exemptAlive > maxAlive) throw new Error(`${f.n - exemptAlive} normal foes alive, over the cap of ${maxAlive}`);
@@ -121,7 +125,7 @@ function runOne({ setup, seed, leg, god }) {
       }
     }
     if (ep) { ep.end = s.legTick / HZ; delete ep.uids; r.episodes.push(ep); }
-    if (s.mode === 'sea') throw new Error(`never ended (still at sea after ${s.tick} ticks)`);
+    if (running(s)) throw new Error(`never ended (still at sea after ${s.tick} ticks)`);
     if (r.minPath1s < 10) throw new Error(`ship held still: it sailed ${r.minPath1s.toFixed(1)} px in 1 s`);
   } catch (e) { r.err = String(e.message || e); }
   r.mode = s.mode; r.sec = s.legTick / HZ; r.level = s.ship.level; r.sunk = s.ship.sunk;

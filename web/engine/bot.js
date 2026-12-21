@@ -1,6 +1,7 @@
 // A simple autopilot (from the Lab prototype): steer away from nearby foes and
 // enemy cannonballs, toward the nearest pickup, and keep circling so the ship
-// never parks. In the level-up picker it picks a card (botPick). Pure, so Node
+// never parks. In the level-up picker it picks a card (botPick); a chest
+// reveal it closes at once (the reward is already applied, CHEST-3). Pure, so Node
 // tests, `npm run simulate` and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
 import { makeRng, streamSeed, rand } from './rng.js';
@@ -26,6 +27,7 @@ export function botPick(s) {
 export function botInput(s) {
   const out = steer(s);
   if (s.mode === 'levelUp') Object.assign(out, botPick(s));
+  else if (s.mode === 'chest') out.cmd = 'closeChest';
   return out;
 }
 
@@ -43,7 +45,7 @@ function steer(s) {
     if (d2 < 60 * 60) { fx += (dx / d2) * 30; fy += (dy / d2) * 30; }
   }
   let best = -1, bd = 160 * 160, pool = null;
-  for (const pl of [s.packs, s.gems, s.coins]) {
+  for (const pl of [s.chests, s.packs, s.gems, s.coins]) {
     for (let i = 0; i < pl.n; i++) {
       const dx = pl.x[i] - p.x, dy = pl.y[i] - p.y, d2 = dx * dx + dy * dy;
       if (d2 < bd) { bd = d2; best = i; pool = pl; }

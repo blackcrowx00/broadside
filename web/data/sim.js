@@ -35,6 +35,7 @@ export const limits = {
   kegs: 128,        // Powder Kegs afloat (prototype value, Skua to confirm)
   shells: 128,      // Mortar shells in flight (prototype value, Skua to confirm)
   parrots: 8,       // most parrots at once; each foe remembers each parrot's last hit (prototype value, Skua to confirm)
+  chests: 32,       // chests on the sea at once; only elites drop them (prototype value, Skua to confirm)
   shotHitMemory: 8, // most foes one cannonball remembers hitting, for GUN-5 (prototype value, Skua to confirm; pierce stays far below it)
 };
 

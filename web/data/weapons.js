@@ -53,6 +53,7 @@ export const evo = {
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
   ],
-  thunderBattery: { extraShots: 2, ringEvery: 4, ringShots: 12 },
-  blackpowderWake: { cooldownMult: 0.5, chainPx: 40 },
+  // EVO-5, EVO-6. An evolved weapon keeps its base weapon's kind and level-8 stats.
+  thunderBattery: { name: 'Thunder Battery', extraShots: 2, ringEvery: 4, ringShots: 12 },
+  blackpowderWake: { name: 'Blackpowder Wake', cooldownMult: 0.5, chainPx: 40 },
 };

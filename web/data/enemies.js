@@ -6,7 +6,8 @@
 // sprite: which sprite in web/art/sprites/ draws it (art/README.md has the
 // foe -> sprite id table).
 export const chest = {
-  fallbackGold: 25,
+  fallbackGold: 25,  // CHEST-2
+  revealSec: 3,      // how long the reveal screen shows before play goes on by itself; a tap ends it sooner (CHEST-3, CHEST-4) (prototype value, Skua to confirm)
 };
 
 export const foe = {

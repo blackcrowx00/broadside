@@ -12,13 +12,14 @@
 // Parrot Familiar, Mortar), crew and stats (CREW rules), every v1 foe and its
 // trick (FOE rules), waves, surges, lulls, elites and tuna (WAVE rules), the
 // screen limits (CAP rules), gems, coins, health packs, levels and the
-// level-up picker (XP and LVL rules). Not yet: chests, evolutions, the Storm
-// Front, the port and the boss.
+// level-up picker (XP and LVL rules), elite chests and their reveal (CHEST
+// rules), and evolutions (EVO rules). Not yet: the Storm Front, the port and
+// the boss.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
 export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6 };
@@ -73,8 +74,8 @@ const legIndex = s => s.leg - 1;
 // Weapon and crew ids in data order (the data objects also hold maxLevel).
 const idsOf = obj => Object.keys(obj).filter(k => obj[k] && typeof obj[k] === 'object');
 
-// The run is still being played: at sea, or in the level-up picker.
-export const running = s => s.mode === 'sea' || s.mode === 'levelUp';
+// The run is still being played: at sea, in the level-up picker or in a chest reveal.
+export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest';
 
 // opts: seed, leg (1-based, default 1), waves (default true; false = tests place
 // their own foes), god (the ship can't be hurt; for bots and stress tests),
@@ -89,7 +90,7 @@ export function createRun(data, opts = {}) {
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const s = {
     data, seed, leg,
-    mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'over' | 'legEnd' (legEnd stands in for the Storm Front, next phase)
+    mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'over' | 'legEnd' (legEnd stands in for the Storm Front, next phase)
     result: null,
     tick: 0, legTick: 0,
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
@@ -111,6 +112,9 @@ export function createRun(data, opts = {}) {
     // Level-ups waiting, counting the one the picker shows (XP-5), and the picker (LVL rules).
     pendingLevels: 0, picker: null, pickers: 0,
     rerolls: 0, banishes: data.levelUp.banishes, banished: [],
+    // Chests opened and waiting to be shown, the one on screen first (CHEST-3, CHEST-4),
+    // and the recipes the ship has held both halves of (EVO-7).
+    reveals: [], chestsOpened: 0, known: [],
     budget: 0, nextElite: 0, pendingElites: 0,
     coverage: 0, cols, rows,
     count: { spawned: 0, skipped: 0, byType: {} },
@@ -123,7 +127,8 @@ export function createRun(data, opts = {}) {
     gems: makePool(data.gems.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
     coins: makePool(data.coins.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
     packs: makePool(L.healthPacks, [['x', F64], ['y', F64], ['pull', U8]]),
-    kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32]]),
+    chests: makePool(L.chests, [['x', F64], ['y', F64], ['pull', U8]]),
+    kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8]]),
     shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
     ev: makePool(L.events, [['type', U8], ['x', F32], ['y', F32], ['v', F32], ['k', U8]]),
@@ -163,12 +168,47 @@ export function recomputeStats(s) {
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
   const old = new Map(s.guns.map(g => [g.id, g]));
   s.guns = s.weapons.map(w => {
-    const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0 };
-    Object.assign(g, weaponStats(d, w.id, w.level));
+    const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0, volleys: 0 };
+    if (w.from) Object.assign(g, evolvedStats(d, w.from, w.id));
+    else Object.assign(g, weaponStats(d, w.id, w.level));
     g.level = w.level;
-    g.kind = d.weapons[w.id].kind;
+    g.kind = d.weapons[w.from || w.id].kind;
     return g;
   });
+  markKnown(s);
+}
+
+// --- Evolutions (EVO rules) ---------------------------------------------------
+
+// EVO-5, EVO-6: an evolved weapon is its base weapon at max level, changed by its evo data.
+export function evolvedStats(data, from, becomes) {
+  const out = weaponStats(data, from, data.weapons.maxLevel), e = data.evo[becomes] || {};
+  if (e.extraShots) out.shots += e.extraShots;
+  if (e.ringEvery) { out.ringEvery = e.ringEvery; out.ringShots = e.ringShots; }
+  if (e.cooldownMult) out.cooldownSec *= e.cooldownMult;
+  if (e.chainPx) out.chainPx = e.chainPx;
+  return out;
+}
+
+// EVO-7: a recipe is known once the ship has held both halves, at any levels (it stays known).
+function markKnown(s) {
+  for (const r of s.data.evo.recipes) {
+    if (s.known.includes(r.becomes)) continue;
+    if (s.weapons.some(w => w.id === r.weapon) && s.crew.some(c => c.id === r.crew)) s.known.push(r.becomes);
+  }
+}
+
+// EVO-1, EVO-4: the first recipe in data order that is ready (weapon at max level, crew at any level).
+export function readyRecipe(s) {
+  const max = s.data.weapons.maxLevel;
+  return s.data.evo.recipes.find(r => s.weapons.some(w => w.id === r.weapon && !w.from && w.level >= max) && s.crew.some(c => c.id === r.crew)) || null;
+}
+
+// EVO-3: the evolved weapon takes its base weapon's slot and has no levels.
+function evolve(s, r) {
+  const i = s.weapons.findIndex(w => w.id === r.weapon);
+  s.weapons[i] = { id: r.becomes, from: r.weapon };
+  recomputeStats(s);
 }
 
 // --- Upgrades and the level-up picker (LVL rules) ---------------------------
@@ -182,6 +222,7 @@ export function upgradePool(s) {
   const add = (ids, defs, owned, slots, maxLevel, newKind, levelKind) => {
     for (const id of ids) {
       if (s.banished.includes(id)) continue;
+      if (owned.some(o => o.from === id)) continue; // EVO-3: evolved, never offered again
       const have = owned.find(o => o.id === id);
       if (have) { if (have.level < maxLevel) out.push({ item: { kind: levelKind, id, level: have.level + 1 }, weight: defs[id].weight * mult }); }
       else if (owned.length < slots) out.push({ item: { kind: newKind, id, level: 1 }, weight: defs[id].weight });
@@ -231,20 +272,21 @@ function closePicker(s) {
   else s.mode = 'sea';
 }
 
-// Applies one upgrade (a card now; chests and the shop later, LVL-10).
+// Applies one upgrade: a card, a chest's reward, and later the shop (LVL-10).
 // Returns { ok: true } or { error }.
 export function applyUpgrade(s, item) {
   const d = s.data, p = s.ship, id = item && item.id;
   switch (item && item.kind) {
     case 'newWeapon':
       if (!s.weaponIds.includes(id)) return { error: 'no such weapon' };
-      if (s.weapons.some(w => w.id === id)) return { error: 'already owned' };
+      if (s.weapons.some(w => w.id === id || w.from === id)) return { error: 'already owned' };
       if (s.weapons.length >= d.slots.weapons) return { error: 'no free weapon slot' }; // GUN-2
       s.weapons.push({ id, level: 1 });
       break;
     case 'weaponLevel': {
       const w = s.weapons.find(x => x.id === id);
       if (!w) return { error: 'not owned' };
+      if (w.from) return { error: 'evolved weapons have no levels' }; // EVO-3
       if (w.level >= d.weapons.maxLevel) return { error: 'already at max level' };
       w.level++;
       break;
@@ -665,7 +707,17 @@ function fireCannons(s, g, dt) {
     const t = s.best[k < n ? k : 0];
     fireBall(s, g, Math.atan2(f.y[t] - p.y, f.x[t] - p.x));
   }
+  ring(s, g);
   g.timer = cooldownOf(s, g);
+}
+
+// EVO-5, GUN-S3: Thunder Battery's every ringEvery-th volley also fires ringShots
+// balls evenly spaced around the ship, starting from the heading.
+function ring(s, g) {
+  if (!g.ringEvery) return;
+  g.volleys++;
+  if (g.volleys % g.ringEvery !== 0) return;
+  for (let k = 0; k < g.ringShots; k++) fireBall(s, g, wrapAngle(s.ship.heading + k * 2 * Math.PI / g.ringShots));
 }
 
 // GUN-S1, GUN-S2 (gun.mode "sides", the unused alternate): each side fires on its
@@ -687,6 +739,7 @@ function fireSides(s, g, dt) {
     }
     if (!seen) { g[key] = 0; continue; }
     for (let k = 0; k < g.shots; k++) fireBall(s, g, line + (g.shots > 1 ? (k / (g.shots - 1) - 0.5) * spread : 0));
+    ring(s, g); // GUN-S3: each side's volley counts
     g[key] = cooldownOf(s, g);
   }
 }
@@ -703,6 +756,7 @@ function dropKegs(s, g, dt) {
     kg.x[i] = p.x - hx * g.sternPx - hy * side; kg.y[i] = p.y - hy * g.sternPx + hx * side;
     kg.age[i] = 0; kg.arm[i] = g.armSec; kg.fuse[i] = g.fuseSec; kg.r[i] = g.radiusPx;
     kg.dmg[i] = g.damage * s.stats.damageMult; kg.blast[i] = g.blastPx;
+    kg.chain[i] = g.chainPx || 0; kg.boom[i] = 0; // EVO-6
     emit(s, EV.KEG, kg.x[i], kg.y[i]);
   }
   g.timer = cooldownOf(s, g);
@@ -750,16 +804,40 @@ function blast(s, x, y, radius, dmg) {
 }
 
 // GUN-6: kegs arm after armSec, blow when an armed keg touches a foe or after fuseSec.
+// EVO-6: a Blackpowder Wake keg that blows sets off every other keg within its chainPx.
 function updateKegs(s) {
   const kg = s.kegs, f = s.foes, out = s.scratch, dt = 1 / tickHz(s);
-  for (let i = kg.n - 1; i >= 0; i--) {
+  let any = false;
+  for (let i = 0; i < kg.n; i++) {
     kg.age[i] += dt;
     let go = kg.age[i] >= kg.fuse[i] - EPS;
     if (!go && kg.age[i] >= kg.arm[i] - EPS) {
       const m = queryCircle(s.grid, f.x, f.y, f.r, kg.x[i], kg.y[i], kg.r[i], out, out.length);
       for (let k = 0; k < m && !go; k++) if (f.hp[out[k]] > 0 && !isDiving(s, out[k])) go = true;
     }
-    if (go) { blast(s, kg.x[i], kg.y[i], kg.blast[i], kg.dmg[i]); removeAt(kg, i); }
+    kg.boom[i] = go ? 1 : 0;
+    if (go) any = true;
+  }
+  if (!any) return;
+  // Chain reaction: keep going until no new keg is set off (kegs are few; pool order doesn't matter).
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let i = 0; i < kg.n; i++) {
+      if (kg.boom[i] !== 1) continue;
+      kg.boom[i] = 2; // its chain is done
+      const c2 = kg.chain[i] * kg.chain[i];
+      if (c2 <= 0) continue;
+      for (let j = 0; j < kg.n; j++) {
+        if (kg.boom[j]) continue;
+        const dx = kg.x[j] - kg.x[i], dy = kg.y[j] - kg.y[i];
+        if (dx * dx + dy * dy <= c2 + EPS) { kg.boom[j] = 1; changed = true; }
+      }
+    }
+  }
+  for (let i = kg.n - 1; i >= 0; i--) {
+    if (!kg.boom[i]) continue;
+    blast(s, kg.x[i], kg.y[i], kg.blast[i], kg.dmg[i]);
+    removeAt(kg, i);
   }
 }
 
@@ -866,6 +944,35 @@ function dropPack(s, x, y) {
   p.x[i] = x; p.y[i] = y; p.pull[i] = 0;
 }
 
+// FOE-5: an elite's chest, where it sank.
+export function dropChest(s, x, y) {
+  const c = s.chests;
+  if (c.n >= c.cap) return;
+  const i = c.n++;
+  c.x[i] = x; c.y[i] = y; c.pull[i] = 0;
+}
+
+// CHEST-2, CHEST-3, EVO-2: the reward is decided and applied the moment a chest
+// opens; the reveal only shows it. From leg evo.minLeg on, a ready recipe evolves
+// instead; otherwise one upgrade from the level-up pool (loot stream), or gold.
+function openChest(s) {
+  const d = s.data, id = ++s.chestsOpened;
+  const r = s.leg >= d.evo.minLeg ? readyRecipe(s) : null;
+  if (r) {
+    evolve(s, r);
+    s.reveals.push({ id, kind: 'evolution', from: r.weapon, crew: r.crew, becomes: r.becomes });
+    return;
+  }
+  const [item] = drawItems(s, 1);
+  if (item) {
+    applyUpgrade(s, item);
+    s.reveals.push({ id, kind: 'upgrade', item });
+  } else {
+    s.ship.gold += d.chest.fallbackGold;
+    s.reveals.push({ id, kind: 'gold', gold: d.chest.fallbackGold });
+  }
+}
+
 function removeSunk(s) {
   const f = s.foes, d = s.data;
   for (let i = f.n - 1; i >= 0; i--) {
@@ -877,6 +984,7 @@ function removeSunk(s) {
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
+    if (def.elite) dropChest(s, x, y); // FOE-5
     s.ship.sunk++;
     removeAt(f, i);
   }
@@ -907,6 +1015,7 @@ function pickups(s) {
     p.hull += gain;
     emit(s, EV.HEAL, s.packs.x[i], s.packs.y[i], gain);
   });
+  pull(s, s.chests, i => { emit(s, EV.CHEST, s.chests.x[i], s.chests.y[i]); openChest(s); }); // CHEST-1
 }
 
 // XP-5, XP-6: level up with spare XP carried over, no level cap; several
@@ -935,6 +1044,15 @@ export function command(s, cmd, arg) {
     s.mode = 'over';
     s.result = 'loss';
     s.picker = null;
+    s.reveals.length = 0;
+    return { ok: true };
+  }
+  if (cmd === 'closeChest') { // CHEST-3, CHEST-4: one tap ends the reveal
+    if (s.mode !== 'chest' || !s.reveals.length) return { error: 'no chest open' };
+    s.reveals.shift();
+    if (s.reveals.length) return { ok: true }; // the next chest's reveal
+    if (s.pendingLevels > 0) openPicker(s); // a level-up waiting behind it
+    else s.mode = 'sea';
     return { ok: true };
   }
   if (!['pick', 'reroll', 'skip', 'banish'].includes(cmd)) return { error: 'unknown command' };
@@ -975,7 +1093,7 @@ export function command(s, cmd, arg) {
 
 export function step(s, input) {
   if (input && input.cmd) command(s, input.cmd, input.arg);
-  if (s.mode !== 'sea') return; // MOVE-10, RUN-3: no ticks in the picker
+  if (s.mode !== 'sea') return; // MOVE-10, RUN-3: no ticks in the picker or a chest reveal
   s.tick++;
   s.legTick++;
   moveShip(s, input);
@@ -993,6 +1111,7 @@ export function step(s, input) {
   levelUps(s);
   if (s.ship.hull <= 0 && !s.god) { s.mode = 'over'; s.result = 'loss'; } // RUN-6
   else if (s.legTick >= Math.round(s.data.leg.durationSec * tickHz(s))) s.mode = 'legEnd'; // RUN-3 (Storm Front next phase)
+  else if (s.reveals.length) s.mode = 'chest'; // CHEST-4: play pauses for the reveal (a level-up waits behind it)
   else if (s.pendingLevels > 0) openPicker(s); // LVL-1: play pauses and the picker opens
 }
 
@@ -1008,11 +1127,12 @@ export function fingerprint(s) {
   for (let i = 0; i < s.foeShots.n; i++) { mix(s.foeShots.x[i]); mix(s.foeShots.y[i]); }
   for (let i = 0; i < s.gems.n; i++) { mix(s.gems.x[i]); mix(s.gems.val[i]); }
   for (let i = 0; i < s.coins.n; i++) mix(s.coins.x[i]);
-  for (let i = 0; i < s.kegs.n; i++) { mix(s.kegs.x[i]); mix(s.kegs.age[i]); }
+  for (let i = 0; i < s.kegs.n; i++) { mix(s.kegs.x[i]); mix(s.kegs.age[i]); mix(s.kegs.chain[i]); }
+  for (let i = 0; i < s.chests.n; i++) { mix(s.chests.x[i]); mix(s.chests.y[i]); }
   for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
-  for (const w of s.weapons) mix(w.level);
+  for (const w of s.weapons) mix(w.from ? -1 : w.level);
   for (const c of s.crew) mix(c.level);
-  for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0]) mix(v);
+  for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   return h.toString(16).padStart(8, '0');
 }

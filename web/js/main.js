@@ -169,7 +169,12 @@ const hullText = p => `hull ${Math.round(p.hull)}/${Math.round(p.maxHull)}`;
 function renderPort() {
   const p = sim.ship;
   $('porttitle').textContent = `In port after leg ${sim.leg}`;
-  $('porttext').textContent = `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}): ${hullText(p)} · ${p.gold} gold. Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`;
+  // Three short lines on a parchment card (it also keeps the ship, drawn at the screen's centre, out from under the words).
+  $('porttext').replaceChildren(...[
+    `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}).`,
+    `Hull ${Math.round(p.hull)}/${Math.round(p.maxHull)} · ${p.gold} gold`,
+    `Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`,
+  ].map(t => { const el = document.createElement('span'); el.textContent = t; return el; }));
 }
 function renderShop() {
   const p = sim.ship;
@@ -305,8 +310,9 @@ function hud() {
   $('clock').textContent = fmtTime(Math.floor(sim.legTick / HZ));
   $('gold').textContent = `${p.gold}`;
   $('sunk').textContent = `${p.sunk}`;
-  $('hud').classList.toggle('storm', sim.phase === 'storm');
-  $('legno').textContent = sim.phase === 'storm' ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  const storm = sim.phase === 'storm' && sim.mode !== 'port'; // in port the storm is over
+  $('legno').textContent = storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim);
   $('bosshud').hidden = b < 0;
   if (b >= 0) { $('bossname').textContent = DATA.boss.name; $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`; }

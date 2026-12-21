@@ -192,6 +192,12 @@ canvas[hidden] { display: none !important; }
   min-width: 132px; min-height: 76px; padding: 6px 14px;
 }
 #port button.big.tile { font-size: 18px; }
+#port #porttext {
+  display: flex; flex-direction: column; gap: 2px; min-width: 240px; max-width: min(560px, 100%); padding: 10px 18px;
+  font-size: 15px; font-weight: 600; color: var(--ink); text-shadow: none;
+  background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink);
+}
+#port #porttext span:first-child { font-weight: 800; color: var(--green-d); }
 
 /* The Shipwright (SHOP rules). */
 #shop { gap: 8px; }

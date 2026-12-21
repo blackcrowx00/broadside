@@ -1,4 +1,4 @@
-// Screenshots of the game's screens for the owner's review page (Heron).
+// Screenshots of the game's screens (and the port on an iPhone SE) for the owner's review page (Heron).
 //   node art/tools/shots.js <folder> [prefix]
 // iPhone 15 sideways (852 × 393 CSS px at 2×, the notch insets emulated):
 // the level-up picker, the chest reveal, a busy sea, the storm, the port, the
@@ -18,8 +18,8 @@ const browser = await chromium.launch();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
 
-async function open(query) {
-  const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+async function open(query, viewport = { width: 852, height: 393 }) {
+  const { context, page } = await newPage(browser, 2, viewport);
   await page.addInitScript(css => {
     addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); });
   }, SAFE);
@@ -87,6 +87,18 @@ const settle = async page => { for (let k = 0; k < 20; k++) { const m = await pa
   await page.waitForSelector('#over:not([hidden])');
   await sleep(300);
   await shot(page, 'results');
+  await context.close();
+}
+{
+  // The port on an iPhone SE size (667 × 375), before leg 3.
+  const { context, page } = await open('?leg=2&seed=77&god=1', { width: 667, height: 375 });
+  await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+  await page.waitForSelector('#legend:not([hidden])');
+  await settle(page);
+  await page.evaluate(() => { const s = window.__game.sim; s.ship.x = s.storm.bx; s.ship.y = s.storm.by; });
+  for (let k = 0; k < 20 && !(await page.isVisible('#port')); k++) { await settle(page); await sleep(200); }
+  await sleep(300);
+  await shot(page, 'port-se');
   await context.close();
 }
 await browser.close();

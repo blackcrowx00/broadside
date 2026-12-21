@@ -83,7 +83,8 @@ function runOne({ setup, seed, leg, god }) {
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
       for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) throw new Error(`NaN in foe ${i}`);
       if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== data.levelUp.cards)) throw new Error('a level-up picker without its cards');
-      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
+      if (s.mode === 'chest' && !s.reveals.length) throw new Error('a chest reveal without its reward');
+      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
       let exemptAlive = 0;
       for (let i = 0; i < f.n; i++) if (exempt.has(s.types[f.type[i]])) exemptAlive++;
       if (data.caps.enabled && f.n - exemptAlive > maxAlive) throw new Error(`${f.n - exemptAlive} normal foes alive, over the cap of ${maxAlive}`);

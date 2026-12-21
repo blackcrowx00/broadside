@@ -82,3 +82,12 @@ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var
 #levelup.banishing .card { background: #f3c6b8; }
 #levelup button:disabled { opacity: .45; }
 #levelup button.on { background: var(--gold); }
+
+/* The chest reveal (CHEST rules): plain and working; Heron restyles it. */
+#chest .prize {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 200px; max-width: 360px;
+  padding: 10px 16px; color: var(--ink); background: var(--gold); border: 3px solid var(--ink); border-radius: 12px; font-weight: 600;
+}
+#chest .prize b { font-size: 19px; }
+#chest .prize i { font-style: normal; font-size: 12px; opacity: .8; }
+#chest .prize span { font-size: 14px; line-height: 1.3; font-weight: 500; }

@@ -16,9 +16,9 @@ import * as TILES from '../art/sprites/tiles.js';
 
 const FX_MAX = 160;
 const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5 };
-// Stand-in looks for the kegs, parrots, mortar shells and blasts until Heron's
-// sprites land (plain shapes, drawing only).
-const LOOK = { keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
+// Stand-in looks for the kegs, parrots, mortar shells, blasts and chests until
+// Heron's sprites land (plain shapes, drawing only).
+const LOOK = { chest: '#8a5a2b', chestBand: '#2b1a12', chestLock: '#ffd04a', keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
 
 export function createRenderer(canvas, data, opts = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -126,6 +126,16 @@ export function createRenderer(canvas, data, opts = {}) {
     drawPool(s.gems, gemSprite, x0, y0, x1, y1, 0);
     drawPool(s.coins, () => PICKUPS.doubloon, x0, y0, x1, y1, 0.5);
     drawPool(s.packs, () => PICKUPS.healthPack, x0, y0, x1, y1, 0.2);
+    // Chests (FOE-5): a plain box with a gold lock that blinks.
+    const ch = s.chests;
+    for (let i = 0; i < ch.n; i++) {
+      const x = Math.round(ch.x[i]), y = Math.round(ch.y[i]);
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      b.fillStyle = LOOK.chestBand; b.fillRect(x - 6, y - 5, 12, 10);
+      b.fillStyle = LOOK.chest; b.fillRect(x - 5, y - 4, 10, 8);
+      b.fillStyle = LOOK.chestBand; b.fillRect(x - 5, y - 1, 10, 1);
+      if (Math.floor(time * 3) % 2 === 0) { b.fillStyle = LOOK.chestLock; b.fillRect(x - 1, y - 1, 2, 3); }
+    }
 
     // Powder Kegs afloat (a fuse spark once armed), and the shadows where Mortar shells will land.
     const kg = s.kegs;

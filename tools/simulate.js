@@ -8,7 +8,8 @@
 //     and coverage are seen.
 // A run is stuck (exit code 1) when it never ends, a number goes NaN, a pool
 // overflows its size, the foe count passes the CAP-1 cap, or a level-up picker
-// opens without its cards. The bot picks cards with its seeded rule (bot.js). Lulls that end
+// opens without its cards, or a chest reveal without its reward. The bot picks
+// cards with its seeded rule and closes chest reveals at once (bot.js). Lulls that end
 // above caps.lullTargetCoverage are balance flags (CAP-7), not failures.
 import { DATA } from '../web/data/index.js';
 import { createRun, step, running } from '../web/engine/sim.js';
@@ -25,10 +26,11 @@ const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ), surge =
 function check(s) {
   const p = s.ship;
   if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== DATA.levelUp.cards)) return 'a level-up picker without its cards';
+  if (s.mode === 'chest' && !s.reveals.length) return 'a chest reveal without its reward';
   for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp]) if (!Number.isFinite(v)) return 'NaN in the ship';
   const f = s.foes;
   for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) return `NaN in foe ${i}`;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
+  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
   const normalCap = DATA.caps.maxAlive[s.leg - 1];
   // Elites and tuna may go past the cap (CAP-5); allow for those.
   const extras = (s.count.byType[DATA.waves.leg1.elite] || 0) + (s.count.byType.tuna || 0);
@@ -48,7 +50,7 @@ function runOne(seed, leg, god) {
     s.ev.n = 0;
     err = check(s);
     if (err) break;
-    if (s.tick === t0) continue; // a pick that opened the next queued picker: no tick
+    if (s.tick === t0) continue; // a pick or a closed reveal that opened the next one: no tick
     maxCover = Math.max(maxCover, s.coverage);
     sumCover += s.coverage;
     if (s.coverage >= DATA.caps.maxCoverage) atCap++;

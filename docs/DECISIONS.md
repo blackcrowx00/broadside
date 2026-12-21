@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Tern, chests and evolutions)
+- **The chest reveal is an engine mode, like the picker.** Collecting a chest decides and applies its reward at once (CHEST-2, CHEST-3) and queues a reveal (`s.reveals`); at the end of that tick `mode` becomes "chest" and no ticks run (CHEST-4, MOVE-10, RUN-3). `command(s, 'closeChest')` ends the shown reveal; the next chest's reveal or a waiting level-up follows. Reason: the engine decides every result (hard rule 1); the screen only shows it.
+- **Chests open before level-ups.** If a chest and a level-up land on the same tick, the reveal shows first, then the picker (whose cards are dealt after the chest's upgrade). Reason: the chest's reward is already applied, so the cards must see it. Skua to confirm.
+- **The reveal ends by itself after `chest.revealSec` (3 s, prototype value, Skua to confirm)**, or at once with one tap anywhere on the screen, or Enter/Space (CHEST-3). It has no input lock: skipping is harmless because the reward is already applied. Reason: CHEST-4 says "until the reveal ends or is skipped"; the rules give no length.
+- **Readings of the rules, for Skua to confirm** (no rule text was changed):
+  - Once a weapon evolves, its base weapon is never offered again (cards, chests, and later the shop), even with a free weapon slot (EVO-3: the evolved weapon "replaces" it). In the run state it is `{ id: 'thunderBattery', from: 'deckCannons' }` with no level.
+  - An evolving chest draws nothing from the loot stream (EVO-2: the evolution comes "instead of" the normal reward).
+  - Thunder Battery's ring starts at the ship's heading and counts every volley it fires (each side's volley with side cannons, GUN-S3). Ring balls use the battery's own damage, range, speed and pierce.
+  - Blackpowder Wake's chain is a chain reaction: a keg set off by another sets off the kegs within `chainPx` of itself, all in the same tick; armed or not.
+  - A recipe is known (EVO-7) from the moment both halves are aboard; it stays known after it evolves.
+- **GUN-S3 is done with EVO-5** (the ring fires in "sides" mode too), since it is the same code. Reason: GUN-S3 waited only for evolutions.
+- **New prototype values, marked "(prototype value, Skua to confirm)"**: `chest.revealSec` 3, `limits.chests` 32. The evolved weapons' display names (`evo.thunderBattery.name`, `evo.blackpowderWake.name`) are text, from the rules.
+- **The bot closes every chest reveal at once and steers for chests like any pickup** (`web/engine/bot.js`), so `npm run simulate`, `npm run playtest` and the browser's `?auto=1` keep going, deterministically.
+- **Chests are drawn as a plain box with a blinking lock** in `web/js/render.js`, and the reveal is a plain screen (`#chest` in `web/index.html`, styled in `web/styles.css`) until Heron restyles them. Reason: no sprites exist yet.
+
 ## 2026-12-21 (Tern, level-ups and weapons)
 - **The picker is an engine mode.** `step()` runs no ticks while `mode` is "levelUp" (MOVE-10, RUN-3); the picker's cards, rerolls, banishes and banished items live in the run state, and `command(s, 'pick' | 'reroll' | 'skip' | 'banish', card)` changes them. `pendingLevels` counts the level-ups still to pick, including the one shown. Reason: the engine decides every result (hard rule 1); the screen only shows it.
 - **The 0.4 s input lock (LVL-1) is kept in real time on the browser side** (`web/js/picker.js`), because no ticks run in the picker. It also covers Reroll, Banish and Skip, not only the cards and keys, so a steering thumb can't skip a level by accident. Reason: the rule's purpose; Skua to confirm.

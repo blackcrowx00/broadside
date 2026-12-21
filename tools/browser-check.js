@@ -4,7 +4,8 @@
 // requests leave the local server, the title screen and buttons (44 px), the
 // ship moves with the keys and with a touch drag, foes come, the cannons fire
 // at the nearest foe, pause and the turn-your-phone screen stop the clock, the
-// level-up picker (cards, input lock, keys 1 to 3, reroll, banish, skip), and
+// level-up picker (cards, input lock, keys 1 to 3, reroll, banish, skip), the
+// chest reveal (no ticks, one tap ends it, it ends by itself), and
 // the game loads and plays offline. It also measures frames per second with a
 // few hundred foes (a rough guide: headless Chromium draws in software).
 import { chromium } from 'playwright';
@@ -130,6 +131,24 @@ const forceLevelUp = page => page.evaluate(async () => {
   const gold = await sim(page, () => window.__game.sim.ship.gold);
   await page.tap('#skip');
   ok(await sim(page, () => window.__game.flow.mode === 'play') && (await sim(page, () => window.__game.sim.ship.gold)) === gold + 5, 'skip closes the picker and gives 5 gold');
+
+  // The chest reveal: a chest on the ship opens at once; play stops; one tap anywhere ends it.
+  await clearPicker(page);
+  await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim; dropChest(s, s.ship.x, s.ship.y); });
+  await page.waitForSelector('#chest:not([hidden])');
+  const ct = await sim(page, () => window.__game.sim.tick);
+  const prize = await page.$$eval('#chest button, #chest .prize', bs => bs.map(b => [b.textContent.trim().slice(0, 30), b.offsetWidth, b.offsetHeight]));
+  ok(prize.length === 2 && prize[1][1] >= 44 && prize[1][2] >= 44 && prize[0][0].length > 0, `chest reveal: the prize (${prize[0] && prize[0][0]}) and a 44 px button`);
+  await sleep(400);
+  ok((await sim(page, () => window.__game.sim.tick)) === ct, 'no ticks during the chest reveal');
+  await page.tap('#chest h2');
+  ok(await sim(page, () => window.__game.flow.mode !== 'chest' && window.__game.sim.mode !== 'chest'), 'one tap anywhere ends the reveal');
+  await clearPicker(page);
+  await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim; dropChest(s, s.ship.x, s.ship.y); });
+  await page.waitForSelector('#chest:not([hidden])');
+  await sleep(1000 * (await sim(page, () => window.__game.sim.data.chest.revealSec)) + 400);
+  ok(await sim(page, () => window.__game.flow.mode !== 'chest'), 'the reveal ends by itself after chest.revealSec');
+  await clearPicker(page);
 
   // Pause button stops the clock; Continue resumes.
   await page.tap('#pausebtn');

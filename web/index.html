@@ -34,7 +34,7 @@
     <button data-leg="2">Leg 2 preview</button>
     <button data-leg="3">Leg 3 preview</button>
   </div>
-  <p class="small">Early build: level-ups and four weapons; no chests, port or boss yet. <span id="version"></span></p>
+  <p class="small">Early build: level-ups, four weapons, chests and evolutions; no port or boss yet. <span id="version"></span></p>
 </section>
 
 <section id="pause" class="screen" hidden>
@@ -58,6 +58,13 @@
     <button id="skip">Skip</button>
   </div>
   <p class="small" id="pickhint">Pick one (or keys 1 to 3).</p>
+</section>
+
+<section id="chest" class="screen" hidden>
+  <h2 id="chesthead">Treasure chest!</h2>
+  <div class="prize"><b id="chesttitle"></b><i id="chesttag"></i><span id="chestwhat"></span></div>
+  <div class="row"><button id="chestgo" class="big">Sail on</button></div>
+  <p class="small">Tap anywhere to sail on.</p>
 </section>
 
 <section id="over" class="screen" hidden>

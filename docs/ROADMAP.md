@@ -20,6 +20,7 @@
   - 2026-12-21 (branch `agent/petrel/coverage-playtest`): `npm run playtest` (100 seeds × 3 legs, caps on, caps off and lulls off; about 20 minutes on 4 cores) and `npm run test:e2e` (Chromium, three sideways phone sizes with the notch emulated). Report in `docs/PLAYTESTS.md`.
   - Found: no stuck runs in 1,800. Leg 3 coverage reaches 44.7% against the 0.25 cap (the foe cap's herd of 300 sails into view; the coverage gate only stops spawns). Many lulls end above 10% (CAP-7). The browser and Node play the same seed differently (`Math.sin`, `Math.cos` and `Math.atan2` round differently). Level 6 at 1:00 can't be reached with the current first minute (79 XP needed, about 71 on offer). Phones all pass.
   - For Skua: the coverage options and the pace question in `docs/PLAYTESTS.md`. For Tern: the trig drift between engines.
+- [ ] Skua: foe caps lowered to 140, 150, 160 by leg (owner-approved 2026-12-21, branch `agent/skua/leg-caps`); Petrel to retest coverage.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
 **Next:** Phase 1's build items are done (the name stays parked). Skua and Tern to look at Petrel's findings if the owner wants them handled now; the vertical slice starts only when the owner says so.

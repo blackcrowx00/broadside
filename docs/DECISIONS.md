@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (owner, lower foe caps)
+- **The foe cap (`caps.maxAlive`, CAP-1) drops from 200, 250, 300 to 140, 150, 160 by leg.** It still grows each leg (the owner's 2026-12-20 decision). Reason: Petrel's playtest found leg 3 coverage reaching 44.7% against the 0.25 cap (CAP-3), because the herd of up to 300 sails into view after spawning has stopped. The owner approved Corvin's recommendation to lower the caps. Corvin's what-ifs (100 seeds, starter cannon, no level-ups): leg 3 at 160 peaks at 27.4% (bot sunk 3 of 100, was 95); leg 2 at 160 peaks at 25.0%, and at 150 at 25.6% (Petrel, 30 seeds). Leg 3 at 200 already peaks at 29.2%, so keeping leg 1 at 200 and still growing would leave leg 3 near 30% or more; leg 1 is lowered only to keep the growth. Cost: fewer foes makes every leg easier and gives a little less XP late in each leg. Leg 1 at 140 is untested and leg 2 at 150 was only run on 30 seeds: Petrel to retest, and again once level-up cards exist, when the caps may be able to rise.
+
 ## 2026-12-21 (Petrel, coverage playtest)
 - **`npm run playtest` and `npm run test:e2e` are separate from `npm test`.** `npm test` stays unit-only and fast. The playtest takes about 20 minutes on 4 cores, and the e2e check needs the preinstalled Chromium. Reason: keep the gate (`npm test` and `npm run simulate`) quick and browser-free; Petrel runs these for playtest reports.
 - **The playtest tries other settings on a copy of the data** (caps off, lulls off, and the what-ifs `gate20` and `alive60`); the data defaults are never changed. Reason: CAP-6 and WAVE-7 exist for this comparison, and hard rule 6.

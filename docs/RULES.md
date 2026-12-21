@@ -193,7 +193,7 @@ Leg 1 wave table (`web/data/waves.js`):
 
 The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). These limits keep the sea busy but readable. The owner agreed to them on 2026-12-20, with more foes allowed as the run goes on; coverage stays capped so the screen never fills.
 
-- **CAP-1** At most `caps.maxAlive` foes for the current leg (200, 250, 300) are alive at once, on screen or off.
+- **CAP-1** At most `caps.maxAlive` foes for the current leg (140, 150, 160; owner-approved 2026-12-21 following Petrel's playtest) are alive at once, on screen or off.
 - **CAP-2** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (5) world px (72 × 33 = 2,376 cells on the 360 × 165 view). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
 - **CAP-3** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens. This does not grow by leg.
 - **CAP-4** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
@@ -463,7 +463,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `wave.lullSec` | 15 (owner agreed) | `web/data/waves.js` |
 | `wave.lullRateMult` | 0.15 | `web/data/waves.js` |
 | `caps.enabled` | true | `web/data/waves.js` |
-| `caps.maxAlive` | [200, 250, 300] by leg (owner agreed to 200 and to growth; 250 and 300 are Skua's starting numbers) | `web/data/waves.js` |
+| `caps.maxAlive` | [140, 150, 160] by leg (owner-approved 2026-12-21 following Petrel's playtest; was 200, 250, 300) | `web/data/waves.js` |
 | `caps.maxCoverage` | 0.25 (owner agreed; keeping it fixed as foes grow is Skua's starting choice) | `web/data/waves.js` |
 | `caps.lullTargetCoverage` | 0.10 | `web/data/waves.js` |
 | `coverage.cellPx` | 5 | `web/data/waves.js` |

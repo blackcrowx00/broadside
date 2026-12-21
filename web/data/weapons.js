@@ -21,16 +21,16 @@ export const weapons = {
     name: 'Deck Cannons', kind: 'cannons',
     weight: 1,
     damage: 10, cooldownSec: 1.0, rangePx: 140, shots: 1, shotSpeedPxPerSec: 220, pierce: 1,
-    shotRadiusPx: 3, // (prototype value, Skua to confirm: the Lab's ball was 5 at a bigger pixel size)
+    shotRadiusPx: 3, // (prototype value; Skua confirmed 2026-12-21: the Lab's ball was 5 at a bigger pixel size)
     levels: [{ shots: 1 }, { damage: 3 }, { cooldownSecPct: -10 }, { pierce: 1 }, { shots: 1 }, { damage: 3 }, { shots: 1 }],
   },
   powderKegs: {
     name: 'Powder Kegs', kind: 'kegs',
     weight: 1,
     damage: 25, cooldownSec: 2.5, count: 1, armSec: 0.3, fuseSec: 2, blastPx: 24,
-    radiusPx: 3,  // the keg's body, for "an armed keg touches a foe" (prototype value, Skua to confirm)
-    sternPx: 10,  // how far behind the ship's centre kegs drop (prototype value, Skua to confirm)
-    spreadPx: 8,  // gap between kegs dropped together (prototype value, Skua to confirm)
+    radiusPx: 3,  // the keg's body, for "an armed keg touches a foe" (prototype value; Skua confirmed 2026-12-21)
+    sternPx: 10,  // how far behind the ship's centre kegs drop (prototype value; Skua confirmed 2026-12-21)
+    spreadPx: 8,  // gap between kegs dropped together (prototype value; Skua confirmed 2026-12-21)
     levels: [{ damage: 5 }, { count: 1 }, { blastPx: 4 }, { cooldownSecPct: -10 }, { count: 1 }, { blastPx: 6 }, { damage: 10 }],
   },
   parrot: {

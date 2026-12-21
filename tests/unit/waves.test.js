@@ -109,7 +109,7 @@ test('WAVE-8 (and RUN-4) legs 2 and 3 reuse leg 1\'s table × leg.rateMult and a
     const mix = mixNow(s);
     for (const [k, w] of Object.entries(DATA.waves.newcomers[leg - 1])) assert.equal(mix[k], (W1.mixPerMin[0][k] || 0) + w);
     assert.equal(mix.raider, W1.mixPerMin[0].raider);
-    toSec(s, 60);
+    toSec(s, 120); // two minutes: leg 3's whale is a rare newcomer (weight 1)
     for (const k of Object.keys(DATA.waves.newcomers[leg - 1])) assert.ok(s.count.byType[k] > 0, `leg ${leg} spawns ${k}`);
   }
 });

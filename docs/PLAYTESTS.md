@@ -2,6 +2,36 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-21: Balance pass 1 (Skua, build 0.1.9)
+
+Ran: `npm run playtest -- --seeds 60 --setups caps` on 0.1.7 (before) and 0.1.9 (after), 60 seeds × 2 passes each, plus about 20 what-ifs on 30 or 60 seeds with the new `--patch` option (a what-if merged into a copy of the data; the data is never changed). The bot stands in for a decent family player: it dodges well and never rerolls or banishes, so a person may do better or worse. With 60 runs, a difference of under about 8 wins is luck.
+
+**Targets I chose** (Skua's starting choice): the bot wins 35% to 55% of whole runs, with losses spread over legs 2 and 3 (leg 1 stays a gentle first leg); leg 3's worst coverage nearer 30%; the boss fight 2 to 4 minutes; level 6 by about 1:00 (RULES Balance targets).
+
+| | Before (0.1.7) | After (0.1.9) |
+|---|---|---|
+| Bot wins (play pass) | 26 of 60 (43%) | 32 of 60 (53%) |
+| Sunk on leg 1 / 2 / 3 | 0 / 5 / 29 | 0 / 9 / 19 |
+| of leg 3: before the boss / at the boss | 18 / 11 | 14 / 5 |
+| Level at 1:00 | 3.8 (none of 60 at level 6) | 6.2 (46 of 60 at level 6 or more, 13 at 5, 1 at 4) |
+| Level at the end of leg 1 / leg 2 / at the boss | 9.1 / 16.0 / 21.8 | 13.2 / 21.2 / 28.7 (targets 15, 25, about 30) |
+| Worst coverage by leg, play pass | 28.4% / 29.4% / 39.5% | 28.7% / 33.2% / 34.0% |
+| Worst coverage by leg, unsinkable pass | 26.5% / 29.8% / 41.6% | 26.9% / 28.9% / 35.5% |
+| Leg 3: median worst moment, time at 25% or more (unsinkable) | 32.6%, 2.66% of the leg | 27.2%, 0.52% |
+| Leg 3: longest spell at 25% or more | 6.5 s | 2.6 s |
+| Leg 3 hull lost / mended a minute at sea (play) | 54 / 41 | 65 / 56 |
+| Boss fight, play pass (all fights; wins) | 172 s; 152 s | 189 s; 169 s (wins: median 185 s, 90 to 240 s for 8 in 10) |
+| Boss fight, unsinkable | 264 s (61 to 577) | 231 s (51 to 554) |
+| Doubloons a run (mean) | 59 | 72 |
+| Stuck runs | 0 | 0 |
+
+### What I found
+- **The pace was the XP curve, not the waves.** The bot had about 34 XP at 1:00 (one kill a second with the starting cannon), and level 6 cost 79. Lowering the curve to 3, 1, 0.3 makes level 6 cost 32. The faster levels made the ship much stronger: with the curve alone the bot won 27 of 30, so legs 2 and 3 were made harder to match.
+- **Whales made leg 3's coverage spikes.** In moments over 30% coverage on leg 3, whales were 50% to 68% of the covered area (12 to 15 whales in view): at 600 hit points (the old leg 3 multiplier; 750 after this pass) on leg 3 they outlive everything else and pile up. Whale weight 4 → 1 took leg 3's time at or over the cap from about 2.5% to about 0.5%.
+- **A lower leg 3 foe cap doesn't help now.** What-if `caps.maxAlive` 200, 200, 200 on the new data: leg 3 worst 35.6% (play) and 34.9% (unsinkable), the same as 240. The remaining peaks come from a herd below the cap swinging into view, which only a rule change (CAP-2 measured over a larger area) would catch.
+- **Leg 2 was too safe.** Damage and healing were level there (about 30 a minute each), so the bot almost never sank in leg 2. Tougher leg 2 foes (hit points × 2.4, rate × 1.6) and harder-hitting newcomers (squid and mermaid 12, sloop shot 10) move about a third of the losses to leg 2.
+- **Healing alone can't hold leg 3, by design.** It now takes 65 a minute against 56 mended (was 54 against 41), so leg 3 is a real fight that a good run survives.
+
 ## 2026-12-21: screen coverage and stuck runs (build 0.1.0)
 
 Ran: `npm run playtest` (100 seeds × 3 legs × 3 setups × 2 passes = 1,800 runs: caps on as in the data, `caps.enabled` off, `wave.lullsEnabled` off), two what-ifs on 30 seeds, and `npm run test:e2e` (Chromium, three phone sizes). This build has no level-up cards, other weapons or port, so every leg is played with the starting Deck Cannons. Legs 2 and 3 are the "preview" legs, so their numbers are a worst case.

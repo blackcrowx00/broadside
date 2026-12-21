@@ -14,7 +14,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-1** A run is `run.legs` (3) sea legs in order, with a port stop after every leg except the last.
 - **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold, the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
 - **RUN-3** Each leg has a timer that counts play ticks only (not while paused, in a picker, in a chest reveal or in port). A leg's sea phase lasts `leg.durationSec` (270).
-- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 1.6, 2.4) and spawn rates by `leg.rateMult` (1, 1.3, 1.6). The boss uses its own hit points (BOSS-2).
+- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.4, 3.0) and spawn rates by `leg.rateMult` (1, 1.6, 1.8). The boss uses its own hit points (BOSS-2).
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
 - **RUN-6** When hull drops to 0 or below, the run ends as a loss at once, wherever it is (storm, boss fight, anywhere).
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
@@ -36,8 +36,8 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 ### The boss (how the last leg ends)
 
 - **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) spawns on the spawn ring instead of a Storm Front. Normal waves stop; escorts then spawn at `boss.escortRatePerSec` (1.0) using the leg's last-minute mix (WAVE-2), still under the caps (CAP rules).
-- **BOSS-2** The boss has `boss.hp` (6000) hit points, moves at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3) and has a body radius of `boss.radiusPx` (30).
-- **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (8) if it overlaps the ship, then disappears.
+- **BOSS-2** The boss has `boss.hp` (9000) hit points, moves at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3) and has a body radius of `boss.radiusPx` (30).
+- **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (12) if it overlaps the ship, then disappears.
 - **BOSS-4** Once the boss has been alive for `boss.enrageAfterSec` (120), its speed and all its damage are multiplied by `boss.enrageMult` (1.25), and again every `boss.enrageEverySec` (30) after that, so a boss fight always ends.
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
 
@@ -142,7 +142,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-9** Crab is slow and tough for its size. It heads straight for the ship (FOE-2) and has no other trick.
 - **FOE-10** Squid jets: it always faces the ship and repeats a dash of `foes.squid.jetSec` (0.5) at `foes.squid.jetSpeedPxPerSec` (110), then a drift of `foes.squid.driftSec` (1.0) at `foes.squid.driftSpeedPxPerSec` (15).
 - **FOE-11** Mermaid dives: her dive timer starts at spawn. Every `foes.mermaid.diveEverySec` (5) she dives for `foes.mermaid.diveSec` (1.5) (so her first dive starts 5 s after she spawns), and she keeps swimming at the ship. While under water: she can't be targeted, and nothing from the ship hurts her: cannonballs and Parrots pass over her (GUN-4, GUN-7), Powder Keg and Mortar blasts skip her (GUN-6, GUN-8), and an armed keg does not go off when she touches it. She deals no touch damage. The storm wall still sinks her (STORM-5). She still counts toward the caps and coverage.
-- **FOE-12** Pirate Sloop keeps its distance: it steers toward the ship when farther than `foes.sloop.holdRangePx` (110) and away from it when nearer. Its gun timer starts at spawn, so the first shot can come `foes.sloop.shotSec` (2.5) after it spawns. When the timer is up and the ship is within `foes.sloop.shotRangePx` (200), it fires one cannonball straight at the ship at `foes.sloop.shotSpeedPxPerSec` (100), and the timer restarts. If the ship is out of range, the gun stays ready (like GUN-1) and fires on the first tick the ship is in range. The ball has radius `foes.sloop.shotRadiusPx` (2) and deals `foes.sloop.shotDamage` (6) if it overlaps the ship, then disappears; it also disappears after `foes.sloop.shotRangePx`. Sloop balls never hit foes and don't count toward coverage.
+- **FOE-12** Pirate Sloop keeps its distance: it steers toward the ship when farther than `foes.sloop.holdRangePx` (110) and away from it when nearer. Its gun timer starts at spawn, so the first shot can come `foes.sloop.shotSec` (2.5) after it spawns. When the timer is up and the ship is within `foes.sloop.shotRangePx` (200), it fires one cannonball straight at the ship at `foes.sloop.shotSpeedPxPerSec` (100), and the timer restarts. If the ship is out of range, the gun stays ready (like GUN-1) and fires on the first tick the ship is in range. The ball has radius `foes.sloop.shotRadiusPx` (2) and deals `foes.sloop.shotDamage` (10) if it overlaps the ship, then disappears; it also disappears after `foes.sloop.shotRangePx`. Sloop balls never hit foes and don't count toward coverage.
 - **FOE-13** Whale charges: it heads slowly for the ship. Its charge timer starts at spawn. When `foes.whale.chargeEverySec` (6) is up and the ship is within `foes.whale.chargeRangePx` (150), it rushes in a straight line toward where the ship was, at its speed × `foes.whale.chargeSpeedMult` (3), for `foes.whale.chargeSec` (1), without turning; the timer restarts when the charge starts. If the ship is out of range, the charge stays ready (like GUN-1) and starts on the first tick the ship is in range. Its push on the ship is still limited by FOE-2.
 - **FOE-17** Timers in FOE-11 to FOE-13 carry over when a foe is recycled (FOE-6).
 - **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns. Tuna and other foes push each other apart like any foes (FOE-2); a pushed tuna keeps its heading and does not steer back to its old line. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
@@ -169,12 +169,12 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Sea Horse | 5 | 55 | 3 | 4 | 6 | small | 10%, 1 gold | 1 |
 | Crab | 24 | 25 | 6 | 6 | 8 | small | 20%, 1 gold | 1 |
 | Tuna (harmless) | 20 | 60 | 0 | 7 | 9 | small, plus a health pack | none | 1 |
-| Squid | 30 | none (uses its dash 110 and drift 15, FOE-10) | 8 | 7 | 10 | medium | 30%, 2 gold | 2 |
-| Mermaid | 35 | 45 | 8 | 6 | 9 | medium | 30%, 2 gold | 2 |
+| Squid | 30 | none (uses its dash 110 and drift 15, FOE-10) | 12 | 7 | 10 | medium | 30%, 2 gold | 2 |
+| Mermaid | 35 | 45 | 12 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 3 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
 | Sea Serpent (elite) | 400 | 45 | 12 | 14 | 16 | large | 100%, 20 gold, plus a chest | 1 |
-| Fort Barnacle (boss) | 6000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
+| Fort Barnacle (boss) | 9000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
 Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn sprite's size; Heron updates it when the real sprites land.
 
@@ -187,7 +187,7 @@ Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn s
 - **WAVE-5** In a lull the spawn rate is × `wave.lullRateMult` (0.15), and an elite due in a lull waits for the next surge to begin.
 - **WAVE-6** Elites spawn at the leg times in `waves.leg1.elitesAtSec` (130 and 190), one at each time, on the spawn ring.
 - **WAVE-7** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
-- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 4. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) Their own tables come with the Content phase.
+- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 1. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) Their own tables come with the Content phase.
 - **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's table, newcomers and FOE-15).
 
 Leg 1 wave table (`web/data/waves.js`):
@@ -217,7 +217,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **XP-1** Gems come in three tiers worth `gems.value` XP: small 1, medium 5, large 25.
 - **XP-2** Gems, coins and chests within the ship's pickup radius `ship.pickupRadiusPx` (28) fly to it at `pickup.flySpeedPxPerSec` (240) and are collected on touch. Nothing on the sea despawns, except a flotsam crate replaced by a new one (HEAL-4).
 - **XP-3** At most `gems.max` (400) gems are on the sea. A new gem past the cap adds its value to the nearest gem instead, so no XP is lost. Coins work the same way with `coins.max` (200).
-- **XP-4** XP needed to go from level L to L+1 = `xp.first` + `xp.growth` × (L − 1) + floor(`xp.curve` × (L − 1)²), with 6, 4 and 0.35. (Level 1 needs 6, level 10 needs 70, level 15 needs 130.)
+- **XP-4** XP needed to go from level L to L+1 = `xp.first` + `xp.growth` × (L − 1) + floor(`xp.curve` × (L − 1)²), with 3, 1 and 0.3. (Level 1 needs 3, level 10 needs 36, level 15 needs 75; level 6 takes 32 XP in all.)
 - **XP-5** On reaching it, the level goes up by 1 and spare XP carries over. Several level-ups queue and open one after another.
 - **XP-6** There is no level cap in v1 (fill-in cards, LVL-5, cover a maxed-out ship).
 
@@ -384,8 +384,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `run.legs` | 3 | `web/data/run.js` |
 | `run.startWeapon` | "deckCannons" | `web/data/run.js` |
 | `leg.durationSec` | 270 | `web/data/run.js` |
-| `leg.hpMult` | [1, 1.6, 2.4] | `web/data/run.js` |
-| `leg.rateMult` | [1, 1.3, 1.6] | `web/data/run.js` |
+| `leg.hpMult` | [1, 2.4, 3.0] (balance pass 1, 2026-12-21; was [1, 1.6, 2.4]) | `web/data/run.js` |
+| `leg.rateMult` | [1, 1.6, 1.8] (balance pass 1, 2026-12-21; was [1, 1.3, 1.6]) | `web/data/run.js` |
 | `storm.buoyDistPx` | 400 | `web/data/run.js` |
 | `storm.buoyRadiusPx` | 24 | `web/data/run.js` |
 | `storm.wallBehindPx` | 200 | `web/data/run.js` |
@@ -445,7 +445,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foes.mermaid.diveEverySec`, `foes.mermaid.diveSec` | 5, 1.5 | `web/data/enemies.js` |
 | `foes.sloop.holdRangePx` | 110 | `web/data/enemies.js` |
 | `foes.sloop.shotSec`, `foes.sloop.shotRangePx` | 2.5, 200 | `web/data/enemies.js` |
-| `foes.sloop.shotSpeedPxPerSec`, `foes.sloop.shotDamage` | 100, 6 | `web/data/enemies.js` |
+| `foes.sloop.shotSpeedPxPerSec`, `foes.sloop.shotDamage` | 100, 10 (balance pass 1; the shot damage was 6) | `web/data/enemies.js` |
 | `foes.sloop.shotRadiusPx` | 2 | `web/data/enemies.js` |
 | `foes.whale.chargeEverySec`, `foes.whale.chargeRangePx` | 6, 150 | `web/data/enemies.js` |
 | `foes.whale.chargeSpeedMult`, `foes.whale.chargeSec` | 3, 1 | `web/data/enemies.js` |
@@ -456,7 +456,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `flotsam.maxOnSea` | 2 (Skua's starting choice) | `web/data/flotsam.js` |
 | `flotsam.radiusPx` | 6 (Skua's starting choice; Heron updates it with the sprite) | `web/data/flotsam.js` |
 | `boss.id` | "fortBarnacle" | `web/data/enemies.js` |
-| `boss.hp` | 6000 | `web/data/enemies.js` |
+| `boss.hp` | 9000 (balance pass 1, 2026-12-21; was 6000) | `web/data/enemies.js` |
 | `boss.speedPxPerSec` | 20 | `web/data/enemies.js` |
 | `boss.touchDamage` | 25 | `web/data/enemies.js` |
 | `boss.radiusPx`, `boss.coverRadiusPx` | 30, 32 | `web/data/enemies.js` |
@@ -465,7 +465,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.shotSpeedPxPerSec` | 90 | `web/data/enemies.js` |
 | `boss.shotRangePx` | 300 | `web/data/enemies.js` |
 | `boss.shotRadiusPx` | 3 | `web/data/enemies.js` |
-| `boss.shotDamage` | 8 | `web/data/enemies.js` |
+| `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
 | `boss.escortRatePerSec` | 1.0 | `web/data/enemies.js` |
 | `boss.enrageAfterSec` | 120 | `web/data/enemies.js` |
 | `boss.enrageMult` | 1.25 | `web/data/enemies.js` |
@@ -473,7 +473,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `waves.leg1.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
 | `waves.leg1.mixPerMin` | as in the wave table, section 4 | `web/data/waves.js` |
 | `waves.leg1.elitesAtSec` | [130, 190] | `web/data/waves.js` |
-| `waves.newcomers` | leg 2: squid 10, mermaid 8, sloop 6; leg 3: squid 10, mermaid 8, sloop 6, whale 4 | `web/data/waves.js` |
+| `waves.newcomers` | leg 2: squid 10, mermaid 8, sloop 6; leg 3: squid 10, mermaid 8, sloop 6, whale 1 (balance pass 1; whale was 4) | `web/data/waves.js` |
 | `wave.lullsEnabled` | true | `web/data/waves.js` |
 | `wave.surgeSec` | 45 (owner agreed) | `web/data/waves.js` |
 | `wave.lullSec` | 15 (owner agreed) | `web/data/waves.js` |
@@ -483,9 +483,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `caps.maxCoverage` | 0.25 (owner agreed; keeping it fixed as foes grow is Skua's starting choice) | `web/data/waves.js` |
 | `caps.lullTargetCoverage` | 0.10 | `web/data/waves.js` |
 | `coverage.cellPx` | 5 | `web/data/waves.js` |
-| `xp.first` | 6 | `web/data/xp.js` |
-| `xp.growth` | 4 | `web/data/xp.js` |
-| `xp.curve` | 0.35 | `web/data/xp.js` |
+| `xp.first` | 3 (balance pass 1, 2026-12-21; was 6) | `web/data/xp.js` |
+| `xp.growth` | 1 (balance pass 1; was 4) | `web/data/xp.js` |
+| `xp.curve` | 0.3 (balance pass 1; was 0.35) | `web/data/xp.js` |
 | `gems.value` | small 1, medium 5, large 25 | `web/data/xp.js` |
 | `gems.max` | 400 | `web/data/xp.js` |
 | `coins.max` | 200 | `web/data/xp.js` |

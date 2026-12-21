@@ -75,7 +75,7 @@ test('FOE-3 a touching foe deals its touch damage at most once per foe.touchCool
 });
 
 test('FOE-4 a Fire Ship that touches the ship explodes: its touch damage once, then it sinks and drops its loot', () => {
-  const s = run();
+  const s = run(d => { d.xp.first = 100; }); // no level-up from its gem, so the XP stays readable
   noGuns(s);
   const uid = spawnFoe(s, 'fireShip', F.fireShip.radiusPx + SHIP_R, 0);
   step(s, { mx: 0, my: 0 });

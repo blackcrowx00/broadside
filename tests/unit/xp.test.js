@@ -55,9 +55,9 @@ test('XP-3 past gems.max (coins.max) a new gem (coin) adds its value to the near
 });
 
 test('XP-4 XP to go from level L to L+1 = xp.first + xp.growth × (L − 1) + floor(xp.curve × (L − 1)²)', () => {
-  assert.equal(xpToNext(DATA, 1), 6);
-  assert.equal(xpToNext(DATA, 10), 70);
-  assert.equal(xpToNext(DATA, 15), 130);
+  assert.equal(xpToNext(DATA, 1), 3);
+  assert.equal(xpToNext(DATA, 10), 36);
+  assert.equal(xpToNext(DATA, 15), 75);
   for (let L = 1; L < 60; L++) {
     const X = DATA.xp;
     assert.equal(xpToNext(DATA, L), X.first + X.growth * (L - 1) + Math.floor(X.curve * (L - 1) ** 2));
@@ -67,11 +67,11 @@ test('XP-4 XP to go from level L to L+1 = xp.first + xp.growth × (L − 1) + fl
 test('XP-5 (level and carry-over part) reaching the XP goes up a level with spare XP carried; several level-ups queue', () => {
   const s = run();
   noGuns(s);
-  dropGem(s, 0, 0, 20); // 6 to reach level 2, 10 more to reach 3, 4 spare
+  dropGem(s, 0, 0, 20); // 3 to reach level 2, 4 more to reach 3, 6 more to reach 4, 7 spare
   step(s, { mx: 0, my: 0 });
-  assert.equal(s.ship.level, 3);
-  assert.equal(s.ship.xp, 4);
-  assert.equal(s.pendingLevels, 2, 'two level-ups queued for the picker (next phase)');
+  assert.equal(s.ship.level, 4);
+  assert.equal(s.ship.xp, 7);
+  assert.equal(s.pendingLevels, 3, 'three level-ups queued for the picker');
 });
 
 test('GOLD-1 gold starts at 0 each run and coins add their value', () => {

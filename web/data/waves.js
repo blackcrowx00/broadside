@@ -17,7 +17,7 @@ export const waves = {
   newcomers: [
     {},
     { squid: 10, mermaid: 8, sloop: 6 },
-    { squid: 10, mermaid: 8, sloop: 6, whale: 4 },
+    { squid: 10, mermaid: 8, sloop: 6, whale: 1 }, // whale was 4: whales piled up and made most of leg 3's coverage spikes (balance pass 1)
   ],
 };
 

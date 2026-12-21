@@ -15,6 +15,7 @@ import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
 import { finishRun } from '../../web/js/results.js';
 import { buoyArrow } from '../../web/js/hud.js';
+import * as PORT from '../../web/art/sprites/port.js';
 import { run, ticks, foeIndex, countEvents, IDLE, near } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
@@ -340,23 +341,39 @@ test('STORM-7 from storm start foes no longer push the ship, but still deal touc
 
 test('STORM-8 the buoy arrow sits hud.buoyArrowInsetPx inside the screen edge and the safe areas, on the line to the buoy, and hides once the buoy is on screen', () => {
   const inset = DATA.hud.buoyArrowInsetPx;
-  const view = { w: 852, h: 393, safe: [59, 59, 0, 21], inset };
+  // box = the arrow sprite's reach from its anchor [left, right, top, bottom]: the whole
+  // sprite sits `inset` inside the safe edges, not only its centre (2026-12-21, Tern).
+  const box = [7, 8, 7, 8];
+  const view = { w: 852, h: 393, safe: [59, 59, 0, 21], inset, box };
   const cx = view.w / 2, cy = view.h / 2;
-  // Buoy far off to the right: the arrow is at the right edge, inside the notch side.
+  const insideAll = a => a.x - box[0] >= 59 + inset - 1e-9 && a.x + box[1] <= view.w - 59 - inset + 1e-9
+    && a.y - box[2] >= inset - 1e-9 && a.y + box[3] <= view.h - 21 - inset + 1e-9;
+  // Buoy far off to the right: the arrow's right edge is `inset` inside the notch side.
   let a = buoyArrow({ ...view, bx: cx + 2000, by: cy });
   assert.equal(a.show, true);
-  assert.ok(near(a.x, view.w - 59 - inset));
+  assert.ok(near(a.x + box[1], view.w - 59 - inset));
   assert.ok(near(a.y, cy));
   assert.ok(near(a.angle, 0));
+  assert.ok(insideAll(a));
+  // Far off to the left: the left edge is `inset` inside the other notch side.
+  a = buoyArrow({ ...view, bx: cx - 2000, by: cy });
+  assert.ok(near(a.x - box[0], 59 + inset));
   // Up and to the left: on the line from the centre, pointing at the buoy.
   a = buoyArrow({ ...view, bx: cx - 600, by: cy - 600 });
   assert.ok(near(a.angle, Math.atan2(-600, -600)));
   assert.ok(near((a.y - cy) / (a.x - cx), 1, 1e-9), 'on the line to the buoy');
-  assert.ok(a.y >= inset - 1e-9 && a.x >= 59 + inset - 1e-9, 'inside the safe areas');
-  assert.ok(near(a.y, inset) || near(a.x, 59 + inset), 'on the inset edge');
-  // Down: above the home bar.
+  assert.ok(insideAll(a), 'the whole arrow inside the safe areas');
+  assert.ok(near(a.y - box[2], inset) || near(a.x - box[0], 59 + inset), 'on the inset edge');
+  // Down: the arrow's lower edge above the home bar.
   a = buoyArrow({ ...view, bx: cx, by: cy + 5000 });
-  assert.ok(near(a.y, view.h - 21 - inset));
+  assert.ok(near(a.y + box[3], view.h - 21 - inset));
+  assert.ok(insideAll(a));
+  // With no box given, the box is the drawn arrow sprite (game px, as web/js/render.js draws it).
+  const ar = PORT.portArrow, g = { w: 300, h: 150, safe: [10, 10, 0, 5], inset: 6, bx: 2000, by: 75 };
+  a = buoyArrow(g);
+  assert.ok(near(a.x - ar.anchor[0] + ar.w, g.w - 10 - 6), 'the sprite\'s right edge is inset inside');
+  a = buoyArrow({ ...g, bx: -2000 });
+  assert.ok(near(a.x - ar.anchor[0], 10 + 6), 'the sprite\'s left edge is inset inside');
   // On screen: hidden.
   assert.equal(buoyArrow({ ...view, bx: cx + 100, by: cy + 50 }).show, false);
   assert.equal(buoyArrow({ ...view, bx: view.w - 2, by: 2 }).show, false);

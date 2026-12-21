@@ -433,7 +433,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCook.maxHull` | 20 | `web/data/crew.js` |
 | `crew.sailmaker.speedPct` | 8 | `web/data/crew.js` |
 | `crew.luckyDoubloon.rerollsPerLevel` | 1 | `web/data/crew.js` |
-| `crew.salvager.hullPerSink` | 0.1 per level (tried in the healing study; even steps per level are Skua's starting choice) | `web/data/crew.js` |
+| `crew.salvager.hullPerSink` | 0.1 (per Salvager level; tried in the healing study; even steps per level are Skua's starting choice) | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |

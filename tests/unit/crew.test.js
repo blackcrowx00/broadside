@@ -16,11 +16,12 @@ const crewIds = Object.keys(C).filter(k => typeof C[k] === 'object');
 test('CREW-1 at most slots.crew crew; each goes from level 1 to crew.maxLevel and each level adds its effect once', () => {
   assert.equal(DATA.slots.crew, 6);
   assert.equal(C.maxLevel, 5);
-  assert.deepEqual(crewIds, ['masterGunner', 'powderMonkey', 'lookout', 'carpenter', 'shipsCook', 'sailmaker', 'luckyDoubloon']);
+  assert.deepEqual(crewIds, ['masterGunner', 'powderMonkey', 'lookout', 'carpenter', 'salvager', 'shipsCook', 'sailmaker', 'luckyDoubloon']);
   const s = run();
   for (const id of crewIds.slice(0, 6)) take(s, id);
   assert.equal(s.crew.length, 6);
   assert.ok(applyUpgrade(s, { kind: 'newCrew', id: crewIds[6] }).error, 'no seventh crew member');
+  assert.ok(applyUpgrade(s, { kind: 'newCrew', id: crewIds[7] }).error, 'nor an eighth');
   assert.ok(!upgradePool(s).some(x => x.item.kind === 'newCrew'), 'and none offered');
   // Levels: up to max, then refused; each adds once.
   const t = run();

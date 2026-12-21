@@ -153,6 +153,23 @@ const forceLevelUp = page => page.evaluate(async () => {
   ok(await sim(page, () => window.__game.flow.mode !== 'chest'), 'the reveal ends by itself after chest.revealSec');
   await clearPicker(page);
 
+  // Flotsam crate (HEAL-5): one is drawn on the sea; sailing over it when hurt opens it into a pack that repairs.
+  await page.evaluate(async () => {
+    const { dropCrate } = await import('./engine/sim.js');
+    const s = window.__game.sim;
+    s.ship.hull = s.ship.maxHull - 2 * s.data.healthPack.hull;
+    dropCrate(s, s.ship.x + 60, s.ship.y);
+  });
+  await sleep(300);
+  const crateHull = await sim(page, () => window.__game.sim.ship.hull);
+  ok(await sim(page, () => window.__game.sim.crates.n >= 1), 'a flotsam crate floats on the sea');
+  const crateAt = await sim(page, () => { const s = window.__game.sim, i = s.crates.n - 1; s.ship.x = s.crates.x[i]; s.ship.y = s.crates.y[i]; return [s.crates.x[i], s.crates.y[i]]; });
+  await sleep(600);
+  await clearPicker(page);
+  const crateLeft = await page.evaluate(([x, y]) => { const c = window.__game.sim.crates; for (let i = 0; i < c.n; i++) if (c.x[i] === x && c.y[i] === y) return true; return false; }, crateAt);
+  ok(!crateLeft && (await sim(page, () => window.__game.sim.ship.hull)) > crateHull,
+    `sailing over the crate opens it and repairs (${crateHull.toFixed(1)} -> ${(await sim(page, () => window.__game.sim.ship.hull)).toFixed(1)})`);
+
   // Pause button stops the clock; Continue resumes.
   await page.tap('#pausebtn');
   const t0 = await sim(page, () => window.__game.sim.tick);

@@ -40,6 +40,7 @@ function crewWords(def) {
   if (def.cooldownCutPct) out.push(`−${def.cooldownCutPct}% cooldowns`);
   if (def.pickupPct) out.push(`+${def.pickupPct}% pickup reach`);
   if (def.hullPerSec) out.push(`repairs ${def.hullPerSec} hull a second`);
+  if (def.hullPerSink) out.push(`repairs ${def.hullPerSink} hull per foe sunk`);
   if (def.maxHull) out.push(`+${def.maxHull} max hull (and repairs ${def.maxHull})`);
   if (def.speedPct) out.push(`+${def.speedPct}% speed`);
   if (def.rerollsPerLevel) out.push(`+${def.rerollsPerLevel} level-up reroll`);

@@ -23,7 +23,7 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); the owner picked the healing options (2026-12-21); Tern's healing build is done (0.1.7); Skua's balance pass is done (0.1.9); next up is Heron's crate sprite and Salvager icon, then Petrel's slice playtest.
+**Next:** Phase 1 is done (the name stays parked). Phase 2 started 2026-12-21; "Tern: the whole run" is done (0.1.4); Heron's real art for the slice is done (0.1.5); the owner picked the healing options (2026-12-21); Tern's healing build is done (0.1.7); Heron's crate sprite and Salvager icon are done (0.1.8); Skua's balance pass is done (0.1.9); next up is Petrel's slice playtest, then the 0.2.0 release.
 
 ## Phase 2: vertical slice (current; owner started it 2026-12-21)
 The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
@@ -60,7 +60,7 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
 - [x] Skua: balance pass from the playtests (early level-up pace, caps once level-ups exist). Now follows the healing build, and includes leg 3's damage.
   - 2026-12-21 (branch `agent/skua/balance-pass`, v0.1.9): data only. XP curve 3, 1, 0.3 (was 6, 4, 0.35); legs 2 and 3 tougher (hit points × 2.4 and 3.0, rate × 1.6 and 1.8); Squid and Mermaid touch 12, Sloop shot 10; leg 3's Whale weight 1 (was 4); Fort Barnacle 9000 hp, shots 12. Prototype values and Tern's readings confirmed. `npm run playtest` takes `--patch` what-ifs.
   - Playtest (60 seeds, whole runs): the bot wins 32 of 60 (was 26), sunk 0 / 9 / 19 by leg (was 0 / 5 / 29; at the boss 5, was 11). Level 6.2 at 1:00 (was 3.8), 13.2 at the end of leg 1 (was 9.1). Worst coverage by leg (unsinkable) 26.9%, 28.9%, 35.5% (was 26.5%, 29.8%, 41.6%); leg 3 at or over 25% for 0.5% of the leg (was 2.7%). Boss fight 189 s mean. Report in `docs/PLAYTESTS.md`.
-  - For the owner: keep the caps at 200, 220, 240 (a lower leg 3 cap doesn't help any more)? For Petrel: the slice playtest on these numbers.
+  - The caps stay at the owner's 200, 220, 240: a lower leg 3 cap doesn't help any more (Corvin told the owner 2026-12-21). For Petrel: the slice playtest on these numbers.
 - [ ] Petrel: slice playtest (bot runs through the whole run, phone screens).
 - [ ] Release 0.2.0 on GitHub Pages.
 

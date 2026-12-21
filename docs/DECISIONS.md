@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (Heron, art pass 3: the slice)
+- **The screens keep the phone's own font.** A pixel title font is bundled only for the owner's review page; using it in the game is the owner's call (studio rule). The pixel look comes from the frames, icons and colours instead.
+- **Icons are pixel grids like the sprites** (`web/art/sprites/icons.js`), painted into small canvases by `web/js/icons.js` at a whole number of device pixels per art pixel, so they stay crisp on any phone. Reason: no image files to keep in step with the palette; the same codes swap with the palette later.
+- **Card colours say what a card is**: red weapon, blue crew, violet evolution, green supplies. Reason: the picker reads at a glance before the words.
+- **Blasts come in two drawn sizes (radius 26 and 34) and the game draws the nearest.** Reason: blast radii grow with levels (24 to 34); one drawing per level would be large, and a few pixels' difference doesn't show.
+- **Mortar and keg blasts look different** (sea thrown up vs fire and smoke). The renderer tells them apart by where the blast lands (a mortar shell's target); no engine change. Fort Barnacle's shots are told from the sloops' by radius (`boss.shotRadiusPx`).
+- **Sinking animations are built from each foe's first frame** (`art/tools/arms.js`), so every foe has one and a redrawn foe gets a new one on rebuild. Reason: art pass 3's list put sinking first; built frames cost no hand drawing per foe.
+- **The storm wall is a repeating storm tile at part strength with billows along the line and lightning now and then.** Reason: foes under the storm must still show (the wall sinks them, STORM-4).
+- **`web/js` changes for this pass (Tern owns `web/js`; approved for this task):** `render.js` draws the new sprites (kegs, parrots, shells, blasts, chest, storm, shots, sinking) in place of the plain shapes; `main.js` puts icons on the cards, offers, chest, banners and results, shows gold and sunk as numbers beside their icons, and marks the HUD in a storm; new `icons.js` paints the icons. No engine or data change.
+
 ## 2026-12-21 (Tern, the whole run)
 - **The leg's sea phase is a `phase` in the run state: "waves", then "storm" (legs 1 and 2) or "boss" (the last leg).** The port is an engine mode like the picker (`mode` "port", no ticks; PORT-1), with `command(s, 'buy' | 'lock' | 'shopReroll' | 'repair' | 'tavern' | 'castOff', k)`. The run ends in `mode` "over" with `ending` "victory", "sunk" or "quit", and `results(s)` gives the RUN-9 numbers. Reason: the engine decides every result (hard rule 1); the screens only show them.
 - **The Storm Front starts with a 3-second banner, not a screen, and play goes on under it** (`hud.noticeSec` 3, prototype value, Skua to confirm); Fort Barnacle gets the same banner. The old "Leg survived" screen is gone. Reason: STORM-1 to STORM-4 keep the wall moving from storm start, so stopping play there would be a pause the rules don't have. The banner keeps the id `legend`, so Petrel's e2e layout check still checks it.

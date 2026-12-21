@@ -16,13 +16,17 @@ import * as ENEMIES from '../art/sprites/enemies.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
 import * as EFFECTS from '../art/sprites/effects.js';
 import * as TILES from '../art/sprites/tiles.js';
+import * as ARMS from '../art/sprites/weapons.js';
+import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5 };
-// Stand-in looks for the kegs, parrots, mortar shells, blasts and chests until
-// Heron's sprites land (plain shapes, drawing only).
-// The storm wall is a plain dark band with a pale edge until Heron draws it.
-const LOOK = { storm: 'rgba(36, 28, 64, 0.55)', stormEdge: 'rgba(225, 230, 255, 0.85)', stormRain: 'rgba(200, 210, 255, 0.35)', bossShot: '#ff7a3a', chest: '#8a5a2b', chestBand: '#2b1a12', chestLock: '#ffd04a', keg: '#7a4a24', kegBand: '#2b1a12', fuse: '#ffd04a', parrot: '#3fbf4f', beak: '#f2a33a', shell: '#24202a', shadow: 'rgba(20, 10, 30, 0.35)', blast: '#ffb03a', blastCore: '#fff3d8', shellArcPx: 26, blastSec: 0.25 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7 };
+// Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
+// blasts, the chest, the storm wall, sinking foes).
+const LOOK = { shadow: 'rgba(20, 10, 30, 0.35)', shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
+const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
+// The blast sprite drawn nearest the blast's radius.
+const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
 
 export function createRenderer(canvas, data, opts = {}) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -31,6 +35,8 @@ export function createRenderer(canvas, data, opts = {}) {
   const bank = createSpriteBank(opts.palette || 'sunny');
   const shipSprite = PLAYER.sloop;
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
+  const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
+  const shellTargets = []; // where last frame's mortar shells were going, to tell their blasts from the kegs'
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)';
@@ -39,6 +45,7 @@ export function createRenderer(canvas, data, opts = {}) {
   const readSafe = () => { const cs = getComputedStyle(probe); safe = [cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].map(x => parseFloat(x) || 0); };
   const water = TILES.deepWater;
   const waterPatterns = water.frames.map(rows => b.createPattern(bank.get(rows), 'repeat'));
+  const stormPatterns = EFFECTS.stormCloud.frames.map(rows => b.createPattern(bank.get(rows), 'repeat'));
 
   // Muzzle flashes in 8 directions: flash (east) and flashDiag (north-east) turned in quarter turns.
   // A quarter turn clockwise moves pixel (x, y) of a size-n grid to (n - 1 - y, x).
@@ -54,7 +61,7 @@ export function createRenderer(canvas, data, opts = {}) {
 
   let scale = 1, bufW = 0, bufH = 0, time = 0, shake = 0;
   const fx = { n: 0, kind: new Uint8Array(FX_MAX), x: new Float32Array(FX_MAX), y: new Float32Array(FX_MAX), v: new Float32Array(FX_MAX), age: new Float32Array(FX_MAX) };
-  let fxNext = 0;
+  let fxNext = 0, lastShipX = 0;
   const order = new Int32Array(data.limits.foes);
   let hurtFlash = 0;
 
@@ -88,9 +95,18 @@ export function createRenderer(canvas, data, opts = {}) {
       } else if (t === EV.FOE_FIRE) {
         pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
       } else if (t === EV.HIT) pushFx(FX.HIT, ev.x[i], ev.y[i] - 4);
-      else if (t === EV.SINK || t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
+      else if (t === EV.SINK || t === EV.STORM_SINK) {
+        // pass 3: the foe goes under (facing the ship, as it was chasing it), with a splash
+        const k = ev.k[i];
+        if (sinkSprites[k]) pushFx(FX.SINK, ev.x[i], ev.y[i], (k + 1) * (ev.x[i] > lastShipX ? -1 : 1));
+        else pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
+      } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       else if (t === EV.HURT) { shake = 0.18; hurtFlash = 0.12; }
-      else if (t === EV.BLAST) pushFx(FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.BLAST) {
+        const x = ev.x[i], y = ev.y[i];
+        const shell = shellTargets.some(([tx, ty]) => Math.abs(tx - x) < 0.5 && Math.abs(ty - y) < 0.5);
+        pushFx(shell ? FX.SHELL_BLAST : FX.BLAST, x, y, ev.v[i]);
+      }
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
     ev.n = 0;
@@ -111,6 +127,9 @@ export function createRenderer(canvas, data, opts = {}) {
     time += frameDt;
     drainEvents(s);
     const p = s.ship;
+    lastShipX = p.x;
+    shellTargets.length = 0;
+    for (let i = 0; i < s.shells.n; i++) shellTargets.push([s.shells.tx[i], s.shells.ty[i]]);
     let camX = Math.round(p.x - bufW / 2), camY = Math.round(p.y - bufH / 2);
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
     if (hurtFlash > 0) hurtFlash -= frameDt;
@@ -135,27 +154,23 @@ export function createRenderer(canvas, data, opts = {}) {
       if (fr >= spr.frames.length) continue;
       bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
     }
+    // Sinking foes (pass 3): on the water, under the ships still afloat.
+    for (let i = 0; i < fx.n; i++) {
+      if (fx.kind[i] !== FX.SINK) continue;
+      const v = fx.v[i], spr = sinkSprites[Math.abs(v) - 1], fr = Math.floor(fx.age[i] * spr.fps);
+      if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i], v < 0);
+    }
     drawPool(s.gems, gemSprite, x0, y0, x1, y1, 0);
     drawPool(s.coins, () => PICKUPS.doubloon, x0, y0, x1, y1, 0.5);
     drawPool(s.packs, () => PICKUPS.healthPack, x0, y0, x1, y1, 0.2);
-    // Chests (FOE-5): a plain box with a gold lock that blinks.
-    const ch = s.chests;
-    for (let i = 0; i < ch.n; i++) {
-      const x = Math.round(ch.x[i]), y = Math.round(ch.y[i]);
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-      b.fillStyle = LOOK.chestBand; b.fillRect(x - 6, y - 5, 12, 10);
-      b.fillStyle = LOOK.chest; b.fillRect(x - 5, y - 4, 10, 8);
-      b.fillStyle = LOOK.chestBand; b.fillRect(x - 5, y - 1, 10, 1);
-      if (Math.floor(time * 3) % 2 === 0) { b.fillStyle = LOOK.chestLock; b.fillRect(x - 1, y - 1, 2, 3); }
-    }
+    // Chests (FOE-5), afloat.
+    drawPool(s.chests, () => PICKUPS.chest, x0, y0, x1, y1, 0.1);
 
-    // Powder Kegs afloat (a fuse spark once armed), and the shadows where Mortar shells will land.
-    const kg = s.kegs;
+    // Powder Kegs afloat (frames 2-3 once armed: the fuse sparks), and the shadows where Mortar shells will land.
+    const kg = s.kegs, keg = ARMS.powderKeg;
     for (let i = 0; i < kg.n; i++) {
-      const x = Math.round(kg.x[i]), y = Math.round(kg.y[i]);
-      b.fillStyle = LOOK.kegBand; b.fillRect(x - 3, y - 3, 6, 6);
-      b.fillStyle = LOOK.keg; b.fillRect(x - 2, y - 2, 4, 4);
-      if (kg.age[i] >= kg.arm[i] && Math.floor(time * 12) % 2 === 0) { b.fillStyle = LOOK.fuse; b.fillRect(x, y - 4, 1, 1); }
+      const f = (kg.age[i] >= kg.arm[i] ? 2 : 0) + (Math.floor(time * keg.fps + i * 0.37) % 2);
+      bank.draw(b, keg, keg.frames[f], kg.x[i], kg.y[i]);
     }
     const sh = s.shells;
     b.fillStyle = LOOK.shadow;
@@ -209,25 +224,24 @@ export function createRenderer(canvas, data, opts = {}) {
       bank.draw(b, by, by.frames[bank.frameAt(by, time)], s.storm.bx, s.storm.by);
     }
 
-    // Cannonballs (the player's and the Pirate Sloops').
+    // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
     const ball = PICKUPS.cannonball, ballRows = ball.frames[0];
-    for (const pool of [s.shots, s.foeShots]) {
-      for (let i = 0; i < pool.n; i++) bank.draw(b, ball, ballRows, pool.x[i], pool.y[i] - 3);
+    for (let i = 0; i < s.shots.n; i++) bank.draw(b, ball, ballRows, s.shots.x[i], s.shots.y[i] - 3);
+    const fs = s.foeShots, bossR = data.boss.shotRadiusPx, hot = ARMS.bossShot, tar = ARMS.foeBall;
+    for (let i = 0; i < fs.n; i++) {
+      if (fs.r[i] >= bossR) bank.draw(b, hot, hot.frames[bank.frameAt(hot, time, i * 0.37)], fs.x[i], fs.y[i] - 3);
+      else bank.draw(b, tar, tar.frames[0], fs.x[i], fs.y[i] - 3);
     }
 
-    // Mortar shells in their arc, and the parrots.
-    b.fillStyle = LOOK.shell;
+    // Mortar shells in their arc, and the parrots (they fly clockwise round the ship).
+    const shell = ARMS.mortarShell;
     for (let i = 0; i < sh.n; i++) {
       const k = Math.min(1, sh.age[i] / sh.flight[i]);
       const x = sh.sx[i] + (sh.tx[i] - sh.sx[i]) * k, y = sh.sy[i] + (sh.ty[i] - sh.sy[i]) * k - 4 * LOOK.shellArcPx * k * (1 - k);
-      b.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      bank.draw(b, shell, shell.frames[bank.frameAt(shell, time, i * 0.5)], x, y);
     }
-    const pp = s.parrots;
-    for (let i = 0; i < pp.n; i++) {
-      const x = Math.round(pp.x[i]), y = Math.round(pp.y[i]) - 4, flap = Math.floor(time * 10 + i) % 2;
-      b.fillStyle = LOOK.parrot; b.fillRect(x - 2, y - 1, 4, 3); b.fillRect(x - 3 - flap, y - 2 + flap, 1, 2); b.fillRect(x + 2 + flap, y - 2 + flap, 1, 2);
-      b.fillStyle = LOOK.beak; b.fillRect(x - 1, y - 2, 2, 1);
-    }
+    const pp = s.parrots, bird = ARMS.parrot;
+    for (let i = 0; i < pp.n; i++) bank.draw(b, bird, bird.frames[bank.frameAt(bird, time, i * 1.5)], pp.x[i], pp.y[i] - 4, pp.y[i] > p.y);
 
     // The storm wall (STORM-4): everything behind the line is under the storm.
     if (s.storm) drawStorm(s.storm, camX, camY);
@@ -242,16 +256,9 @@ export function createRenderer(canvas, data, opts = {}) {
           const c = bank.get(fl.frames[fr]);
           b.drawImage(c, Math.round(fx.x[i]) - fl.anchor[0], Math.round(fx.y[i]) - fl.anchor[1]);
         }
-      } else if (k === FX.BLAST) {
-        const t = fx.age[i] / LOOK.blastSec;
-        if (t < 1) {
-          b.globalAlpha = 1 - t;
-          b.fillStyle = LOOK.blast;
-          b.beginPath(); b.arc(fx.x[i], fx.y[i], Math.max(1, fx.v[i] * (0.4 + 0.6 * t)), 0, Math.PI * 2); b.fill();
-          b.fillStyle = LOOK.blastCore;
-          b.beginPath(); b.arc(fx.x[i], fx.y[i], Math.max(1, fx.v[i] * 0.35 * (1 - t)), 0, Math.PI * 2); b.fill();
-          b.globalAlpha = 1;
-        }
+      } else if (k === FX.BLAST || k === FX.SHELL_BLAST) {
+        const spr = blastSprite(k === FX.BLAST ? 'keg' : 'shell', fx.v[i]), fr = Math.floor(fx.age[i] * spr.fps);
+        if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
       } else if (k === FX.HIT) {
         const spr = EFFECTS.hit, fr = Math.floor(fx.age[i] * spr.fps);
         if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
@@ -277,27 +284,36 @@ export function createRenderer(canvas, data, opts = {}) {
     return n;
   }
 
-  // A dark band behind the wall line, its edge, and some slanted rain, in world px.
+  // The storm wall (pass 3): Heron's storm tile behind the wall line at part
+  // opacity (foes under it still show), billowing puffs along the line, and a
+  // lightning strike now and then. All in world px.
   function drawStorm(st, camX, camY) {
     const L = 4 * (bufW + bufH), ux = st.ux, uy = st.uy, vx = -uy, vy = ux;
     const px = ux * st.wall, py = uy * st.wall;
-    b.fillStyle = LOOK.storm;
+    b.globalAlpha = LOOK.stormAlpha;
+    b.fillStyle = stormPatterns[Math.floor(time * EFFECTS.stormCloud.fps) % stormPatterns.length];
     b.beginPath();
     b.moveTo(px + vx * L, py + vy * L); b.lineTo(px - vx * L, py - vy * L);
     b.lineTo(px - vx * L - ux * L, py - vy * L - uy * L); b.lineTo(px + vx * L - ux * L, py + vy * L - uy * L);
     b.closePath(); b.fill();
-    b.strokeStyle = LOOK.stormEdge; b.lineWidth = 2;
-    b.beginPath(); b.moveTo(px + vx * L, py + vy * L); b.lineTo(px - vx * L, py - vy * L); b.stroke();
-    // Rain streaks behind the line: a few short lines that scroll with time.
-    b.strokeStyle = LOOK.stormRain; b.lineWidth = 1;
+    b.globalAlpha = 1;
+    // Puffs along the line, only where it crosses the screen.
     const cx = camX + bufW / 2, cy = camY + bufH / 2, along = (cx - px) * vx + (cy - py) * vy;
-    b.beginPath();
-    for (let k = -24; k <= 24; k++) {
-      const t = along + k * 14, back = 6 + ((k * 37 + Math.floor(time * 40)) % 60 + 60) % 60;
+    const gap = LOOK.stormPuffGapPx, half = Math.ceil((bufW + bufH) / gap), base = Math.floor(along / gap);
+    const puff = EFFECTS.stormPuff, nf = puff.frames.length;
+    for (let k = base - half; k <= base + half; k++) {
+      const t = k * gap, back = LOOK.stormPuffBackPx + ((k * 7) % 3 + 3) % 3 * 2;
       const x = px + vx * t - ux * back, y = py + vy * t - uy * back;
-      b.moveTo(x, y); b.lineTo(x - ux * 5 + vx * 2, y - uy * 5 + vy * 2);
+      if (x < camX - 16 || x > camX + bufW + 16 || y < camY - 16 || y > camY + bufH + 16) continue;
+      bank.draw(b, puff, puff.frames[(Math.floor(time * puff.fps) + ((k % nf) + nf)) % nf], x, y);
     }
-    b.stroke();
+    // A strike every lightningEverySec, at a spot along the line picked from the strike's number.
+    const bolt = EFFECTS.lightning, every = LOOK.lightningEverySec, n = Math.floor(time / every), age = time - n * every;
+    const fr = Math.floor(age * bolt.fps);
+    if (fr < bolt.frames.length) {
+      const t = along + (((n * 97) % 21) - 10) * 12;
+      bank.draw(b, bolt, bolt.frames[fr], px + vx * t - ux * 14, py + vy * t - uy * 14);
+    }
   }
 
   return { draw, resize, get info() { return { scale, bufW, bufH }; } };

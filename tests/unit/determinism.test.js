@@ -33,7 +33,7 @@ function botRun(seed, maxTicks, data = QUICK) {
     s.ev.n = 0;
     prints.push(fingerprint(s));
   }
-  return { prints, mode: s.mode, tick: s.tick, ending: s.ending, ports: s.ports };
+  return { prints, mode: s.mode, tick: s.tick, ending: s.ending, ports: s.ports, leg: s.leg, legTick: s.legTick };
 }
 
 test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, whole bot runs)', () => {
@@ -50,6 +50,18 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
   assert.ok(ported > 0, 'the runs go through port');
   // And different seeds give different runs.
   assert.notEqual(botRun(1, 600).prints.at(-1), botRun(2, 600).prints.at(-1));
+});
+
+test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, a full-length leg 1 on the real data)', () => {
+  // The real 270 s leg 1: wave minutes 1 to 4, surges and lulls, elites and tuna.
+  const maxTicks = DATA.leg.durationSec * DATA.sim.tickHz + 10;
+  for (const seed of [1, 2, 3, 42, 9001]) {
+    const a = botRun(seed, maxTicks, DATA), b = botRun(seed, maxTicks, DATA);
+    assert.ok(a.mode === 'over' || a.leg > 1 || a.legTick >= DATA.leg.durationSec * DATA.sim.tickHz,
+      `seed ${seed}: leg 1 should be played to its end or until the ship sinks`);
+    assert.equal(a.prints.length, b.prints.length);
+    for (let i = 0; i < a.prints.length; i++) assert.equal(a.prints[i], b.prints[i], `seed ${seed} tick ${i + 1}`);
+  }
 });
 
 test('DET-3 three streams (sea, loot, tavern) seeded from the run seed and the stream name', () => {

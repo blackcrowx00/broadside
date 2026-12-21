@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, fingerprint, ringPoint } from '../../web/engine/sim.js';
+import { createRun, step, fingerprint, ringPoint, running } from '../../web/engine/sim.js';
 import { makeStreams, streamSeed, rand } from '../../web/engine/rng.js';
 import { botInput } from '../../web/engine/bot.js';
 import { run, ticks } from './helpers.js';
@@ -23,7 +23,7 @@ test('DET-1 one step is one fixed tick of 1/sim.tickHz seconds and reads one inp
 function botRun(seed, maxTicks) {
   const s = createRun(DATA, { seed });
   const prints = [];
-  while (s.mode === 'sea' && s.tick < maxTicks) {
+  while (running(s) && s.tick < maxTicks) { // the bot also picks cards in the level-up picker
     step(s, botInput(s));
     s.ev.n = 0;
     prints.push(fingerprint(s));
@@ -35,7 +35,7 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
   const maxTicks = DATA.leg.durationSec * DATA.sim.tickHz + 10;
   for (const seed of [1, 2, 3, 42, 9001]) {
     const a = botRun(seed, maxTicks), b = botRun(seed, maxTicks);
-    assert.notEqual(a.mode, 'sea', `seed ${seed}: the run should end`);
+    assert.ok(!running(a), `seed ${seed}: the run should end`);
     assert.equal(a.prints.length, b.prints.length);
     for (let i = 0; i < a.prints.length; i++) assert.equal(a.prints[i], b.prints[i], `seed ${seed} tick ${i + 1}`);
   }

@@ -5,7 +5,9 @@ import { pad } from './input.js';
 import { hud } from './hud.js';
 import { ship, stats } from './ship.js';
 import { xp, gems, coins, pickup } from './xp.js';
-import { gun, slots, weapons, evo } from './weapons.js';
+import { gun, slots as weaponSlots, weapons, evo } from './weapons.js';
+import { slots as crewSlots, crew } from './crew.js';
+import { levelUp } from './levelup.js';
 import { chest, foe, foes, healthPack, boss } from './enemies.js';
 import { waves, wave, caps, coverage } from './waves.js';
 
@@ -15,7 +17,8 @@ export const DATA = {
   pad, hud,
   ship, stats,
   xp, gems, coins, pickup,
-  gun, slots, weapons, evo,
+  gun, weapons, evo, crew, levelUp,
+  slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss,
   waves, wave, caps, coverage,
 };

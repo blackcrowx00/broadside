@@ -7,10 +7,11 @@
 //   - "cover": the same seed with an unsinkable ship, so the whole leg's waves
 //     and coverage are seen.
 // A run is stuck (exit code 1) when it never ends, a number goes NaN, a pool
-// overflows its size, or the foe count passes the CAP-1 cap. Lulls that end
+// overflows its size, the foe count passes the CAP-1 cap, or a level-up picker
+// opens without its cards. The bot picks cards with its seeded rule (bot.js). Lulls that end
 // above caps.lullTargetCoverage are balance flags (CAP-7), not failures.
 import { DATA } from '../web/data/index.js';
-import { createRun, step } from '../web/engine/sim.js';
+import { createRun, step, running } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
 
 const args = process.argv.slice(2);
@@ -23,10 +24,11 @@ const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ), surge =
 
 function check(s) {
   const p = s.ship;
+  if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== DATA.levelUp.cards)) return 'a level-up picker without its cards';
   for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp]) if (!Number.isFinite(v)) return 'NaN in the ship';
   const f = s.foes;
   for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) return `NaN in foe ${i}`;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
+  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
   const normalCap = DATA.caps.maxAlive[s.leg - 1];
   // Elites and tuna may go past the cap (CAP-5); allow for those.
   const extras = (s.count.byType[DATA.waves.leg1.elite] || 0) + (s.count.byType.tuna || 0);
@@ -39,11 +41,14 @@ function runOne(seed, leg, god) {
   let maxCover = 0, sumCover = 0, atCap = 0, maxFoes = 0, err = null;
   const lullMisses = [];
   const limit = legTicks + 10;
-  while (s.mode === 'sea' && s.tick < limit) {
+  let calls = 0;
+  while (running(s) && s.tick < limit && calls++ < limit * 4) {
+    const t0 = s.tick;
     step(s, botInput(s));
     s.ev.n = 0;
     err = check(s);
     if (err) break;
+    if (s.tick === t0) continue; // a pick that opened the next queued picker: no tick
     maxCover = Math.max(maxCover, s.coverage);
     sumCover += s.coverage;
     if (s.coverage >= DATA.caps.maxCoverage) atCap++;
@@ -53,7 +58,7 @@ function runOne(seed, leg, god) {
       lullMisses.push(`${(s.legTick / HZ).toFixed(0)} s ${(100 * s.coverage).toFixed(0)}%`);
     }
   }
-  if (!err && s.mode === 'sea') err = `never ended (still at sea after ${s.tick} ticks)`;
+  if (!err && running(s)) err = `never ended (still at sea after ${s.tick} ticks)`;
   return { seed, leg, god, err, mode: s.mode, sec: s.legTick / HZ, level: s.ship.level, sunk: s.ship.sunk, gold: s.ship.gold,
     maxCover, meanCover: sumCover / Math.max(1, s.tick), atCapShare: atCap / Math.max(1, s.tick), maxFoes, lullMisses };
 }

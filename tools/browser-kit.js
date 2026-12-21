@@ -18,6 +18,7 @@ export const fastForward = (page, ticks) => page.evaluate(async n => {
   const { step } = await import('./engine/sim.js');
   const { botInput } = await import('./engine/bot.js');
   const s = window.__game.sim;
-  for (let i = 0; i < n && s.mode === 'sea'; i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
+  // botInput also picks a card whenever the level-up picker is open, so the run goes on.
+  for (let i = 0; i < n && (s.mode === 'sea' || s.mode === 'levelUp'); i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
   return s.legTick;
 }, ticks);

@@ -34,7 +34,7 @@
     <button data-leg="2">Leg 2 preview</button>
     <button data-leg="3">Leg 3 preview</button>
   </div>
-  <p class="small">First playable build: no level-up cards, port or boss yet. <span id="version"></span></p>
+  <p class="small">Early build: level-ups and four weapons; no chests, port or boss yet. <span id="version"></span></p>
 </section>
 
 <section id="pause" class="screen" hidden>
@@ -43,6 +43,21 @@
     <button id="continue" class="big">Continue</button>
     <button id="quit">Quit run</button>
   </div>
+</section>
+
+<section id="levelup" class="screen" hidden>
+  <h2>Level up!</h2>
+  <div class="row cards">
+    <button class="card" data-card="0"><span class="key">1</span><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="1"><span class="key">2</span><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="2"><span class="key">3</span><b></b><i></i><span class="what"></span></button>
+  </div>
+  <div class="row">
+    <button id="reroll">Reroll</button>
+    <button id="banish">Banish</button>
+    <button id="skip">Skip</button>
+  </div>
+  <p class="small" id="pickhint">Pick one (or keys 1 to 3).</p>
 </section>
 
 <section id="over" class="screen" hidden>

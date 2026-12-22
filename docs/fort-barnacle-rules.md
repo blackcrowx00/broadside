@@ -4,14 +4,14 @@ Skua and Corvin, 2026-12-22, from the owner's playtest of 0.3.3. When it is buil
 
 **In one line:** at the end of leg 3 you are swept into a round arena, alone with Fort Barnacle, and every attack lights up on the water before it lands.
 
-**What the owner said:** you get teleported to another room and fight the boss there; it has different attack types: it lights up on the ground and charges forward, it shoots out circles as it does now, and other patterns. Everything else, and every number, is our starting choice. The ones most worth the owner's eye are marked (pick).
+**What the owner said:** you get teleported to another room and fight the boss there; it has different attack types: it lights up on the ground and charges forward, it shoots out circles as it does now, and other patterns. Everything else, and every number, is our starting choice. The owner has settled two of them: the storm ring only stops ships, and the stages replace the angry timer.
 
 **Needs first:** the arena and the warn-then-land attacks from the whirlpool (`docs/whirlpool-rules.md`, being built on `agent/tern/whirlpool`). This fight uses those, not its own copies.
 
 ## Into the arena
 
 - **BOSS-8** (replaces the spawn in BOSS-1) When leg 3's timer reaches `leg.durationSec`, play stops for `boss.introSec` (2) with the boss's name on screen. Then the ship and the boss are alone in the arena. Every gem, coin, pack, crate and chest left on the sea comes to the ship first, so nothing is lost. Foes still afloat are gone, with no drops.
-- **BOSS-9** The arena has no rocks, islands or seaweed. Its storm ring stops the ship and the boss like a rock (TERR-4) and never hurts. (pick)
+- **BOSS-9** The arena has no rocks, islands or seaweed. Its storm ring stops the ship and the boss like a rock (TERR-4) and never hurts. (The owner, 2026-12-22.)
 - **BOSS-10** No waves and no escorts. The only other foes are the crabs from BOSS-15, so `boss.escortRatePerSec` goes away.
 - **BOSS-11** There is no time limit, unlike the whirlpool. Winning wins the run (RUN-5) and sinking ends it (RUN-6), as now.
 
@@ -42,7 +42,7 @@ One attack at a time. Each has a **warning** on the water in the exact shape tha
 
 ## What happens to today's rules
 
-- **BOSS-4 (angry after 2 and a half minutes) goes away.** The stages do its job, and they go by how well you fight, not by the clock. (pick)
+- **BOSS-4 (angry after 2 and a half minutes) goes away.** The stages do its job, and they go by how well you fight, not by the clock. (The owner agreed, 2026-12-22.)
 - **BOSS-6 (the squall) stays** as the thing that ends a fight that goes nowhere, since there is no time limit.
 - BOSS-2, BOSS-3's shot numbers and BOSS-5 stay. BOSS-7's angry warnings are replaced by the stage messages; the squall's stay.
 
@@ -58,8 +58,3 @@ One attack at a time. Each has a **warning** on the water in the exact shape tha
 2. Heron: the glow, the daze, and three looks for the shell as it cracks.
 3. Petrel: the wins for each ship (targets: Sloop 35% to 55%, Brigantine 55% to 60%, Frigate 60% to 65%), a fight of about 60 to 150 seconds, no stuck runs. `boss.hp` is tuned here: today's fights take 137 to 191 seconds on average when won.
 4. The balance pass the Brigantine is waiting for (47% in 0.4.1).
-
-## For the owner
-
-1. Should touching the storm ring only stop you (the pick), or hurt a little?
-2. Is it right that the angry timer goes away and the stages take over?

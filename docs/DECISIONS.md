@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner: Fort Barnacle's new fight)
+- **The arena's storm ring only stops ships, like a rock; it never hurts.** Reason: the owner's answer, and the same as their rule for rocks.
+- **The boss no longer gets angry after 150 seconds; three stages by its health make it harder instead** (when the new fight is built; BOSS-4 stays until then). Reason: the owner agreed that it should depend on how you fight, not on the clock.
+- **It is built after the whirlpool, on the whirlpool's arena and attacks.** Reason: the owner said to keep that order, and both fights need the same parts. Draft: `docs/fort-barnacle-rules.md`.
+
 ## 2026-12-22 (Corvin: four more foes, 0.4.1)
 - **Starting numbers for the War Drummer, Bomb Barge, Snapper Turtle and Crab Nest** (FOE-21 to FOE-24). In the wave tables they take the place of some Raiders and Crabs, so the wave rates stay the same; nests and their crabs come on top.
 - **Bombs show a ring for their whole flight, and any ship can sail out of it, even from a standstill in seaweed** (a data check). Reason: the owner wants attacks that light up first; the new boss will use the same bombs and rings.

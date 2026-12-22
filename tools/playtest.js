@@ -29,6 +29,8 @@
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
 // full strength).
+// The boss (play pass): fights that reach the squall (BOSS-6), and for each sinking there the hull
+// 2 s before and the biggest loss in any 0.5 s. tools/stall.js is the stall test.
 // Runaway builds (play pass): the longest time at sea without losing hull, and
 // what the ship carried, so a build that stops taking damage shows up.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -86,6 +88,15 @@ function inView(s, k) {
   return Math.abs(f.x[k] - s.ship.x) < d.view.refW / 2 + cr && Math.abs(f.y[k] - s.ship.y) < d.view.refH / 2 + cr;
 }
 
+// A sinking at the boss, from the last leg's hull after each tick (the boss came at `from`): the hull
+// 2 s before the end, and the most hull lost in any 0.5 s of the fight, the last hit counted in full (the drop from one tick to another at most 0.5 s later).
+function sinkingOf(hulls, from, maxHull) {
+  const end = hulls.length - 1, half = Math.round(HZ / 2);
+  let worst = 0;
+  for (let i = Math.max(0, from); i < end; i++) for (let j = i + 1; j <= Math.min(end, i + half); j++) worst = Math.max(worst, hulls[i] - hulls[j]);
+  return { hull2s: hulls[Math.max(0, end - 2 * HZ)], maxHull, worstHalfSec: worst };
+}
+
 function newLeg() {
   return { maxCover: 0, maxAt: 0, sumCover: 0, ticks: 0, atCap: 0, longestAtCap: 0, episodes: [], lullMisses: [], maxFoes: 0,
     minMove1s: Infinity, minPath1s: Infinity, aliveCapTicks: 0, coverGateTicks: 0, level: 0, sunk: 0, endedHere: false,
@@ -104,7 +115,7 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
   const data = dataFor(setup, patch);
   const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec)]);
   const cap = DATA.caps.maxCoverage;
-  // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-4 makes it end).
+  // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-6 makes it end).
   const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
   const s = createRun(data, { seed, god, leg: start, ranks, hull, ...evolvedStart(evolved) });
@@ -112,7 +123,8 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
   const eliteNames = Object.keys(data.foes).filter(t => data.foes[t].elite), eliteTypes = eliteNames.map(t => s.typeIndex[t]);
   const elitesCome = () => eliteNames.reduce((a, t) => a + (s.count.byType[t] || 0), 0);
   const r = { evolved, bot, target: null, loot: {}, evos: [], setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {},
-    goldFirstPort: null, buildAtBoss: null, calmToEnd: 0 };
+    goldFirstPort: null, buildAtBoss: null, calmToEnd: 0, sank: null };
+  const hulls = []; // the hull after each tick of the last leg
   const buildOf = () => [...s.weapons.map(w => (w.from ? w.id : `${w.id}:${w.level}`)), ...s.crew.map(c => `${c.id}:${c.level}`)];
   // Every XP the ship has collected (XP-4, XP-5): the levels it has gained plus its progress.
   const xpTotal = () => { let t = s.ship.xp; for (let L = 1; L < s.ship.level; L++) t += xpToNext(data, L); return t; };
@@ -143,6 +155,7 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
       const L = r.legs[curLeg], maxAlive = data.caps.maxAlive[s.leg - 1];
       const p = s.ship, f = s.foes;
       if (s.phase === 'boss' && bossAt < 0) { bossAt = s.tick; r.levelAtBoss = p.level; r.xpAt.boss = xpTotal(); r.buildAtBoss = buildOf(); }
+      if (s.leg === data.run.legs) hulls.push(p.hull);
       if (s.mode === 'port' && r.goldFirstPort == null) r.goldFirstPort = { earned: s.goldEarned, onHand: p.gold };
       // Hull lost and mended at sea, per tick (a new leg's first tick and a max-hull change don't count).
       if (s.mode !== 'port' && s.ship.maxHull === max0 && s.tick === t0 + 1) {
@@ -209,6 +222,7 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
   r.mode = s.mode; r.ending = s.ending; r.leg = s.leg; r.sec = s.tick / HZ; r.level = s.ship.level; r.sunk = s.ship.sunk;
   r.phase = s.phase; r.endLegSec = s.legTick / HZ; r.build = buildOf(); r.calmToEnd /= HZ;
   r.bossSec = bossAt >= 0 ? (s.tick - bossAt) / HZ : null;
+  if (s.ending === 'sunk' && s.phase === 'boss') r.sank = sinkingOf(hulls, hulls.length - 1 - (s.tick - bossAt), s.ship.maxHull);
   const res = results(s);
   r.gold = res.goldAtSea; r.doubloons = res.doubloons;
   const dmgAll = res.damage.reduce((a, x) => a + x.total, 0);
@@ -350,6 +364,15 @@ if (!isMainThread) {
     const sunk = rs.filter(r => r.ending === 'sunk');
     const where = {}; for (const r of sunk) { const k = `leg ${r.leg} ${r.phase}`; where[k] = (where[k] || 0) + 1; }
     console.log(`\n${setup}, play pass: where the bot sank: ${Object.entries(where).sort().map(([k, n]) => `${k} ${n}`).join(', ') || 'never'}`);
+    // The squall (BOSS-6), and how suddenly the ship sinks at the boss (BOSS-4).
+    const fights = rs.filter(r => r.bossSec != null), long = fights.filter(r => r.bossSec > PATCHED.boss.squallAfterSec);
+    console.log(`  boss fights past ${PATCHED.boss.squallAfterSec} s (the squall): ${long.length} of ${fights.length}${long.length ? `: ${long.map(r => `${r.ending === 'victory' ? 'won' : 'sank'} at ${r.bossSec.toFixed(0)} s (seed ${r.seed})`).join(', ')}` : ''}`);
+    const ends = rs.filter(r => r.sank);
+    if (ends.length) {
+      const h = ends.map(r => r.sank.hull2s), top = ends.reduce((a, r) => (r.sank.hull2s > a.sank.hull2s ? r : a)), big = ends.reduce((a, r) => (r.sank.worstHalfSec > a.sank.worstHalfSec ? r : a));
+      console.log(`  sinkings at the boss: ${ends.length}; hull 2 s before: ${mean(h).toFixed(0)} mean, ${top.sank.hull2s.toFixed(0)} of ${top.sank.maxHull} highest (seed ${top.seed}); biggest loss in any 0.5 s: ${mean(ends.map(r => r.sank.worstHalfSec)).toFixed(0)} mean, ${big.sank.worstHalfSec.toFixed(0)} highest (seed ${big.seed})`);
+      for (const r of ends) console.log(`    seed ${r.seed}: sank at ${r.bossSec.toFixed(0)} s; hull 2 s before ${r.sank.hull2s.toFixed(0)} of ${r.sank.maxHull}; biggest loss in 0.5 s ${r.sank.worstHalfSec.toFixed(0)}`);
+    } else console.log('  sinkings at the boss: none');
     const fp = rs.filter(r => r.goldFirstPort).map(r => r.goldFirstPort);
     if (fp.length) console.log(`  gold at the first port: earned ${mean(fp.map(x => x.earned)).toFixed(0)} mean (${Math.min(...fp.map(x => x.earned))} to ${Math.max(...fp.map(x => x.earned))}), on hand ${mean(fp.map(x => x.onHand)).toFixed(0)} mean (${fp.length} runs)`);
     const dbl = rs.map(r => r.doubloons).sort((a, b) => a - b);

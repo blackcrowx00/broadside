@@ -5,6 +5,17 @@ import { portArrow } from '../art/sprites/port.js';
 // The drawn arrow's reach from its anchor, in game px: [left, right, top, bottom].
 export const ARROW_BOX = [portArrow.anchor[0], portArrow.w - portArrow.anchor[0], portArrow.anchor[1], portArrow.h - portArrow.anchor[1]];
 
+// BOSS-7: the words in the place of the boss's name, by its age in ticks (bossAge). `angry`
+// also shows the angry mark; `kind` picks the words' colours.
+export function bossWords(data, age) {
+  const b = data.boss, from = sec => age >= Math.round(sec * data.sim.tickHz), angry = from(b.enrageAfterSec);
+  if (from(b.squallAfterSec)) return { text: 'Storm! Losing hull!', kind: 'storm', angry };
+  if (from(b.squallAfterSec - b.squallWarnSec)) return { text: 'Storm coming! Sink the fort!', kind: 'storm', angry };
+  if (angry) return { text: 'ANGRY!', kind: 'angry', angry };
+  if (from(b.enrageAfterSec - b.enrageWarnSec)) return { text: 'Getting angry!', kind: 'angry', angry };
+  return { text: b.name, kind: '', angry };
+}
+
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):
 // w × h is the drawn screen, (cx, cy) the screen centre (default its middle),
 // (bx, by) the buoy on screen, safe = [left, right, top, bottom] safe-area insets,

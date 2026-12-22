@@ -949,3 +949,37 @@ export const stopped = { w: 10, h: 11, anchor: [5,10], fps: 3, frames: [
     '....OO....',
   ],
 ] };
+
+// Marker over Fort Barnacle while it is angry (BOSS-7), 14 x 13: a red face with heavy brows and bared teeth.
+export const angry = { w: 14, h: 13, anchor: [7,12], fps: 3, frames: [
+  [
+    '....OOOOOO....',
+    '..OOqqqqqqOO..',
+    '.OqqqqqqqqqRO.',
+    '.OqOOqqqqOORO.',
+    'OqqqOOqqOOqRRO',
+    'OqqEEOqqOEERRO',
+    'OqqEOEqqEOERRO',
+    'OqRRRRRRRRRRRO',
+    'OqRROOOOOORRRO',
+    '.OROEOEEOEORO.',
+    '.ORROOOOOORRO.',
+    '..OORRRRRROO..',
+    '....OOOOOO....',
+  ],
+  [
+    '....OOOOOO....',
+    '..OOqqqqqqOO..',
+    '.OqqqqqqqqqRO.',
+    '.OOOqqqqqqOOO.',
+    'OqqOOOqqOOORRO',
+    'OqqEEOOOOEERRO',
+    'OqqEOEqqEOERRO',
+    'OqRRRRRRRRRRRO',
+    'OqROOOOOOOORRO',
+    '.OOEEOEEOEEOO.',
+    '.OROOOOOOOORO.',
+    '..OORRRRRROO..',
+    '....OOOOOO....',
+  ],
+] };

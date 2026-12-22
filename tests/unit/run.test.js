@@ -1,6 +1,6 @@
 // The whole run: RUN-1, RUN-2 (Shipyard part), RUN-3 (port part), RUN-5, RUN-8
 // to RUN-10, FOE-7, GOLD-2, GOLD-3, STORM-1 to STORM-8, PORT-1 to PORT-4, SHOP-1
-// to SHOP-6, LVL-10 (shop part), BOSS-1 to BOSS-5, META-1, META-2, META-6, DET-7.
+// to SHOP-6, LVL-10 (shop part), BOSS-1 to BOSS-3, BOSS-5 (BOSS-4, BOSS-6 and BOSS-7: boss.test.js), META-1, META-2, META-6, DET-7.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
 import {
   createRun, step, command, running, spawnFoe, dropGem, dropCoin, dropChest, applyUpgrade, upgradePool,
-  behindWall, bossIndex, bossMult, shopPrice, rerollPrice, offerInfo, results, doubloonsFor, fingerprint, EV,
+  behindWall, bossIndex, shopPrice, rerollPrice, offerInfo, results, doubloonsFor, fingerprint, EV,
 } from '../../web/engine/sim.js';
 import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
@@ -665,29 +665,6 @@ test('BOSS-3 every boss.volleySec the boss fires boss.volleyShots shots evenly s
   const hull = t.ship.hull;
   ticks(t, Math.ceil(100 / DATA.boss.shotSpeedPxPerSec * HZ));
   assert.ok(near(hull - t.ship.hull, DATA.boss.shotDamage, 1e-4), `${hull - t.ship.hull}`);
-});
-
-test('BOSS-4 after boss.enrageAfterSec alive the boss\'s speed and damage × boss.enrageMult, and again every boss.enrageEverySec', () => {
-  const b = DATA.boss;
-  assert.equal(bossMult(DATA, b.enrageAfterSec - 0.1), 1);
-  assert.ok(near(bossMult(DATA, b.enrageAfterSec), b.enrageMult));
-  assert.ok(near(bossMult(DATA, b.enrageAfterSec + b.enrageEverySec - 0.1), b.enrageMult));
-  assert.ok(near(bossMult(DATA, b.enrageAfterSec + b.enrageEverySec), b.enrageMult ** 2));
-  assert.ok(near(bossMult(DATA, b.enrageAfterSec + 5 * b.enrageEverySec), b.enrageMult ** 6));
-  // In the run: its speed and its touch and shot damage.
-  const s = run(d => { short(d); d.run.legs = 1; });
-  noGuns(s);
-  s.god = true;
-  toLegEnd(s);
-  ticks(s, Math.round((b.enrageAfterSec + b.enrageEverySec) * HZ) + 1);
-  const i = bossIndex(s);
-  assert.ok(near(s.foes.spd[i], b.speedPxPerSec * b.enrageMult ** 2, 1e-4));
-  assert.ok(near(s.foes.dmg[i], b.touchDamage * b.enrageMult ** 2, 1e-4));
-  s.foeShots.n = 0; s.foes.aux[i] = b.volleySec;
-  ticks(s, 1);
-  assert.ok(near(s.foeShots.dmg[0], b.shotDamage * b.enrageMult ** 2, 1e-3));
-  // So a fight always ends: in time the boss outruns the ship.
-  assert.ok(b.speedPxPerSec * bossMult(DATA, 600) > DATA.ship.speedPxPerSec);
 });
 
 test('BOSS-5 the boss is never blocked by a cap and never recycled', () => {

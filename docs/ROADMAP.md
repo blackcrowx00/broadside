@@ -102,8 +102,12 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
 - [x] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
   - 2026-12-22 (branch `agent/petrel/content-playtest`): Petrel's content playtest is in `docs/PLAYTESTS.md`, "Playing the Content build". Its two release fixes are in 0.3.0: the Wheel's covered odds list, and the update that could stick on the old game. Its "fix soon" list is open.
   - 2026-12-22 (Tern, branch `agent/tern/balance-rules`): the rules Skua asked for are built, and `npm run playtest -- --bot recipe` goes for one evolution.
-  - 2026-12-22 (branch `agent/skua/balance-pass`, v0.3.0): balance pass 2. The bot wins 48% in the Sloop, 58% in the Brigantine and 68% in the Frigate, and 35% of Sloop runs evolve something. Report in `docs/PLAYTESTS.md`.
+  - 2026-12-22 (branch `agent/skua/balance-pass`, v0.3.0): balance pass 2. The bot wins 48% in the Sloop, 58% in the Brigantine and 68% in the Frigate, and 35% of Sloop runs evolve something. Report in `docs/PLAYTESTS.md`. (Measured before the last chest change; the released 0.3.0 wins 53%, 56% and 68%.)
 - [x] Release 0.3.0 on GitHub Pages (broadside #30).
+- [ ] Tern: the boss's anger, with a clear warning and a limit on how hard it can hit (owner, 2026-12-22).
+  - 2026-12-22 (branch `agent/tern/boss-anger`, v0.3.1): BOSS-4 rewritten, BOSS-6 (the squall) and BOSS-7 (the warnings) added; item 3 of Petrel's list. `?boss=145` starts a test run at the boss at that age (not banked). New: `tools/stall.js`, `tools/boss-checks.js`; `npm run playtest` prints fights that reach the squall and how suddenly the ship sinks at the boss. Pictures: `art/review/shots/boss-*.png`.
+  - Next: Corvin's trials of the numbers, then Jack's review.
+  - Open: a crowd can nearly stop the Frigate (FOE-2; seed 539492 in `docs/PLAYTESTS.md`). Asked the owner.
 
 Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, islands and reefs, the Storm level dial, and everything in Polish.
 

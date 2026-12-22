@@ -39,8 +39,14 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) spawns on the spawn ring instead of a Storm Front. Normal waves stop; escorts then spawn at `boss.escortRatePerSec` (1.0) using the leg's last-minute mix (WAVE-2), still under the caps (CAP rules).
 - **BOSS-2** The boss has `boss.hp` (9000) hit points, moves at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3) and has a body radius of `boss.radiusPx` (30).
 - **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (12) if it overlaps the ship, then disappears.
-- **BOSS-4** Once the boss has been alive for `boss.enrageAfterSec` (150), its speed and all its damage are multiplied by `boss.enrageMult` (1.25), and again every `boss.enrageEverySec` (30) after that, so a boss fight always ends.
+- **BOSS-4** Once the boss has been alive for `boss.enrageAfterSec` (150), it is angry until the run ends. Its touch and shot damage are × `boss.enrageDamageMult` (1.3), its speed × `boss.enrageSpeedMult` (1.75), and it fires every `boss.enrageVolleySec` (3) instead of every `boss.volleySec`. It gets angry once; nothing grows after that. Time alive counts play ticks only. A volley timer already running keeps its time; shots already flying keep their damage.
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
+- **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 435 s, 3 from 450 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes.
+- **BOSS-7** Warnings, drawing only. Words take the place of the boss's name above its health bar; there is no banner.
+  - From `boss.enrageWarnSec` (5) before it gets angry: "Getting angry!"
+  - While it is angry: "ANGRY!". From then on, an angry-face mark also shows by the bar and above the fort, until the run ends.
+  - From `boss.squallWarnSec` (10) before the squall: "Storm coming! Sink the fort!"
+  - During the squall: "Storm! Losing hull!"
 
 ## 2. Moving
 
@@ -439,7 +445,7 @@ Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds
 CREW-1 to CREW-4 apply (percentages add up across levels).
 
 - **CREW-6** Spyglass: +`reachPct` (8) % per level to every weapon's `rangePx`, `shotSpeedPxPerSec` and `leapPx`, evolved weapons included. The Mortar and Chain Shot still aim only inside the reference view. Kegs, Parrot and Flares have none of these stats and don't change.
-- **CREW-7** Iron Figurehead: each hit on the ship does `hitCutPct` (6) % less per level (30% at level 5). A hit is touch damage (Fire Ships and the boss included) or a foe's or boss's shot. The storm's damage (STORM-5) is not a hit.
+- **CREW-7** Iron Figurehead: each hit on the ship does `hitCutPct` (6) % less per level (30% at level 5). A hit is touch damage (Fire Ships and the boss included) or a foe's or boss's shot. The storm's damage (STORM-5) and the squall's (BOSS-6) are not hits.
 - **CREW-8** Quartermaster: coins picked up at sea are worth +`goldPct` (8) % per level. Only coins: not skip gold, Gold Pouch, chest or tavern gold. The fraction is kept for the run and paid as 1 gold on the pickup that completes it. It is sea gold (GOLD-2).
 - **CREW-9** Ship's Cat: gems are worth +`xpPct` (8) % XP per level when picked up. XP may hold a fraction; it is never rounded in the rules, and the screen rounds down.
 
@@ -646,8 +652,14 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
 | `boss.escortRatePerSec` | 1.0 | `web/data/enemies.js` |
 | `boss.enrageAfterSec` | 150 (balance pass 2, 2026-12-22; was 120) | `web/data/enemies.js` |
-| `boss.enrageMult` | 1.25 | `web/data/enemies.js` |
-| `boss.enrageEverySec` | 30 | `web/data/enemies.js` |
+| `boss.enrageDamageMult` | 1.3 (0.3.1; replaces `enrageMult`) | `web/data/enemies.js` |
+| `boss.enrageSpeedMult` | 1.75 (0.3.1) | `web/data/enemies.js` |
+| `boss.enrageVolleySec` | 3 (0.3.1) | `web/data/enemies.js` |
+| `boss.enrageWarnSec` | 5 (0.3.1) | `web/data/enemies.js` |
+| `boss.squallAfterSec` | 420 (0.3.1) | `web/data/enemies.js` |
+| `boss.squallDamagePerSec` | 1 (0.3.1; also how much is added each step) | `web/data/enemies.js` |
+| `boss.squallStepSec` | 15 (0.3.1) | `web/data/enemies.js` |
+| `boss.squallWarnSec` | 10 (0.3.1) | `web/data/enemies.js` |
 | `waves.leg1.ratePerMin` | [1.5, 2.4, 3.3, 4.1, 4.5] (balance pass 2, 2026-12-22; was [1.5, 2.2, 3.0, 3.8, 4.5]) | `web/data/waves.js` |
 | `waves.leg1.mixPerMin` | as in the wave table, section 4 | `web/data/waves.js` |
 | `waves.leg1.elitesAtSec` | [130, 190] | `web/data/waves.js` |

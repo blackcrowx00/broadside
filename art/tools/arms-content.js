@@ -228,6 +228,13 @@ export const stopped = () => [
   pad(['...EE...', '..E..N..', '...EN...', '.EEENNN.', '...EN...', 'E..EN..N', 'EE.EN.NN', '.EEENNN.', '...NN...']),
 ];
 
+// ---------- Marker over Fort Barnacle once it is angry (BOSS-7): a red face, heavy brows down to the middle, bared teeth ----------
+// It reads by its shape, not its colour. Frame 1 is the same face puffed up: brows lower, mouth wider.
+export const angry = () => [
+  pad(['...qqqqqq...', '.qqqqqqqqqR.', '.qOOqqqqOOR.', 'qqqOOqqOOqRR', 'qqEEOqqOEERR', 'qqEOEqqEOERR', 'qRRRRRRRRRRR', 'qRROOOOOORRR', '.ROEOEEOEOR.', '.RROOOOOORR.', '...RRRRRR...']),
+  pad(['...qqqqqq...', '.qqqqqqqqqR.', '.OOqqqqqqOO.', 'qqOOOqqOOORR', 'qqEEOOOOEERR', 'qqEOEqqEOERR', 'qRRRRRRRRRRR', 'qROOOOOOOORR', '.OEEOEEOEEO.', '.ROOOOOOOOR.', '...RRRRRR...']),
+];
+
 // ---------- Starfall's landing blast: a five-pointed star bursts, then a gold ring and sparks; 5 frames ----------
 export function starBlast(r) {
   const S = 2 * r + 3, c = r + 1.5;

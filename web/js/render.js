@@ -5,12 +5,12 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
+import { EV, MOVE, isDiving, bossAge, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
-import { buoyArrow } from './hud.js';
+import { buoyArrow, bossWords } from './hud.js';
 import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
 import * as BOSS from '../art/sprites/boss.js';
@@ -96,7 +96,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.angry, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
@@ -366,6 +366,13 @@ export function createRenderer(canvas, data) {
       if (f.slowLeft[i] <= 0 || f.hp[i] <= 0 || isDiving(s, i)) continue;
       const spr = f.slowPct[i] >= 100 ? EFFECTS.stopped : EFFECTS.slowed;
       bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.37)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] - 1);
+    }
+
+    // BOSS-7: the angry mark, just over the fort (nothing slows the boss, so no other marker is there).
+    const bi = bossIndex(s);
+    if (bi >= 0 && bossWords(data, bossAge(s)).angry) {
+      const spr = EFFECTS.angry;
+      bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], f.x[bi], f.y[bi] - foeSprites[f.type[bi]].anchor[1] - 1);
     }
 
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.

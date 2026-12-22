@@ -2,6 +2,21 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: The boss's new anger (0.3.1)
+
+By Corvin: `npm run playtest -- --setups caps --seeds 120 --passes play --hull <ship>`, the plain bot.
+
+| Ship | Wins, 0.3.0 | Wins, 0.3.1 | With a volley every 2 s | Hull 2 s before sinking at the boss (mean, highest) | Biggest loss in any 0.5 s | Fights past 7:00 |
+|---|---|---|---|---|---|---|
+| Sloop | 64 (53%) | 65 (54%) | 66 | 26, 55 | 42 | 3 of 74 |
+| Brigantine | 67 (56%) | 72 (60%) | 71 | 13, 31 | 30 | 6 of 77 |
+| Frigate | 81 of 119 (68%) | 83 of 119 (70%) | 83 of 119 | 11, 11 | 15 | 0 of 85 |
+
+- The 0.3.0 column is Jack's run of the released game on the same seeds. "Balance pass 2" below says 48%, 58% and 68%, because its runs were made before the chest drift went from 120 to 140.
+- The one-hit sinkings are gone from these runs. The squall is reached now and then, and two ships still won in it.
+- The Frigate with 160 hull and a volley every 2 s: 79 of 119 (66%). Not used.
+- **Found, not fixed: a crowd can nearly stop the Frigate.** Seed 539492, leg 2: it sailed 9.7 px in one second at full steering, then sank; the playtest counts that as a stuck run (so 119). Foes may push a ship 1 px a tick (`crowd.maxPushPx`), 60 px a second, and the Frigate sails at 70. The live 0.3.0 does the same on that seed. Waiting for the owner's word.
+
 ## 2026-12-22: Playing the Content build (0.2.8 with balance pass 2), before 0.3.0
 
 By Petrel. Played in Chromium with touch, sideways, at iPhone SE and iPhone 15 size (with the 15's notch and home bar). Screens were tapped for real; the sailing between them was speeded up with the bot's steering. Pictures are in `docs/shots/content-playtest/`.
@@ -17,7 +32,7 @@ New tests in `tests/e2e/phone.test.js` catch both. **Three of them fail until th
 
 ### Fix soon
 
-3. **A long boss fight ends in one or two hits, with no warning on screen.** Fort Barnacle's anger (BOSS-4) has no limit and nothing shows it. Seed 40595: hull 96 of 100 two seconds before sinking, 363 s into the fight; one touch did 149. Seed 88109: hull 168 of 180, 318 s in. Show the anger, or cap it (Skua's call).
+3. **A long boss fight ends in one or two hits, with no warning on screen.** Fort Barnacle's anger (BOSS-4) has no limit and nothing shows it. Seed 40595: hull 96 of 100 two seconds before sinking, 363 s into the fight; one touch did 149. Seed 88109: hull 168 of 180, 318 s in. Show the anger, or cap it (Skua's call). **Fixed in 0.3.1:** it gets angry once, with set limits, and the words and an angry face show it (BOSS-4, BOSS-6, BOSS-7).
 4. **Picking sensibly wins far more than the bot's near-random picks.** Same steering, 0 ranks, Sloop, 16 seeds: 14 wins when the picks level up what is aboard and take the matching crew. The target of 35% to 55% is for the near-random bot. A person dodges differently, so watch the family's first runs before changing anything.
 5. **On an iPhone SE, a kill count of 4 digits runs under the "Shipwright" heading** (leg 2's port), and just touches "Evolution!". `shipwright-kills-se.png`
 6. **The storm and boss banners cover the top of the ship on an iPhone SE**, in a moment that needs steering. `storm-banner-se.png`, `boss-banner-se.png`

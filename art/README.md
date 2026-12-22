@@ -234,6 +234,7 @@ Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built int
 | `effects.js` | `stormBolt` | 21×60 | 4, 14 (one-shot) | the foot of the bolt, on the foe struck |
 | | `slowed` | 7×9 | 2, 3 (loop) | bottom middle |
 | | `stopped` | 10×11 | 2, 3 (loop) | bottom middle |
+| | `angry` | 14×13 | 2, 3 (loop) | bottom middle. Over Fort Barnacle while it is angry (BOSS-7, 0.3.1, by Tern in Heron's style); placed like the other markers. `icons.js` has its first frame as `angryBoss`, for the health bar |
 
 **Layers.** Burning patches go on the water layer, right after the sea and under gems and foes: they are mostly clear, but they would hide a foe if drawn over it. Boarders go over their foe. Ropes, harpoons, shots and flares go over foes; blasts, the bolt and the markers go last.
 

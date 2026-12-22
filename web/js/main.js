@@ -12,10 +12,11 @@
 //   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
 //                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not
+//   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon or ?hull is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull or ?boss is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
-import { createRun, command, offerInfo, rerollPrice, bossIndex } from '../engine/sim.js';
+import { createRun, command, offerInfo, rerollPrice, bossIndex, bossAge } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
@@ -30,6 +31,7 @@ import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
+import { bossWords } from './hud.js';
 import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { VERSION } from '../version.js';
@@ -43,8 +45,10 @@ const opts = {
   target: Number(q.get('target') || 0),
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
   hull: Object.hasOwn(DATA.hulls, q.get('hull') || '') ? q.get('hull') : null,
+  bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
   debug: q.get('debug') === '1',
 };
+if (opts.bossAge != null) opts.leg = DATA.run.legs;
 
 const $ = id => document.getElementById(id);
 const HZ = DATA.sim.tickHz;
@@ -58,7 +62,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -311,6 +315,7 @@ function start(leg) {
     tavernUI.clearNote();
     clock.acc = 0;
     input.reset();
+    hud(); // at once, so nothing from the last run (a boss warning) shows for a moment
     flowEvent(flow, 'start');
   }
 }
@@ -358,7 +363,13 @@ function hud() {
   $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim);
   $('bosshud').hidden = b < 0;
-  if (b >= 0) { $('bossname').textContent = DATA.boss.name; $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`; }
+  if (b >= 0) {
+    const w = bossWords(DATA, bossAge(sim)); // BOSS-7
+    $('bossname').textContent = w.text;
+    $('bosshud').dataset.kind = w.kind;
+    $('bossclaw').hidden = w.angry; $('bossangry').hidden = !w.angry;
+    $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`;
+  }
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 

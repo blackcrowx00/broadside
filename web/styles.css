@@ -181,9 +181,15 @@ canvas[hidden] { display: none !important; }
 .banner.boss p { color: var(--sand); }
 
 /* The boss's hit points under the HUD readout. */
-#bosshud { display: flex; align-items: center; gap: 6px; margin-top: 5px; max-width: 460px; font-size: 12px; }
+#bosshud { display: flex; align-items: center; gap: 6px; margin-top: 4px; max-width: 460px; font-size: 12px; }
+#bosshud .mark { flex: none; display: grid; place-items: center; width: 28px; height: 26px; } /* the claw, or the angry face (BOSS-7) */
+#bosshud .life { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+#bosshud .life .bar { flex: none; align-self: stretch; box-sizing: border-box; height: 11px; }
+#bossname { line-height: 15px; padding: 0 1px; white-space: nowrap; }
+/* The warnings in the name's place: words on their own plate, so they read on any sea. */
+#bosshud[data-kind="angry"] #bossname, #bosshud[data-kind="storm"] #bossname { padding: 0 6px; font-size: 13px; text-shadow: none; color: #fff; background: var(--red-d); box-shadow: 0 0 0 1px var(--red-l); }
+#bosshud[data-kind="storm"] #bossname { background: var(--slate-d); box-shadow: 0 0 0 1px var(--slate-l); }
 #bosshud[hidden] { display: none; }
-#bosshud .bar { height: 8px; }
 .bar.boss > div { background: linear-gradient(var(--red-l) 0 2px, var(--red) 2px 5px, var(--red-d) 5px); }
 
 /* The port: three big wooden tiles. */

@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.3.1: a fairer angry boss (2026-12-22)
+- Fort Barnacle warns you now: "Getting angry!", then "ANGRY!" with an angry face by its health bar and over the fort.
+- It gets angry once, after 2 and a half minutes, and its hits stop growing. A long fight no longer ends in one giant hit.
+- After 7 minutes a storm wears your hull down, slowly at first, so no fight goes on for ever. You are warned 10 seconds before.
+
 ### 0.3.0: the content release (2026-12-22)
 - Everything in 0.2.5 to 0.2.8 below goes out together, balanced as one game: 6 new weapons, 4 new crew, 7 new evolutions, 3 ships and free paint.
 - Evolving is a real part of a run now. A weapon can evolve from level 6 (it was 8), the game offers more upgrades for what you already have, and treasure chests float to your ship.
@@ -73,5 +78,6 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - `npm test`: unit tests (each rule ID from `docs/RULES.md` that is built has a test named with it).
 - `npm run simulate`: seeded bot runs; fails on a stuck run, reports screen coverage.
+- `node tools/stall.js`: the stall test; a ship that only flees must sink within 10 minutes of the boss coming (BOSS-6).
 - `npm run check:browser`: a Chromium smoke check (`-- --shots <folder>` saves screenshots).
 - After adding a file under `web/`, run `node tools/update-sw.js` so the offline cache lists it.

@@ -14,6 +14,7 @@
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
+// Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -22,6 +23,7 @@ import { startServer } from './serve.js';
 import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
+import { checkBoss } from './boss-checks.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -507,6 +509,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
 // --- Each new weapon ---------------------------------------------------------
 await checkWeapons({ browser, base, ok, shotsDir });
 await checkShips({ browser, base, ok, shotsDir });
+await checkBoss({ browser, base, ok, shotsDir });
 
 // Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
 if (shotsDir) {

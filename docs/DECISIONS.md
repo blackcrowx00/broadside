@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner, Skua and Tern: the boss's anger, 0.3.1)
+- **The owner asked for "a clear warning, and limit how hard it can hit".** Reason: Petrel saw long boss fights end in one or two hits (one touch did 149) with nothing on screen to explain it.
+- **Skua: the boss gets angry once, with set numbers** (damage × 1.3, speed × 1.75, a volley every 3 s; BOSS-4). Reason: × 1.25 every 30 s had no limit, so a long fight ended in a hit nobody could survive.
+- **Skua: after 7 minutes a squall wears the hull down** (BOSS-6), 1 hull a second and 1 more every 15 s. Reason: the growing anger was what made every fight end; without it a ship that only flees could stall for ever. The squall ends the fight bit by bit, adds no foes, and is announced 10 s before.
+- **Skua: warnings are words in the place of the boss's name, with no banner** (BOSS-7). Reason: banners cover the ship on a small phone.
+- **Tern's readings, for Skua to confirm:**
+  - "1 more a second" is one more `boss.squallDamagePerSec`, so that one number scales the whole squall.
+  - The boss's age is counted in whole play ticks from the tick it spawns. The volley timer runs on when anger starts and is measured against `boss.enrageVolleySec` from that tick. Shots already flying keep their damage.
+  - The squall doesn't shake the screen or flash the ship white. Reason: it would do so on every tick until the end.
+  - The boss's name now sits above its health bar (it was beside it), so the longest warning fits an iPhone SE and the bar keeps its length.
+  - The angry face stays through the storm warning and the squall, because the boss is still angry.
+
 ## 2026-12-22 (Skua and Corvin, balance pass 2)
 - **Evolving needs level 6, chests drift to the ship at 140 px/s and come in with the storm, and cards favour what is aboard × 3.** Reason: with 10 weapons and 12 crew the bot evolved something in 1 run of 120. 140 is faster than any ship can sail (124, a Sloop with Sailmaker 5 and Sail Cloth 3; the trials ran at 120); at 40, chests trailed the ship at the boss and never opened.
 - **Softer legs 2 and 3** (hit points × 2.1 and 2.7, leg 3's rate × 1.7), **a livelier middle of leg 1, and the boss enrages after 150 s.** Reason: the bigger card pool cut the bot's wins from 44% to 23%, and a run without an evolution needs a fair chance.

@@ -17,7 +17,7 @@ New tests in `tests/e2e/phone.test.js` catch both. **Three of them fail until th
 
 ### Fix soon
 
-3. **A long boss fight ends in one or two hits, with no warning on screen.** Fort Barnacle's anger (BOSS-4) has no limit and nothing shows it. Seed 40595: hull 96 of 100 two seconds before sinking, 363 s into the fight; one touch did 149. Seed 88109: hull 168 of 180, 318 s in. Show the anger, or cap it (Skua's call).
+3. **A long boss fight ends in one or two hits, with no warning on screen.** Fort Barnacle's anger (BOSS-4) has no limit and nothing shows it. Seed 40595: hull 96 of 100 two seconds before sinking, 363 s into the fight; one touch did 149. Seed 88109: hull 168 of 180, 318 s in. Show the anger, or cap it (Skua's call). **Fixed in 0.3.1:** it gets angry once, with set limits, and the words and an angry face show it (BOSS-4, BOSS-6, BOSS-7).
 4. **Picking sensibly wins far more than the bot's near-random picks.** Same steering, 0 ranks, Sloop, 16 seeds: 14 wins when the picks level up what is aboard and take the matching crew. The target of 35% to 55% is for the near-random bot. A person dodges differently, so watch the family's first runs before changing anything.
 5. **On an iPhone SE, a kill count of 4 digits runs under the "Shipwright" heading** (leg 2's port), and just touches "Evolution!". `shipwright-kills-se.png`
 6. **The storm and boss banners cover the top of the ship on an iPhone SE**, in a moment that needs steering. `storm-banner-se.png`, `boss-banner-se.png`

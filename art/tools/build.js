@@ -194,6 +194,8 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
   ['shallowWater', { w: 16, h: 16, fps: 3, frames: T.shallow() }, 'Shallow water: same waves, lighter.'],
   ...shore.map((fr, i) => [`shore${i}`, { w: 16, h: 16, fps: 2, corners: i, frames: fr }, `Shore piece ${i}: land at corners ${['top-left', 'top-right', 'bottom-left', 'bottom-right'].filter((_, k) => (i >> k) & 1).join(', ') || 'none'}. Clear pixels show the deep water under it.`]),
   ['palm', { w: 16, h: 16, anchor: [10, 15], fps: 1, frames: T.palm() }, 'Palm tree.'],
+  ...[24, 40].map(r => [`island${r}`, { w: 2 * (r + 4), h: 2 * (r + 4), anchor: [r + 4, r + 4], fps: 2, frames: T.island(r) }, `A whole island of radius ${r} (terrain.island.radiiPx), sand and surf, 2 frames; palms and a boulder go on top.`]),
+  ['seaweed', { w: 13, h: 11, anchor: [6, 6], fps: 2, frames: T.seaweed() }, 'A floating tuft of seaweed, 13 x 11: two shapes (frames 0-1 and 2-3), each swaying in 2 frames. Many make a patch (TERR-3).'],
   ['rocks', { w: 16, h: 16, anchor: [8, 13], fps: 1, frames: T.rocks() }, 'Two rocks (frames are two shapes, not animation).'],
 ]);
 

@@ -110,8 +110,9 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
   - Open: a crowd can nearly stop the Frigate (FOE-2; seed 539492 in `docs/PLAYTESTS.md`). Asked the owner.
 - [x] The owner's notes after beating the game (2026-12-22, branch `agent/tern/steady-colors-one-reroll`, v0.3.2): the ship and gems keep their colours on every leg, and one Shipwright reroll a port.
   - Later, when the owner asks: how ships are upgraded, and higher ship prices.
+- [x] Seaweed, rocks and islands (owner, 2026-12-22; branch `agent/tern/seaweed-rocks-islands`, v0.3.3): the TERR rules, with art and a bot that steers round them.
 
-Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, islands and reefs, the Storm level dial, and everything in Polish.
+Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, the Storm level dial, and everything in Polish.
 
 ## Later phases (from the Lab build plan)
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

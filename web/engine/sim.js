@@ -20,11 +20,13 @@
 // META-1). The Swivel Gun, Grapeshot and Chain Shot live in arms.js; the
 // Harpoon Line, Boarding Crew, Signal Flares and Storm Parrot's lightning in
 // gear.js. The tavern games live in tavern.js. The Shipyard's
-// ranks and costs live in shipyard.js, the hull classes in hulls.js.
+// ranks and costs live in shipyard.js, the hull classes in hulls.js, and the
+// seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons } from './hulls.js';
+import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
@@ -197,13 +199,16 @@ export function createRun(data, opts = {}) {
     pushX: new F64(L.foes), pushY: new F64(L.foes),
     cells: new U8(cols * rows),
     best: new I32(64), bestD: new F64(64),
+    terrain: null, // the seaweed, rocks and islands near the ship (terrain.js)
   };
+  refreshTerrain(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls; // RUN-2, LVL-7
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
   if (opts.bossAge != null) {
     const age = toTicks(data, Math.max(0, Number(opts.bossAge) || 0));
     s.leg = data.run.legs;
+    refreshTerrain(s);
     s.legTick = toTicks(data, data.leg.durationSec) + age;
     startBoss(s);
     s.boss.born = s.tick - age;
@@ -477,6 +482,7 @@ export function spawnFoe(s, type, x, y) {
   const f = s.foes;
   if (ti === undefined || f.n >= f.cap) return -1;
   const def = s.defs[ti];
+  [x, y] = clearAway(s, x, y, def.radiusPx); // TERR-6
   const i = f.n++;
   f.x[i] = x; f.y[i] = y;
   f.hp[i] = def.boss ? def.hp : def.hp * s.data.leg.hpMult[legIndex(s)]; // RUN-4; BOSS-2: the boss's own hit points
@@ -582,7 +588,8 @@ function flotsamTick(s) {
   if (s.phase === 'waves' && s.leg < d.run.legs && s.legTick >= Math.round(d.leg.durationSec * hz)) return; // STORM-1 first
   const a = rand(s.rng.sea) * 2 * Math.PI; // HEAL-3: a direction, then a distance
   const r = d.flotsam.minDistPx + rand(s.rng.sea) * (d.flotsam.maxDistPx - d.flotsam.minDistPx);
-  dropCrate(s, s.ship.x + Math.cos(a) * r, s.ship.y + Math.sin(a) * r);
+  const x = s.ship.x + Math.cos(a) * r, y = s.ship.y + Math.sin(a) * r, o = pushOut(s, x, y, d.flotsam.radiusPx); // TERR-6
+  dropCrate(s, o ? o.x : x, o ? o.y : y);
 }
 
 // HEAL-5: the ship's body over a crate opens it into a health pack, unless the
@@ -633,12 +640,21 @@ export function wrapAngle(a) {
   return a;
 }
 
+// TERR-4: a rock or island stops the ship: no damage, and it can still slide along the edge.
+function stopShip(s) {
+  const p = s.ship, o = pushOut(s, p.x, p.y, hullBase(s.data, s.hull).radiusPx);
+  if (!o) return;
+  p.x = o.x; p.y = o.y;
+  const into = p.vx * o.nx + p.vy * o.ny;
+  if (into < 0) { p.vx -= into * o.nx; p.vy -= into * o.ny; }
+}
+
 function moveShip(s, input) {
   const d = s.data, p = s.ship, dt = 1 / tickHz(s);
   let mx = Number(input && input.mx) || 0, my = Number(input && input.my) || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
-  const top = s.stats.speedPxPerSec;
+  const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y); // TERR-3
   const tvx = mx * top, tvy = my * top;
   const dvx = tvx - p.vx, dvy = tvy - p.vy, dl = Math.hypot(dvx, dvy), maxDv = d.ship.accelPxPerSec2 * dt;
   if (dl <= maxDv) { p.vx = tvx; p.vy = tvy; }
@@ -648,6 +664,7 @@ function moveShip(s, input) {
     p.heading = Math.abs(diff) <= maxTurn ? Math.atan2(p.vy, p.vx) : wrapAngle(p.heading + Math.sign(diff) * maxTurn);
   }
   p.x += p.vx * dt; p.y += p.vy * dt;
+  stopShip(s);
   if (s.stats.hullRegenPerSec > 0 && p.hull > 0) p.hull = Math.min(p.maxHull, p.hull + s.stats.hullRegenPerSec * dt);
 }
 
@@ -747,6 +764,7 @@ function updateFoes(s) {
     let own = 1;
     if (f.slowLeft[i] > EPS) { own = Math.max(0, 1 - f.slowPct[i] / 100); f.slowLeft[i] -= dt; }
     const x = f.x[i], y = f.y[i];
+    own *= weedMult(s, x, y); // TERR-3
     let dx = p.x - x, dy = p.y - y;
     const dist = Math.hypot(dx, dy) || EPS;
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
@@ -754,7 +772,7 @@ function updateFoes(s) {
     if (dist > recycle && mv !== MOVE.boss) {
       if (mv === MOVE.swimPast) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
-      const [rx, ry] = ringPoint(s);
+      const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
       continue;
     }
@@ -822,6 +840,8 @@ function updateFoes(s) {
       if (isDiving(s, i)) f.pull[i] = 0;
       else { vx = ux * f.pull[i]; vy = uy * f.pull[i]; extraX = 0; extraY = 0; own = 1; }
     }
+    const round = goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
+    if (round) [vx, vy] = round;
     // Its own move, stopping at the ship's edge (it never steers onto the ship).
     let ox = x + (vx * dt + extraX) * own, oy = y + (vy * dt + extraY) * own;
     if (clamp) {
@@ -833,7 +853,9 @@ function updateFoes(s) {
       }
     }
     // Then this tick's crowd push.
-    const nx = ox + s.pushX[i], ny = oy + s.pushY[i];
+    let nx = ox + s.pushX[i], ny = oy + s.pushY[i];
+    const out = pushOut(s, nx, ny, f.r[i]); // TERR-4
+    if (out) { nx = out.x; ny = out.y; }
     f.mvx[i] = nx - x; f.mvy[i] = ny - y;
     f.x[i] = nx; f.y[i] = ny;
     if (harmless) continue;
@@ -852,7 +874,7 @@ function updateFoes(s) {
   }
   const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
   if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
-  if (pl > 0) { p.x += pushX; p.y += pushY; }
+  if (pl > 0 && !inWeed(s, p.x, p.y)) { p.x += pushX; p.y += pushY; stopShip(s); } // TERR-3: no pushing in seaweed
 }
 
 // --- Cannons (GUN-1, GUN-3) -------------------------------------------------
@@ -1141,7 +1163,7 @@ function updateFoeShots(s) {
     const reach = fs.r[i] + R;
     const dx = fs.x[i] - p.x, dy = fs.y[i] - p.y;
     if (dx * dx + dy * dy <= reach * reach) { hitShip(s, fs.dmg[i], fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
-    if (fs.left[i] <= EPS) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
+    if (fs.left[i] <= EPS || solidAt(s, fs.x[i], fs.y[i], 0)) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
   }
 }
 
@@ -1306,7 +1328,8 @@ function startStorm(s) {
   if (d.storm.pullsChests) s.chests.pull.fill(1, 0, s.chests.n);
   const a = rand(s.rng.loot) * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a);
   // STORM-4: the wall is the line { q : q · u = wall }; behind it is q · u < wall.
-  s.storm = { bx: p.x + ux * d.storm.buoyDistPx, by: p.y + uy * d.storm.buoyDistPx, ux, uy, wall: p.x * ux + p.y * uy - d.storm.wallBehindPx };
+  const [bx, by] = clearAway(s, p.x + ux * d.storm.buoyDistPx, p.y + uy * d.storm.buoyDistPx, d.storm.buoyRadiusPx); // TERR-6
+  s.storm = { bx, by, ux, uy, wall: p.x * ux + p.y * uy - d.storm.wallBehindPx };
   emit(s, EV.STORM, s.storm.bx, s.storm.by, a);
 }
 
@@ -1428,6 +1451,7 @@ function castOff(s) {
   for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells', 'harpoons', 'boarders', 'flares']) s[name].n = 0;
   const p = s.ship;
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
+  refreshTerrain(s);
   s.coverage = 0;
   s.mode = 'sea';
 }
@@ -1575,6 +1599,7 @@ export function step(s, input) {
   s.tick++;
   s.legTick++;
   for (const g of s.guns) s.dmgTicks[g.code]++; // RUN-9: time each weapon was aboard
+  refreshTerrain(s);
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
   spawner(s);

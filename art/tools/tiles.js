@@ -62,6 +62,28 @@ export function shorePiece(idx, f) {
 }
 export const shore = () => Array.from({ length: 16 }, (_, i) => [0, 1].map(f => shorePiece(i, f)));
 
+// ---------- islands, drawn whole: a round beach of radius r with surf, 2 frames (TERR-4) ----------
+// The simulation stops ships at the circle, so the sand ends there, give or take a pixel or two.
+export function island(r) {
+  const size = 2 * (r + 4), mid = size / 2;
+  const edge = a => r - 1 + 0.9 * Math.sin(3 * a + 0.7) + 0.7 * Math.sin(5 * a + 2.1); // a slightly uneven shore
+  return [0, 1].map(f => {
+    const g = grid(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - mid, dy = y + 0.5 - mid, d = Math.hypot(dx, dy), out = d - edge(Math.atan2(dy, dx));
+      let code = '.';
+      if (out < 0) {
+        code = out > -2 && dx + dy > 0 ? 't' : 'T'; // the far beach is in shade: the light comes from the top left
+        if (out < -4 && (x * 7 + y * 13) % 23 === 0) code = 'i';
+        if (out < -4 && (x * 5 + y * 11) % 29 === 3) code = 't';
+      } else if (out < 1 + f * 0.6) code = 'L';
+      else if (out < 3.2 - f * 0.4) code = 'A';
+      g[y][x] = code;
+    }
+    return rows(g);
+  });
+}
+
 // ---------- palm, 16 x 16 (drawn by hand) ----------
 const PALM = [
   '.....OOO..OOO...',
@@ -82,6 +104,63 @@ const PALM = [
   '.......OOOOOOO..',
 ];
 export function palm() { return [PALM]; }
+
+// ---------- seaweed, 13 x 11: a floating tuft, two shapes, each swaying in 2 frames (drawn by hand) ----------
+const WEED = [
+  [
+    '...OO....OO..',
+    '..OVvO..OVO..',
+    '..OvO.O.OvvO.',
+    '...OvOVOOvO..',
+    '.OO.OvvOvO.O.',
+    'OVvO.OvGvOOVO',
+    '.OvvOOvGvOvvO',
+    '..OGvvGGvvGO.',
+    '...OOGGGGOO..',
+    '.....OOOO....',
+    '.............',
+  ],
+  [
+    '..OO....OO...',
+    '.OVvO..OVO...',
+    '..OvO.O.OvO..',
+    '..OvOOVOOvvO.',
+    '.OO.OvvO.OvOO',
+    'OVvOOvG.OvOVO',
+    'OvvO.OvGvOvvO',
+    '.OGvvvGGvvGO.',
+    '...OOGGGGOO..',
+    '.....OOOO....',
+    '.............',
+  ],
+  [
+    '.............',
+    '....OO.......',
+    '...OVvO..OO..',
+    '.O..OvvOOVvO.',
+    'OVO.OGvOvvO..',
+    'OvvOOvGvvO.O.',
+    '.OvvGvGvO.OVO',
+    '..OGvGGvOOvvO',
+    '...OOGGGvvGO.',
+    '.....OOOOOO..',
+    '.............',
+  ],
+  [
+    '.............',
+    '...OO....OO..',
+    '..OVvO..OVvO.',
+    'OO.OvvO.OvO..',
+    'OVO.OGvOvvO..',
+    '.OvOOvGvvOOO.',
+    '.OvvGvGvO.OVO',
+    '..OGvGGvOOvO.',
+    '...OOGGGvvGO.',
+    '.....OOOOOO..',
+    '.............',
+  ],
+];
+export function seaweed() { return WEED; }
 
 // ---------- rocks, 16 x 16, two shapes ----------
 export function rocks() {

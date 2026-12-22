@@ -500,6 +500,18 @@ All drawing only: the simulation never reads them and the body radius never chan
 - **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
 - **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once.
 
+### Seaweed, rocks and islands (0.3.3)
+
+The owner asked for all three (2026-12-22): seaweed "slows down everything that passes through it", and a rock "should just stop me and the enemy not hurt".
+
+- **TERR-1** The sea is cut into squares of `terrain.cellPx` (240). Each holds one thing at most, a seaweed patch, rocks or an island, by the leg's chances (`terrain.leg1` to `leg3`, in 100; the rest is open sea). Each is a circle with one of its kind's `radiiPx`. What lies where follows from the run's seed, the leg and the square, so a place looks the same on coming back to it and nothing is drawn from the run's other random streams. Any two are at least `terrain.gapPx` (72) apart, wider than Fort Barnacle, so there are no pockets to get stuck in.
+- **TERR-2** Nothing lies within `terrain.clearStartPx` (120) of where a leg starts.
+- **TERR-3** Seaweed slows the ship, every foe and the boss by `terrain.seaweed.slowPct` (40%) while their middle is inside it, on top of any slow from a weapon. A harpoon's pull isn't slowed. In seaweed, foes can't push the ship (FOE-2), so a crowd can't hold it there.
+- **TERR-4** Rocks and islands stop the ship, every foe and the boss. They hurt nobody. The ship slides along the edge. Foes' cannonballs stop there too, so an island is cover; the ship's own shots fly over, as the guns aim themselves. Loot floats over them.
+- **TERR-5** A foe that reaches a rock or island goes along its edge, on the side it was heading for, until its way is clear.
+- **TERR-6** Nothing appears inside a rock or island: a foe or the Port Buoy is moved straight away from the ship until it is clear, and a flotsam crate to the nearest edge.
+- **TERR-7** The drawing fills the circle that counts, so what looks solid is solid.
+
 ### Balance pass 2 (2026-12-22)
 
 Done with all the content in. What was tried and measured is in `docs/PLAYTESTS.md`; the reasons are in `docs/DECISIONS.md`. Still to judge with people, not the bot: the Swivel Gun and Ram Battery (the bot never aims the bow).
@@ -521,7 +533,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - Rarity tiers (Rope, Brass, Silver, Gold), Cursed items and the one-rule-bender limit.
 - Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
 - A Mortar evolution, and two-weapon unions.
-- Islands and reefs, elites other than the Sea Serpent.
+- Elites other than the Sea Serpent.
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint, more hulls.
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
@@ -557,6 +569,15 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `sim.tickHz` | 60 | `web/data/sim.js` |
 | `view.refW`, `view.refH` | 360, 165 | `web/data/sim.js` |
 | `spawn.ringMarginPx` | 24 | `web/data/sim.js` |
+| `terrain.enabled` | true (false: open sea, for tests) | `web/data/terrain.js` |
+| `terrain.cellPx`, `terrain.gapPx`, `terrain.clearStartPx` | 240, 72, 120 | `web/data/terrain.js` |
+| `terrain.leg1.seaweed`, `terrain.leg1.rocks`, `terrain.leg1.island` | 18, 12, 8 | `web/data/terrain.js` |
+| `terrain.leg2.seaweed`, `terrain.leg2.rocks`, `terrain.leg2.island` | 28, 16, 6 | `web/data/terrain.js` |
+| `terrain.leg3.seaweed`, `terrain.leg3.rocks`, `terrain.leg3.island` | 14, 22, 10 | `web/data/terrain.js` |
+| `terrain.seaweed.radiiPx` | [32, 44] | `web/data/terrain.js` |
+| `terrain.seaweed.slowPct` | 40 | `web/data/terrain.js` |
+| `terrain.rocks.radiiPx` | [12] | `web/data/terrain.js` |
+| `terrain.island.radiiPx` | [24, 40] | `web/data/terrain.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

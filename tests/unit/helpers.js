@@ -11,9 +11,10 @@ export function data(patch) {
   return d;
 }
 
-// A run for unit tests: waves off unless opts.waves is true.
+// A run for unit tests: waves off unless opts.waves is true, and on open sea (no TERR
+// rules) unless `patch` turns terrain on: those have their own tests (terrain.test.js).
 export function run(patch, opts = {}) {
-  return createRun(data(patch), { seed: 1, waves: false, ...opts });
+  return createRun(data(d => { d.terrain.enabled = false; if (patch) patch(d); }), { seed: 1, waves: false, ...opts });
 }
 
 export function ticks(s, n, input = IDLE) {

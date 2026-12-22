@@ -53,7 +53,7 @@ export const rowboat = {
 
 ## Palette slots
 
-There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
+There are 55 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
 
 | # | Code | Slot | # | Code | Slot |
 |---|---|---|---|---|---|
@@ -86,6 +86,9 @@ There are 52 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | | | 49 | `4` | slate dark (pass 2) |
 | | | | 50 | `5` | slate (pass 2) |
 | | | | 51 | `6` | slate light (pass 2) |
+| | | | 52 | `7` | foe shot rim (Content): ink in sunny, hot red on the dark seas |
+| | | | 53 | `8` | tarred hull (Content): line in sunny, lighter on the dark seas |
+| | | | 54 | `9` | pirate sloop edge (Content): ink in sunny, dull red on the dark seas |
 
 **Colour guidance:** the player's trim starts blue (`p P l`: flag, sail band, rail), which helps find the ship in a crowd. Any other colour can go on any sprite: the pass 1 rule that red was only for enemies is gone (owner, pass 2 review). The pass 2 violet goes on the squid and as a sail and trim colour; the slate goes on the whale and the tuna's back.
 
@@ -197,6 +200,62 @@ The game tells a mortar blast from a keg blast by where it lands (a shell's targ
 **Flotsam crate and Salvager (0.1.8, from `art/tools/flotsam.js` and `art/tools/icons.js`).** The crate is a pale, sun-bleached crate of ship's stores with a cross brace on a darker recessed front and a strand of weed over its lid, bobbing in moving foam. It is kept apart from the other things afloat: square and pale, where the treasure chest is wide, dark and banded in gold, and the health pack is a round bubble with a heart. `crateOpen` plays where a crate breaks open (the `CRATE_OPEN` event): a pale flash, then boards and splinters fly out and fall into a ring of foam. Its anchor sits on the crate's spot, so the flash is over the crate and the foam on its waterline. The Salvager's icon is a four-pronged grappling hook on a rope (a grapnel, not an anchor: no stock, thin hooks), replacing the borrowed Patch Hull icon. In `web/js/`: `render.js` draws crates with `drawPool` and adds the `crateOpen` effect; `icons.js` drops the stand-in.
 
 To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhone 15 sideways, notch insets emulated). Add `heal` after the prefix for just the crate and Salvager shots.
+
+## Content phase art (drawn 22 December 2026, not hooked up yet)
+
+Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built into the existing sprite files, so `web/sw.js` needs no new entries. The review page's Content section (`art/review/content.js`) plays all of it on the three seas; its `scene()` and `layRope()` are working examples. `node art/tools/shots-content.js` retakes `art/review/shots/content-*.png`.
+
+**Icons** (`icons.js`, 16 × 16, the ids in `docs/RULES.md`):
+- weapons `swivelGun`, `grapeshot`, `chainShot`, `harpoonLine`, `boardingCrew`, `signalFlares`;
+- crew `spyglass`, `ironFigurehead`, `quartermaster`, `shipsCat`;
+- evolutions `stormParrot`, `tideTakerLine`, `mastBreaker`, `ramBattery`, `boardingParty`, `scrapStorm`, `starfall`;
+- Shipyard `hullPlanks`, `gunCrew`, `sailCloth`, `longGlass`, `spareCharts`.
+
+**World sprites.** "Centre" anchors are the middle of the sprite. One-shots play once and stop.
+
+| File | Sprite | Size | Frames, fps | Anchor and use |
+|---|---|---|---|---|
+| `weapons.js` | `swivelBall` | 4×4 | 1 | centre. No outline, so balls 5 px apart don't join up |
+| | `grapePellet` | 5×5 | 2, 12 | centre. Grapeshot and Scrap Storm |
+| | `chain8`, `chain12` | 19, 27 | 8, 24 (loop) | centre; `r` is the shot radius. `chain12` is Mast Breaker's: don't scale `chain8` |
+| | `harpoon` | 17×17 | 16 directions × 1 | centre. `eye[direction]` = where the rope ties on, from the anchor |
+| | `rope` | 3×3 | 3 stamps, not animation | centre. See below |
+| | `boarder` | 14×13 | 4, 8 (loop) | his feet; faces right, mirror for left |
+| | `boarderLeap` | 14×13 | 2 | his feet. Frame 0 for the first half of the leap, 1 for the second |
+| | `flare` | 9×9 | 3, 14 (loop) | centre |
+| | `flarePatch18`, `flarePatch22` | 39, 47 | 4, 8 (loop) | centre; `r` is the patch radius |
+| | `flarePatchOut18`, `flarePatchOut22` | 39, 47 | 3, 8 (one-shot) | the same patch burning out |
+| | `starBlast18`, `starBlast22` | 39, 47 | 5, 16 (one-shot) | centre. Starfall's landing. Starfall is always at level 8 stats, so 22 is the one to use |
+| | `whipBlast28` | 59 | 6, 18 (one-shot) | centre, on the dragged foe's place |
+| `effects.js` | `stormBolt` | 21×60 | 4, 14 (one-shot) | the foot of the bolt, on the foe struck |
+| | `slowed` | 7×9 | 2, 3 (loop) | bottom middle |
+| | `stopped` | 10×11 | 2, 3 (loop) | bottom middle |
+
+**Layers.** Burning patches go on the water layer, right after the sea and under gems and foes: they are mostly clear, but they would hide a foe if drawn over it. Boarders go over their foe. Ropes, harpoons, shots and flares go over foes; blasts, the bolt and the markers go last.
+
+**The harpoon and its rope.** Pick the direction with `dirIndex(angle, 16)` from the ship to the foe. Put the harpoon's anchor on the foe, about 8 px above its waterline. The rope runs from the ship to the harpoon's position + `eye[direction]`:
+1. Take `n = ceil(max(|dx|, |dy|) / 2)` steps, so one stamp every 2 px along the longer side.
+2. First pass: draw `rope.frames[0]` (the dark edge) at every step.
+3. Second pass: draw `rope.frames[1 + (k >> 1) % 2]` at step `k` (light and mid strands in turn).
+4. For slack, add `4 * sag * u * (1 - u)` to y, with `u = k / n`. Use a sag of about 7 while it flies out and 0 (tight) during the drag.
+
+The hit is instant in the rules, so the flight out is drawing only; keep it under about 0.1 s or skip it.
+
+**A burning patch.** Pick the drawing whose `r` is nearest `patchPx` and play it while it burns. When it ends, play `flarePatchOut` once at the same spot (it does no damage, and lasts 0.4 s). Start each patch at a different point in its loop so a spiral of them doesn't flicker as one. The flare in flight follows an arc like a mortar shell, about 30 px high.
+
+**Markers.** Draw at `(foe.x, foe.y - sprite.anchor[1] - 1)`, so it sits just over the foe's drawing. Slowed foes get `slowed`; a foe held by Mast Breaker (`slowPct` 100) gets `stopped` instead, never both. Freeze a stopped foe's animation too, if it is easy.
+
+### The dark seas
+
+Every foe, shot and pickup was checked on moonlit and dusk against the deep water. Sunny is unchanged: every sprite from before this pass paints the same pixels there. What was hard to see, and the fix:
+
+- **Pirate sloop** (black on near-black): its outer outline now uses slot `9` and its tarred planks slot `8`.
+- **Its cannonball** (the worst: a dark ball nobody could dodge): its outline uses slot `7`, a hot red ring.
+- **Your cannonballs, the mortar shell and other iron:** the stone ramp (`m M n N`) is lighter on both.
+- **Crab and other reds:** `r R` are lighter on both.
+- **Wooden hulls:** `d w W h` lighter on moonlit, `d` on dusk. **Whale:** `4 5` lighter on dusk. **Crate and rope:** `T i` lighter on moonlit.
+
+Gems, coins, health packs, the boss's shots and the other foes already read well. The water colours did not change.
 
 ## Still to come
 

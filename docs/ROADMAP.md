@@ -84,6 +84,7 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
   - For Skua: the readings in `docs/DECISIONS.md` (2026-12-22, Tern, the Shipyard). For Heron: icons named `hullPlanks`, `gunCrew`, `sailCloth`, `longGlass` and `spareCharts` replace the stand-ins as soon as `web/art/sprites/icons.js` has them. Left for later: hulls, paint, the Ships screen and save version 2.
 - [ ] Tern and Heron: legs 2 and 3. Their own waves, and their own looks from the palettes already drawn (`moonlit` and `dusk`).
 - [ ] Tern and Heron: the new weapons, crew and evolutions, with sprites and icons.
+  - Heron's part is drawn, 2026-12-22 (branch `agent/heron/content-art`, v0.2.3): 22 icons and the world sprites for every new weapon and evolution; moonlit and dusk tuned so foes and their shots read on dark water; sunny unchanged. How to draw each: `art/README.md`, "Content phase art". Tern plugs them in with each weapon.
 - [ ] Tern and Heron: hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags (owner, 2026-12-20).
 - [ ] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
 - [ ] Release 0.3.0 on GitHub Pages.

@@ -14,6 +14,8 @@ import * as T from './tiles.js';
 import * as I3 from './icons.js';
 import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
+import * as CO from './arms-content.js';
+import { CONTENT_ICONS } from './icons-content.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, '../../web/art/sprites');
@@ -127,13 +129,21 @@ writeFile('player.js', "The player's ships: three hull classes, 16 directions (E
   ['frigate', buildShip(CLASSES.frigate), 'Frigate, 52 x 52: three masts, two rows of guns, a raised stern.'],
 ], shipTail);
 
+// The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge
+// on the dark seas, where a black ship with a black outline can't be seen.
+function edged(ship) {
+  const sea = c => c === undefined || '.LAaBb'.includes(c);
+  ship.frames = ship.frames.map(fr => fr.map(g => g.map((r, y) => r.replace(/O/g, (c, x) =>
+    (sea(r[x - 1]) || sea(r[x + 1]) || sea(g[y - 1]?.[x]) || sea(g[y + 1]?.[x])) ? '9' : c))));
+  return ship;
+}
 writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face left.', [
   ['rowboat', { w: 24, h: 24, anchor: [12, 18], fps: 6, frames: E.rowboat() }, 'Rowboat raiders, 24 x 24: oars dig, pull, lift.'],
   ['fireShip', { w: 32, h: 32, anchor: [16, 24], fps: 8, frames: E.fireship() }, 'Fire ship, 32 x 32: the flames flicker.'],
   ['ghostShip', { w: 32, h: 32, anchor: [16, 27], fps: 5, frames: E.ghostship() }, 'Ghost ship, 32 x 32: it glows and fades.'],
   ['serpent', { w: 32, h: 32, anchor: [16, 23], fps: 6, frames: E.serpent() }, 'Sea serpent, 32 x 32: the coils roll toward the head.'],
   ['shark', { w: 16, h: 16, anchor: [8, 12], fps: 5, frames: E.shark() }, 'Shark fin, 16 x 16: small and quick.'],
-  ['pirateSloop', buildShip(CLASSES.sloop, { dirs: 8, look: PIRATE_LOOK, pattern: 'emblem', parts: false }), 'Enemy pirate sloop, 36 x 36: black sails, a tarred hull, red trim and a skull mark. 8 directions (E, SE, ... clockwise) x 3 frames; not mirrored.'],
+  ['pirateSloop', edged(buildShip(CLASSES.sloop, { dirs: 8, look: PIRATE_LOOK, pattern: 'emblem', parts: false })), 'Enemy pirate sloop, 36 x 36: black sails, a tarred hull, red trim and a skull mark. 8 directions (E, SE, ... clockwise) x 3 frames; not mirrored.'],
   ['squid', { w: 24, h: 24, anchor: [12, 21], fps: 6, frames: C.squid() }, 'Squid, 24 x 24: tentacles lash, the mantle pulses.'],
   ['crab', { w: 20, h: 16, anchor: [10, 14], fps: 8, frames: C.crab() }, 'Crab, 20 x 16: scuttles and snips.'],
   ['mermaid', { w: 24, h: 24, anchor: [13, 21], fps: 5, frames: C.mermaid() }, 'Mermaid, 24 x 24: hair sways, the tail flicks, the trident rises.'],
@@ -167,6 +177,9 @@ writeFile('effects.js', 'Effects.', [
   ['stormPuff', { w: 16, h: 16, anchor: [8, 8], fps: 4, frames: A3.stormPuff() }, 'The billowing front of the storm wall (pass 3), laid along the wall line; 3 frames (it churns).'],
   ['crateOpen', { w: 20, h: 20, anchor: [10, 13], fps: 12, frames: FL.crateOpen() }, 'A flotsam crate breaking open (HEAL-5), 20 x 20: a pale flash, boards and splinters fly out and fall into a ring of foam. Anchor on the crate\'s spot.'],
   ['lightning', { w: 10, h: 26, anchor: [5, 25], fps: 10, frames: A3.lightning() }, 'A lightning bolt on the storm wall (pass 3): strike, afterglow.'],
+  ['stormBolt', { w: 21, h: 60, anchor: [10, 52], fps: 14, frames: CO.stormBolt() }, "Storm Parrot's bolt, 21 x 60: blue-white with violet edges; anchored on the foe it strikes. 4 frames: strike, flash, afterglow, sparks."],
+  ['slowed', { w: 7, h: 9, anchor: [3, 8], fps: 3, frames: CO.slowed() }, 'Marker over a slowed foe, 7 x 9: two blue chevrons pointing down.'],
+  ['stopped', { w: 10, h: 11, anchor: [5, 10], fps: 3, frames: CO.stopped() }, 'Marker over a stopped foe, 10 x 11: a pale anchor.'],
 ]);
 
 writeFile('port.js', 'The way to port.', [
@@ -184,10 +197,30 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
 ]);
 
 // ---- art pass 3: icons for the screens and the HUD ----
-writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', I3.ICONS.map(([name, fn, note]) => {
+writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS].map(([name, fn, note]) => {
   const g = fn();
   return [name, { w: g[0].length, h: g.length, frames: [g] }, note];
 }));
+
+// ---- the Content phase: the six new weapons, the evolutions' blasts and bolt, and the foe markers ----
+const hp = CO.harpoon();
+const disc = (r, fps, frames) => ({ w: 2 * r + 3, h: 2 * r + 3, anchor: [r + 1, r + 1], fps, r, frames });
+const content = [
+  ['swivelBall', { w: 4, h: 4, anchor: [2, 2], fps: 1, frames: CO.swivelBall() }, 'Swivel Gun ball, 4 x 4: pale steel, no outline (balls fly side by side 5 px apart).'],
+  ['grapePellet', { w: 5, h: 5, anchor: [2, 2], fps: 12, frames: CO.grapePellet() }, 'Grapeshot and Scrap Storm pellet, 5 x 5: brass, glinting.'],
+  ...CO.CHAIN_SIZES.map(r => [`chain${r}`, disc(r, 24, CO.chain(r)), `Spinning chain drawn for a shot radius of ${r} px (${r === 8 ? 'Chain Shot' : 'Mast Breaker'}): 8 frames are half a turn, which then repeats.`]),
+  ['harpoon', { w: 17, h: 17, anchor: [8, 8], fps: 1, dirs: 16, eye: hp.eye, frames: hp.frames }, 'Harpoon, 17 x 17, 16 directions (the way it flies). The rope ties on at anchor + eye[direction].'],
+  ['rope', { w: 3, h: 3, anchor: [1, 1], fps: 1, frames: CO.rope() }, 'Harpoon rope stamps, 3 x 3: 0 = dark edge, 1 = light strand, 2 = mid strand. See art/README.md for how to lay them.'],
+  ['boarder', { w: 14, h: 13, anchor: [6, 11], fps: 8, frames: CO.boarder() }, 'A boarder fighting, 14 x 13, faces right: ready, cutlass up, slash, follow through.'],
+  ['boarderLeap', { w: 14, h: 13, anchor: [6, 11], fps: 8, frames: CO.boarderLeap() }, 'A boarder leaping between ship and foe, 14 x 13, faces right: 2 frames.'],
+  ['flare', { w: 9, h: 9, anchor: [4, 4], fps: 14, frames: CO.flare() }, 'A signal flare in flight, 9 x 9: white hot and spitting.'],
+  ...CO.PATCH_SIZES.flatMap(r => [
+    [`flarePatch${r}`, disc(r, 8, CO.flarePatch(r)), `Burning patch, radius ${r}: 4 looping frames, mostly clear. Draw it on the water layer, under the foes.`],
+    [`flarePatchOut${r}`, disc(r, 8, CO.flarePatchOut(r)), `The radius ${r} patch burning out: 3 frames, played once at its end.`],
+  ]),
+  ...CO.PATCH_SIZES.map(r => [`starBlast${r}`, disc(r, 16, CO.starBlast(r)), `Starfall's landing blast, radius ${r}: a gold star bursts into a ring of sparks.`]),
+  [`whipBlast${CO.WHIP_R}`, disc(CO.WHIP_R, 18, CO.whipBlast()), 'Tide-Taker Line whip blast, radius 28: the rope cracks round and drags a curl of sea with it.'],
+];
 
 // ---- art pass 3: the weapons' sprites, shots and blasts ----
 const blasts = A3.BLAST_SIZES.flatMap(r => [
@@ -201,6 +234,7 @@ writeFile('weapons.js', 'Weapons and shots (art pass 3): powder kegs, the parrot
   ['bossShot', { w: 10, h: 10, anchor: [5, 5], fps: 10, frames: A3.bossShot() }, "Fort Barnacle's volley shot, 10 x 10: a red-hot stone that flickers."],
   ['foeBall', { w: 7, h: 7, anchor: [3, 3], fps: 1, frames: A3.foeBall() }, "The pirate sloop's cannonball, 7 x 7: tarred iron with a red-hot glint."],
   ...blasts,
+  ...content,
 ]);
 
 // ---- art pass 3: a sinking animation for every foe, from its first frame ----

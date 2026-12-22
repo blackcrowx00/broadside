@@ -683,3 +683,487 @@ export const chestOpen = { w: 24, h: 24, frames: [
     '........................',
   ],
 ] };
+
+// Swivel Gun: a slim brass gun on an iron fork
+export const swivelGun = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '...........OOO..',
+    '.O.OOOOOOOOuuYO.',
+    'OYOuuuuuuuuuYyO.',
+    'OYYYYuYYYYYYYyoO',
+    'OyOyyyyyyyyyYyoO',
+    '.O.OyyyNMyyyyyyO',
+    '....ONOnMONOOOO.',
+    '....OnNOONmO....',
+    '.....OnNnmO.....',
+    '......OnMO......',
+    '..OOOOOnMOOOOO..',
+    '.OhhhhhhhhhhhhO.',
+    '.OWWWWWWWWWWWwO.',
+    '.OwwwwwwwwwwwdO.',
+    '..OOOOOOOOOOOO..',
+  ],
+] };
+
+// Grapeshot: a pile of small iron balls
+export const grapeshot = { w: 16, h: 16, frames: [
+  [
+    '......OOOO......',
+    '.....ONNnMO.....',
+    '.....ONEnMO.....',
+    '.....OnnnMO.....',
+    '.....OMMMmO.....',
+    '...OOOOOOOOOO...',
+    '..ONNnMOONNnMO..',
+    '..ONEnMOONEnMO..',
+    '..OnnnMOOnnnMO..',
+    '..OMMMmOOMMMmO..',
+    '.OOOOOOOOOOOOOO.',
+    'ONNnMONNnMONNnMO',
+    'ONEnMONEnMONEnMO',
+    'OnnnMOnnnMOnnnMO',
+    'OMMMmOMMMmOMMMmO',
+    '.OOOO.OOOO.OOOO.',
+  ],
+] };
+
+// Chain Shot: two balls on a chain
+export const chainShot = { w: 16, h: 16, frames: [
+  [
+    '..OOOO..........',
+    '.ONNNnO.........',
+    'ONEENnMO........',
+    'ONENnnMO........',
+    'ONnnnMMO........',
+    'OnnnMMmOO.......',
+    '.OMMMmONnO......',
+    '..OOOOONEOO.....',
+    '......OnMNOOOO..',
+    '.......OOONNNnO.',
+    '........ONEENnMO',
+    '........ONENnnMO',
+    '........ONnnnMMO',
+    '........OnnnMMmO',
+    '.........OMMMmO.',
+    '..........OOOO..',
+  ],
+] };
+
+// Harpoon Line: a barbed harpoon and its line
+export const harpoonLine = { w: 16, h: 16, frames: [
+  [
+    '.......OOOOOOO..',
+    '......ONEEEEEEO.',
+    '.......OnnNNEEO.',
+    '........OOhWNEO.',
+    '........OhWwNEO.',
+    '.......OhWwOnEO.',
+    '......OhWwOOnNO.',
+    '.....OhWwO..OnO.',
+    '..OOOhWwOOO..O..',
+    '.OiiihwOiiiOO...',
+    'OiTtOTiitttiiO..',
+    'OiTOhWtOOOOTtO..',
+    'OtTiiTiiiiTTtO..',
+    '.OttTTTTTTttO...',
+    '..OOOOOOOOOO....',
+    '................',
+  ],
+] };
+
+// Boarding Crew: a crew hand with a cutlass in the teeth
+export const boardingCrew = { w: 16, h: 16, frames: [
+  [
+    '....OOOOOO......',
+    '...OlllPPPOO....',
+    '..OlPPPPPPPpO...',
+    '.OlPPPlPPPPPpO..',
+    '.OPPPPPPPPPPpOO.',
+    '.OppppppppppplPO',
+    '.OKKKKKKKKKkOpPO',
+    '.OKoooKKKoKkpOO.',
+    '.OKoooKKKoKkO...',
+    '.OKKKKKkKKKkOO..',
+    'OEEEEEEEEEEEYwO.',
+    '.ONNNNNNNNNNYwO.',
+    '..OKKKKKKkkOOO..',
+    '...OkkkkkkO.....',
+    '....OOOOOO......',
+    '................',
+  ],
+] };
+
+// Signal Flares: a hand flare
+export const signalFlares = { w: 16, h: 16, frames: [
+  [
+    '..........O.....',
+    '......O..OuO.O..',
+    '.....OuOOFOOOuO.',
+    '......OOFFuFOO..',
+    '.....OfFEEEFuOO.',
+    '....OuOuEEEEFFuO',
+    '.....OOFEEEFfOO.',
+    '.....OqRFEFuOfO.',
+    '....OqRRrFfO.O..',
+    '...OqSSrrOfOOuO.',
+    '..OqRRSrO.O..O..',
+    '.OqRRrrO........',
+    'OhRRrrO.........',
+    'OWWrrO..........',
+    '.OwwO...........',
+    '..OO............',
+  ],
+] };
+
+// Spyglass (crew): the view through the glass
+export const spyglass = { w: 16, h: 16, frames: [
+  [
+    '.......OOOO.....',
+    '.....OOuuuYOO...',
+    '....OuuYYYYuYO..',
+    '...OuYAARAAAYYO.',
+    '..OuYAAAoAAAAyO.',
+    '..OuYLLEooLLLYYO',
+    '..OuLLEEoSoLLYyO',
+    '..OuLLEEoSSLLYyO',
+    '..OuLLdddddLLYyO',
+    '..OYYLLdddLLLyO.',
+    '..OOYYBBBBBBYyO.',
+    '.OhWOYYBBBYYyO..',
+    'OhWWWOYyyyyyO...',
+    'hWWWwOOOOOOO....',
+    'WWWwO...........',
+    'OWwO............',
+  ],
+] };
+
+// Iron Figurehead: an iron ram's head on the bow
+export const ironFigurehead = { w: 16, h: 16, frames: [
+  [
+    '......OOOOO.....',
+    '....OOuuuuuO....',
+    '...OnuYYYYYuO...',
+    '..OnuYyyyyYYuO..',
+    '..OnuYOnnnyYuOO.',
+    '.OnNuYOuYnnYynNO',
+    '.OnnuYyuYnqnnNNO',
+    '.OnMyYYYynonnnNO',
+    '.OnMMyyynnnnnnnO',
+    '.OnnMMMnnnnnMoO.',
+    '.OnnnMMMMMMMMO..',
+    'OhhnnnMOOOOOO...',
+    'OWWhhnnMO.......',
+    'OwWWWWhhhO......',
+    'OdwwwwwwwdO.....',
+    '.OOOOOOOOO......',
+  ],
+] };
+
+// Quartermaster: brass scales with coins
+export const quartermaster = { w: 16, h: 16, frames: [
+  [
+    '.......OO.......',
+    '......OuYOOOO...',
+    '...OOOOYYuuuuO..',
+    '..OuuuuuYyyyywO.',
+    '.OyyyyyuYOOOOwO.',
+    '.OwOOOOuYO.OwOwO',
+    'OwOwO.OuYO.OwOwO',
+    'OwOwO.OuYOOnnnnO',
+    'OwuYwOOuYO.OMMMO',
+    'OuYuYOOuYO..OOO.',
+    'OYuYyYOuYO......',
+    'OnnnnnOuYO......',
+    'OMMMMOOuYOO.....',
+    '.OOOOuuYYYyO....',
+    '...OuYYYYYYyO...',
+    '....OOOOOOOO....',
+  ],
+] };
+
+// Ship's Cat
+export const shipsCat = { w: 16, h: 16, frames: [
+  [
+    '..O..........O..',
+    '.O6O........O6O.',
+    '.O56O......O65O.',
+    '.O5q6OOOOOO6q4O.',
+    '.O5q5666665q54O.',
+    '.O555545545554O.',
+    'O65555455455554O',
+    'O55VVo5555VVo54O',
+    'O55Vvo5555Vvo54O',
+    'O5555556655554O.',
+    'EO5555EqqE555OEO',
+    'OEE55EEooEE5EEO.',
+    '.OO455EEEE554O..',
+    '...O44555544O...',
+    '....OORRYROO....',
+    '......OOOO......',
+  ],
+] };
+
+// Storm Parrot (Parrot Familiar + Lookout)
+export const stormParrot = { w: 16, h: 16, frames: [
+  [
+    '.O...........O..',
+    'O3O...O.O...O3O.',
+    'O23O.OuOuO.O32O.',
+    'O223OO3u3OO322O.',
+    'O1223O232O3221O.',
+    '.O122O2E2O221O..',
+    '.O1122oYo2211O..',
+    '..O1122Y2211O...',
+    '...O1222221O....',
+    '....O12221O.....',
+    '.....OuFuO......',
+    '....OuFuOO......',
+    '...OuFFFFuO.....',
+    '....OOOuFO......',
+    '.....OuFO.......',
+    '......OO........',
+  ],
+] };
+
+// Tide-Taker Line (Harpoon Line + Sailmaker)
+export const tideTakerLine = { w: 16, h: 16, frames: [
+  [
+    '........OOOOOOO.',
+    '.......ONEEEEEEO',
+    '...OOOO.OnnNNEEO',
+    '..OLLLLO.OOhWNEO',
+    '.OLLEELLOOhWwNEO',
+    'OLLAAAELLhWwOnEO',
+    'OLAaaaALhWwOOnNO',
+    'OAaaBOLhWwO..OnO',
+    'OaaBOOhWwLO...O.',
+    'OaaBOhWwOO......',
+    'OaaaBWwALOOO....',
+    'OBaaaBaaaALLOO..',
+    'OBaaaaaaaaaAELO.',
+    'OBBaaaaaaaaaaALO',
+    '.ObBBBBBBBBBBBbO',
+    '..OOOOOOOOOOOOO.',
+  ],
+] };
+
+// Mast Breaker (Chain Shot + Spyglass)
+export const mastBreaker = { w: 16, h: 16, frames: [
+  [
+    '..OOOO....OOO...',
+    '.OSSSSOO.OhWwO..',
+    '.OESSSSsOhWwO...',
+    '..OESSSShWwO....',
+    '...OESSsWwO.....',
+    '....OssWwdO.....',
+    '....OhOwdO......',
+    '.OOO.OOOO.OOO...',
+    'ONNnONNnOONNnO..',
+    'OnOnNnOnNNEnnMO.',
+    'OnnMOnnMONnnnMMO',
+    '.OOO.OhOOnnnnMMO',
+    '....OhhWhMnnMMmO',
+    '....OhWWwOMMMmO.',
+    '....OhWWwOOOOO..',
+    '.....OOOO.......',
+  ],
+] };
+
+// Ram Battery (Swivel Gun + Iron Figurehead)
+export const ramBattery = { w: 16, h: 16, frames: [
+  [
+    '.O............O.',
+    'OFOO..OOOO..OOFO',
+    '.OufOOnNNnOOfuO.',
+    '..OfOnNNNnnOfO..',
+    '.OuuuunNnnuuuuO.',
+    'OuYYYYunnuYYYYyO',
+    'OuYOOyYnnYuOOYyO',
+    'OuYuYOnnnnOuYYyO',
+    'OyYyyqNnnnqMyYyO',
+    '.OyYynonnonyYyO.',
+    '..OyyNNnnnMyyO..',
+    '...OONNnnnMOO...',
+    '....OnonnoMO....',
+    '....OMnnnMmO....',
+    '.....OmmmmO.....',
+    '......OOOO......',
+  ],
+] };
+
+// Boarding Party (Boarding Crew + Ship's Cook)
+export const boardingParty = { w: 16, h: 16, frames: [
+  [
+    '...OO...........',
+    '..OhwOOOOOOO....',
+    '..OhwoooooooOOO.',
+    '..OhwooEEEoooooO',
+    '..OhwoEEEEEooooO',
+    '..OhwoEoEoEooooO',
+    '..OhwooEEEoooooO',
+    '.OOhwooEoEoooOO.',
+    'ONOhwoooooOOOONO',
+    'OENOhwOOOOOOnNEO',
+    '.OENhwO.OOnNEEO.',
+    '..OENNnOnNEEOO..',
+    '...OnEENEEOO....',
+    '...OuYnnuYO.....',
+    '..OuYwhwWuYO....',
+    '...OOOOOOOO.....',
+  ],
+] };
+
+// Scrap Storm (Grapeshot + Salvager)
+export const scrapStorm = { w: 16, h: 16, frames: [
+  [
+    '.OO.....O....O..',
+    'ONNO...OhO..ONO.',
+    'ONnMO.OhWO.ONnMO',
+    '.OMNnOOWwOOnnMO.',
+    '..OOMOOOOOnMOO..',
+    '.OOOOOFuuFOO.OO.',
+    'OnNnOuFEEFfOOhhO',
+    'OEnnMuEEEEfhWWwO',
+    'OnnMmuEEEEfOwwO.',
+    '.OMmOfFEEFfOOO..',
+    '..OOOOffffOOOO..',
+    '..OOhOOOOOONNnO.',
+    '.OhWwOOnMOOnEnMO',
+    'OhWwO.ONnOOnnMmO',
+    'OwwO..OnMO.OMmO.',
+    '.OO....OO...OO..',
+  ],
+] };
+
+// Starfall (Signal Flares + Lucky Doubloon)
+export const starfall = { w: 16, h: 16, frames: [
+  [
+    '............OO..',
+    '..........OOfuO.',
+    '...O.....OfuFO..',
+    '..OfO...OfuFuOO.',
+    '...O.O.OfuFuOOfO',
+    '....OuOuuFuOfuO.',
+    '....OuuOuufuFO..',
+    '.OOOOuFuOufuO...',
+    'OuuuuFEFuuuuO...',
+    '.OYuFEEEFuYO....',
+    '..OYuEEFuYO.....',
+    '..OuFFuFFuO.....',
+    '.OuuuYOYuuYO....',
+    '.OuYOO.OOyYO....',
+    '..OO.....OO.....',
+    '................',
+  ],
+] };
+
+// Shipyard: Hull Planks
+export const hullPlanks = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '....OOOOOOOOOOO.',
+    '...OhhhhhhhhhhhO',
+    '..OhhhhhhhhhhiTO',
+    '.OhhWhhhhWhhiTwO',
+    '.OWWWWWWWWWWTtwO',
+    '.OwwwwwwwwwwtwO.',
+    '.OOOOOOOOOOOOO..',
+    'OhhhhhhhhhhhiTO.',
+    'OWNWWWWWWWNWTtwO',
+    'OwwwwwwwwwwwtwwO',
+    '.OOOOOOOOOOOOOO.',
+    '.OhhhhhhhhhhhiTO',
+    '.OWNWWWWWWWNWTtO',
+    '.OwwwwwwwwwwwtwO',
+    '..OOOOOOOOOOOOO.',
+  ],
+] };
+
+// Shipyard: Gun Crew
+export const gunCrew = { w: 16, h: 16, frames: [
+  [
+    '.OOOOOOOOOOOOOO.',
+    'OhhhhhhhhhhhhhhO',
+    'ORqqqqqqqqqqqqRO',
+    'OrRRRRROORRRRRrO',
+    'OhhooOONnOOoohhO',
+    'OWWoONNnnNnOowWO',
+    'OwwONnnOOnnnOwdO',
+    'OhhONnOOOOnMOhhO',
+    'OWWONOOOOOOMOwWO',
+    'OwwONOOOOOOMOwdO',
+    'OhhOnnOOOOnMOhhO',
+    'OWWoOnnnnnMOowWO',
+    'OwwooOnMMMOoowdO',
+    'OhhhhhOOOOhhhhhO',
+    'OwwwwwwwwwwwwwdO',
+    '.OOOOOOOOOOOOOO.',
+  ],
+] };
+
+// Shipyard: Sail Cloth
+export const sailCloth = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '..........OOOO..',
+    '........OOSSSsO.',
+    '......OOSSEEEscO',
+    '....OOSSEESSSscO',
+    '..OOlPEESSSSsscO',
+    '.OSSlPPSSSlPsccO',
+    'OSEEElPPSSlPPcO.',
+    'OEssEElPSssPpO..',
+    'OEsccsEPPsscpO..',
+    'OEscSsSPpccOO...',
+    'OEsscsSppcO.....',
+    'OsEEESscOO......',
+    '.OsssccO........',
+    '..OOOOO.........',
+    '................',
+  ],
+] };
+
+// Shipyard: Long Glass
+export const longGlass = { w: 16, h: 16, frames: [
+  [
+    '...........OOO..',
+    '........OOOuuYO.',
+    '.....OOOuYuYALO.',
+    '..OOOhWOYYyYALO.',
+    '.OuYhWWwYyyyyYO.',
+    'OuYyWWwdyOOyyO..',
+    'OYyOwdOMNO.OO...',
+    'OyO.OOOMnO......',
+    '.O...OhWWwO.....',
+    '.....OhWWwO.....',
+    '....OhWOWwO.....',
+    '....OhWOOWwO....',
+    '...OhWO.OWwO....',
+    '...OhWO..OWwO...',
+    '..OhWO...OWwO...',
+    '...OO.....OO....',
+  ],
+] };
+
+// Shipyard: Spare Charts
+export const spareCharts = { w: 16, h: 16, frames: [
+  [
+    '.OOO........OOO.',
+    'OiiiOOOOOOOOiiiO',
+    'OiTtiiiiiiiiiTtO',
+    'OiTtiiiiiiiiiTtO',
+    'OiTtivviiRiRiTtO',
+    'OiTtvvGiiiRiiTtO',
+    'OiTtiviiiRiRiTtO',
+    'OiTtiiiiiiiiiTtO',
+    'OiTtiiowiowiiTtO',
+    'OiTtioiiiiiviTtO',
+    'OiTtiwiiiivvGTtO',
+    'OiTtTTTTTTTTTTtO',
+    'OiTtOOOOOOOOiTtO',
+    'OtttO......OtttO',
+    '.OOO........OOO.',
+    '................',
+  ],
+] };

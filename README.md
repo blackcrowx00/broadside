@@ -10,6 +10,9 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.3: Shipyard icons (2026-12-22)
+- The Shipyard's five upgrades have their own icons. (Art for the coming weapons, crew and night and dusk seas is in place, not in play yet.)
+
 ### 0.2.2: the Shipyard (2026-12-22)
 - Spend doubloons between runs, from the title or the results screen: Hull Planks, Gun Crew, Sail Cloth, Long Glass and Spare Charts. Ranks last for good and help every new run.
 - Refund All gives every doubloon back, so no choice is a mistake.

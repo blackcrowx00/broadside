@@ -30,13 +30,14 @@ export function rotateGrid(rows, turns) {
 // The white (hit flash) canvases are the same in every palette, so all banks share them.
 const whites = new Map(); // grid -> { pw, fw }
 
-export function createSpriteBank(paletteName = 'sunny') {
-  const rgb = PALETTES[paletteName].colors.map(hexToRgb);
+// `steady`: grids that keep the sunny colours whatever the palette (RUN-11: the ship and the gems).
+export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) {
+  const own = PALETTES[paletteName].colors.map(hexToRgb), sunny = PALETTES.sunny.colors.map(hexToRgb);
   const cache = new Map(); // grid -> { p, f } (plain, flipped)
   let painted = 0;
 
   function paint(rows, flip, white) {
-    const h = rows.length, w = rows[0].length;
+    const h = rows.length, w = rows[0].length, rgb = steady.has(rows) ? sunny : own;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d');

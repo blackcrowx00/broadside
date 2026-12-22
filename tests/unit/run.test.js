@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
 import {
   createRun, step, command, running, spawnFoe, dropGem, dropCoin, dropChest, applyUpgrade, upgradePool,
-  behindWall, bossIndex, shopPrice, rerollPrice, offerInfo, results, doubloonsFor, fingerprint, EV,
+  behindWall, bossIndex, shopPrice, shopRerollsLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
 } from '../../web/engine/sim.js';
 import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
@@ -490,7 +490,7 @@ test('SHOP-4 Lock is a free toggle per offer: locked offers survive rerolls and 
   assert.deepEqual(command(s, 'lock', 1), { ok: true });
   assert.equal(s.ship.gold, gold, 'free');
   const kept = s.shop.offers[1];
-  for (let r = 0; r < 4; r++) { command(s, 'shopReroll'); assert.deepEqual(s.shop.offers[1], kept, 'survives the reroll'); }
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true }); assert.deepEqual(s.shop.offers[1], kept, 'survives the reroll');
   command(s, 'lock', 1); command(s, 'lock', 1); // off and on again
   assert.equal(s.shop.locked[1], true);
   command(s, 'castOff');
@@ -508,22 +508,27 @@ test('SHOP-4 Lock is a free toggle per offer: locked offers survive rerolls and 
   assert.ok(!t.shop.offers.some(o => o && o.id === t.banished[0]));
 });
 
-test('SHOP-5 Reroll redraws every unlocked offer for shop.rerollBase + shop.rerollStep × rerolls made at this port; the count resets each port', () => {
+test('SHOP-5 Reroll redraws every unlocked offer for shop.rerollBase gold, shop.rerollsPerPort times a port and then no more; the count resets each port', () => {
+  assert.equal(DATA.shop.rerollsPerPort, 1, 'the owner: once, and then that\'s it');
   const s = inPort();
   s.ship.gold = 1000;
   command(s, 'lock', 0);
-  const locked = s.shop.offers[0];
-  const costs = [];
-  for (let r = 0; r < 3; r++) {
-    const g = s.ship.gold, price = rerollPrice(s);
-    assert.deepEqual(command(s, 'shopReroll'), { ok: true });
-    costs.push(g - s.ship.gold);
-    assert.equal(g - s.ship.gold, price);
-    assert.deepEqual(s.shop.offers[0], locked);
-  }
-  assert.deepEqual(costs, [0, 1, 2].map(r => DATA.shop.rerollBase + DATA.shop.rerollStep * r));
+  const locked = s.shop.offers[0], others = JSON.stringify(s.shop.offers.slice(1));
+  assert.equal(shopRerollsLeft(s), 1);
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+  assert.equal(s.ship.gold, 1000 - DATA.shop.rerollBase);
+  assert.deepEqual(s.shop.offers[0], locked);
+  assert.notEqual(JSON.stringify(s.shop.offers.slice(1)), others, 'the rest are drawn again');
+  assert.equal(shopRerollsLeft(s), 0);
+  // Not again, however much gold there is: nothing is spent, drawn or refilled.
+  assert.deepEqual(command(s, 'buy', 1), { ok: true });
+  const before = JSON.stringify([s.ship.gold, s.shop, s.rng]);
+  for (let r = 0; r < 3; r++) assert.match(command(s, 'shopReroll').error, /reroll/);
+  assert.equal(JSON.stringify([s.ship.gold, s.shop, s.rng]), before);
+  assert.equal(s.shop.offers[1], null, 'a bought spot stays empty');
   command(s, 'castOff'); toLegEnd(s); reachBuoy(s);
-  assert.equal(rerollPrice(s), DATA.shop.rerollBase, 'the count resets');
+  assert.equal(shopRerollsLeft(s), 1, 'the count resets');
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true });
 });
 
 test('SHOP-6 Repair gives shop.repairHull hull for shop.repairPrice gold, as often as liked, never above max hull', () => {

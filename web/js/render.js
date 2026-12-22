@@ -71,8 +71,10 @@ export function createRenderer(canvas, data) {
 
   // RUN-11: one sea per palette (seas.js): its sprites, water and storm patterns, and the mark
   // where a Mortar shell will land (dark on the sunny sea; on the dark seas, the palette's foam).
+  // The ship and the gems look the same on every leg: their grids are `steady` (sprites.js).
+  const steady = new WeakSet([PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge].flatMap(g => g.frames));
   const makeSea = name => {
-    const bank = createSpriteBank(name);
+    const bank = createSpriteBank(name, steady);
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
     return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
@@ -106,6 +108,7 @@ export function createRenderer(canvas, data) {
     if (key === dressed) return;
     dressed = key;
     ship = dressShip(hull, paint);
+    for (const [rows, , white] of ship.jobs) if (!white) steady.add(rows);
     seas.setShip(ship.jobs);
   }
   let sea = null, bank = null; // the ones being drawn, set by draw()

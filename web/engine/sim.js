@@ -1402,8 +1402,8 @@ export function shopPrice(s, item) {
   return Math.floor(d.price[item.kind] * mult);
 }
 
-// SHOP-5: what the next reroll costs.
-export const rerollPrice = s => s.data.shop.rerollBase + s.data.shop.rerollStep * (s.shop ? s.shop.rerolls : 0);
+// SHOP-5: how many rerolls are left at this port.
+export const shopRerollsLeft = s => Math.max(0, s.data.shop.rerollsPerPort - (s.shop ? s.shop.rerolls : 0));
 
 // An offer as the Shipwright screen shows it: can it be bought now (LVL-10: the
 // pool and slot rules still hold; GOLD-3: never for more gold than the ship has)?
@@ -1455,7 +1455,8 @@ function portCommand(s, cmd, arg) {
       sh.locked[k] = !sh.locked[k];
       return { ok: true };
     case 'shopReroll': { // SHOP-5
-      const price = rerollPrice(s);
+      const price = d.shop.rerollBase;
+      if (shopRerollsLeft(s) <= 0) return { error: 'no reroll left at this port' };
       if (price > p.gold) return { error: 'not enough gold' };
       p.gold -= price;
       sh.rerolls++;

@@ -1,22 +1,35 @@
-// The save on the phone (META-6): doubloons and Shipyard ranks, with a version
-// number, in localStorage. Nothing else is kept between runs (META-2) and there
-// is no mid-run save (RUN-10). This is the only file that touches storage (a
+// The save on the phone (META-6, META-7), with a version number, in localStorage:
+//   { version: 2, doubloons, ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
+//     paint: { sail, trim }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
+// Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10).
+// Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
+// kept, and so did the games before version 2: on a phone that still has one cached,
+// a version 2 save keeps its hulls and paint through it (tests/unit/save.test.js). This is the only file that touches storage (a
 // test checks). `storage` is passed in (localStorage in the browser, a stand-in
 // in Node tests); a storage that throws (private browsing) never stops the game.
 
-import { cleanRanks, buyRank, refundAll } from '../engine/shipyard.js';
+import { cleanRanks, cleanPaid, buyRank, refundAll } from '../engine/shipyard.js';
+import { cleanHulls, pickedHull, buyHull, pickHull } from '../engine/hulls.js';
+import { cleanPaint, setPaint } from './looks.js';
 
-const blank = data => ({ version: data.save.version, doubloons: 0, ranks: {} });
+const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const blank = data => migrateSave({}, data);
 export const emptySave = data => blank(data);
 
 const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+const cleanCosts = o => Object.fromEntries(Object.entries(plain(o)).filter(([, v]) => Number.isSafeInteger(v) && v >= 0));
 // Any older save becomes the current version, keeping its doubloons and ranks
 // (never wiped). Version 0 was a bare doubloon count or an object with no version.
 export function migrateSave(raw, data) {
   if (typeof raw === 'number') raw = { doubloons: raw };
-  if (!raw || typeof raw !== 'object') return blank(data);
-  const out = { ...raw, version: Math.max(data.save.version, raw.version | 0), doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks) };
-  return out;
+  if (!raw || typeof raw !== 'object') raw = {};
+  const hulls = cleanHulls(data, raw.hulls), paid = plain(raw.paid);
+  return {
+    ...raw, version: Math.max(data.save.version, raw.version | 0),
+    doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
+    hulls, hull: pickedHull(data, { hulls, hull: raw.hull }), paint: cleanPaint(data, raw.paint), // META-7
+    paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
+  };
 }
 
 // A save we can read: an object (not null or an array) or a bare doubloon count
@@ -82,6 +95,16 @@ export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data
 export function changeShipyard(storage, data, cmd, id) {
   const before = loadSave(storage, data);
   const r = cmd === 'refund' ? refundAll(data, before) : buyRank(data, before, id);
+  if (r.error) return { ...r, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { ...r, save: r.bank };
+}
+
+// HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
+// like changeShipyard: 'buy' or 'pick' a hull, or paint the 'sail' or the 'trim'.
+export function changeShips(storage, data, cmd, id) {
+  const before = loadSave(storage, data);
+  const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : setPaint(data, before, cmd, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };

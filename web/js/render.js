@@ -11,9 +11,10 @@ import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
+import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
+import { createLookWatch } from './looks.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
-import * as PLAYER from '../art/sprites/player.js';
 import * as ENEMIES from '../art/sprites/enemies.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
 import * as EFFECTS from '../art/sprites/effects.js';
@@ -39,7 +40,6 @@ export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
-  const shipSprite = PLAYER.sloop;
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
@@ -85,7 +85,6 @@ export function createRenderer(canvas, data) {
       if (white) { jobs.push([rows, false, true]); if (flip) jobs.push([rows, true, true]); }
     }
   };
-  need(shipSprite, { white: true });
   for (const spr of new Set(foeSprites)) need(spr, { flip: !spr.dirs, white: true });
   for (const spr of new Set(sinkSprites)) if (spr) need(spr, { flip: true });
   for (const fl of flashes) for (const rows of fl.frames) jobs.push([rows]);
@@ -96,6 +95,16 @@ export function createRenderer(canvas, data) {
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ARMS.chain8, EFFECTS.slowed, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   const seas = createSeas(makeSea, jobs, () => performance.now());
+  // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
+  let ship = null, dressed = '';
+  const lookNow = createLookWatch(data), PLAIN = [];
+  function dress(hull, paint) {
+    const key = `${hull}:${paint.sail}:${paint.trim}`;
+    if (key === dressed) return;
+    dressed = key;
+    ship = dressShip(hull, paint);
+    seas.setShip(ship.jobs);
+  }
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
 
@@ -165,7 +174,10 @@ export function createRenderer(canvas, data) {
   }
   const gemSprite = (p, i) => (p.val[i] >= data.gems.value.large ? PICKUPS.gemLarge : p.val[i] >= data.gems.value.medium ? PICKUPS.gemMedium : PICKUPS.gemSmall);
 
-  function draw(s, frameDt) {
+  // `paint`: { sail, trim }. `hull`: draw this hull, plain, instead of the run's (between runs, the picked one).
+  function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
+    dress(hull || s.hull, paint);
+    const look = hull ? PLAIN : lookNow(s);
     time += frameDt;
     sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
     bank = sea.bank;
@@ -248,11 +260,8 @@ export function createRenderer(canvas, data) {
     let shipDrawn = false;
     const drawShip = () => {
       shipDrawn = true;
-      const dir = dirIndex(p.heading, shipSprite.dirs);
-      const frames = shipSprite.frames[dir];
-      const moving = Math.hypot(p.vx, p.vy) > 1;
-      const fr = moving ? bank.frameAt(shipSprite, time) : 0;
-      bank.draw(b, shipSprite, frames[fr], p.x, p.y, false, hurtFlash > 0);
+      const fr = Math.hypot(p.vx, p.vy) > 1 ? bank.frameAt(ship, time) : 0;
+      drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
     for (let k = 0; k < n; k++) {
       const i = sorted[k];
@@ -462,5 +471,5 @@ export function createRenderer(canvas, data) {
 
   // Paint a leg's sprites ahead, a few a frame (RUN-11). True once they are all ready.
   const prepare = (leg, budgetMs) => seas.prepare(paletteOf(data, leg), budgetMs);
-  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, painted: bank ? bank.painted : 0 }; } };
+  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

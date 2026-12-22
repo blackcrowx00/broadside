@@ -14,7 +14,7 @@ export const paletteOf = (data, leg) => data.leg.palette[Math.min(Math.max(leg |
 // Which leg's sea to have ready: in port the next leg's; after a run or on the
 // title, the first leg of the next run; at sea, the one being sailed.
 export function legToPrepare(mode, leg, firstLeg) {
-  if (mode === 'title' || mode === 'over' || mode === 'shipyard') return firstLeg;
+  if (mode === 'title' || mode === 'over' || mode === 'shipyard' || mode === 'ships') return firstLeg;
   if (mode === 'port' || mode === 'shop' || mode === 'tavern' || mode === 'tide' || mode === 'wheel' || mode === 'wheelPick') return leg + 1;
   return leg;
 }
@@ -31,8 +31,17 @@ export function createSeas(make, jobs, now) {
   };
   const leaving = []; // banks being freed
   const drop = keep => { for (const h of [...held.values()]) if (!keep.includes(h.name)) { leaving.push(h.sea.bank); held.delete(h.name); } };
-  let current = '';
+  let current = '', tail = [];
   return {
+    // The player's ship as it is dressed now (ship-sprites.js), painted ahead after everything
+    // else. A new hull or paint replaces the old one's pictures in every sea held.
+    setShip(list) {
+      const from = jobs.length - tail.length, stay = new Set(list.map(j => j[0]));
+      for (const h of held.values()) { h.next = Math.min(h.next, from); for (const [rows, , white] of tail) if (!white && !stay.has(rows)) h.sea.bank.forget(rows); }
+      jobs.length = from;
+      for (const j of list) jobs.push(j);
+      tail = list;
+    },
     // The sea to draw with. A change frees the others.
     use(name) {
       const h = hold(name);

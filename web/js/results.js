@@ -4,9 +4,9 @@
 import { results } from '../engine/sim.js';
 import { bankRun, loadSave } from './save.js';
 
-// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=)
+// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=)
 // never banks doubloons into the family's save. ?seed and ?debug still bank.
-export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons);
+export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull);
 
 // ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
 // levels instead of the Deck Cannons. Unknown names, repeats and any past the slots are left out.
@@ -41,7 +41,7 @@ export function resultText(data, r, save, banked = true, saved = true) {
     line: `${how} · ${fmtTime(r.timeAtSeaSec)} at sea · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
     doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''} · ${!banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
-    seed: `Run seed ${r.seed}`,
+    seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}` : ''}`, // HULL-6
     damage: r.damage.map(x => ({ name: x.name, total: round(x.total), perSec: x.perSec.toFixed(1) })),
   };
 }

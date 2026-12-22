@@ -1,0 +1,93 @@
+// The save on the phone (META-6): doubloons and Shipyard ranks, with a version
+// number, in localStorage. Nothing else is kept between runs (META-2) and there
+// is no mid-run save (RUN-10). This is the only file that touches storage (a
+// test checks). `storage` is passed in (localStorage in the browser, a stand-in
+// in Node tests); a storage that throws (private browsing) never stops the game.
+
+import { cleanRanks, buyRank, refundAll } from '../engine/shipyard.js';
+
+const blank = data => ({ version: data.save.version, doubloons: 0, ranks: {} });
+export const emptySave = data => blank(data);
+
+const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+// Any older save becomes the current version, keeping its doubloons and ranks
+// (never wiped). Version 0 was a bare doubloon count or an object with no version.
+export function migrateSave(raw, data) {
+  if (typeof raw === 'number') raw = { doubloons: raw };
+  if (!raw || typeof raw !== 'object') return blank(data);
+  const out = { ...raw, version: Math.max(data.save.version, raw.version | 0), doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks) };
+  return out;
+}
+
+// A save we can read: an object (not null or an array) or a bare doubloon count
+// (version 0). Anything else is unreadable and is kept aside before it is replaced.
+function parse(raw) {
+  try {
+    const v = JSON.parse(raw);
+    return typeof v === 'number' || (v && typeof v === 'object' && !Array.isArray(v)) ? { ok: true, v } : { ok: false };
+  } catch { return { ok: false }; }
+}
+
+// Where unreadable saves are kept: "<key>.unreadable" (oldest), then ".2", ".3" ...
+export function unreadableKeys(data) {
+  const n = Math.max(1, data.save.unreadableKeep | 0), base = `${data.save.key}.unreadable`;
+  return Array.from({ length: n }, (_, i) => (i ? `${base}.${i + 1}` : base));
+}
+// Keep `raw` aside in the first free slot; when all are full, the oldest goes.
+function keepAside(storage, data, raw) {
+  const keys = unreadableKeys(data);
+  const free = keys.findIndex(k => storage.getItem(k) == null);
+  if (free >= 0) { storage.setItem(keys[free], raw); return; }
+  for (let i = 0; i < keys.length - 1; i++) storage.setItem(keys[i], storage.getItem(keys[i + 1]));
+  storage.setItem(keys[keys.length - 1], raw);
+}
+
+function readRaw(storage, data) {
+  try { return storage ? storage.getItem(data.save.key) : null; } catch { return null; }
+}
+
+// The save as it is now; an empty one if there is none or it can't be read.
+export function loadSave(storage, data) {
+  const raw = readRaw(storage, data);
+  if (raw == null) return blank(data);
+  const p = parse(raw);
+  return p.ok ? migrateSave(p.v, data) : blank(data);
+}
+
+// Write the save now and check it is really there. True if it is. A save that
+// couldn't be read is kept aside first (keepAside), never wiped.
+function writeSave(storage, data, save) {
+  const text = JSON.stringify(save), raw = readRaw(storage, data);
+  try {
+    if (raw != null && !parse(raw).ok) keepAside(storage, data, raw);
+    storage.setItem(data.save.key, text);
+    return storage.getItem(data.save.key) === text;
+  } catch { return false; } // storage is off (private browsing) or full
+}
+
+// RUN-8, META-1: add a finished run's doubloons and write the save.
+// { save, saved }: `saved` is false if the phone couldn't keep it.
+export function bankRun(storage, data, doubloons) {
+  if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
+  const save = loadSave(storage, data);
+  save.doubloons += doubloons;
+  return { save, saved: writeSave(storage, data, save) };
+}
+export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
+
+// META-3, META-4, META-6: one Shipyard change ('buy' an upgrade's next rank, or
+// 'refund' them all), written at once. Returns the engine's answer plus `save`,
+// the bank as the phone now holds it. If it can't be written, nothing has
+// changed and the error is 'notSaved'.
+export function changeShipyard(storage, data, cmd, id) {
+  const before = loadSave(storage, data);
+  const r = cmd === 'refund' ? refundAll(data, before) : buyRank(data, before, id);
+  if (r.error) return { ...r, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { ...r, save: r.bank };
+}
+
+// The browser's storage, or null if it is switched off.
+export function browserStorage() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}

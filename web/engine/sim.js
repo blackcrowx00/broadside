@@ -19,10 +19,11 @@
 // Fort Barnacle (BOSS rules), and the run's end and results (RUN rules,
 // META-1). The Swivel Gun, Grapeshot and Chain Shot live in arms.js; the
 // Harpoon Line, Boarding Crew and Signal Flares in gear.js. The tavern games live in tavern.js. The Shipyard's
-// ranks and costs live in shipyard.js.
+// ranks and costs live in shipyard.js, the hull classes in hulls.js.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
+import { knownHull, hullBase, startingWeapons } from './hulls.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, shedFoe, fireFlares, updateFlares } from './gear.js';
@@ -110,7 +111,7 @@ export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode =
 // true; false = tests place their own foes), god (the ship can't be hurt; for bots
 // and stress tests), stressTarget (keep this many foes alive, ignoring waves and
 // caps; for fps checks), ranks (Shipyard ranks from the save, META-5), weapons ([{ id, level }]: start with
-// these instead of run.startWeapon; for testing).
+// these instead of the hull's own; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -119,10 +120,12 @@ export function createRun(data, opts = {}) {
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
   const dmgIds = dmgIdsOf(data);
-  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => ({ id: w.id, level: w.level })) : [{ id: data.run.startWeapon, level: 1 }];
+  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => ({ id: w.id, level: w.level })) : startingWeapons(data, opts.hull);
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
+  const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
     data, seed, leg,
+    hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,
@@ -138,7 +141,7 @@ export function createRun(data, opts = {}) {
     types, defs, typeIndex,
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0,
-      hull: data.ship.hull, maxHull: data.ship.hull,
+      hull: base.hull, maxHull: base.hull,
       level: 1, xp: 0, xpNext: xpToNext(data, 1), gold: 0, sunk: 0,
     },
     // The ship's stats from crew and Shipyard (CREW-2 to CREW-4); recomputeStats fills them.
@@ -204,7 +207,7 @@ export function createRun(data, opts = {}) {
 // weapon, crew member, level or Shipyard rank changes (CREW-4).
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
-  const d = s.data;
+  const d = s.data, base = hullBase(d, s.hull); // HULL-3
   const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
@@ -214,9 +217,9 @@ export function recomputeStats(s) {
   const st = s.stats;
   st.damageMult = 1 + sum.damagePct / 100;
   st.cooldownMult = Math.max(d.stats.minCooldownMult, 1 - sum.cooldownCutPct / 100); // CREW-3
-  st.speedPxPerSec = d.ship.speedPxPerSec * (1 + sum.speedPct / 100);
+  st.speedPxPerSec = base.speedPxPerSec * (1 + sum.speedPct / 100);
   st.pickupRadiusPx = d.ship.pickupRadiusPx * (1 + sum.pickupPct / 100);
-  st.maxHull = d.ship.hull + sum.maxHull;
+  st.maxHull = base.hull + sum.maxHull;
   st.hullRegenPerSec = d.ship.hullRegenPerSec + sum.hullPerSec;
   st.hullPerSink = sum.hullPerSink; // CREW-5: a flat stat with base 0; no percentage scales it
   st.reachMult = 1 + sum.reachPct / 100; // CREW-6
@@ -568,7 +571,7 @@ function flotsamTick(s) {
 // HEAL-5: the ship's body over a crate opens it into a health pack, unless the
 // hull is full (then it stays). HEAL-6: `all` opens every crate at any hull.
 function openCrates(s, all) {
-  const c = s.crates, p = s.ship, reach = s.data.ship.radiusPx + s.data.flotsam.radiusPx;
+  const c = s.crates, p = s.ship, reach = hullBase(s.data, s.hull).radiusPx + s.data.flotsam.radiusPx;
   for (let i = c.n - 1; i >= 0; i--) {
     if (!all && (p.hull >= p.maxHull || Math.hypot(c.x[i] - p.x, c.y[i] - p.y) >= reach)) continue;
     dropPack(s, c.x[i], c.y[i]);
@@ -624,7 +627,7 @@ function moveShip(s, input) {
   if (dl <= maxDv) { p.vx = tvx; p.vy = tvy; }
   else { p.vx += dvx / dl * maxDv; p.vy += dvy / dl * maxDv; }
   if (Math.hypot(p.vx, p.vy) > EPS) {
-    const diff = wrapAngle(Math.atan2(p.vy, p.vx) - p.heading), maxTurn = d.ship.turnDegPerSec * Math.PI / 180 * dt;
+    const diff = wrapAngle(Math.atan2(p.vy, p.vx) - p.heading), maxTurn = hullBase(d, s.hull).turnDegPerSec * Math.PI / 180 * dt;
     p.heading = Math.abs(diff) <= maxTurn ? Math.atan2(p.vy, p.vx) : wrapAngle(p.heading + Math.sign(diff) * maxTurn);
   }
   p.x += p.vx * dt; p.y += p.vy * dt;
@@ -708,7 +711,7 @@ function bossVolley(s, x, y, ux, uy, def, mult, kind) {
 
 function updateFoes(s) {
   const d = s.data, f = s.foes, p = s.ship, dt = 1 / tickHz(s);
-  const R = d.ship.radiusPx, slack = d.crowd.touchSlackPx, recycle = d.foe.recycleDistPx;
+  const R = hullBase(d, s.hull).radiusPx, slack = d.crowd.touchSlackPx, recycle = d.foe.recycleDistPx;
   buildGrid(s.grid, f.x, f.y, f.r, f.n);
   spreadCrowd(s);
   let pushX = 0, pushY = 0;
@@ -1104,7 +1107,7 @@ function updateShots(s) {
 
 // FOE-12: Pirate Sloop balls hit only the ship.
 function updateFoeShots(s) {
-  const fs = s.foeShots, p = s.ship, dt = 1 / tickHz(s), R = s.data.ship.radiusPx;
+  const fs = s.foeShots, p = s.ship, dt = 1 / tickHz(s), R = hullBase(s.data, s.hull).radiusPx;
   for (let i = fs.n - 1; i >= 0; i--) {
     const sx = fs.vx[i] * dt, sy = fs.vy[i] * dt;
     fs.x[i] += sx; fs.y[i] += sy;
@@ -1195,7 +1198,7 @@ function removeSunk(s) {
 // XP-2: within the pickup radius things fly to the ship and are collected on touch.
 function pull(s, pool, collect) {
   const p = s.ship, d = s.data, dt = 1 / tickHz(s);
-  const reach = s.stats.pickupRadiusPx, R = d.ship.radiusPx, step = d.pickup.flySpeedPxPerSec * dt;
+  const reach = s.stats.pickupRadiusPx, R = hullBase(d, s.hull).radiusPx, step = d.pickup.flySpeedPxPerSec * dt;
   for (let i = pool.n - 1; i >= 0; i--) {
     let dx = p.x - pool.x[i], dy = p.y - pool.y[i], dist = Math.hypot(dx, dy);
     if (!pool.pull[i] && dist <= reach) pool.pull[i] = 1;
@@ -1457,7 +1460,7 @@ export function results(s) {
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     doubloons: doubloonsFor(d, s.goldEarned, win),
-    seed: s.seed, ranks: { ...s.ranks }, damage, // DET-7: a replay needs the seed, the inputs and the ranks
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, damage, // DET-7, HULL-6: a replay needs the seed, the inputs, the ranks and the hull
   };
 }
 

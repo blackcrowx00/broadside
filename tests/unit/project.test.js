@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.2.6 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.2.8 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.2.6');
+  assert.equal(pkg.version, '0.2.8');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -52,7 +52,8 @@ test('no runtime dependencies; Playwright is a pinned dev dependency only', () =
 });
 
 test('GOLD-4 web/ has no purchases, ads or payment code', () => {
-  const banned = /PaymentRequest|ApplePaySession|apple-pay|google-pay|paypal|stripe|in-app purchase|itms-apps|apps\.apple\.com|play\.google\.com|adsbygoogle|admob/i;
+  // ("stripes" is a sail pattern, LOOK-1.)
+  const banned = /PaymentRequest|ApplePaySession|apple-pay|google-pay|paypal|stripe(?!s)|in-app purchase|itms-apps|apps\.apple\.com|play\.google\.com|adsbygoogle|admob/i;
   for (const f of textFiles) {
     if (f.startsWith('art/sprites/')) continue; // pixel grids, no code
     assert.ok(!banned.test(readFileSync(join(WEB, f), 'utf8')), f);
@@ -145,6 +146,34 @@ test('GUN-5 data check: limits.shotHitMemory is at least the highest pierce a we
 
 test('FOE-2 data check: crowd.maxPushPx × sim.tickHz stays below ship.speedPxPerSec', () => {
   assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < DATA.ship.speedPxPerSec);
+});
+
+test('HULL-4 data check: for every hull the push limit stays below its speed (FOE-2) and its radius plus a crate\'s stays below flotsam.minDistPx (HEAL-3)', () => {
+  assert.equal(Object.keys(DATA.hulls).length, 3);
+  for (const [id, h] of Object.entries(DATA.hulls)) {
+    assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < h.speedPxPerSec, `${id}: speed ${h.speedPxPerSec}`);
+    assert.ok(h.radiusPx + DATA.flotsam.radiusPx < DATA.flotsam.minDistPx, `${id}: radius ${h.radiusPx}`);
+  }
+});
+
+test('HULL-1 HULL-3 data check: the starting weapons match RULES.md, the Sloop has the ship.* values, and every hull has its sprite', async () => {
+  const row = startingValues().find(r => r.keys[0] === 'hulls.*.startWeapons');
+  const want = Object.fromEntries(row.value.split('; ').map(p => p.split(': ')).map(([id, l]) => [id, l.split(', ').map(w => ({ id: w.split(' ')[0], level: Number(w.split(' ')[1]) }))]));
+  assert.deepEqual(Object.fromEntries(Object.entries(DATA.hulls).map(([id, h]) => [id, h.startWeapons])), want);
+  const { hull, speedPxPerSec, turnDegPerSec, radiusPx } = DATA.ship, s = DATA.hulls.sloop;
+  assert.deepEqual([s.hull, s.speedPxPerSec, s.turnDegPerSec, s.radiusPx, s.startWeapons], [hull, speedPxPerSec, turnDegPerSec, radiusPx, [{ id: DATA.run.startWeapon, level: 1 }]]);
+  const player = await import('../../web/art/sprites/player.js');
+  for (const id of Object.keys(DATA.hulls)) assert.equal(player[id].dirs, 16, id);
+});
+
+test('LOOK-3 data check: the paint names cover exactly the drawn dyes, and the defaults match RULES.md', async () => {
+  const { SAIL_DYES, TRIM_DYES } = await import('../../web/art/sprites/player.js');
+  assert.deepEqual(Object.keys(DATA.look.sails), Object.keys(SAIL_DYES));
+  assert.deepEqual(Object.keys(DATA.look.trims), Object.keys(TRIM_DYES));
+  const names = [...Object.values(DATA.look.sails), ...Object.values(DATA.look.trims)];
+  assert.ok(names.every(n => /^[A-Z]/.test(n)));
+  const row = startingValues().find(r => r.keys[0] === 'look.paint');
+  assert.deepEqual(DATA.look.paint, Object.fromEntries([...row.value.matchAll(/(\w+) "(\w+)"/g)].map(m => [m[1], m[2]])));
 });
 
 test('WAVE-9 data check: no leg\'s own table, elite, swarm or tuna brings a foe before its firstLeg', () => {

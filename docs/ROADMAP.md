@@ -119,12 +119,18 @@ Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), ra
 The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab/pitches/broadside-ships-and-foes/` in crows-nest-hq). Corvin's order, one update at a time, each with its rules, tests, art, bot runs and Jack's review:
 
 - [x] 0.4.0 Three foes: Ghost Ship, Thieving Gull, Moon Jelly (FOE-18 to FOE-20; branch `agent/tern/ghost-gull-jelly`).
-- [ ] 0.4.1 Two ships that play differently, Schooner and Bomb Ketch, and ship levels.
-- [ ] 0.4.2 Four foes: War Drummer, Bomb Barge, Snapper Turtle, Crab Nest.
-- [ ] 0.4.3 Junkyard Raft and Turtle Ship, and more Shipyard ranks.
-- [ ] 0.4.4 Bounty Captain, and Fittings (parts swapped before a run).
-- [ ] 0.4.5 The Kraken and the Ghost Admiral: the last boss is picked at random.
-- [ ] 0.4.6 Galleon (needs the crowd problem solved first: ask the owner, who said to keep the Frigate for now) and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
+      Also from the owner's 0.3.3 playtest: turning keeps speed (MOVE-11), 4 buys a port (SHOP-7).
+- [ ] 0.4.1 Four foes: War Drummer, Bomb Barge, Snapper Turtle, Crab Nest.
+- [ ] 0.4.2 The boss fight, rebuilt for Fort Barnacle (the owner, 2026-12-22). Skua writes the rules first:
+  - Its own arena: a short "the boss is here" moment, then the ship and the boss alone in a round pool ringed by storm, with no leftover foes.
+  - Each attack shows on the water first (a red lane, circle or ring), then lands, then leaves a gap to hit back.
+  - Attacks: a charge down a lit lane; claw slams in lit circles; the ring of shots it has now, with a gap to sail through; a turning spiral of shots; a call for a few crabs.
+  - Three stages by health left: more attacks and shorter gaps as it weakens. BOSS-4 (angry) and BOSS-6 (squall) are looked at again then.
+- [ ] 0.4.3 The Kraken and the Ghost Admiral, on the same attack system; the last boss is picked at random.
+- [ ] 0.4.4 Schooner, Bomb Ketch and ship levels.
+- [ ] 0.4.5 Junkyard Raft, Turtle Ship and more Shipyard ranks.
+- [ ] 0.4.6 Bounty Captain, and Fittings (parts swapped before a run).
+- [ ] 0.4.7 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
 - [ ] 0.5.0 A balance pass over all of it.
 
 ## Later phases (from the Lab build plan)

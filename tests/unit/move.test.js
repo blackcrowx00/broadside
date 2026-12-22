@@ -36,6 +36,30 @@ test('MOVE-3 a touch anywhere (not on pause) puts the pad centre at that point',
   assert.ok(near(padVector(pad).mx, 1));
 });
 
+test('MOVE-3 past its rim the pad follows the thumb, so turning back steers the other way at once', () => {
+  const pad = createPad(PAD);
+  padDown(pad, 1, 100, 100, false);
+  padMove(pad, 1, 100 - 3 * PAD.fullPx, 100);
+  assert.deepEqual([pad.cx, pad.cy], [100 - 2 * PAD.fullPx, 100]);
+  assert.ok(near(padVector(pad).mx, -1));
+  padMove(pad, 1, 100 - 3 * PAD.fullPx + PAD.fullPx + PAD.deadZonePx + 1, 100);
+  assert.ok(padVector(pad).mx > 0, 'one rim and the dead zone back, and it steers right');
+});
+
+test('MOVE-12 the game claims the touches that steer, never those on a button or slider', async () => {
+  const on = {}, was = globalThis.addEventListener;
+  globalThis.addEventListener = (t, f, o) => { on[t] = [f, o]; };
+  try {
+    const { createInput } = await import('../../web/js/input.js');
+    let play = true;
+    createInput(PAD, { canStartPad: () => play, onPauseButton() {}, onPauseKey() {} });
+    const touch = hit => { let n = 0; on.touchstart[0]({ cancelable: true, target: { closest: () => hit }, preventDefault: () => n++ }); return n; };
+    assert.equal(on.touchstart[1].passive, false);
+    assert.equal(touch(null), 1); assert.equal(touch({}), 0);
+    play = false; assert.equal(touch(null), 0, 'menus keep their taps');
+  } finally { globalThis.addEventListener = was; }
+});
+
 test('MOVE-5 lifting the thumb sets the output to 0 and removes the pad; only the first touch steers', () => {
   const pad = createPad(PAD);
   padDown(pad, 1, 100, 100, false);
@@ -116,6 +140,16 @@ test('MOVE-9 velocity moves toward steering × ship.speedPxPerSec by at most shi
   ticks(t, 120, { mx: 0, my: 0 });
   assert.equal(t.ship.vx, 0); assert.equal(t.ship.vy, 0);
   assert.ok(near(t.ship.heading, Math.PI / 2));
+});
+
+test('MOVE-11 no turn stops the ship: from any direction to any other it keeps its speed, left and right alike, and a U-turn takes a third of a second', () => {
+  const HZ = DATA.sim.tickHz;
+  for (const hull of Object.keys(DATA.hulls)) for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+    const dir = k => ({ mx: Math.cos(k * Math.PI / 4), my: Math.sin(k * Math.PI / 4) }), s = run(null, { hull });
+    ticks(s, 60, dir(a));
+    const top = s.stats.speedPxPerSec;
+    for (let k = 0; k < HZ; k++) { step(s, dir(b)); assert.ok(Math.hypot(s.ship.vx, s.ship.vy) > top - 1e-6, `${hull} ${a} to ${b}, tick ${k}`); if (k === Math.ceil(180 / DATA.ship.steerDegPerSec * HZ)) assert.ok(near(s.ship.vx, dir(b).mx * top, 1e-6) && near(s.ship.vy, dir(b).my * top, 1e-6)); }
+  }
 });
 
 test('MOVE-1 upright pauses with the turn-your-phone prompt; turning back does not resume until Continue', () => {

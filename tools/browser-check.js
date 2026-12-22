@@ -299,6 +299,16 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.tap('#shopreroll');
   ok(await sim(page, () => window.__game.sim.ship.gold) === after.gold - 5 && (await page.textContent('#offers .offer:nth-child(1) .lock')) === 'Locked', 'Reroll costs 5 gold and keeps the locked offer');
   ok(await page.isDisabled('#shopreroll') && (await page.textContent('#shopreroll')) === 'Reroll used', 'SHOP-5 one reroll a port: the button is off and says so');
+  const spent = await page.evaluate(async () => { // SHOP-7: buy until the port's limit, with gold to spare
+    const g = window.__game, had = g.sim.ship.gold; g.sim.ship.gold = 5000;
+    const taps = () => [...document.querySelectorAll('#offers .buy:not(:disabled)')];
+    document.querySelector('#offers .lock:not(:disabled)').click(); let n = 1; // one was bought above; this only redraws
+    while (taps().length && n < 9) { taps()[0].click(); n++; }
+    const out = { n, text: document.getElementById('shoptext').textContent, off: !taps().length && document.getElementById('shopreroll').disabled };
+    g.sim.ship.gold = had; return out;
+  });
+  ok(spent.n === 4 && spent.off && /No buys left/.test(spent.text), `SHOP-7 four buys a port, then every Buy is off and it says so (${JSON.stringify(spent)})`);
+  ok(await inside(page, 'shop'), 'the Shipwright still fits with that line');
   await page.tap('#repair');
   ok(await sim(page, () => window.__game.sim.ship.hull) === 80, 'Repair adds 10 hull');
   await page.tap('#shopback');

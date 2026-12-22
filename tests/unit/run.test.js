@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
 import {
   createRun, step, command, running, spawnFoe, dropGem, dropCoin, dropChest, applyUpgrade, upgradePool,
-  behindWall, bossIndex, shopPrice, shopRerollsLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
+  behindWall, bossIndex, shopPrice, shopRerollsLeft, shopBuysLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
 } from '../../web/engine/sim.js';
 import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
@@ -17,7 +17,7 @@ import { finishRun } from '../../web/js/results.js';
 import { buoyArrow } from '../../web/js/hud.js';
 import * as PORT from '../../web/art/sprites/port.js';
 import { gameInfo } from '../../web/engine/tavern.js';
-import { run, ticks, foeIndex, countEvents, IDLE, near } from './helpers.js';
+import { run, ticks, foeIndex, countEvents, IDLE, near, sailToPort } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
 const WEB = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -529,6 +529,27 @@ test('SHOP-5 Reroll redraws every unlocked offer for shop.rerollBase gold, shop.
   command(s, 'castOff'); toLegEnd(s); reachBuoy(s);
   assert.equal(shopRerollsLeft(s), 1, 'the count resets');
   assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+});
+
+test('SHOP-7 at most shop.buysPerPort upgrades can be bought at a port, rerolled offers included; repairs still work, and the count resets at the next port', () => {
+  assert.equal(DATA.shop.buysPerPort, 4);
+  const s = inPort(); s.ship.gold = 5000;
+  const buyAny = () => { for (let k = 0; k < DATA.shop.offers; k++) { const o = offerInfo(s, k); if (o && command(s, 'buy', k).ok) return true; } return false; };
+  assert.ok(buyAny() && buyAny());
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+  assert.ok(buyAny() && buyAny());
+  assert.equal(shopBuysLeft(s), 0);
+  const gold = s.ship.gold, k = s.shop.offers.findIndex(Boolean);
+  assert.ok(k >= 0, 'offers are left');
+  assert.equal(offerInfo(s, k).canBuy, false);
+  assert.deepEqual(command(s, 'buy', k), { error: 'no buys left at this port' });
+  s.shop.rerolls = 0;
+  assert.deepEqual(command(s, 'shopReroll'), { error: 'no buys left at this port' });
+  assert.equal(s.ship.gold, gold);
+  s.ship.hull = 10;
+  assert.deepEqual(command(s, 'repair'), { ok: true });
+  command(s, 'castOff'); sailToPort(s);
+  assert.equal(s.mode, 'port'); assert.equal(shopBuysLeft(s), DATA.shop.buysPerPort);
 });
 
 test('SHOP-6 Repair gives shop.repairHull hull for shop.repairPrice gold, as often as liked, never above max hull', () => {

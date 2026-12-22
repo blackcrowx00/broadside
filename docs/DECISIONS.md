@@ -5,6 +5,10 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-22 (the owner and Corvin: the big fleet, 0.4.0)
 - **All 6 ships, 4 kinds of upgrade, 8 foes and 2 bosses from the Lab's idea page get built.** Reason: the owner ticked every one. Prices and numbers there are first guesses, to be tuned.
 - **Corvin: they go out as small updates, in the order in `docs/ROADMAP.md`, foes first.** Reason: each one changes how hard the game is, so each needs its own bot runs.
+- **The owner: at most 4 upgrades bought at each port, rerolls included** (SHOP-7). Reason: buying 4, rerolling and buying 4 more was too strong.
+- **The owner reported that turning right pauses the ship; Corvin: no turn stops it any more** (MOVE-3, MOVE-11, MOVE-12). The engine treated left and right the same, so nothing right-only was reproduced. Three causes were fixed: a U-turn passed through a standstill, the pad's centre stayed behind when the thumb went past its rim, and an iPhone may take a swipe from the left edge for "go back" (a guess: we have no iPhone to check on).
+- **The owner: crowds may push big ships less, the Frigate included**, before the Galleon is built.
+- **The owner: boss fights should have their own arena and several attacks that show on the water first** (a charge, rings of shots and others). Corvin: it comes right after the next four foes, before the new ships; the plan is in `docs/ROADMAP.md`.
 - **Corvin's starting numbers for the Ghost Ship, Thieving Gull and Moon Jelly** (FOE-18 to FOE-20): the ghost and the jelly take the place of some Rowboat Raiders in the wave tables, so there are no more foes than before; one gull comes every 40 s. A sunk gull gives everything back.
 
 ## 2026-12-22 (the owner and Corvin: seaweed, rocks and islands, 0.3.3)

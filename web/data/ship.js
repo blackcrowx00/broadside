@@ -4,6 +4,7 @@ export const ship = {
   speedPxPerSec: 80,
   accelPxPerSec2: 400,
   turnDegPerSec: 360,
+  steerDegPerSec: 540, // MOVE-11: how fast its course swings round; a U-turn takes a third of a second
   radiusPx: 8,
   pickupRadiusPx: 28,
   hullRegenPerSec: 0,

@@ -145,7 +145,7 @@ export function createRun(data, opts = {}) {
     rng: makeStreams(seed),
     types, defs, typeIndex,
     ship: {
-      x: 0, y: 0, vx: 0, vy: 0, heading: 0,
+      x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
       hull: base.hull, maxHull: base.hull,
       level: 1, xp: 0, xpNext: xpToNext(data, 1), gold: 0, sunk: 0,
     },
@@ -644,6 +644,7 @@ export function wrapAngle(a) {
 function stopShip(s) {
   const p = s.ship, o = pushOut(s, p.x, p.y, hullBase(s.data, s.hull).radiusPx);
   if (!o) return;
+  p.against = 1; // MOVE-11: no carrying speed round while pressed against a rock
   p.x = o.x; p.y = o.y;
   const into = p.vx * o.nx + p.vy * o.ny;
   if (into < 0) { p.vx -= into * o.nx; p.vy -= into * o.ny; }
@@ -655,7 +656,21 @@ function moveShip(s, input) {
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
   const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y); // TERR-3
-  const tvx = mx * top, tvy = my * top;
+  let tvx = mx * top, tvy = my * top;
+  // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
+  if (!p.against && Math.hypot(p.vx, p.vy) > EPS && Math.hypot(tvx, tvy) > EPS) {
+    const diff = wrapAngle(Math.atan2(tvy, tvx) - Math.atan2(p.vy, p.vx)), most = d.ship.steerDegPerSec * Math.PI / 180 * dt;
+    if (Math.abs(diff) > EPS) {
+      const a = Math.abs(diff) <= most ? diff : Math.sign(diff) * most, c = Math.cos(a), n = Math.sin(a), vx = p.vx, vy = p.vy;
+      p.vx = vx * c - vy * n; p.vy = vx * n + vy * c;
+      if (Math.abs(diff) > most) { // still swinging: only the speed changes, toward the target's
+        const v = Math.hypot(p.vx, p.vy), want = Math.hypot(tvx, tvy), dv = Math.max(-d.ship.accelPxPerSec2 * dt, Math.min(d.ship.accelPxPerSec2 * dt, want - v));
+        p.vx *= (v + dv) / v; p.vy *= (v + dv) / v;
+        tvx = p.vx; tvy = p.vy;
+      }
+    }
+  }
+  p.against = 0;
   const dvx = tvx - p.vx, dvy = tvy - p.vy, dl = Math.hypot(dvx, dvy), maxDv = d.ship.accelPxPerSec2 * dt;
   if (dl <= maxDv) { p.vx = tvx; p.vy = tvy; }
   else { p.vx += dvx / dl * maxDv; p.vy += dvy / dl * maxDv; }
@@ -1448,7 +1463,7 @@ function enterPort(s) {
     const o = old.offers[k];
     if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = pool[cardKey(o)]; locked[k] = true; }
   }
-  s.shop = { offers, locked, rerolls: 0 };
+  s.shop = { offers, locked, rerolls: 0, buys: 0 };
   s.tavern = newTavern(); // TAV-3: plays are counted per port
   fillOffers(s);
 }
@@ -1477,6 +1492,8 @@ export function shopPrice(s, item) {
 }
 
 // SHOP-5: how many rerolls are left at this port.
+// SHOP-7: how many more upgrades can be bought at this port.
+export const shopBuysLeft = s => Math.max(0, s.data.shop.buysPerPort - (s.shop ? s.shop.buys : 0));
 export const shopRerollsLeft = s => Math.max(0, s.data.shop.rerollsPerPort - (s.shop ? s.shop.rerolls : 0));
 
 // An offer as the Shipwright screen shows it: can it be bought now (LVL-10: the
@@ -1487,7 +1504,7 @@ export function offerInfo(s, k) {
   // A Free Upgrade from the Wheel can raise an item that is on offer here: show the level it would give now.
   const now = poolByKey(s)[cardKey(offer)], item = now || offer, price = shopPrice(s, item);
   const waiting = !!(s.tavern && s.tavern.picker); // the Free Upgrade is picked first, so its cards stay true
-  return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && price <= s.ship.gold };
+  return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && shopBuysLeft(s) > 0 && price <= s.ship.gold };
 }
 
 // PORT-3: Cast Off starts the next leg: timer at 0, the ship centred on a clear
@@ -1516,12 +1533,14 @@ function portCommand(s, cmd, arg) {
     case 'buy': { // SHOP-3, LVL-10, GOLD-3
       const o = k >= 0 ? offerInfo(s, k) : null;
       if (!o) return { error: 'no such offer' };
+      if (shopBuysLeft(s) <= 0) return { error: 'no buys left at this port' };
       if (o.waiting) return { error: 'pick the Free Upgrade first' };
       if (!o.inPool) return { error: 'not in the pool any more' };
       if (o.price > p.gold) return { error: 'not enough gold' };
       const r = applyUpgrade(s, o.item);
       if (r.error) return r;
       p.gold -= o.price;
+      sh.buys++;
       sh.offers[k] = null; sh.locked[k] = false;
       return { ok: true };
     }
@@ -1531,6 +1550,7 @@ function portCommand(s, cmd, arg) {
       return { ok: true };
     case 'shopReroll': { // SHOP-5
       const price = d.shop.rerollBase;
+      if (shopBuysLeft(s) <= 0) return { error: 'no buys left at this port' };
       if (shopRerollsLeft(s) <= 0) return { error: 'no reroll left at this port' };
       if (price > p.gold) return { error: 'not enough gold' };
       p.gold -= price;

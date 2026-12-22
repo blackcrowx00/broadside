@@ -5,7 +5,8 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-22 (the owner: the whirlpool, and what comes after it)
 - **The whirlpool gets built:** a random boss on each leg, fought alone; a win gives everything it sucked up plus the boss's loot, a loss sends you back alive with nothing. Rules draft: `docs/whirlpool-rules.md`; the choices marked (pick) there are Corvin's and Skua's. Reason: the owner's idea, and they said to start.
 - **Corvin: it is built after the 0.4.2 boss arena and uses the same arena and attacks.** Reason: both need them, and 0.4.1 is being built now.
-- **Corvin's reading: Fort Barnacle stays the last boss and the Kraken becomes the first whirlpool boss.** Until now the Kraken was planned as a random last boss (0.4.3). Reason: the owner put Fort Barnacle at level 3 and the other bosses in whirlpools.
+- **Fort Barnacle stays the last boss and the Kraken becomes the first whirlpool boss.** (Corvin's reading; the owner then said yes.) Until now the Kraken was planned as a random last boss (0.4.3). Reason: the owner put Fort Barnacle at level 3 and the other bosses in whirlpools.
+- **A whirlpool fight lasts 75 seconds at most** (WHIRL-12). Reason: the owner: "75 is fine let's see how it goes". Look at it again after they play it.
 - **The owner's other ideas are on the Lab wall in crows-nest-hq and are not started:** more bosses, rogue wave, tornado, breakable spiky rocks, caves on foot, a start island and more Shipyard upgrades.
 
 ## 2026-12-22 (the owner and Corvin: the big fleet, 0.4.0)

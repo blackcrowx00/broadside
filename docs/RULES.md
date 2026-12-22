@@ -7,6 +7,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - Every rule has an ID. Tern writes one test per ID, with the ID in the test name. Petrel tests against the same IDs.
 - Numbers are data keys, written like `leg.durationSec` (270): the key, then its starting value. Every key is listed in [Starting values](#starting-values) with the `web/data/` file it lives in. Code never holds the number.
 - Cannons firing all around the ship, the surges and lulls, and the screen limits are the owner's decisions (2026-12-20). Lulls and caps still sit behind data switches (WAVE-7, CAP-6) so Petrel can play with and without. The side-cannon rules are kept as an unused alternate ([GUN-S](#unused-alternate-side-cannons)).
+- Sections 1 to 9 are the game as built or being built. Section 10 holds the rest of the Content phase, written but not built yet, with its own table of numbers.
 - **Words:** *world px* are the game's own pixels (art is drawn at whole-number zoom on top). A *tick* is one fixed simulation step. *Foes* are enemies. The *reference view* is the fixed-size patch of sea around the ship that the simulation treats as "the screen" (DET-6).
 
 ## 1. The run
@@ -187,7 +188,7 @@ Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn s
 - **WAVE-5** In a lull the spawn rate is × `wave.lullRateMult` (0.15), and an elite due in a lull waits for the next surge to begin.
 - **WAVE-6** Elites spawn at the leg times in `waves.leg1.elitesAtSec` (130 and 190), one at each time, on the spawn ring.
 - **WAVE-7** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
-- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 1. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) Their own tables come with the Content phase.
+- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 1. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) This holds until WAVE-10 (section 10), which replaces it, is built.
 - **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's table, newcomers and FOE-15).
 
 Leg 1 wave table (`web/data/waves.js`):
@@ -351,6 +352,197 @@ Shipyard v1 (`web/data/meta.js`):
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
 - **DET-7** The run seed is part of the results (RUN-9), so any run can be replayed from its seed and input log.
 
+## 10. Content rules (not built yet)
+
+Written 2026-12-22 for the rest of Phase 3. Nothing in this section is in the game until Tern builds it.
+
+**Tern, when you build a rule here:** move each of its rows from [Content numbers](#content-numbers-not-built-yet) into the main [Starting values](#starting-values) table in the same pull request, so the data test checks it. (That test reads only the main table; these rows would fail there today, because their files exist and their keys don't.) The rules keep their IDs and can stay in this section; when it's all built, drop "(not built yet)". New data goes after the old in each file; new weapons and crew change the seeded card draws, so a seed plays differently from 0.2.0.
+
+### Legs 2 and 3
+
+- **WAVE-10** Every leg has its own complete wave table, `waves.leg1`, `waves.leg2` and `waves.leg3`. This replaces WAVE-8: when it is built, legs 2 and 3 stop reusing leg 1's table and `waves.newcomers` is removed (with its row, and the newcomers part of the WAVE-9 data check, which then reads each leg's own table). WAVE-1 to WAVE-7, the caps, tuna and crates work as before.
+- **WAVE-11** The multipliers apply once each. The rate in a table is **before** `leg.rateMult`: foes per second in a surge = table rate × `leg.rateMult` (1.6 on leg 2, 1.8 on leg 3), as in WAVE-3. Hit points in the foe table are before `leg.hpMult` (RUN-4), swarms and elites included. Swarm counts, elite counts and `boss.escortRatePerSec` are never multiplied. The two multipliers keep their 0.2.0 values.
+- **WAVE-12** Elites on legs 2 and 3 follow WAVE-5 and WAVE-6 with their own times, `waves.leg2.elitesAtSec` (120, 200) and `waves.leg3.elitesAtSec` (70, 200). The elite is the Sea Serpent on every leg.
+- **WAVE-13** Swarms: legs 2 and 3 each have one kind of swarm, `waves.leg2.swarm` and `waves.leg3.swarm`. At each of its `atSec` times, `count` foes of its type appear together:
+  - One ring point is drawn (WAVE-1, sea stream); the swarm's centre is that point moved `swarm.outPx` (40) directly away from the ship. Member k (from 0) sits `gapPx` × √k from the centre at an angle of k × 137.5°. Nothing else is drawn.
+  - Each member is checked against the caps like a normal spawn (CAP-1 with the foes alive at that moment, CAP-3 with this tick's coverage); a capped one is skipped, not saved (CAP-4).
+  - It comes on top of the normal spawns and doesn't use the budget. Order in the spawn step: elites, swarm, tuna, normal spawns.
+  - Members are ordinary foes from then on. No swarm comes in a storm or the boss phase. All times fall inside surges (a data check); with a changed table, one due in a lull still comes on time.
+- **RUN-11** Each leg is drawn in its own palette, `leg.palette`: "sunny", "moonlit", "dusk" (`web/art/palettes.js`). It changes at Cast Off. The port, HUD and other screens stay Sunny. Drawing only.
+
+**Leg 2, the night sea** (`moonlit`): creatures from below. Few boats; sharks, squid and diving mermaids. Twist: a **shark shoal**, 12 Sharks at 1:15, 2:15, 3:15 and 4:15.
+
+| Minute | Table rate | Real rate (× 1.6) | Raider | Shark | Sea Horse | Crab | Squid | Mermaid | Pirate Sloop |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.5 | 2.40 | 50 | 15 | 25 | | 10 | | |
+| 1 | 2.2 | 3.52 | 40 | 15 | 20 | 5 | 12 | 8 | |
+| 2 | 3.0 | 4.80 | 32 | 15 | 20 | 8 | 13 | 10 | 2 |
+| 3 | 3.8 | 6.08 | 27 | 15 | 18 | 12 | 14 | 11 | 3 |
+| 4 (to 4:30) | 4.5 | 7.20 | 24 | 14 | 16 | 14 | 15 | 13 | 4 |
+
+**Leg 3, the dusk squall** (`dusk`): the pirates' home water. Sloops that shoot, fire ships, a rare whale. Twist: a **fire fleet**, 8 Fire Ships at 1:30, 2:30 and 3:30.
+
+| Minute | Table rate | Real rate (× 1.8) | Raider | Shark | Crab | Fire Ship | Squid | Mermaid | Pirate Sloop | Whale |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.7 | 3.06 | 55 | 15 | 10 | 10 | | | 10 | |
+| 1 | 2.4 | 4.32 | 42 | 17 | 10 | 15 | 4 | | 12 | |
+| 2 | 3.2 | 5.76 | 36 | 17 | 8 | 20 | 2 | 4 | 12 | 1 |
+| 3 | 4.0 | 7.20 | 31 | 17 | 8 | 22 | 3 | 5 | 13 | 1 |
+| 4 (and the boss's escorts) | 4.7 | 8.46 | 26 | 17 | 8 | 25 | 4 | 5 | 14 | 1 |
+
+Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds, bot, play pass): 52 wins (43%), sunk 0 / 25 / 43 by leg, level 21.2 at the end of leg 2 and 28.4 at the boss, worst coverage 30.6% on leg 2 and 33.8% on leg 3, 73 doubloons a run, 0 stuck. 0.2.0 was 67 wins (56%), 0 / 20 / 33, levels 21.5 and 28.7, 33.2% and 35.3%, 74 doubloons.
+
+### The six new weapons
+
+- **GUN-11** What they share. GUN-1, GUN-2, GUN-5, GUN-9 and CREW-3 apply to all six.
+  - **Targetable** means afloat with hit points left and not a diving mermaid. The boss and tuna are targetable like any foe. Crates never are, and nothing here touches them (HEAL-5). A diving mermaid takes no damage or effect from any of these weapons (FOE-11).
+  - **Overlap and reach** use body circles: a circle of radius r hits a foe when the centre distance is at most r + the foe's radius. Picking a target is different: "within" `rangePx`, `leapPx`, `recallPx` or `arcDeg` measures to the foe's centre, as the first four weapons do, the boss included.
+  - **Toughest** means most hit points left; ties go to the nearer foe, then the lower foe id.
+  - **Damage** is × the damage multiplier (CREW-2), fixed at the moment the weapon fires, leaps or throws, and is credited to that weapon in the results (RUN-9).
+  - **Random draws: none.** No new weapon or evolution draws from any stream.
+  - **Order in a tick:** weapons fire in slot order, then shots, kegs, shells, parrots, harpoon lines, boarders, flares, then foe shots, the storm and sinking. A foe at 0 hit points can't be hit or targeted again that tick.
+  - `gun.mode` changes only Deck Cannons. Anything still in play when a leg ends is cleared at Cast Off.
+- **GUN-12** Swivel Gun: a quick bow gun; steering is aiming. When a targetable foe is within `rangePx` and within ± `arcDeg` (20) of the heading, it fires `shots` small balls straight ahead along the heading, side by side `gapPx` (5) apart, centred on the ship. They fly and hit like cannonballs (GUN-4, GUN-5).
+- **GUN-13** Grapeshot: a short, wide blast. When a targetable foe is within `rangePx`, it fires `shots` pellets at once, evenly spread over `coneDeg` (50) edge to edge, the middle of the cone on the nearest foe. Each pellet is a cannonball with a short range (GUN-4, GUN-5), so several can hit one big foe up close.
+- **GUN-14** Chain Shot: a slow, wide, spinning chain that sweeps through a crowd. It picks targets as the Mortar does (GUN-8: farthest first, inside the reference view and `rangePx`, one per foe, spare chains not fired) and fires one chain at each. A chain is one shot with a big radius (GUN-4, GUN-5) that goes on through up to `pierce` foes. Each foe it hits and doesn't sink is **slowed**: its own movement (steering, sway, dash, charge) is × (1 − `slowPct` ÷ 100) for `slowSec` (1.5), from the next tick. Its timers, shots, and crowd pushes are not slowed. Slows don't add up: a new hit replaces the old one if it is at least as strong. The boss is hurt but never slowed.
+- **GUN-15** Harpoon Line: goes for the big ones. Each throw sends `hooks` hooks at the toughest targetable foes within `rangePx`, one per foe, skipping foes already on a hook; spare hooks aren't thrown. A hook hits at once for `damage`. A foe that survives is dragged:
+  - From the next tick, for `pullSec` (0.5), its own movement is replaced by a straight pull toward the ship at `pullPx` ÷ `pullSec`. Crowd pushes, touch damage and its timers and gun carry on. A slow doesn't change the pull.
+  - The drag ends early when its centre is within `stopPx` (34) of the ship's, when it sinks, or when it dives.
+  - In the harpoon step, every other targetable foe the dragged one overlaps takes `dragDamage`, once per drag, up to `limits.harpoonHitMemory` (12) foes.
+  - The boss takes the hit but is never dragged. Elites are dragged. Tuna are dragged and then swim on along their old heading.
+- **GUN-16** Boarding Crew: `boarders` crew who leap onto foes and fight there. When it is ready, every boarder at home leaps to a foe, nearest first, within `leapPx` of the ship, one boarder per foe; with nobody at home or no foe free it stays ready.
+  - A boarder lands at once (the leap is only drawn) and rides along. It deals `damage` every `hitIntervalSec` (0.5), first hit one interval after landing.
+  - If its foe sinks, dives, swims off or gets more than `recallPx` (170) from the ship, the boarder leaps to the nearest free targetable foe that is within `leapPx` of itself and also within `recallPx` of the ship (so never back to a foe that is too far off), in that tick's boarder step (or the next, if the foe went later in the tick). If there is none, it goes home at once.
+  - `aboardSec` after leaving the ship it goes home; a hit due on that same tick lands first (so 4 s on one foe is 8 hits). Boarders can't be hurt and don't slow a foe. The boss can be boarded, by one boarder like any foe.
+- **GUN-17** Signal Flares: burning patches on the water around the ship. Each cooldown fires `flares` flares, with or without foes near (like Powder Kegs). Flare n of the run (from 0) comes down at an angle of n × 137.5° from east, `distPx` [35, 50, 65, 80] (entry n mod 4) from where the ship was when it fired, so they circle outward in a spiral. It lands after `flightSec` (0.5) and burns for `burnSec`: at landing and every `burnTickSec` (0.5) after, while it burns, every targetable foe its `patchPx` reaches takes `damage`. It goes out at `burnSec`, with no burn on that tick (so 3 s is 6 burns). The patch stays where it fell. Patches overlap freely.
+
+| Weapon (key) | Level 1 | Levels 2 to 8 add |
+|---|---|---|
+| Swivel Gun (`swivelGun`) | damage 4, cooldown 0.3 s, range 130, 1 shot, shot speed 260, pierce 1, ball radius 2 | L2 +1 damage, L3 −15% cooldown, L4 +1 shot, L5 +1 damage, L6 +1 pierce, L7 −15% cooldown, L8 +1 shot |
+| Grapeshot (`grapeshot`) | damage 5, cooldown 1.4 s, range 75, 5 pellets, shot speed 240, pierce 1, pellet radius 2 | L2 +1 pellet, L3 +2 damage, L4 +15 range, L5 −15% cooldown, L6 +2 pellets, L7 +2 damage, L8 +1 pierce |
+| Chain Shot (`chainShot`) | damage 14, cooldown 2.6 s, range 160, 1 chain, shot speed 130, pierce 5, radius 8, slow 40% | L2 +4 damage, L3 +2 pierce, L4 −15% cooldown, L5 +1 chain, L6 +2 pierce, L7 +6 damage, L8 +1 chain |
+| Harpoon Line (`harpoonLine`) | damage 30, cooldown 3.0 s, range 150, 1 hook, pull 70, drag damage 10 | L2 +10 damage, L3 +20 pull, L4 +1 hook, L5 −15% cooldown, L6 +8 drag damage, L7 +20 damage, L8 +1 hook |
+| Boarding Crew (`boardingCrew`) | damage 5, cooldown 6 s, 2 boarders, leap 80, aboard 4 s | L2 +1 damage, L3 +1 boarder, L4 +20 leap, L5 +2 s aboard, L6 +1 boarder, L7 +2 damage, L8 −20% cooldown |
+| Signal Flares (`signalFlares`) | damage 5, cooldown 2.0 s, 1 flare, patch 18, burns 3 s | L2 +2 damage, L3 +1 flare, L4 +4 patch, L5 −10% cooldown, L6 +1 s burn, L7 +3 damage, L8 +1 flare |
+
+### The four new crew
+
+CREW-1 to CREW-4 apply (percentages add up across levels).
+
+- **CREW-6** Spyglass: +`reachPct` (8) % per level to every weapon's `rangePx`, `shotSpeedPxPerSec` and `leapPx`, evolved weapons included. The Mortar and Chain Shot still aim only inside the reference view. Kegs, Parrot and Flares have none of these stats and don't change.
+- **CREW-7** Iron Figurehead: each hit on the ship does `hitCutPct` (6) % less per level (30% at level 5). A hit is touch damage (Fire Ships and the boss included) or a foe's or boss's shot. The storm's damage (STORM-5) is not a hit.
+- **CREW-8** Quartermaster: coins picked up at sea are worth +`goldPct` (8) % per level. Only coins: not skip gold, Gold Pouch, chest or tavern gold. The fraction is kept for the run and paid as 1 gold on the pickup that completes it. It is sea gold (GOLD-2).
+- **CREW-9** Ship's Cat: gems are worth +`xpPct` (8) % XP per level when picked up. XP may hold a fraction; it is never rounded in the rules, and the screen rounds down.
+
+| Crew | Effect per level |
+|---|---|
+| Spyglass (`spyglass`) | +8% range and shot speed |
+| Iron Figurehead (`ironFigurehead`) | −6% damage from hits |
+| Quartermaster (`quartermaster`) | +8% gold from coins |
+| Ship's Cat (`shipsCat`) | +8% XP |
+
+### Seven new evolutions
+
+EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this order. Each evolution has its base weapon's level-8 stats and rules, plus the change below; damage is × the damage multiplier. The Mortar has no evolution for now: it is already the strongest weapon (section "For the balance pass").
+
+- **EVO-8** Parrot Familiar + Lookout = **Storm Parrot**. Every `boltSec` (2), if a targetable foe is inside the reference view, lightning strikes the toughest one for `boltDamage` (70); otherwise the bolt stays ready. Every `gatherSec` (45) from when it evolves, every gem on the sea starts flying to the ship (as in STORM-2, gems only). Both clocks count play ticks; Powder Monkey doesn't change them. The bolt lands in the parrot step, after the parrots' own hits.
+- **EVO-9** Harpoon Line + Sailmaker = **Tide-Taker Line**. +`extraHooks` (1) hook, and when a drag ends in any way except a dive, a blast at the dragged foe's place does `whipDamage` (40) to every targetable foe within `whipPx` (28), the dragged one included. The blast lands in the harpoon step; if the dragged foe is sunk later in the tick, it lands in the next tick's harpoon step, where the foe sank. A foe sunk by the storm wall (STORM-5) or cleared at the leg's end (STORM-6) sets off no blast.
+- **EVO-10** Chain Shot + Spyglass = **Mast Breaker**. Chain radius × `radiusMult` (1.5), and the slow becomes a full stop: `slowPct` 100 for `holdSec` (1.0). The boss is still never slowed.
+- **EVO-11** Swivel Gun + Iron Figurehead = **Ram Battery**. When a foe deals touch damage to the ship (FOE-3, FOE-4), that foe takes `ramDamage` (40) on the spot (a Fire Ship sinks anyway). In the Battery's next turn to fire, the same tick, it also fires a fan of `ramShots` (8) of its balls over `ramSpreadDeg` (120), its middle on the first foe that touched this tick; at most one fan every `ramEverySec` (0.5). The fan doesn't use up the normal cooldown.
+- **EVO-12** Boarding Crew + Ship's Cook = **Boarding Party**. +`extraBoarders` (2) boarders and no `aboardSec` limit: they go home only when no foe is in reach. Boarders out when it evolves come home at once.
+- **EVO-13** Grapeshot + Salvager = **Scrap Storm**. Each blast fires `cones` (3) full cones, evenly turned around the ship (every 120°), the first on the nearest foe.
+- **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (2) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (35) within `patchPx`, before the first burn.
+
+### Hull classes
+
+The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tougher, slower and easier to hit; the Sloop stays a fair choice.
+
+| Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
+|---|---|---|---|---|---|---|
+| Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
+| Brigantine (`brigantine`) | 150 | 120 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
+| Frigate (`frigate`) | 350 | 180 | 70 | 240°/s | 10 | Deck Cannons level 2 |
+
+- **HULL-1** The Sloop is owned from the start. The others are bought once, for good, with doubloons in the Shipyard, in any order. The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
+- **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked.
+- **HULL-3** A run's hull sets the base max hull, speed, turn rate and body radius (in place of `ship.hull`, `ship.speedPxPerSec`, `ship.turnDegPerSec` and `ship.radiusPx`) and the starting weapons (in place of `run.startWeapon` at level 1, RUN-2). The `ship.*` values and `run.startWeapon` stay as the Sloop's. Everything else is the same for all hulls, and Shipyard ranks and crew add to the hull's base (CREW-2). Every rule that says `ship.radiusPx` means this hull's.
+- **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 70 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3).
+- **HULL-5** Refund All (META-4) does not include hulls: it refunds the doubloons spent on ranks and resets the ranks. Owned hulls stay owned.
+- **HULL-6** The hull, like the ranks, is part of how a run starts: a replay (DET-7) needs the seed, the inputs, the ranks and the hull. The results show the hull's name by the seed.
+- **META-7** The save (META-6) becomes `save.version` 2 and also holds the owned hulls, the picked hull and the paint: `hulls` (a list), `hull`, `paint` { `sail`, `trim` }. It is also written after buying or picking a hull or changing paint. A version 1 save keeps its doubloons and ranks and gets the Sloop owned and picked, sails "canvas" and trim "blue". An unknown or unowned picked hull becomes the Sloop and an unknown colour the default; nothing else is touched. Test runs still bank nothing.
+
+### Looks and paint
+
+All drawing only: the simulation never reads them and the body radius never changes.
+
+- **LOOK-1** The ship shows the parts already drawn (`parts` and `PART_ORDER`, `art/README.md`) as this run's upgrades stack, on every hull. Shipyard ranks don't count, and each run starts plain:
+  - **More guns** (`cannons`) once weapon levels add up to `look.gunsAtWeaponLevels` (10); an evolved weapon counts as 8.
+  - **Armour** (`armour`) once Carpenter and Ship's Cook levels add up to `look.armourAtCrewLevels` (3).
+  - **Figurehead** (`figurehead`) while the Iron Figurehead is aboard.
+  - **Sail pattern:** `stripes` from Sailmaker level `look.stripesAtSailmaker` (1), `emblem` instead from level `look.emblemAtSailmaker` (3). Otherwise no pattern part (`plain` is not used). Bigger sails, one of the owner's examples, aren't drawn yet; the sail patterns stand in for them, and bigger sails are deferred.
+- **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
+- **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once.
+
+### For the balance pass
+
+Not changed now. Skua and Petrel look at these once all the content is in:
+
+- **Thunder Battery** (sinks the boss in 54 to 90 s): `evo.thunderBattery.extraShots`, `ringEvery`, `ringShots`. Hold the seven new evolutions to the same measure.
+- **Doubloons** (74 a run against a target of 30 to 60) and first-port gold: the foes' `coinChance` and `coinValue`, `crew.quartermaster.goldPct`, `hulls.*.price`, the Shipyard costs, and the target itself, now that hulls cost 500 in all. `meta.goldPerDoubloon` and `meta.winMult` are the owner's.
+- **Leg 1's pace** (gentle; level 13.3 at its end, target 15): `waves.leg1.ratePerMin`, `mixPerMin`, `elitesAtSec`, and `xp.first`, `xp.growth`, `xp.curve`.
+- **The bigger card pool.** With 10 weapons and 12 crew, picks spread thinner. A rough try with stand-in weapons and four blank crew cut the bot's wins to 19 of 60: look at `levelUp.ownedWeightMult` (2.5 gave 20 of 60, so no fix by itself), `leg.hpMult`, `boss.hp`, and how rarely runs evolve anything (9 of 120): `evo.minLeg` and the elite times.
+- **Mortar** (47% to 50% of the damage where carried): `weapons.mortar`.
+- **Hulls:** win rate of each on the same seeds. An early try (Deck Cannons level 1 on all): 130 hull, speed 76, radius 9 won 36 of 60; 170, 70, 10 won 24; the Sloop 31. The bot lost most with a bigger radius.
+- **Coverage and lulls** (CAP-7 misses, the boss's arrival): the leg 2 and 3 tables and swarm counts. The caps are the owner's.
+
+### Content numbers (not built yet)
+
+| Key | Starting value | File |
+|---|---|---|
+| `waves.leg2.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
+| `waves.leg2.mixPerMin` | as in the leg 2 table | `web/data/waves.js` |
+| `waves.leg2.elitesAtSec` | [120, 200] | `web/data/waves.js` |
+| `waves.leg2.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg2.swarm` | foe shark, count 12, gapPx 9, atSec [75, 135, 195, 255] | `web/data/waves.js` |
+| `waves.leg3.ratePerMin` | [1.7, 2.4, 3.2, 4.0, 4.7] | `web/data/waves.js` |
+| `waves.leg3.mixPerMin` | as in the leg 3 table | `web/data/waves.js` |
+| `waves.leg3.elitesAtSec` | [70, 200] | `web/data/waves.js` |
+| `waves.leg3.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg3.swarm` | foe fireShip, count 8, gapPx 14, atSec [90, 150, 210] | `web/data/waves.js` |
+| `swarm.outPx` | 40 | `web/data/waves.js` |
+| `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
+| `weapons.swivelGun` | damage 4, cooldownSec 0.3, rangePx 130, arcDeg 20, shots 1, gapPx 5, shotSpeedPxPerSec 260, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
+| `weapons.grapeshot` | damage 5, cooldownSec 1.4, rangePx 75, coneDeg 50, shots 5, shotSpeedPxPerSec 240, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
+| `weapons.chainShot` | damage 14, cooldownSec 2.6, rangePx 160, shots 1, shotSpeedPxPerSec 130, pierce 5, shotRadiusPx 8, slowPct 40, slowSec 1.5, levels as in the table | `web/data/weapons.js` |
+| `weapons.harpoonLine` | damage 30, cooldownSec 3.0, rangePx 150, hooks 1, pullPx 70, pullSec 0.5, stopPx 34, dragDamage 10, levels as in the table | `web/data/weapons.js` |
+| `weapons.boardingCrew` | damage 5, cooldownSec 6, boarders 2, leapPx 80, aboardSec 4, hitIntervalSec 0.5, recallPx 170, levels as in the table | `web/data/weapons.js` |
+| `weapons.signalFlares` | damage 5, cooldownSec 2.0, flares 1, distPx [35, 50, 65, 80], flightSec 0.5, burnSec 3, burnTickSec 0.5, patchPx 18, levels as in the table | `web/data/weapons.js` |
+| `crew.spyglass.reachPct` | 8 | `web/data/crew.js` |
+| `crew.ironFigurehead.hitCutPct` | 6 | `web/data/crew.js` |
+| `crew.quartermaster.goldPct` | 8 | `web/data/crew.js` |
+| `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
+| `evo.recipes` (added after the two old ones) | [parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall] | `web/data/weapons.js` |
+| `evo.stormParrot.boltSec`, `evo.stormParrot.boltDamage`, `evo.stormParrot.gatherSec` | 2, 70, 45 | `web/data/weapons.js` |
+| `evo.tideTakerLine.extraHooks`, `evo.tideTakerLine.whipDamage`, `evo.tideTakerLine.whipPx` | 1, 40, 28 | `web/data/weapons.js` |
+| `evo.mastBreaker.radiusMult`, `evo.mastBreaker.slowPct`, `evo.mastBreaker.holdSec` | 1.5, 100, 1.0 | `web/data/weapons.js` |
+| `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
+| `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
+| `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
+| `evo.starfall.extraFlares`, `evo.starfall.starDamage` | 2, 35 | `web/data/weapons.js` |
+| `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
+| `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |
+| `limits.boarders`, `limits.flares` | 8, 64 | `web/data/sim.js` |
+| `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
+| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 120, 180 | `web/data/hulls.js` |
+| `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
+| `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
+| `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 10 | `web/data/hulls.js` |
+| `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2 | `web/data/hulls.js` |
+| `save.version` | 2 (was 1) | `web/data/meta.js` |
+| `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
+| `look.stripesAtSailmaker`, `look.emblemAtSailmaker` | 1, 3 | `web/data/looks.js` |
+| `look.paint` | sail "canvas", trim "blue" (the defaults) | `web/data/looks.js` |
+
 ## Balance targets (for Petrel's tuning, not rules)
 
 From Maggie's design curve; spawn rates are tuned to hit these, not the other way round.
@@ -365,15 +557,20 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 - Rarity tiers (Rope, Brass, Silver, Gold), Cursed items and the one-rule-bender limit.
 - Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
-- More weapons (Swivel Gun, Grapeshot, Chain Shot, Harpoon Line, Boarding Crew, Signal Flares), more crew (Spyglass, Iron Figurehead, Quartermaster, Ship's Cat), more evolutions (Storm Parrot and others) and two-weapon unions.
-- Legs 2 and 3's own wave tables and foes, swarm events, islands and reefs, the night leg (Moonlit Curse) and storm leg (Dusk Squall).
+- A Mortar evolution, and two-weapon unions.
+- Islands and reefs, elites other than the Sea Serpent.
+- Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint, more hulls.
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
+- (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build), mid-run saves, save export, leaderboards.
 
 ## Open items (for the owner)
 
-All open items were answered on 2026-12-20 (see `docs/DECISIONS.md`). None are open now.
+All open items were answered on 2026-12-20 (see `docs/DECISIONS.md`). Two new ones, 2026-12-22; building goes ahead on Skua's pick meanwhile:
+
+1. Are 150 doubloons for the Brigantine and 350 for the Frigate right (about 3 runs, then 5 more, at today's 73 a run)? Skua's pick: yes, start there and tune in the balance pass (HULL-1).
+2. Should Refund All also sell back bought hulls? Skua's pick: no, a bought ship is yours for good and only ranks are refunded (HULL-5).
 
 ## Starting values
 

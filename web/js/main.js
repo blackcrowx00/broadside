@@ -9,15 +9,16 @@
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
+//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works)
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god or ?target is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target or ?weapon is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, rerollPrice, bossIndex } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, loadSave } from './save.js';
-import { finishRun, resultText, isTestRun } from './results.js';
+import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
 import { coins } from './shipyard.js';
@@ -36,6 +37,7 @@ const opts = {
   auto: q.get('auto') === '1',
   god: q.get('god') === '1',
   target: Number(q.get('target') || 0),
+  weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
   debug: q.get('debug') === '1',
 };
 
@@ -51,7 +53,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, ranks: opts.auto ? {} : save.ranks }); // META-5; the autopilot sails with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks }); // META-5; the autopilot sails with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {

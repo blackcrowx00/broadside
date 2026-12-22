@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.2.4 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.2.5 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.2.4');
+  assert.equal(pkg.version, '0.2.5');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -118,6 +118,28 @@ test('data: web/data matches the RULES.md "Starting values" for every simple key
   for (const [id, [hp, sp, td, r, cr]] of Object.entries(t)) {
     const f = DATA.foes[id];
     assert.deepEqual([f.hp, id === 'squid' ? 0 : f.speedPxPerSec, f.touchDamage, f.radiusPx, f.coverRadiusPx], [hp, sp, td, r, cr], id);
+  }
+});
+
+test('GUN-2 data check: every weapon row in the Starting values table matches web/data/weapons.js, number by number', () => {
+  let rows = 0;
+  for (const row of startingValues()) {
+    const m = row.keys[0].match(/^weapons\.(\w+)$/);
+    if (!m || !DATA.weapons[m[1]] || !DATA.weapons[m[1]].kind) continue;
+    const pairs = [...row.value.split(', levels as in')[0].matchAll(/(\w+) (\[[^\]]*\]|-?\d+(?:\.\d+)?)/g)];
+    assert.ok(pairs.length >= 5, row.value);
+    for (const [, k, v] of pairs) assert.deepEqual(DATA.weapons[m[1]][k], JSON.parse(v), `${m[1]}.${k}`);
+    rows++;
+  }
+  assert.equal(rows, Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind).length, 'every weapon has its row');
+});
+
+test('GUN-5 data check: limits.shotHitMemory is at least the highest pierce a weapon can reach', () => {
+  for (const id of Object.keys(DATA.weapons)) {
+    const w = DATA.weapons[id];
+    if (!w.pierce) continue;
+    const most = w.pierce + w.levels.reduce((a, l) => a + (l.pierce || 0), 0);
+    assert.ok(most <= DATA.limits.shotHitMemory, `${id} pierces ${most}`);
   }
 });
 

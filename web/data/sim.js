@@ -36,7 +36,7 @@ export const limits = {
   shells: 128,      // Mortar shells in flight (prototype value; Skua confirmed 2026-12-21)
   parrots: 8,       // most parrots at once; each foe remembers each parrot's last hit (prototype value; Skua confirmed 2026-12-21)
   chests: 32,       // chests on the sea at once; only elites drop them (prototype value; Skua confirmed 2026-12-21)
-  shotHitMemory: 8, // most foes one cannonball remembers hitting, for GUN-5 (prototype value; Skua confirmed 2026-12-21; pierce stays far below it)
+  shotHitMemory: 12, // most foes one shot remembers hitting, for GUN-5; at least the highest pierce, Chain Shot's 9 (a test checks)
 };
 
 // Looks that the simulation times.

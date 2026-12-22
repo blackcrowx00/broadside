@@ -12,12 +12,14 @@
 // (by keyboard, a double tap, the confirm step, a refund), each leg's own colours (RUN-11: the real pixels, the change at
 // Cast Off and nothing painted late), and the game loads and plays offline. It also measures frames per second with a
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
-// --shots also saves real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
+// Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
+// --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
+import { checkWeapons } from './weapon-checks.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -500,6 +502,9 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   await context.close();
 }
 
+// --- Each new weapon ---------------------------------------------------------
+await checkWeapons({ browser, base, ok, shotsDir });
+
 // Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
 if (shotsDir) {
   const { context, page } = await newPage(2, { width: 852, height: 393 });
@@ -533,6 +538,28 @@ if (shotsDir) {
   const ticks = await sim(page, () => window.__game && window.__game.sim.tick).catch(() => 0);
   ok(shown && ticks > 30, `plays offline after the first visit (${ticks} ticks)`);
   ok(page.errors.length === 0, `offline: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  await context.close();
+}
+
+// --- The results with a full ship: 6 weapons and 2 evolutions' rows, on the smallest phone ---
+{
+  const { context, page } = await newPage(2, { width: 667, height: 375 });
+  await page.goto(`${base}?god=1&weapon=deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun`);
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
+  await page.evaluate(async () => {
+    const { recomputeStats } = await import('./engine/sim.js');
+    const s = window.__game.sim;
+    s.weapons[0] = { id: 'thunderBattery', from: 'deckCannons' }; s.weapons[1] = { id: 'blackpowderWake', from: 'powderKegs' };
+    recomputeStats(s);
+    s.dmgTotal.fill(123456);
+  });
+  await sleep(300);
+  await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; });
+  await page.waitForSelector('#over:not([hidden])');
+  const rows = await page.$$eval('#overdmg tbody tr', r => r.length);
+  ok(rows === 8 && await inside(page, 'over'), `the results fit an iPhone SE with ${rows} weapon rows`);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'results-full.png') });
   await context.close();
 }
 

@@ -4,9 +4,21 @@
 import { results } from '../engine/sim.js';
 import { bankRun, loadSave } from './save.js';
 
-// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=)
+// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=)
 // never banks doubloons into the family's save. ?seed and ?debug still bank.
-export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0);
+export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons);
+
+// ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
+// levels instead of the Deck Cannons. Unknown names, repeats and any past the slots are left out.
+export function startWeapons(text, data) {
+  const out = [];
+  for (const part of String(text || '').split(',')) {
+    const [id, level] = part.trim().split(':');
+    if (!Object.hasOwn(data.weapons, id) || !data.weapons[id].kind || out.some(w => w.id === id) || out.length >= data.slots.weapons) continue;
+    out.push({ id, level: Math.min(data.weapons.maxLevel, Math.max(1, Math.floor(Number(level)) || 1)) });
+  }
+  return out;
+}
 
 // `bank: false` (a test run) leaves the save as it is. `saved` is false if the
 // phone couldn't keep the doubloons; `save` is always what the phone holds.

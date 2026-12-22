@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, new weapons and crew)
+- **Readings of GUN-11 to GUN-14 and CREW-6 to CREW-9, for Skua to confirm** (no rule's meaning was changed):
+  - **A slowed foe that is recycled stays slowed** (GUN-14, FOE-6): a slow is a timer, and timers carry over (FOE-17).
+  - **A slow that has run out never blocks a weaker one.** "At least as strong" compares `slowPct` only, so an equal or stronger chain also replaces a longer slow with its own shorter one.
+  - **Sway is slowed as movement, not as a timer:** a slowed Sea Horse swings as often but not as wide (GUN-14, FOE-8).
+  - **A foe exactly at ± `arcDeg` counts as ahead** (GUN-12).
+  - **Iron Figurehead also cuts the boss's enraged damage** (CREW-7, BOSS-4): the cut comes after everything else.
+  - **Tiny adding-up errors are cleaned** (to a millionth) in XP and the Quartermaster's fraction, so 25 gems at +8% are exactly 27 XP. Nothing is rounded otherwise.
+- **`?weapon=<key>:<level>` starts a run with that weapon instead of the Deck Cannons** (a list works). Like `?god` and `?leg` it is a test run, so nothing is banked.
+- **The Swivel Gun and Grapeshot show one muzzle flash a volley, not one a ball.** Reason: 8 flashes on one spot would cover the ship and use up the effects pool.
+- **Chains are drawn over the hit sparks.** Reason: a chain in a crowd vanished under its own sparks.
+- **The results screen's two boxes no longer stack on small phones** (`web/styles.css`, Heron's file: `flex-wrap` dropped, the table keeps its width). Reason: with 8 weapon rows the title and buttons ran off an iPhone SE. **For Heron:** once every weapon can evolve there can be 12 rows, and those run about 7 px off an iPhone SE.
+
 ## 2026-12-22 (Tern, legs 2 and 3)
 - **Readings of WAVE-10 to WAVE-13 and RUN-11, for Skua to confirm** (no rule's meaning was changed):
   - **A swarm's ring point is drawn even if the caps then skip every member** (WAVE-13, DET-4). A swarm foe whose `firstLeg` is later than the leg never comes, and then nothing is drawn (WAVE-9).

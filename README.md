@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.5: three new weapons and four new crew (2026-12-22)
+- Swivel Gun: quick shots straight ahead, so you aim by steering. Grapeshot: a short, wide blast at the nearest foe. Chain Shot: a spinning chain that cuts through a crowd and slows it.
+- Spyglass (more range and faster shots), Iron Figurehead (hits hurt less), Quartermaster (more gold from coins) and Ship's Cat (more XP).
+- The ship still holds 6 weapons and 6 crew, so there is more to choose from.
+
 ### 0.2.4: the night sea and the dusk squall (2026-12-22)
 - Leg 2 is a night sea with its own creatures: squid, diving mermaids and, now and then, a shoal of 12 sharks.
 - Leg 3 is the pirates' home water at dusk: sloops that shoot, fire ships, a rare whale and a fleet of 8 fire ships.

@@ -38,6 +38,8 @@ export function createRenderer(canvas, data) {
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
+  const SHOT = { swivel: ARMS.swivelBall, grapeshot: ARMS.grapePellet, chain: ARMS.chain8 }; // the rest fire cannonballs
+  const shotSprites = dmgIdsOf(data).map(id => SHOT[weaponKind(data, id)] || PICKUPS.cannonball); // by a shot's source (src)
   const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
   const probe = document.createElement('div');
@@ -85,7 +87,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.parrot, { flip: true });
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ARMS.chain8, EFFECTS.slowed, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   const seas = createSeas(makeSea, jobs, () => performance.now());
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
@@ -257,8 +259,7 @@ export function createRenderer(canvas, data) {
     }
 
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
-    const ball = PICKUPS.cannonball, ballRows = ball.frames[0];
-    for (let i = 0; i < s.shots.n; i++) bank.draw(b, ball, ballRows, s.shots.x[i], s.shots.y[i] - 3);
+    drawShots(s.shots, false);
     const fs = s.foeShots, hot = ARMS.bossShot, tar = ARMS.foeBall;
     for (let i = 0; i < fs.n; i++) {
       if (bossShot[fs.kind[i]]) bank.draw(b, hot, hot.frames[bank.frameAt(hot, time, i * 0.37)], fs.x[i], fs.y[i] - 3);
@@ -300,6 +301,16 @@ export function createRenderer(canvas, data) {
       }
     }
 
+    drawShots(s.shots, true); // chains go over the hit sparks, or a crowd's sparks would hide them
+
+    // Slowed foes (GUN-14): a marker just over each one's drawing. Not on a diving mermaid.
+    for (let k = 0; k < n; k++) {
+      const i = sorted[k];
+      if (f.slowLeft[i] <= 0 || f.hp[i] <= 0 || isDiving(s, i)) continue;
+      const spr = EFFECTS.slowed;
+      bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.37)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] - 1);
+    }
+
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
     if (s.storm && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
@@ -317,6 +328,15 @@ export function createRenderer(canvas, data) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bufW, bufH, 0, 0, bufW * scale, bufH * scale);
     return n;
+  }
+
+  // The ship's shots: `chains` picks the Chain Shot's, or all the others.
+  function drawShots(sh, chains) {
+    for (let i = 0; i < sh.n; i++) {
+      const spr = shotSprites[sh.src[i]];
+      if ((spr === SHOT.chain) !== chains) continue;
+      bank.draw(b, spr, spr.frames[spr.frames.length > 1 ? bank.frameAt(spr, time, i * 0.7) : 0], sh.x[i], sh.y[i] - 3);
+    }
   }
 
   // The storm wall (pass 3): Heron's storm tile behind the wall line at part

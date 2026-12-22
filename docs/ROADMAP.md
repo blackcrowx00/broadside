@@ -89,6 +89,7 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
   - For Skua: the readings in `docs/DECISIONS.md` (2026-12-22, Tern, legs 2 and 3).
 - [ ] Tern and Heron: the new weapons, crew and evolutions, with sprites and icons.
   - Heron's part is drawn, 2026-12-22 (branch `agent/heron/content-art`, v0.2.3): 22 icons and the world sprites for every new weapon and evolution; moonlit and dusk tuned so foes and their shots read on dark water; sunny unchanged. How to draw each: `art/README.md`, "Content phase art". Tern plugs them in with each weapon.
+  - 2026-12-22 (branch `agent/tern/new-weapons`, v0.2.5): the four new crew (CREW-6 to CREW-9) and the Swivel Gun, Grapeshot and Chain Shot (GUN-11 to GUN-14), in play everywhere cards show (picker, Shipwright, chests, the Wheel). New: `web/engine/arms.js`. `?weapon=chainShot:8` starts a test run with a weapon (not banked); `tools/weapon-checks.js` checks and photographs each new weapon. The results screen keeps its two boxes side by side, so 8 weapon rows fit an iPhone SE.
 - [ ] Tern and Heron: hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags (owner, 2026-12-20).
 - [ ] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
 - [ ] Release 0.3.0 on GitHub Pages.

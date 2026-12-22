@@ -4,7 +4,8 @@
 // `levels` lists what levels 2 to 8 add, in order: { stat: amount } adds a
 // flat amount; { statPct: n } changes that stat by n percent of its base.
 // `kind` says which rule fires it: cannons (GUN-3, or GUN-S with gun.mode
-// "sides"), kegs (GUN-6), parrot (GUN-7), mortar (GUN-8).
+// "sides"), kegs (GUN-6), parrot (GUN-7), mortar (GUN-8), swivel (GUN-12),
+// grapeshot (GUN-13), chain (GUN-14).
 export const gun = {
   mode: 'allAround', // owner's decision; "sides" is an unused alternate (GUN-S)
   sideSpreadDeg: 20, // unused alternate, sides only
@@ -44,6 +45,24 @@ export const weapons = {
     weight: 1,
     damage: 30, cooldownSec: 3.0, rangePx: 160, shells: 1, flightSec: 0.8, blastPx: 28,
     levels: [{ damage: 10 }, { shells: 1 }, { blastPx: 6 }, { cooldownSecPct: -15 }, { shells: 1 }, { damage: 10 }, { shells: 1 }],
+  },
+  swivelGun: {
+    name: 'Swivel Gun', kind: 'swivel',
+    weight: 1,
+    damage: 4, cooldownSec: 0.3, rangePx: 130, arcDeg: 20, shots: 1, gapPx: 5, shotSpeedPxPerSec: 260, pierce: 1, shotRadiusPx: 2,
+    levels: [{ damage: 1 }, { cooldownSecPct: -15 }, { shots: 1 }, { damage: 1 }, { pierce: 1 }, { cooldownSecPct: -15 }, { shots: 1 }],
+  },
+  grapeshot: {
+    name: 'Grapeshot', kind: 'grapeshot',
+    weight: 1,
+    damage: 5, cooldownSec: 1.4, rangePx: 75, coneDeg: 50, shots: 5, shotSpeedPxPerSec: 240, pierce: 1, shotRadiusPx: 2,
+    levels: [{ shots: 1 }, { damage: 2 }, { rangePx: 15 }, { cooldownSecPct: -15 }, { shots: 2 }, { damage: 2 }, { pierce: 1 }],
+  },
+  chainShot: {
+    name: 'Chain Shot', kind: 'chain',
+    weight: 1,
+    damage: 14, cooldownSec: 2.6, rangePx: 160, shots: 1, shotSpeedPxPerSec: 130, pierce: 5, shotRadiusPx: 8, slowPct: 40, slowSec: 1.5,
+    levels: [{ damage: 4 }, { pierce: 2 }, { cooldownSecPct: -15 }, { shots: 1 }, { pierce: 2 }, { damage: 6 }, { shots: 1 }],
   },
 };
 

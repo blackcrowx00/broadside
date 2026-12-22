@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, rules for the balance pass)
+- **Three rule changes from Skua, built with neutral values:** EVO-1 (`evo.weaponLevel`, 8), CHEST-5 (`chest.driftPxPerSec`, 0) and STORM-2 (`storm.pullsChests`, false). Reason: the bot evolved something in 1 run of 120, because few chests are opened after leg 1 and few weapons reach level 8. With these values runs are the same as before, tick for tick; Skua sets the real ones after trials.
+- **Readings, for Skua to confirm:** a chest inside the pickup radius flies in (CHEST-1) instead of drifting. The storm pulls the chests on the sea when it starts; one dropped later only drifts. An evolved weapon has its level-8 stats even if it evolved at level 6.
+- **`npm run playtest -- --bot recipe` sails with a bot that goes for one evolution** (`tools/recipe-bot.js`). Reason: the plain bot picks almost at random, so it can't show how often a player who wants an evolution gets one. The target is kept in the tool, never in the run. It takes any card of the target weapon first, then any card of the partner, also when that half is already good enough; if every card would give the last crew slot to someone else, it skips.
+- **`--patch` stops on a key that isn't in the data.** Reason: a typo used to run a whole trial on unchanged data.
+
 ## 2026-12-22 (Corvin, after Jack's review of the hulls)
 - **A damaged save whose list of hulls is missing gets its bought hulls back from `paid.hulls`** (META-7 says so now, with the `paid` record). Reason: a bought ship should never be lost when the save still shows it was paid for.
 - **Don't make a Shipyard rank cheaper without thinking of old phones.** A phone still running a game cached before 0.2.8 refunds ranks at the old, higher prices, and that code can't be changed any more. Reason: Jack's review.

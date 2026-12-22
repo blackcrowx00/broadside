@@ -23,6 +23,7 @@ import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
 import { createShipsUI } from './ships-ui.js';
+import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
@@ -281,7 +282,10 @@ function endOfRun() {
   flowEvent(flow, 'runOver');
   showBank();
 }
-const showBank = () => { $('bank').textContent = `${coins(save.doubloons)} banked`; };
+const showBank = () => {
+  $('bank').textContent = `${coins(save.doubloons)} banked`;
+  shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
+};
 showBank();
 
 // The Shipyard (META rules), from the title and the results; every change is saved at once.
@@ -356,7 +360,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'shipyard']; // the ship behind these screens is the one the next run sails
+const BETWEEN_RUNS = ['title', 'ships', 'shipyard']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;

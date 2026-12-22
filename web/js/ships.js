@@ -8,8 +8,9 @@ export function statWords(data, id) {
   const guns = h.startWeapons.map(w => data.weapons[w.id].name + (w.level > 1 ? ` level ${w.level}` : ''));
   return [
     `${h.hull} hull`,
-    `Speed ${h.speedPxPerSec}, turns ${h.turnDegPerSec < Math.max(...turns) ? 'slowly' : 'fast'}`,
-    h.radiusPx === Math.min(...sizes) ? 'Smallest to hit' : h.radiusPx === Math.max(...sizes) ? 'Easiest to hit' : 'A bit easier to hit',
+    `Speed ${h.speedPxPerSec}`,
+    h.turnDegPerSec < Math.max(...turns) ? 'Turns slowly' : 'Turns fast',
+    h.radiusPx === Math.min(...sizes) ? 'Small target' : h.radiusPx === Math.max(...sizes) ? 'Biggest target' : 'Bigger target',
     `Starts with ${guns.join(' and ')}`,
   ];
 }

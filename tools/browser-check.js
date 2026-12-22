@@ -13,6 +13,7 @@
 // Cast Off and nothing painted late), and the game loads and plays offline. It also measures frames per second with a
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
+// The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -20,6 +21,7 @@ import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
+import { checkShips } from './ships-checks.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -412,7 +414,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.waitForSelector('#over:not([hidden])');
   const res = await page.evaluate(() => ({ title: document.getElementById('overtitle').textContent, rows: document.querySelectorAll('#overdmg tbody tr').length, seed: document.getElementById('overseed').textContent, coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem('broadside.save')) }));
   ok(res.title === 'Victory!' && res.rows >= 1 && res.seed.includes('4242'), `Victory: the results (${res.rows} weapon rows, ${res.seed})`);
-  ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 1 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
+  ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 2 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
   ok(await inside(page, 'over'), 'the results fit an iPhone SE');
   const ob = await buttonsOf(page, 'over');
   ok(ob.map(b => b.text).join() === 'Sail again,Shipyard' && ob.every(b => b.w >= 44 && b.h >= 44), 'results: Sail again and Shipyard, 44 px');
@@ -435,7 +437,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.keyboard.press('Enter');
   await page.waitForSelector('#shipyard:not([hidden])');
   const b = await buttonsOf(page, 'shipyard');
-  ok(b.length === 7 && b.every(x => x.w >= 44 && x.h >= 44) && await inside(page, 'shipyard'), `the Shipyard fits an iPhone SE, ${b.length} buttons all 44 px`);
+  ok(b.length === 8 && b.every(x => x.w >= 44 && x.h >= 44) && await inside(page, 'shipyard'), `the Shipyard fits an iPhone SE, ${b.length} buttons all 44 px`);
   ok(b.some(x => x.disabled && x.text === 'Max rank'), 'a rank over the max in the save counts as the max');
   ok(await page.evaluate(() => document.activeElement.classList.contains('buy')), 'the keyboard starts on a Buy button');
   await page.keyboard.press('Enter');
@@ -504,6 +506,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
 
 // --- Each new weapon ---------------------------------------------------------
 await checkWeapons({ browser, base, ok, shotsDir });
+await checkShips({ browser, base, ok, shotsDir });
 
 // Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
 if (shotsDir) {

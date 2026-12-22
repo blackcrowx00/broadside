@@ -18,6 +18,7 @@
 // data (objects merge key by key; arrays and numbers replace), for balance work.
 // --ranks '{"hullPlanks":3}' or --ranks max gives every run Shipyard ranks (META-5);
 // without it the bot sails with 0 ranks, so the numbers compare with earlier passes.
+// --hull brigantine or --hull frigate sails that hull (HULL-3); without it the bot sails the Sloop.
 // Stuck: an exception, NaN, a pool overflow, normal foes over the CAP-1 cap,
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
@@ -82,14 +83,14 @@ function newLeg() {
     hurt: 0, mended: 0, seaTicks: 0, calm: 0, longestCalm: 0, longestCalmAt: 0 };
 }
 
-function runOne({ setup, seed, god, start, patch, ranks }) {
+function runOne({ setup, seed, god, start, patch, ranks, hull }) {
   const data = dataFor(setup, patch);
   const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec)]);
   const cap = DATA.caps.maxCoverage;
   // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-4 makes it end).
   const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
-  const s = createRun(data, { seed, god, leg: start, ranks });
+  const s = createRun(data, { seed, god, leg: start, ranks, hull });
   const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {},
     goldFirstPort: null, buildAtBoss: null, calmToEnd: 0 };
   const buildOf = () => [...s.weapons.map(w => (w.from ? w.id : `${w.id}:${w.level}`)), ...s.crew.map(c => `${c.id}:${c.level}`)];
@@ -198,6 +199,8 @@ if (!isMainThread) {
   const ranks = !arg('ranks') ? {} : arg('ranks') === 'max'
     ? Object.fromEntries(Object.entries(DATA.meta.shipyard).map(([id, u]) => [id, u.maxRanks])) : cleanRanks(DATA, JSON.parse(arg('ranks')));
   for (const id in ranks) if (!Object.hasOwn(DATA.meta.shipyard, id)) throw new Error(`--ranks: no upgrade called ${id}`);
+  const hull = arg('hull', 'sloop');
+  if (!Object.hasOwn(DATA.hulls, hull)) throw new Error(`--hull: no hull called ${hull} (${Object.keys(DATA.hulls).join(', ')})`);
   const legs = String(arg('legs', '1,2,3')).split(',').map(Number);
   const setups = String(arg('setups', 'caps,noCaps,noLulls')).split(',');
   const passes = String(arg('passes', 'cover,play')).split(',');
@@ -205,8 +208,8 @@ if (!isMainThread) {
   const jobs = [];
   for (const setup of setups) for (let k = 0; k < nSeeds; k++) {
     // The play pass (stuck checks, how runs end) for every setup; the cover pass sees every tick of every leg.
-    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start, patch, ranks });
-    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start, patch, ranks });
+    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start, patch, ranks, hull });
+    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start, patch, ranks, hull });
   }
   const t0 = Date.now();
   const runs = [];
@@ -232,13 +235,14 @@ if (!isMainThread) {
   // One record per run and leg it reached, for the per-leg tables.
   const legRecs = runs.flatMap(r => Object.entries(r.legs).map(([l, L]) => ({ ...L, leg: Number(l), setup: r.setup, seed: r.seed, god: r.god })));
   console.log(`Broadside playtest: ${nSeeds} seeds × setups ${setups.join(', ')}, whole runs from leg ${start} (${jobs.length} runs, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  console.log(`  Hull: ${DATA.hulls[hull].name}`);
   if (Object.keys(ranks).length) console.log(`  Shipyard ranks: ${JSON.stringify(ranks)}`);
   if (patch) console.log(`  what-if patch: ${JSON.stringify(patch)}`);
   const stuck = runs.filter(r => r.err);
   console.log(`\nStuck runs: ${stuck.length}`);
   for (const r of stuck) console.log(`  ${r.setup} seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`);
   const slow = legRecs.reduce((a, b) => (b.minPath1s < a.minPath1s ? b : a));
-  console.log(`  Least sailing in any 1 s: ${slow.minPath1s.toFixed(1)} px (${slow.setup} seed ${slow.seed} leg ${slow.leg}${slow.god ? ', unsinkable' : ''}); full speed is ${DATA.ship.speedPxPerSec} px.`);
+  console.log(`  Least sailing in any 1 s: ${slow.minPath1s.toFixed(1)} px (${slow.setup} seed ${slow.seed} leg ${slow.leg}${slow.god ? ', unsinkable' : ''}); full speed is ${DATA.hulls[hull].speedPxPerSec} px.`);
 
   // How whole runs end.
   console.log('\nHow runs end (setup, pass: Victory / sunk on leg 1, 2, 3; level at 1:00 and at the end of leg 1; boss fight length; gold earned at sea and doubloons)');

@@ -73,9 +73,9 @@ test('HULL-2 one owned hull is picked, every new run uses it, and a run keeps th
 });
 
 test('HULL-2 (screen) each hull\'s stats are in plain words, and buying asks first, saying a ship can\'t be sold back', () => {
-  assert.deepEqual(statWords(DATA, 'sloop'), ['100 hull', 'Speed 80, turns fast', 'Smallest to hit', 'Starts with Deck Cannons']);
-  assert.deepEqual(statWords(DATA, 'brigantine'), ['120 hull', 'Speed 76, turns fast', 'A bit easier to hit', 'Starts with Deck Cannons and Swivel Gun']);
-  assert.deepEqual(statWords(DATA, 'frigate'), ['180 hull', 'Speed 70, turns slowly', 'Easiest to hit', 'Starts with Deck Cannons level 2']);
+  assert.deepEqual(statWords(DATA, 'sloop'), ['100 hull', 'Speed 80', 'Turns fast', 'Small target', 'Starts with Deck Cannons']);
+  assert.deepEqual(statWords(DATA, 'brigantine'), ['120 hull', 'Speed 76', 'Turns fast', 'Bigger target', 'Starts with Deck Cannons and Swivel Gun']);
+  assert.deepEqual(statWords(DATA, 'frigate'), ['180 hull', 'Speed 70', 'Turns slowly', 'Biggest target', 'Starts with Deck Cannons level 2']);
   assert.equal(askWords(DATA, 'frigate'), 'Buy the Frigate for 350 doubloons? A ship can\'t be sold back.');
   assert.equal(askWords(data(d => { d.meta.refundHulls = true; }), 'frigate'), 'Buy the Frigate for 350 doubloons?');
 });

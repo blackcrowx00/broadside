@@ -3,6 +3,7 @@
 // picture drawn after the hull, so a new look needs no new painting: every part
 // is painted ahead with the hull (`jobs`), and changing the look never stutters.
 import * as PLAYER from '../art/sprites/player.js';
+import { createSpriteBank } from './sprites.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
 
@@ -33,4 +34,23 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
     const a = ship.parts[name][dir];
     if (a) ctx.drawImage(pic(a.rows), left + a.x, top + a.y + ship.bob[fr]);
   }
+}
+
+// A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):
+// seen from the side, bow a little toward the viewer, plain, cropped to the drawing, `scale` CSS px per art px.
+const POSE = { dir: 1, frame: 0 };
+export function shipPicture(canvas, data, hull, paint, scale) {
+  const key = `${hull}:${paint.sail}:${paint.trim}`;
+  if (canvas.dataset.shown === key) return;
+  canvas.dataset.shown = key;
+  const ship = dressShip(hull, paint), rows = ship.frames[POSE.dir][POSE.frame], k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
+  const used = rows.map((r, y) => (/[^.]/.test(r) ? y : -1)).filter(y => y >= 0), top = used[0], h = used.at(-1) - top + 1;
+  const left = Math.min(...rows.map(r => r.search(/[^.]/)).filter(x => x >= 0)), w = Math.max(...rows.map(r => r.search(/\.*$/))) - left;
+  const art = createSpriteBank('sunny').get(rows);
+  canvas.width = w * k; canvas.height = h * k;
+  canvas.style.width = `${w * scale}px`; canvas.style.height = `${h * scale}px`;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(art, left, top, w, h, 0, 0, w * k, h * k);
+  canvas.setAttribute('aria-label', `${data.hulls[hull].name}, ${data.look.sails[paint.sail].toLowerCase()} sails, ${data.look.trims[paint.trim].toLowerCase()} flag and trim`);
 }

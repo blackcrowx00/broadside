@@ -9,13 +9,12 @@ import { SAIL_DYES, TRIM_DYES } from '../art/sprites/player.js';
 import { changeShips, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
-import { createSpriteBank } from './sprites.js';
-import { dressShip, drawShip } from './ship-sprites.js';
+import { shipPicture } from './ship-sprites.js';
 import { paintView } from './looks.js';
 import { coins } from './shipyard.js';
 import { statWords, buttonWords, priceWords, askWords, shipsMessage } from './ships.js';
 
-const PREVIEW = { dir: 1, scale: 2 }; // seen from the side, bow a little toward the viewer; CSS px per art px
+const PREVIEW_SCALE = 2; // CSS px per art px
 const ink = code => PALETTES.sunny.colors[LEGEND[code]];
 
 // getSave/setSave: main.js's copy of the save, used by the title and by new runs.
@@ -36,9 +35,8 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     words.append(el('b', '', name));
     const lines = statWords(data, id), price = el('span', 'cost'), btn = el('button', 'buy');
     for (const line of lines.slice(0, -1)) words.append(el('span', 'what', line));
-    words.append(price);
     btn.addEventListener('click', () => use(id));
-    card.append(pic, words, el('span', 'what guns', lines.at(-1)), btn);
+    card.append(pic, words, price, el('span', 'what guns', lines.at(-1)), btn);
     $('hullcards').append(card);
     return { id, name, card, pic, price, btn };
   });
@@ -55,32 +53,12 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     return { part, id, btn };
   }));
 
-  // LOOK-3: the hulls in the paint as it is now, painted again only when it changes.
-  let shown = '';
-  function preview(paint) {
-    const key = `${paint.sail}:${paint.trim}`;
-    if (key === shown) return;
-    shown = key;
-    const bank = createSpriteBank('sunny'), k = Math.max(1, Math.round(PREVIEW.scale * (devicePixelRatio || 1)));
-    for (const c of cards) {
-      const ship = dressShip(c.id, paint), art = document.createElement('canvas');
-      art.width = ship.w; art.height = ship.h;
-      drawShip(art.getContext('2d'), bank, ship, ship.anchor[0], ship.anchor[1], PREVIEW.dir, 0, []);
-      c.pic.width = ship.w * k; c.pic.height = ship.h * k;
-      c.pic.style.width = `${ship.w * PREVIEW.scale}px`; c.pic.style.height = `${ship.h * PREVIEW.scale}px`;
-      const g = c.pic.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      g.drawImage(art, 0, 0, ship.w * k, ship.h * k);
-      c.pic.setAttribute('aria-label', `The ${c.name}, ${data.look.sails[paint.sail]} sails, ${data.look.trims[paint.trim]} flag and trim`);
-    }
-  }
-
   function render() {
     const save = getSave();
     $('shipsbank').textContent = `${coins(save.doubloons)} to spend`;
-    preview(save.paint);
     shipsView(data, save).forEach((v, i) => {
       const c = cards[i];
+      shipPicture(c.pic, data, v.id, save.paint, PREVIEW_SCALE); // LOOK-3: the paint shows at once
       c.card.classList.toggle('on', v.picked);
       c.price.textContent = priceWords(v);
       c.btn.textContent = buttonWords(v);

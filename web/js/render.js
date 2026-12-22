@@ -97,7 +97,7 @@ export function createRenderer(canvas, data) {
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
-  const lookNow = createLookWatch(data), PLAIN = [];
+  const lookNow = createLookWatch(data);
   function dress(hull, paint) {
     const key = `${hull}:${paint.sail}:${paint.trim}`;
     if (key === dressed) return;
@@ -174,10 +174,10 @@ export function createRenderer(canvas, data) {
   }
   const gemSprite = (p, i) => (p.val[i] >= data.gems.value.large ? PICKUPS.gemLarge : p.val[i] >= data.gems.value.medium ? PICKUPS.gemMedium : PICKUPS.gemSmall);
 
-  // `paint`: { sail, trim }. `hull`: draw this hull, plain, instead of the run's (between runs, the picked one).
+  // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
   function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
     dress(hull || s.hull, paint);
-    const look = hull ? PLAIN : lookNow(s);
+    const look = lookNow(s);
     time += frameDt;
     sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
     bank = sea.bank;
@@ -257,7 +257,7 @@ export function createRenderer(canvas, data) {
       order[n++] = i;
     }
     const sorted = order.subarray(0, n).sort((a, c) => f.y[a] - f.y[c]);
-    let shipDrawn = false;
+    let shipDrawn = !!hull;
     const drawShip = () => {
       shipDrawn = true;
       const fr = Math.hypot(p.vx, p.vy) > 1 ? bank.frameAt(ship, time) : 0;

@@ -694,7 +694,6 @@ const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// FOE-11: is foe i under water right now?
 // Out of reach: a diving mermaid (FOE-11) or a faded Ghost Ship (FOE-18).
 export function isDiving(s, i) {
   const mv = s.foes.mv[i];
@@ -1491,9 +1490,9 @@ export function shopPrice(s, item) {
   return Math.floor(d.price[item.kind] * mult);
 }
 
-// SHOP-5: how many rerolls are left at this port.
 // SHOP-7: how many more upgrades can be bought at this port.
 export const shopBuysLeft = s => Math.max(0, s.data.shop.buysPerPort - (s.shop ? s.shop.buys : 0));
+// SHOP-5: how many rerolls are left at this port.
 export const shopRerollsLeft = s => Math.max(0, s.data.shop.rerollsPerPort - (s.shop ? s.shop.rerolls : 0));
 
 // An offer as the Shipwright screen shows it: can it be bought now (LVL-10: the

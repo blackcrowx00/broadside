@@ -31,7 +31,7 @@ test('FOE-18 a Ghost Ship is solid for solidSec, then faded for fadeSec, turn ab
   assert.ok(t.ship.hull < t.ship.maxHull, 'solid again, it hits');
 });
 
-test('FOE-18 a faded Ghost Ship sails straight through an island and never turns solid inside one; solid, it goes round', () => {
+test('FOE-18 a faded Ghost Ship sails straight through an island and never turns solid inside one (solid, it goes round: TERR-5)', () => {
   const s = calm(); island(s, 150, 0, 40);
   const u = spawnFoe(s, 'ghostShip', 215, 0);
   s.foes.act[0] = 1;

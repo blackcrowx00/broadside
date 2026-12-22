@@ -102,6 +102,17 @@ test('WHIRL-8 TERR-4 what comes back, and what was on its way in, is never insid
   }
 });
 
+test('WHIRL-7 TERR-4 what was still on its way in when the ship falls in is not left inside a rock or island', () => {
+  let tried = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = opened(d => { d.terrain.enabled = true; }, { seed }), w = s.whirl;
+    for (const b of s.terrain.all) if (b.kind !== 'seaweed' && Math.hypot(b.x - w.x, b.y - w.y) < W.pullPx) { dropCrate(s, b.x, b.y); dropGem(s, b.x, b.y, 1); tried++; }
+    s.ship.x = w.x; s.ship.y = w.y; step(s, IDLE); s.arena.ticks = 1e9; step(s, IDLE);
+    for (const p of [s.crates, s.gems]) for (let i = 0; i < p.n; i++) assert.ok(!solidAt(s, p.x[i], p.y[i], 0), `seed ${seed}`);
+  }
+  assert.ok(tried > 5, `${tried} staged`);
+});
+
 test('WHIRL-14 XP-3 with the sea full of gems the reward still flies to the ship', () => {
   const s = opened(d => { d.xp.first = 1e9; });
   while (s.gems.n < s.gems.cap) dropGem(s, s.ship.x - 2000 - s.gems.n, s.ship.y, 1);

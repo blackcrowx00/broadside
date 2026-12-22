@@ -94,18 +94,22 @@ function swallow(s, i) {
   f.gone[i] = 2; // no drops, no split, not counted (as behind the storm wall)
 }
 
+// TERR-4: nothing is left inside a rock or island: not what comes back up, nor what was on its way in.
+function clearOf(s, x, y) { const q = pushOut(s, x, y, s.data.flotsam.radiusPx); return q ? [q.x, q.y] : [x, y]; }
+function letGo(s, w) {
+  for (const pool of [s.gems, s.coins, s.packs, s.chests, s.crates]) for (let i = 0; i < pool.n; i++) {
+    if (Math.hypot(pool.x[i] - w.x, pool.y[i] - w.y) < s.data.whirl.pullPx) [pool.x[i], pool.y[i]] = clearOf(s, pool.x[i], pool.y[i]);
+  }
+}
+
 // WHIRL-8: it closes with nobody inside, and the hoard bobs back up in an even spiral.
 export function closeWhirl(s) {
   const w = s.whirl;
   s.whirl = null;
   if (!w || !w.open) return;
-  // Nothing is left inside a rock or island (TERR-4): not what comes back, nor what was on its way in.
-  const R = s.data.flotsam.radiusPx, clear = (x, y) => { const q = pushOut(s, x, y, R); return q ? [q.x, q.y] : [x, y]; };
-  for (const pool of [s.gems, s.coins, s.packs, s.chests, s.crates]) for (let i = 0; i < pool.n; i++) {
-    if (Math.hypot(pool.x[i] - w.x, pool.y[i] - w.y) < s.data.whirl.pullPx) [pool.x[i], pool.y[i]] = clear(pool.x[i], pool.y[i]);
-  }
+  letGo(s, w);
   let k = 0;
-  const spot = () => { const a = k * SPIRAL, r = 7 * Math.sqrt(k++); return clear(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r); };
+  const spot = () => { const a = k * SPIRAL, r = 7 * Math.sqrt(k++); return clearOf(s, w.x + Math.cos(a) * r, w.y + Math.sin(a) * r); };
   for (const v of w.hoard.gems) dropGem(s, ...spot(), v);
   for (const v of w.hoard.coins) dropCoin(s, ...spot(), v);
   for (let i = 0; i < w.hoard.packs; i++) dropPack(s, ...spot());
@@ -122,6 +126,7 @@ export function fallsIn(s) {
 // WHIRL-9: the sea is put aside, and the ship meets the boss alone.
 export function enterArena(s) {
   const p = s.ship, w = s.whirl, d = s.data, sea = { x: p.x, y: p.y, heading: p.heading, tick: s.tick };
+  letGo(s, w); // while the sea's rocks and islands are still there
   for (const name of SEA_POOLS) sea[name] = s[name];
   Object.assign(s, seaPools(d));
   s.phase = 'arena';

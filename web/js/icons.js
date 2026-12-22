@@ -8,7 +8,7 @@ import { LEGEND, PALETTES } from '../art/palettes.js';
 const COLORS = PALETTES.sunny.colors;
 
 // Stand-in icons until Heron draws one (an id with its own icon always wins).
-const PLACEHOLDER = {};
+const PLACEHOLDER = { hullPlanks: 'patchHull', gunCrew: 'masterGunner', sailCloth: 'sailmaker', longGlass: 'lookout', spareCharts: 'luckyDoubloon' };
 
 // Which icon goes with a card, a shop offer or a chest reward.
 export function iconFor(item) {

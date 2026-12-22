@@ -5,9 +5,10 @@
 // chest (a chest reveal), port (the port: Shipwright, Tavern, Cast Off), shop
 // (the Shipwright), tavern (the tavern's menu), tide (High Tide), wheel (the
 // Wheel), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
-// main.js ends the run), over (the results screen).
+// main.js ends the run), over (the results screen), shipyard (the Shipyard,
+// from the title or the results, and back to `yardFrom`).
 export function createFlow() {
-  return { mode: 'title', before: null, menu: [] };
+  return { mode: 'title', before: null, menu: [], yardFrom: 'title' };
 }
 
 export const canTick = f => f.mode === 'play';
@@ -48,6 +49,8 @@ export function flowEvent(f, ev) {
     case 'tavernLeave': if (m === 'tavern' || m === 'tide' || m === 'wheel' || m === 'wheelPick') set(f, 'port'); break; // TAV-10
     case 'castOff': if (m === 'port' || m === 'shop') set(f, 'play'); break; // PORT-3
     case 'runOver': if (m !== 'rotate') set(f, 'over'); else f.before = 'over'; break;
+    case 'shipyard': if (m === 'title' || m === 'over') { f.yardFrom = m; set(f, 'shipyard'); } break; // META-3: between runs only
+    case 'shipyardBack': if (m === 'shipyard') set(f, f.yardFrom); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

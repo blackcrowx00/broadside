@@ -30,8 +30,10 @@
   <p>Steer with your thumb anywhere on the sea (or the arrow keys / WASD). Your cannons fire on their own at the nearest foe.</p>
   <div class="row">
     <button data-leg="1" class="big">Set sail</button>
+    <button data-yard>Shipyard</button>
   </div>
-  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="bank"></span> <span id="version"></span></p>
+  <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p>
+  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="version"></span></p>
 </section>
 
 <section id="pause" class="screen" hidden>
@@ -72,7 +74,18 @@
     <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
   </div>
   <p class="small" id="overseed"></p>
-  <div class="row"><button data-again class="big">Sail again</button></div>
+  <div class="row"><button data-again class="big">Sail again</button><button data-yard>Shipyard</button></div>
+</section>
+
+<section id="shipyard" class="screen" hidden>
+  <header><button id="yardback">Back</button><h2>Shipyard</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="yardbank"></span></p></header>
+  <div class="row" id="yardcards"></div>
+  <div class="yardfoot">
+    <p id="yardmsg" aria-live="polite"></p>
+    <button id="yardrefund"></button>
+    <button id="yardno" hidden>Keep my ranks</button>
+    <button id="yardyes" class="danger" hidden></button>
+  </div>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">

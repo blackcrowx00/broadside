@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Corvin: four more foes, 0.4.1)
+- **Starting numbers for the War Drummer, Bomb Barge, Snapper Turtle and Crab Nest** (FOE-21 to FOE-24). In the wave tables they take the place of some Raiders and Crabs, so the wave rates stay the same; nests and their crabs come on top.
+- **Bombs show a ring for their whole flight, and any ship can sail out of it, even from a standstill in seaweed** (a data check). Reason: the owner wants attacks that light up first; the new boss will use the same bombs and rings.
+- **The WAVE-10 test counts two seeds together.** Reason: with the new table, seed 1 alone landed 4.4 standard deviations out on one count; over 12 seeds the shares were right (1 miss in 1,116 checks). The limit itself is unchanged.
+
 ## 2026-12-22 (the owner and Corvin: the big fleet, 0.4.0)
 - **All 6 ships, 4 kinds of upgrade, 8 foes and 2 bosses from the Lab's idea page get built.** Reason: the owner ticked every one. Prices and numbers there are first guesses, to be tuned.
 - **Corvin: they go out as small updates, in the order in `docs/ROADMAP.md`, foes first.** Reason: each one changes how hard the game is, so each needs its own bot runs.

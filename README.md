@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.1: drums, bombs, shells and nests (2026-12-22)
+- War Drummer (legs 2 and 3): foes near its drum are faster until you sink it.
+- Bomb Barge (leg 3): lobs bombs over islands. A red ring shows where each one will land, so sail out of it.
+- Snapper Turtle (leg 2): takes half damage while its shell is shut.
+- Crab Nest (legs 2 and 3): sits on an island and sends out crabs until you sink it. It pays well.
+
 ### 0.4.0: ghosts, gulls and jellies (2026-12-22)
 - Ghost Ship (legs 2 and 3): it fades out and sails through islands. You can only hurt it while it's solid, and it can only hurt you then too.
 - Thieving Gull: it grabs gems you haven't picked up and flies off. Sink it to get them all back, and some gold.

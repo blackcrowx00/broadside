@@ -32,6 +32,11 @@ export const foes = {
   gull:       { name: 'Thieving Gull', hp: 15, speedPxPerSec: 75, touchDamage: 0, radiusPx: 6, coverRadiusPx: 9, gem: 'small', coinChance: 1, coinValue: 3, firstLeg: 1, move: 'thief', everySec: 40, seekPx: 220, carryMax: 6, huntSec: 12, shyPx: 50, escapePx: 280, sprite: 'gull' },
   moonJelly:  { name: 'Moon Jelly', hp: 18, speedPxPerSec: 22, touchDamage: 6, radiusPx: 7, coverRadiusPx: 9, gem: 'small', coinChance: 0.20, coinValue: 1, firstLeg: 1, move: 'chase', splitsInto: 'littleJelly', splitCount: 3, splitPx: 8, sprite: 'moonJelly' },
   littleJelly: { name: 'Little Jelly', hp: 5, speedPxPerSec: 36, touchDamage: 3, radiusPx: 4, coverRadiusPx: 5, gem: 'small', coinChance: 0, coinValue: 0, firstLeg: 1, move: 'chase', sprite: 'littleJelly' },
+  // FOE-21 to FOE-24.
+  drummer:    { name: 'War Drummer', hp: 45, speedPxPerSec: 34, touchDamage: 6, radiusPx: 8, coverRadiusPx: 10, gem: 'medium', coinChance: 0.50, coinValue: 3, firstLeg: 2, move: 'keepDistance', holdRangePx: 95, auraPx: 90, hasteMult: 1.3, sprite: 'warDrummer' },
+  barge:      { name: 'Bomb Barge', hp: 60, speedPxPerSec: 24, touchDamage: 10, radiusPx: 10, coverRadiusPx: 13, gem: 'medium', coinChance: 0.50, coinValue: 3, firstLeg: 3, move: 'keepDistance', holdRangePx: 140, bombSec: 4, bombRangePx: 190, bombFlightSec: 1.6, bombBlastPx: 22, bombDamage: 16, sprite: 'bombBarge' },
+  turtle:     { name: 'Snapper Turtle', hp: 45, speedPxPerSec: 30, touchDamage: 10, radiusPx: 9, coverRadiusPx: 11, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'shell', openSec: 3, shutSec: 2, shutDamageMult: 0.5, sprite: 'snapper', shutSprite: 'snapperShut' },
+  crabNest:   { name: 'Crab Nest', hp: 90, speedPxPerSec: 0, touchDamage: 0, radiusPx: 12, coverRadiusPx: 14, gem: 'large', coinChance: 1, coinValue: 8, firstLeg: 2, move: 'nest', everySec: 60, nearPx: 210, farPx: 450, broods: 'crab', broodSec: 3, broodRangePx: 260, sprite: 'crabNest' },
   seaSerpent: { name: 'Sea Serpent', hp: 300, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
 };
 

@@ -247,3 +247,62 @@ export function gull() {
     return rows(g);
   });
 }
+
+// ---------- bomb barge, 32 x 24, 3 frames (FOE-22): a low flat barge with a fat mortar and a stack of bombs ----------
+export function barge() {
+  const WL = 20, IRON = ['m', 'M', 'n'], WOOD = ['d', 'w', 'W', 'h'];
+  return [0, 1, 2].map(f => {
+    const P = [];
+    P.push(flat('hull', [[2, 13], [29, 13], [27, 20], [5, 20]], 2, [0, 0.35, 1], WOOD));
+    P.push(flat('deck', [[2, 11.4], [29, 11.4], [29, 13.6], [2, 13.6]], 3, [0, -0.7, 1], ['W', 'h', 'h']));
+    P.push(tube('mortar', [17, 11, 6], [22.4, 5, 7], 4, 4.4, IRON));
+    P.push(ell('mouth', [23, 4.4, 10], [3, 2.4, 1], ['O']));
+    for (const [x, y] of [[6, 9.4], [10.6, 9.4], [8.3, 5.8]]) P.push(ell('bomb' + x, [x, y, 6], [2.4, 2.4, 2.4], ['O', 'm', 'M']));
+    const g = finish(sculpt(32, 24, P, { water: WL }), { gap: 1.4 });
+    for (const x of [5, 14, 23]) set(g, x, 16, 'O');
+    for (let x = 4; x < 28; x++) if (get(g, x, 15) !== '.' && get(g, x, 15) !== 'O') set(g, x, 15, 'R'); // a red stripe
+    set(g, 9, 2, ['f', 'u', 'F'][f]); set(g, 9, 3, 'y'); set(g, 10, 1, ['u', '.', 'f'][f]); // a lit fuse
+    return rows(foamAt(g, WL, f, [[1, 19], [30, 19]]));
+  });
+}
+
+// ---------- snapper turtle, 26 x 18 (FOE-23): 4 frames swimming; shut, 2 frames of a rocking shell ----------
+const SHELL = ['g', 'G', 'v', 'V'];
+export function snapper(shut) {
+  const WL = 15;
+  return (shut ? [0, 1] : [0, 1, 2, 3]).map(f => {
+    const P = [], paddle = shut ? 0 : [1.4, 0, -1.4, 0][f], bob = shut ? f * 0.6 : 0;
+    if (!shut) {
+      P.push(tube('neck', [18, 11, 2], [21.6, 8.6, 3], 1.8, 1.6, TEAL));
+      P.push(ell('head', [22.2, 7.8, 5], [3, 2.6, 2.6], TEAL));
+      P.push(tube('fin', [17, 13, 2], [19.4, 15.4 + paddle * 0.5, 3], 1.6, 1, TEAL));
+      P.push(tube('fin', [6.6, 13, 2], [3.4, 15 - paddle * 0.5, 3], 1.5, 0.9, TEAL));
+      P.push(tube('tail', [4.4, 11.6, 1], [1.6, 11.6, 1], 0.9, 0.5, TEAL));
+    }
+    P.push(ell('rim', [12, 12.6 + bob, 4], [8.8, 2.6, 4], AMBER));
+    P.push(ell('shell', [12, 9.8 + bob, 5], [7.8, 5.8, 5], SHELL));
+    const g = finish(sculpt(26, 18, P, { water: shut ? WL + 1 : WL }), { gap: 1.3 });
+    for (const [x, y] of [[8, 7], [9, 6], [12, 8], [13, 8], [12, 5], [16, 7], [15, 6], [8, 10], [12, 11], [16, 10]]) if (get(g, x, Math.round(y + bob)) !== '.') set(g, x, Math.round(y + bob), 'g'); // plates
+    if (!shut) { set(g, 23, 7, 'O'); set(g, 23, 6, 'E'); set(g, 24, 9, 'O'); set(g, 23, 9, 'O'); }
+    else { for (let x = 17; x < 20; x++) set(g, x, Math.round(12 + bob), 'O'); }
+    return rows(foamAt(g, WL, f));
+  });
+}
+
+// ---------- crab nest, 30 x 24, 4 frames (FOE-24): a heap of driftwood and sand with eyes in the dark ----------
+export function crabNest() {
+  const MUD = ['d', 'w', 'W', 'h'];
+  return [0, 1, 2, 3].map(f => {
+    const P = [], snap = f % 2;
+    P.push(ell('heap', [15, 17, 3], [12.5, 7, 6], MUD));
+    P.push(ell('top', [15, 11, 4], [7.6, 5.4, 5], MUD));
+    P.push(ell('hole', [15, 16, 9], [5.4, 4.4, 1], ['O']));
+    for (const [x0, y0, x1, y1] of [[4, 19, 10, 8], [26, 20, 20, 7], [9, 6, 21, 10]]) P.push(tube('stick' + x0, [x0, y0, 8], [x1, y1, 9], 0.9, 0.7, ['w', 'h', 'i']));
+    P.push(ell('claw', [5.4, 5.6, 8], [2.2, 2, 2], RED)); P.push(tube('arm', [8.6, 9, 7], [6, 6.8, 7], 0.9, 0.8, RED));
+    P.push(tube('claw', [5, 4.4, 9], [4 - snap, 2, 9], 0.9, 0.4, RED)); P.push(tube('claw', [6.4, 4.4, 9], [7 + snap, 2.2, 9], 0.9, 0.4, RED));
+    const g = finish(sculpt(30, 24, P, { water: 24 }), { gap: 1.3, noLine: ['hole'] });
+    const blink = f === 3; // pairs of eyes in the hole
+    for (const [x, y] of [[12, 15], [17, 14], [15, 18]]) for (const d of [0, 2]) set(g, x + d, y, blink && y === 14 ? 'o' : 'u');
+    return rows(g);
+  });
+}

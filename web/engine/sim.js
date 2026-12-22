@@ -32,10 +32,10 @@ import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.j
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), with
 // the definition each uses. The renderer draws from the same list.
@@ -187,6 +187,7 @@ export function createRun(data, opts = {}) {
     // Flotsam crates afloat (HEAL-2 to HEAL-7); `born` orders them, oldest first (HEAL-4).
     crates: makePool(Math.max(1, data.flotsam.maxOnSea), [['x', F64], ['y', F64], ['born', I32]]),
     kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
+    bombs: makePool(L.bombs, [['sx', F64], ['sy', F64], ['x', F64], ['y', F64], ['age', F64], ['flight', F64], ['r', F64], ['dmg', F64]]), // FOE-22
     shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
     // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
@@ -482,7 +483,7 @@ export function spawnFoe(s, type, x, y) {
   const f = s.foes;
   if (ti === undefined || f.n >= f.cap) return -1;
   const def = s.defs[ti];
-  [x, y] = clearAway(s, x, y, def.radiusPx); // TERR-6
+  if (def.move !== 'nest') [x, y] = clearAway(s, x, y, def.radiusPx); // TERR-6; FOE-24: a nest sits on its island
   const i = f.n++;
   f.x[i] = x; f.y[i] = y;
   f.hp[i] = def.boss ? def.hp : def.hp * s.data.leg.hpMult[legIndex(s)]; // RUN-4; BOSS-2: the boss's own hit points
@@ -501,6 +502,21 @@ export function spawnFoe(s, type, x, y) {
   s.count.byType[type] = (s.count.byType[type] || 0) + 1;
   emit(s, EV.SPAWN, x, y, 0, ti);
   return f.uid[i];
+}
+
+// FOE-24: the island nearest the ship, from nearPx (off screen) to farPx away, with no nest on it yet; or null.
+function nestIsland(s, def, ti) {
+  const p = s.ship, f = s.foes;
+  let best = null, bd = Infinity;
+  for (const b of s.terrain.all) {
+    if (b.kind !== 'island') continue;
+    const d = Math.hypot(b.x - p.x, b.y - p.y);
+    if (d < def.nearPx || d > def.farPx || d >= bd) continue;
+    let taken = false;
+    for (let i = 0; i < f.n && !taken; i++) taken = f.type[i] === ti && f.x[i] === b.x && f.y[i] === b.y;
+    if (!taken) { best = b; bd = d; }
+  }
+  return best;
 }
 
 function spawnOnRing(s, type) {
@@ -549,7 +565,10 @@ function spawner(s) {
     const def = s.defs[ti], type = s.types[ti], every = def.everySec;
     if (!every || def.firstLeg > s.leg) continue;
     const ticks = Math.round(every * hz);
-    if (ticks > 0 && s.legTick % ticks === 0) spawnOnRing(s, type);
+    if (ticks <= 0 || s.legTick % ticks !== 0) continue;
+    if (def.move !== 'nest') { spawnOnRing(s, type); continue; }
+    const at = nestIsland(s, def, ti);
+    if (at) spawnFoe(s, type, at.x, at.y);
   }
   // WAVE-3: the spawn budget. CAP-4: a capped spawn is skipped, not saved.
   // BOSS-1: in the boss fight, escorts at boss.escortRatePerSec from the leg's last-minute mix, under the caps.
@@ -742,6 +761,27 @@ function fireFoeShot(s, x, y, ux, uy, def, kind) {
   emit(s, EV.FOE_FIRE, x, y, Math.atan2(uy, ux));
 }
 
+// FOE-22: a bomb lobbed at where the ship is now, over rocks and islands. Its landing place shows the whole way.
+function lobBomb(s, x, y, def) {
+  const b = s.bombs, p = s.ship;
+  if (b.n >= b.cap) return;
+  const i = b.n++;
+  b.sx[i] = x; b.sy[i] = y; b.x[i] = p.x; b.y[i] = p.y;
+  b.age[i] = 0; b.flight[i] = def.bombFlightSec; b.r[i] = def.bombBlastPx; b.dmg[i] = def.bombDamage;
+  emit(s, EV.FOE_FIRE, x, y, 0);
+}
+// It hurts the ship if its hull reaches into the ring when the bomb lands; foes are safe.
+function updateBombs(s) {
+  const b = s.bombs, p = s.ship, dt = 1 / tickHz(s), R = hullBase(s.data, s.hull).radiusPx;
+  for (let i = b.n - 1; i >= 0; i--) {
+    b.age[i] += dt;
+    if (b.age[i] < b.flight[i] - EPS) continue;
+    emit(s, EV.BOMB, b.x[i], b.y[i], b.r[i]);
+    if (Math.hypot(b.x[i] - p.x, b.y[i] - p.y) <= b.r[i] + R) hitShip(s, b.dmg[i], b.x[i], b.y[i]);
+    removeAt(b, i);
+  }
+}
+
 // How long the boss has been alive, in play ticks (0 with no boss). Whole ticks, so every edge is exact.
 export const bossAge = s => (s.boss ? s.tick - s.boss.born : 0);
 const toTicks = (data, sec) => Math.round(sec * data.sim.tickHz);
@@ -795,6 +835,9 @@ function updateFoes(s) {
   const ram = s.guns.find(g => g.ramDamage); // EVO-11
   s.touched = -1;
   let pushX = 0, pushY = 0;
+  // FOE-21: where the drums are, before anything moves. FOE-24: crabs that come out this tick, once every foe has moved.
+  const drums = [], brood = [];
+  for (let i = 0; i < f.n; i++) if (s.defs[f.type[i]].auraPx && f.hp[i] > 0) drums.push(f.x[i], f.y[i], s.defs[f.type[i]]);
   for (let i = 0; i < f.n; i++) {
     const def = s.defs[f.type[i]], mv = f.mv[i];
     f.timer[i] += dt;
@@ -812,7 +855,7 @@ function updateFoes(s) {
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
-      if (mv === MOVE.swimPast || mv === MOVE.thief) { f.gone[i] = 1; continue; }
+      if (mv === MOVE.swimPast || mv === MOVE.thief || mv === MOVE.nest) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
@@ -820,6 +863,16 @@ function updateFoes(s) {
     }
     const ux = dx / dist, uy = dy / dist;
     const t = f.timer[i];
+    if (mv === MOVE.nest) { // FOE-24: it never moves or touches the ship; it only sends out crabs
+      if (t >= def.broodSec - EPS && dist <= def.broodRangePx) { f.timer[i] = 0; brood.push(def, x, y, ux, uy); }
+      f.mvx[i] = dx; f.mvy[i] = 0;
+      continue;
+    }
+    // FOE-21: hurried by a drum in reach (one is as good as many). Not the drummers, the boss, or the harmless ones.
+    if (drums.length && !def.auraPx && mv !== MOVE.boss && mv !== MOVE.swimPast && mv !== MOVE.thief) for (let k = 0; k < drums.length; k += 3) {
+      const D = drums[k + 2];
+      if ((drums[k] - x) ** 2 + (drums[k + 1] - y) ** 2 <= D.auraPx * D.auraPx) { own *= D.hasteMult; break; }
+    }
     let vx = 0, vy = 0, extraX = 0, extraY = 0, clamp = true, harmless = false;
     switch (mv) {
       case MOVE.wobble: { // FOE-8
@@ -847,7 +900,8 @@ function updateFoes(s) {
       case MOVE.keepDistance: { // FOE-12
         const dir = dist > def.holdRangePx ? 1 : dist < def.holdRangePx ? -1 : 0;
         vx = ux * f.spd[i] * dir; vy = uy * f.spd[i] * dir;
-        if (t >= def.shotSec - EPS && dist <= def.shotRangePx) {
+        if (def.bombSec && t >= def.bombSec - EPS && dist <= def.bombRangePx) { lobBomb(s, x, y, def); f.timer[i] = 0; } // FOE-22
+        if (def.shotSec && t >= def.shotSec - EPS && dist <= def.shotRangePx) {
           fireFoeShot(s, x, y, ux, uy, def, f.type[i]);
           f.timer[i] = 0;
         }
@@ -859,6 +913,12 @@ function updateFoes(s) {
         } else if (f.act[i] && t >= def.chargeSec - EPS) f.act[i] = 0;
         if (f.act[i]) { const sp = f.spd[i] * def.chargeSpeedMult; vx = f.hx[i] * sp; vy = f.hy[i] * sp; }
         else { vx = ux * f.spd[i]; vy = uy * f.spd[i]; }
+        break;
+      }
+      case MOVE.shell: { // FOE-23: it swims with its shell open, then sits with it shut
+        const shut = (t + EPS) % (def.openSec + def.shutSec) >= def.openSec;
+        f.act[i] = shut ? 1 : 0;
+        if (!shut) { vx = ux * f.spd[i]; vy = uy * f.spd[i]; }
         break;
       }
       case MOVE.swimPast: // FOE-14
@@ -926,6 +986,10 @@ function updateFoes(s) {
     }
     // FOE-2: overlapping foes push the ship; STORM-7: not once the storm has begun.
     if (nd < reach && nd > EPS && s.phase !== 'storm') { pushX += dx / nd * (reach - nd); pushY += dy / nd * (reach - nd); }
+  }
+  for (let k = 0; k < brood.length; k += 5) { // under the caps, one check each (CAP-1, CAP-4); on the shore nearest the ship
+    const [def, x, y, ux, uy] = brood.slice(k, k + 5), b = solidAt(s, x, y, 0), out = (b ? b.r : def.radiusPx) + d.foes[def.broods].radiusPx + 1;
+    if (!capped(s)) spawnFoe(s, def.broods, x + ux * out, y + uy * out);
   }
   const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
   if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
@@ -1089,6 +1153,7 @@ function fireGuns(s) {
 // total for the results (RUN-9; only what the foe had left counts).
 export function hitFoe(s, e, dmg, src) {
   const f = s.foes;
+  if (f.mv[e] === MOVE.shell && f.act[e]) dmg *= s.defs[f.type[e]].shutDamageMult; // FOE-23
   s.dmgTotal[src] += Math.min(dmg, Math.max(0, f.hp[e]));
   f.hp[e] -= dmg;
   f.flash[e] = s.data.fx.hitFlashSec;
@@ -1413,7 +1478,7 @@ function updateStorm(s) {
 // STORM-6: the ship reached the buoy. Remaining foes are cleared with no drops (FOE-7).
 function endLeg(s) {
   s.foes.n = 0;
-  s.foeShots.n = 0;
+  s.foeShots.n = 0; s.bombs.n = 0;
   s.toPort = true;
 }
 
@@ -1515,7 +1580,7 @@ function castOff(s) {
   s.legTick = 0;
   s.phase = 'waves'; s.storm = null;
   s.budget = 0; s.nextElite = 0; s.pendingElites = 0;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells', 'harpoons', 'boarders', 'flares']) s[name].n = 0;
+  for (const name of ['foes', 'shots', 'foeShots', 'bombs', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells', 'harpoons', 'boarders', 'flares']) s[name].n = 0;
   const p = s.ship;
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
   refreshTerrain(s);
@@ -1684,6 +1749,7 @@ export function step(s, input) {
   updateBoarders(s);
   updateFlares(s);
   updateFoeShots(s);
+  updateBombs(s);
   if (s.phase === 'storm') updateStorm(s);
   if (s.phase === 'boss') updateSquall(s);
   removeSunk(s);
@@ -1713,6 +1779,7 @@ export function fingerprint(s) {
   for (let i = 0; i < f.n; i++) { mix(f.x[i]); mix(f.y[i]); mix(f.hp[i]); mix(f.timer[i]); mix(f.type[i]); mix(f.slowPct[i]); mix(f.slowLeft[i]); mix(f.pull[i]); mix(f.boarded[i]); }
   for (let i = 0; i < s.shots.n; i++) { mix(s.shots.x[i]); mix(s.shots.y[i]); }
   for (let i = 0; i < s.foeShots.n; i++) { mix(s.foeShots.x[i]); mix(s.foeShots.y[i]); }
+  for (let i = 0; i < s.bombs.n; i++) { mix(s.bombs.x[i]); mix(s.bombs.y[i]); mix(s.bombs.age[i]); }
   for (let i = 0; i < s.gems.n; i++) { mix(s.gems.x[i]); mix(s.gems.val[i]); }
   for (let i = 0; i < s.coins.n; i++) mix(s.coins.x[i]);
   for (let i = 0; i < s.kegs.n; i++) { mix(s.kegs.x[i]); mix(s.kegs.age[i]); mix(s.kegs.chain[i]); }

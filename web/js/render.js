@@ -43,6 +43,8 @@ export function createRenderer(canvas, data) {
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
+  const defs = foeTypes(data).defs;
+  const shutSprites = foeTypes(data).defs.map(f => ENEMIES[f.shutSprite] || null); // FOE-23
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
   // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
@@ -79,6 +81,7 @@ export function createRenderer(canvas, data) {
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
     return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
+      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u],
       shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
   };
   // Every sprite a leg can draw, to paint ahead. A sprite drawn below belongs in this list
@@ -92,6 +95,7 @@ export function createRenderer(canvas, data) {
     }
   };
   for (const spr of new Set(foeSprites)) need(spr, { flip: !spr.dirs, white: true });
+  for (const spr of shutSprites) if (spr) need(spr, { flip: true, white: true });
   for (const spr of new Set(sinkSprites)) if (spr) need(spr, { flip: true });
   for (const fl of flashes) for (const rows of fl.frames) jobs.push([rows]);
   need(ARMS.parrot, { flip: true });
@@ -160,6 +164,7 @@ export function createRenderer(canvas, data) {
       } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       else if (t === EV.CRATE_OPEN) pushFx(FX.CRATE, ev.x[i], ev.y[i]); // a crate breaks open (HEAL-5)
       else if (t === EV.HURT) { shake = 0.18; hurtFlash = 0.12; }
+      else if (t === EV.BOMB) { pushFx(FX.BLAST, ev.x[i], ev.y[i], ev.v[i]); pushFx(FX.SPLASH, ev.x[i], ev.y[i]); } // FOE-22
       else if (t === EV.BLAST) {
         pushFx(shellBlast[ev.k[i]] ? FX.SHELL_BLAST : FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
       }
@@ -266,6 +271,14 @@ export function createRenderer(canvas, data) {
       b.fillRect(Math.round(sh.tx[i]) - r, Math.round(sh.ty[i]) - 1, 2 * r, 2);
     }
 
+    // FOE-22: where a bomb will land, a red ring that fills up as it falls.
+    const bm = s.bombs;
+    for (let i = 0; i < bm.n; i++) {
+      b.fillStyle = sea.red;
+      b.globalAlpha = 0.28; disc(bm.x[i], bm.y[i], bm.r[i] * Math.min(1, bm.age[i] / bm.flight[i]));
+      b.globalAlpha = 1; ring(bm.x[i], bm.y[i], bm.r[i], 2);
+    }
+
     // Foes, back to front.
     const f = s.foes;
     let n = 0;
@@ -282,7 +295,7 @@ export function createRenderer(canvas, data) {
       drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
     const drawFoe = i => {
-      const spr = foeSprites[f.type[i]];
+      const spr = (f.mv[i] === MOVE.shell && f.act[i] && shutSprites[f.type[i]]) || foeSprites[f.type[i]];
       const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
       const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
       const white = f.flash[i] > 0;
@@ -329,6 +342,19 @@ export function createRenderer(canvas, data) {
       const k = Math.min(1, sh.age[i] / sh.flight[i]);
       const x = sh.sx[i] + (sh.tx[i] - sh.sx[i]) * k, y = sh.sy[i] + (sh.ty[i] - sh.sy[i]) * k - 4 * LOOK.shellArcPx * k * (1 - k);
       bank.draw(b, shell, shell.frames[bank.frameAt(shell, time, i * 0.5)], x, y);
+    }
+    // Bomb Barge bombs, in a high arc, and their rings once more: a crowd must not hide them.
+    for (let i = 0; i < bm.n; i++) {
+      b.fillStyle = sea.red; ring(bm.x[i], bm.y[i], bm.r[i], 1);
+      const k = Math.min(1, bm.age[i] / bm.flight[i]);
+      bank.draw(b, shell, shell.frames[bank.frameAt(shell, time, i * 0.5)], bm.sx[i] + (bm.x[i] - bm.sx[i]) * k, bm.sy[i] - 8 + (bm.y[i] - bm.sy[i] + 8) * k - 4 * LOOK.flareArcPx * k * (1 - k));
+    }
+    // FOE-21: each beat of a drum rolls out to the end of its reach.
+    for (let k = 0; k < n; k++) {
+      const i = sorted[k], reach = defs[f.type[i]].auraPx;
+      if (!reach || f.hp[i] <= 0) continue;
+      const u = (time * 1.2 + f.uid[i] * 0.3) % 1;
+      b.fillStyle = sea.gold; b.globalAlpha = 0.5 * (1 - u); ring(f.x[i], f.y[i], 10 + (reach - 10) * u, 1); b.globalAlpha = 1;
     }
     // Signal Flares on their way, in a higher arc, and the harpoons.
     for (let i = 0; i < fl.n; i++) {
@@ -408,6 +434,17 @@ export function createRenderer(canvas, data) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bufW, bufH, 0, 0, bufW * scale, bufH * scale);
     return n;
+  }
+
+  // Circles in whole game pixels, like the sprites: a filled one, and an outline `w` px wide.
+  function disc(cx, cy, r) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    for (let y = -Math.floor(r); y <= r; y++) { const h = Math.floor(Math.sqrt(r * r - y * y)); b.fillRect(cx - h, cy + y, 2 * h + 1, 1); }
+  }
+  function ring(cx, cy, r, w) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    const n = Math.ceil(r * 6);
+    for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; b.fillRect(cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), w, w); }
   }
 
   // The ship's shots: `chains` picks the Chain Shot's, or all the others.

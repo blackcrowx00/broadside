@@ -31,7 +31,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8 };
+const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -91,6 +91,10 @@ function steerFreely(s) {
   for (let i = 0; i < fs.n; i++) {
     const dx = p.x - fs.x[i], dy = p.y - fs.y[i], d2 = dx * dx + dy * dy + 1;
     if (d2 < 60 * 60) { fx += (dx / d2) * 30; fy += (dy / d2) * 30; }
+  }
+  for (let i = 0; i < s.bombs.n; i++) { // out of a bomb's ring (FOE-22)
+    const b = s.bombs, dx = p.x - b.x[i], dy = p.y - b.y[i], d = Math.hypot(dx, dy) || 1;
+    if (d < b.r[i] + 20) { fx += dx / d * BOT.bombPush; fy += dy / d * BOT.bombPush; }
   }
   if (s.phase === 'storm' && s.storm) { // sail for the Port Buoy, ahead of the wall
     const dx = s.storm.bx - p.x, dy = s.storm.by - p.y, d = Math.hypot(dx, dy) || 1;

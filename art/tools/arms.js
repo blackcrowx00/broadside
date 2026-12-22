@@ -93,7 +93,8 @@ export const bossShot = () => [
 ].map(g => pad(g, 'fF'));
 
 // ---------- The pirate sloop's cannonball, 7 x 7: tarred iron with a red-hot glint ----------
-export const foeBall = () => [pad(['.ooo.', 'oqRoo', 'oRooo', 'ooooo', '.ooo.'])];
+// Its outline is slot 7: ink on the sunny sea, a hot red rim on the dark seas, where ink can't be seen.
+export const foeBall = () => [pad(['.ooo.', 'oqRoo', 'oRooo', 'ooooo', '.ooo.']).map(r => r.replace(/O/g, '7'))];
 
 // ---------- Chest, 16 x 12: banded, locked, afloat; a glint runs over the lid ----------
 const CHEST = [
@@ -214,7 +215,7 @@ export function lightning() {
 const DARKER = {
   E: 'S', S: 's', s: 'c', c: 'M', h: 'W', W: 'w', w: 'd', d: 'o', q: 'R', R: 'r', r: 'o', u: 'Y', Y: 'y', y: 'w', F: 'f', f: 'R',
   V: 'v', v: 'G', G: 'g', g: 'o', N: 'n', n: 'M', M: 'm', m: 'o', J: 'j', j: 'X', X: 'x', x: 'o', K: 'k', k: 'w', l: 'P', P: 'p', p: 'o',
-  3: '2', 2: '1', 1: 'o', 6: '5', 5: '4', 4: 'o', i: 'T', T: 't', t: 'w', e: 'Z', Z: 'z', z: 'o', L: 'A', A: 'a', a: 'B', B: 'b', b: 'b', o: 'O', O: 'O',
+  3: '2', 2: '1', 1: 'o', 6: '5', 5: '4', 4: 'o', i: 'T', T: 't', t: 'w', e: 'Z', Z: 'z', z: 'o', L: 'A', A: 'a', a: 'B', B: 'b', b: 'b', o: 'O', O: 'O', 8: 'O', 9: 'O',
 };
 const FOAM = 'LAaBb';
 export function sinking(sprite) {

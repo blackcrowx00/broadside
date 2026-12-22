@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Heron, Content phase art)
+- **The Content art goes into the existing sprite files (`icons.js`, `weapons.js`, `effects.js`), unused until Tern hooks it up.** Reason: no new files under `web/`, so the offline list and the version stay as they are. How to draw each piece is in `art/README.md`.
+- **Three new palette slots at the end (`7` foe shot rim, `8` tarred hull, `9` pirate sloop edge).** In sunny they equal the ink and line colours, so sunny looks exactly the same. Reason: on the dark seas the pirate sloop and its cannonballs nearly vanished, and lightening the shared ink or line slots would have washed out every other sprite.
+- **Some moonlit and dusk colours are lighter (iron, reds, wood; the whale on dusk; sand on moonlit). The water stays as it was.** Reason: only what was hard to see was changed, so the night and dusk moods stay.
+- **Mast Breaker's chain is its own 27 px drawing, not the small one scaled 1.5 times.** Reason: a part-pixel scale breaks up pixel art.
+- **Burning patches are a ring of low flames, mostly clear, drawn under the foes.** Reason: many can overlap, and foes must stay readable.
+- **Storm Parrot's bolt is blue-white; Starfall lands as a gold star.** Reason: they can't be confused with the storm wall's yellow lightning or a keg blast.
+- **The Spyglass icon is the view through a glass; the Shipyard's Long Glass is a telescope on a tripod.** Reason: the Lookout already has the hand telescope.
+
 ## 2026-12-22 (Skua, content rules)
 Spec only; rules, numbers and IDs are in `docs/RULES.md` section 10. All are Skua's starting choices inside the owner's approved scope.
 - **Not-built rules and numbers sit in their own section, outside the main Starting values table.** Reason: the data test checks every row there whose file exists, so early rows would fail; Tern moves each row as it is built.

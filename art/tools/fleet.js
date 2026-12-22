@@ -79,7 +79,7 @@ export const PLAYER_LOOK = {
 // the enemy pirate sloop: tarred black hull, black sails, red trim, a white skull mark
 export const PIRATE_LOOK = {
   ...PLAYER_LOOK,
-  wood: ['O', 'o', 'o', 'd'], tar: ['O', 'O', 'o'], deck: ['o', 'd', 'w'],
+  wood: ['O', '8', '8', 'd'], tar: ['O', 'O', '8'], deck: ['8', 'd', 'w'], // 8 = line in sunny, lighter on the dark seas
   sail: ['o', 'm', 'M', 'M'], trim: ['r', 'R', 'q'], rope: 'O', glow: 'f',
   emblem: 'E', emblemDark: 'O',
 };

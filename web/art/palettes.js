@@ -62,6 +62,10 @@ export const SLOTS = [
   ['4', 'slate dark'],                 // 49
   ['5', 'slate'],                      // 50
   ['6', 'slate light'],                // 51
+  // added for the Content phase, for the dark seas: in sunny they equal ink and line, so nothing there changes
+  ['7', 'foe shot rim'],               // 52
+  ['8', 'tarred hull'],                // 53
+  ['9', 'pirate sloop edge'],          // 54
 ];
 
 // code -> palette index
@@ -85,38 +89,40 @@ const sunny = [
   '#14605c', '#45c4a0', '#b4ffda',
   '#43206e', '#7a44b8', '#b88cf0',
   '#2a3654', '#4d6890', '#8eaed0',
+  '#1f1220', '#4a2631', '#1f1220',
 ];
 
 // Style B: night sailing by lantern light; curse glow is the bright colour.
 const moonlit = [
   '#04060e', '#151b31',
-  '#231b31', '#382c48', '#53465f', '#7a6c88',
+  '#33263f', '#493a58', '#675674', '#8e7e9c',
   '#45608a', '#7b98c2', '#b3cae8', '#eef5ff',
-  '#4a1230', '#8a2446', '#c8405c',
+  '#661a3c', '#a82c4c', '#c8405c',
   '#9a5a1a', '#ffb53e', '#ffe68e',
   '#ff6f3c', '#fff0b8',
   '#0c3836', '#1d7560', '#3dbd8d', '#90f6c8',
-  '#191f33', '#2f3953', '#535f86', '#8c98bf',
+  '#252d48', '#3f4c72', '#6b79a6', '#a9b5da',
   '#10405a', '#1e86a8', '#4fd8ee', '#caf8ff',
   '#060c1c', '#0c1830', '#18325a', '#2a5584', '#8fb2d8',
-  '#3e3a52', '#5f5a76', '#8a86a2',
+  '#3e3a52', '#716b8c', '#aaa6c4',
   '#7c6078', '#b9939c',
   '#232c74', '#4664d8', '#93abff',
   '#1a6e66', '#5af2be', '#dcfff2',
   '#2c1652', '#5e36a4', '#a284ec',
   '#161e34', '#2e4066', '#5e78a4',
+  '#ff6a4a', '#5e3654', '#8a4a6c',
 ];
 
 // Style D: sunset under storm clouds; warm light, dark teal sea.
 const dusk = [
   '#1c0e22', '#3a1d3a',
-  '#46282f', '#683c36', '#8c5a40', '#c48c5c',
+  '#5a3036', '#683c36', '#8c5a40', '#c48c5c',
   '#9a6670', '#d4977c', '#f6c890', '#fff1cf',
-  '#561634', '#8e3650', '#d8584a',
+  '#6e1e3c', '#b03e50', '#d8584a',
   '#a65a26', '#f39a4a', '#ffd47a',
   '#ff8436', '#ffeaa8',
   '#14353a', '#285a4c', '#4c875a', '#9cb96a',
-  '#262236', '#454056', '#71667e', '#a898a8',
+  '#332d46', '#5c5570', '#857a92', '#bdb0bd',
   '#4e1a52', '#9a3676', '#e86898', '#ffc0cc',
   '#0b1d2a', '#132e3d', '#1f4c5a', '#367479', '#9ad3c0',
   '#7e5246', '#b07a58', '#dcac78',
@@ -124,7 +130,8 @@ const dusk = [
   '#22306a', '#4b5cbc', '#8c9cec',
   '#285a58', '#6ad0b0', '#d4ffe8',
   '#3a1a50', '#70408e', '#b484c6',
-  '#202638', '#3e4a66', '#7884a2',
+  '#2c3550', '#4f5d80', '#7884a2',
+  '#f0603c', '#74404e', '#9c5458',
 ];
 
 export const PALETTES = {

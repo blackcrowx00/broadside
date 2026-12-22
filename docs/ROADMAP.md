@@ -23,7 +23,7 @@
 - [x] Skua: foe caps changed to 200, 220, 240 by leg (owner's pick, 2026-12-21, after Petrel's playtest). Leg 3's worst coverage falls from 44.7% to 33.0% (50 seeds); revisit once level-up cards exist.
 - [ ] Name: parked; "Broadside" stays the working title for now (owner, 2026-12-20). The Lab's name list is in crows-nest-hq.
 
-**Next:** Phase 1 is done (the name stays parked). Phase 2, the vertical slice, is done (0.2.0, 2026-12-21): it goes live on GitHub Pages when its pull request merges into `main`. The next phase starts only when the owner says so.
+**Next:** Phases 1 and 2 are done (0.2.0, 2026-12-21; the name stays parked). Phase 3, Content, is under way.
 
 ## Phase 2: vertical slice (done 2026-12-21; owner started it 2026-12-21)
 The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 gets the full finish (level-ups, the weapons and crew in `docs/RULES.md`, chests, the Storm Front, real art and HUD); the port has the Shipwright and Cast Off; Fort Barnacle ends the run with Victory or a loss, the results screen and banked doubloons. To get from the port to the boss, the run frame follows the rules as written (`run.legs` stays 3), with legs 2 and 3 on today's preview waves until the Content phase. The tavern games and the Shipyard stay in the Content phase. Each item below is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass.
@@ -70,7 +70,18 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
   - Tested: STORM-8 now checks the whole sprite; `npm run check:browser` checks that pause hides the banner (it fails on 0.1.9). `npm test` 181 pass; `npm run simulate` 0 stuck; `npm run check:browser` passes (60 fps with 300 and 600 foes); `npm run test:e2e` 9 of 9.
   - Left for later (Petrel's after-0.2.0 list, for Skua): Thunder Battery and the boss, the bot's win rate, doubloons and first-port gold, leg 3's boss-phase coverage, CAP-7 lull misses, leg 1's gentle pace.
 
+## Phase 3: Content (owner started it 2026-12-22: "start the content phase and keep going")
+Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern games, the Shipyard, and the hull classes. Each item is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass. In this order:
+- [ ] Tern: the tavern. High Tide and the Wheel as `docs/RULES.md` section 7 says (TAV-1 to TAV-13, HT-1 to HT-7, WHL-1 to WHL-5), with screens in the slice's style.
+- [ ] Skua: content rules. Spec only: own wave tables for legs 2 and 3 (WAVE-8), which deferred weapons, crew and evolutions come in, the hull classes, in-run looks and free paint. Rules, IDs and starting values, ready for Tern.
+- [ ] Tern: the Shipyard (META-3 to META-5, and the ranks in META-6's save), opened from the title and results screens.
+- [ ] Tern and Heron: legs 2 and 3. Their own waves, and their own looks from the palettes already drawn (`moonlit` and `dusk`).
+- [ ] Tern and Heron: the new weapons, crew and evolutions, with sprites and icons.
+- [ ] Tern and Heron: hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags (owner, 2026-12-20).
+- [ ] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
+- [ ] Release 0.3.0 on GitHub Pages.
+
+Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, islands and reefs, the Storm level dial, and everything in Polish.
+
 ## Later phases (from the Lab build plan)
-- After the vertical slice: ship upgrades (hull classes bought with doubloons, looks that change as upgrades stack, free paint and flags). Owner, 2026-12-20.
-- Content: legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern games, meta upgrades.
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

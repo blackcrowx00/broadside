@@ -28,7 +28,9 @@ export function sideText(data, name, o) {
 export function cashText(data, { whole, part, den }) {
   const u = unit(data);
   if (!part) return `Cash out: ${whole} ${u}`;
-  return `Cash out: ${whole + 1} ${u} (${percent(part, den)}) or ${whole} ${u} (${percent(den - part, den)})`;
+  // The second chance is what the first leaves, so an exact half never adds up to 101%.
+  const up = Math.round(100 * part / den), sure = up > 0 && up < 100;
+  return `Cash out: ${whole + 1} ${u} (${percent(part, den)}) or ${whole} ${u} (${sure ? `${100 - up}%` : percent(den - part, den)})`;
 }
 // TAV-5: the first guess's odds for every face card, shown before the stake is placed.
 export function tideTable(data) {

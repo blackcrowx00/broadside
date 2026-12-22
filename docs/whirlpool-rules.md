@@ -28,14 +28,14 @@ Skua and Corvin, 2026-12-22, from the owner's idea. When it is built, these rule
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in the round arena, with no waves. Minions come only from a boss's own attack.
 - **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1200, 4000, 7000), final numbers that `leg.hpMult` (RUN-4) doesn't touch. First guesses, aimed at a 30 to 60 second fight; bot runs set the real ones. (Fort Barnacle has 9000.)
-- **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (pick: without a limit, a weak ship could be stuck there for ever)
+- **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing. (pick)
 
 ## Winning, losing and going back
 
 - **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and BOSS-1 to BOSS-7 are for the last boss only. The ship gets the whole hoard at once (a crate in it counts as opened, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold and `whirl.bossChests` (1) chest. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
 - **WHIRL-15** **Lose:** hull reaches 0 in the arena, or time runs out. The run does not end (an exception to RUN-6). The hoard is gone, and the boss gives nothing.
-- **WHIRL-16** Either way, the ship comes back up where it fell in, with the hull it had when it fell in. After a win, repairs from the hoard are added to that. So a loss costs only the hoard, and a win never leaves you worse off. (pick)
+- **WHIRL-16** Either way, the ship comes back up where it fell in, with the hull it had when it fell in. After a win, repairs from the loot (the hoard, the chest and any level-up) are added to that. So a loss costs only the hoard, and a win never leaves you worse off. (pick)
 - **WHIRL-17** Coming back up, the whirlpool is gone, foes within `whirl.clearPx` (80) are pushed out to that distance, and nothing can hurt the ship for `whirl.safeSec` (2). Then the sea carries on.
 - **WHIRL-18** Quit run in the arena ends the run as usual (RUN-7).
 - **WHIRL-19** Time, place and boss come from their own random stream, **whirl**, made like the others (DET-3), so adding whirlpools doesn't change what the other streams give (DET-4).

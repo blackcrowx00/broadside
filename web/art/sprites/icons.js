@@ -420,6 +420,116 @@ export const castOff = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// High Tide: two cards
+export const highTide = { w: 16, h: 16, frames: [
+  [
+    '......OOOOOO....',
+    '.....OccssssO...',
+    '..OOOOcSSSSsO...',
+    '.OsssssssSSsO...',
+    '.OsEEoEESsSsO...',
+    '.OsEoooESsSsO...',
+    '.OsoooooSsSsO...',
+    '.OsEEEEESsSsO...',
+    '.OsEEEEESsSsO...',
+    '.OsLEELESsSsO...',
+    '.OsALLALAsSsO...',
+    '.OsaAAaAAsssO...',
+    '.OsaaaaaasOO....',
+    '.OsBaaBaasO.....',
+    '.OssssssssO.....',
+    '..OOOOOOOO......',
+  ],
+] };
+
+// The Wheel of the Four Winds
+export const windWheel = { w: 16, h: 16, frames: [
+  [
+    '...OuuYYYYyO....',
+    '....OuYYYyO.....',
+    '...OhhuYywwO....',
+    '..OhhLLYRRhwO...',
+    '.OhLLLLYRRRRwO..',
+    '.OhLLLLYRRRRwO..',
+    'OhLLLLLYRRRRRwO.',
+    'OhLLLLYuYRRRRwO.',
+    'OWYYYYuuuYYYYwO.',
+    'OhVVVVYuYPPPPwO.',
+    'OhVVVVVYPPPPPwO.',
+    '.OhVVVVYPPPPwO..',
+    '.OhVVVVYPPPPwO..',
+    '..OhwVVYPPwwO...',
+    '...OOwwwwdOO....',
+    '.....OOOOO......',
+  ],
+] };
+
+// Wheel slice Fair Wind: a full sail
+export const fairWind = { w: 16, h: 16, frames: [
+  [
+    '......O.........',
+    '.....OhOOO......',
+    '.....OwSEEOO....',
+    '.....OwSSEEEO...',
+    '.....OwsSSSEEO..',
+    '.....OwsSSSSEO..',
+    '.....OwsSSSSEO..',
+    '.....OwsSSSSEO..',
+    '.....OwcsSSSSO..',
+    '.....OwcssSSO...',
+    '.....OwccssO....',
+    '..OOOOwOOOOOOO..',
+    '.OhhhhwhhhhhhhO.',
+    '.OWWWWWWWWWWwO..',
+    '..OwwwwwwwwwO...',
+    '...OOOOOOOOO....',
+  ],
+] };
+
+// Wheel slice Free Upgrade: an arrow up
+export const freeUpgrade = { w: 16, h: 16, frames: [
+  [
+    '.......OO.......',
+    '......OVVO......',
+    '.....OVVvvO.....',
+    '....OVVvvvvO....',
+    '...OVVvvvvvvO...',
+    '..OVVvvvvvvvGO..',
+    '.OVVvvvvvvvvGGO.',
+    '.OGGGVvvvvGGGGO.',
+    '..OOOVvvvvGOOO..',
+    '....OVvvvvGO....',
+    '....OVvvvvGO....',
+    '....OVvvvvGO....',
+    '....OVvvvvGO....',
+    '....OGGGGGGO....',
+    '.....OOOOOO.....',
+    '................',
+  ],
+] };
+
+// Wheel slice Becalmed: a bare mast on flat water
+export const becalmed = { w: 16, h: 16, frames: [
+  [
+    '.......O........',
+    '......OhO.......',
+    '......OwO.......',
+    '....OOOwOOO.....',
+    '...OhhhwhhhO....',
+    '....OOOwOOO.....',
+    '......OwO.......',
+    '......OwO.......',
+    '...OOOOwOOOOO...',
+    '..OhhhhwhhhhhO..',
+    '..OWWWWWWWWwO...',
+    '.OOOwwwwwwwOOO..',
+    'OLLLAAAALLLAALO.',
+    'OAAAaaaAAAaaaAO.',
+    '.OOOOOOOOOOOOO..',
+    '................',
+  ],
+] };
+
 // HUD: hull (a life ring), 10 x 10
 export const hudHull = { w: 10, h: 10, frames: [
   [

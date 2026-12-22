@@ -7,8 +7,8 @@
 // level-up picker (cards, input lock, keys 1 to 3, reroll, banish, skip), the
 // chest reveal (no ticks, one tap ends it, it ends by itself, turning the phone
 // upright doesn't close it), the whole run (the Storm Front banner and the Port
-// Buoy, the port with the Shipwright, a disabled Tavern and Cast Off, the
-// boss, Victory, the sunk screen, the results and the banked doubloons), and
+// Buoy, the port with the Shipwright, the Tavern and Cast Off, the tavern by
+// keyboard and with reduced motion, the boss, Victory, the sunk screen, the results and the banked doubloons), and
 // the game loads and plays offline. It also measures frames per second with a
 // few hundred foes (a rough guide: headless Chromium draws in software).
 import { chromium } from 'playwright';
@@ -248,7 +248,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   const pt = await sim(page, () => window.__game.sim.tick);
   const pb = await buttonsOf(page, 'port');
   ok(pb.length === 3 && pb.every(b => b.w >= 44 && b.h >= 44) && pb.some(b => /Shipwright/.test(b.text)) && pb.some(b => /Cast Off/.test(b.text)), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
-  ok(pb.some(b => /Tavern/.test(b.text) && /coming later/.test(b.text) && b.disabled), 'the Tavern is shown, disabled, "coming later"');
+  ok(pb.some(b => /Tavern/.test(b.text) && !b.disabled), 'the Tavern is open');
   ok(await sim(page, () => window.__game.sim.ship.hull) === 50 + 0.2 * 100, 'the free repair on arrival');
   ok(await inside(page, 'port'), 'the port screen fits');
   ok(await page.evaluate(() => document.activeElement && document.activeElement.closest('#port') !== null), 'keyboard: a port button has focus');
@@ -272,6 +272,69 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.tap('#repair');
   ok(await sim(page, () => window.__game.sim.ship.hull) === 80, 'Repair adds 10 hull');
   await page.tap('#shopback');
+  // The tavern, by keyboard, with reduced motion (the Wheel shows its result at once).
+  const LOCK = 450;
+  const tav = () => sim(page, () => { const s = window.__game.sim, t = s.tavern; return { flow: window.__game.flow.mode, gold: s.ship.gold, plays: t.plays, spins: t.spins, high: t.high && { stake: t.high.stake, right: t.high.right }, last: t.last && { ...t.last }, picker: !!t.picker }; });
+  const fits = async (id, what) => { const b = await buttonsOf(page, id); ok(b.length > 0 && b.every(x => x.w >= 44 && x.h >= 44) && await inside(page, id), `${what}: fits, ${b.length} buttons all 44 px`); };
+  await page.evaluate(() => { window.__game.sim.ship.gold = 200; });
+  await page.waitForSelector('#port:not([hidden])');
+  await sleep(100);
+  await page.focus('#tavern');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#tavernmenu:not([hidden])');
+  await fits('tavernmenu', 'tavern menu');
+  ok(/200 gold/.test(await page.textContent('#tavtext')) && /3 of 3 plays left/.test(await page.textContent('#tavtext')), 'the tavern shows the gold and the plays left');
+  await page.keyboard.press('Enter'); // the first game has focus
+  await page.waitForSelector('#tide:not([hidden])');
+  await sleep(LOCK);
+  await fits('tide', 'High Tide stake');
+  ok((await page.$$eval('#tideodds td', c => c.length)) === 30 && (await page.textContent('#tideodds')).includes('6 of 9×1.54'), 'the first guess\'s odds are on screen before the stake');
+  await page.focus('#tiderange');
+  for (let k = 0; k < 3; k++) await page.keyboard.press('ArrowRight');
+  ok(/Stake 8 gold/.test(await page.textContent('#tidestake')), 'the arrow keys move the stake slider');
+  await page.focus('#tideplace');
+  await page.keyboard.press('Enter');
+  let tv = await tav();
+  ok(tv.gold === 192 && tv.plays === 1 && tv.high && tv.high.stake === 8, 'placing the stake takes it and uses a play');
+  await page.evaluate(() => { const h = window.__game.sim.tavern.high; h.deck = [4, 8, ...h.deck.filter(v => v !== 4 && v !== 8)]; });
+  await sleep(LOCK);
+  await page.dispatchEvent('#tidehigher', 'click'); await page.dispatchEvent('#tidehigher', 'click');
+  tv = await tav();
+  ok(tv.high && tv.high.right === 1, 'a double tap guesses only once');
+  await fits('tide', 'High Tide guess');
+  ok(/Higher: 2 of 8 cards, 25%/.test(await page.textContent('#tidehigher')) && /Cash out: 13 gold \(32%\) or 12 gold \(68%\)/.test(await page.textContent('#tidecash')), `each choice says its chance: ${await page.textContent('#tidecash')}`);
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(200);
+  await page.setViewportSize({ width: 844, height: 390 }); await sleep(LOCK);
+  ok(await page.isVisible('#tideguess') && (await tav()).high.right === 1, 'turning the phone keeps the play');
+  await page.tap('#tidecash');
+  tv = await tav();
+  ok(!tv.high && (tv.gold === 204 || tv.gold === 205) && (await page.textContent('#tidepot')).includes(`Cashed out: ${tv.last.paid} gold`), `Cash Out pays (${tv.last.paid} gold)`);
+  await page.tap('#tideback');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await sleep(100);
+  await page.tap('#tavgames .game:nth-child(2)');
+  await page.waitForSelector('#wheel:not([hidden])');
+  await sleep(LOCK);
+  await fits('wheel', 'the Wheel');
+  ok((await page.$$eval('#wheelodds li', l => l.map(x => x.textContent))).join('|').includes('Fair Wind2 in 5 (40%)30 gold'), 'the Wheel lists every slice\'s chance and prize before the spin');
+  await page.tap('#wheelspin');
+  await sleep(100);
+  tv = await tav();
+  ok(tv.spins === 1 && !/turns/.test(await page.textContent('#wheelmsg')) && (await page.$$('#wheelodds li.won')).length === 1, `reduced motion: the result shows at once (${await page.textContent('#wheelmsg')})`);
+  await page.tap('#wheel [data-tavleave]');
+  // A Free Upgrade with one upgrade left: one card shows, the empty ones don't.
+  await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(async () => { const { drawItems } = await import('./engine/sim.js'); const s = window.__game.sim; s.tavern.picker = { cards: drawItems(s, 1, [], s.rng.tavern) }; });
+  await page.tap('#tavern');
+  await page.waitForSelector('#wheelpick:not([hidden])');
+  const shown = await page.$$eval('#wheelpick .card', cs => cs.filter(c => c.offsetParent).length);
+  ok(shown === 1, `a Free Upgrade with one upgrade left shows one card (${shown})`);
+  await page.tap('#wheelpick [data-tavleave]');
+  await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(() => { window.__game.sim.tavern.picker = null; });
+  await page.waitForSelector('#port:not([hidden])');
+  ok((await tav()).flow === 'port', 'Leave goes back to the port in one tap');
+  await page.emulateMedia({ reducedMotion: null });
   await page.tap('#castoff');
   await sleep(300);
   ok(await sim(page, () => window.__game.flow.mode === 'play' && window.__game.sim.leg === 2 && window.__game.sim.legTick > 0), 'Cast Off sails leg 2');

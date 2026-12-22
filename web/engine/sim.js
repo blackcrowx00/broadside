@@ -17,8 +17,10 @@
 // rules), evolutions (EVO rules), and the whole run: the Storm Front and the
 // Port Buoy (STORM rules), the port and the Shipwright (PORT, SHOP rules),
 // Fort Barnacle (BOSS rules), and the run's end and results (RUN rules,
-// META-1). The tavern games and the Shipyard come in the Content phase.
+// META-1). The tavern games live in tavern.js. The Shipyard comes later in the
+// Content phase.
 import { makeStreams, rand, pickWeighted } from './rng.js';
+import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
@@ -132,8 +134,9 @@ export function createRun(data, opts = {}) {
     phase: 'waves', storm: null, boss: null, bossSunk: false,
     toPort: false, // the leg has ended at the buoy; port opens once the reveals and pickers waiting are done
     ports: 0, shop: null, portRepaired: 0, // ports visited, the Shipwright's offers (SHOP rules)
+    tavern: null, // this port's tavern: plays used, a High Tide play or a Free Upgrade waiting (tavern.js)
     result: null, ending: null, // 'win' | 'loss'; 'victory' | 'sunk' | 'quit' (RUN-5 to RUN-7)
-    goldEarned: 0, tavernNet: 0, // GOLD-2, RUN-9: gold earned at sea; tavern gold is counted apart (no tavern games yet)
+    goldEarned: 0, tavernNet: 0, // GOLD-2, RUN-9: gold earned at sea; tavern gold is counted apart (tavern.js)
     tick: 0, legTick: 0,
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
     rng: makeStreams(seed),
@@ -283,8 +286,9 @@ export function upgradePool(s) {
   return out;
 }
 
-// Draw up to n items from the pool with no repeats (loot stream), leaving out `skip` keys.
-function drawItems(s, n, skip = []) {
+// Draw up to n items from the pool with no repeats (loot stream, or the tavern's for
+// the Wheel, WHL-3), leaving out `skip` keys.
+export function drawItems(s, n, skip = [], rng = s.rng.loot) {
   const weights = {}, items = {};
   for (const { item, weight } of upgradePool(s)) {
     const k = cardKey(item);
@@ -293,7 +297,7 @@ function drawItems(s, n, skip = []) {
   }
   const out = [];
   while (out.length < n && Object.keys(weights).length) {
-    const k = pickWeighted(s.rng.loot, weights);
+    const k = pickWeighted(rng, weights);
     out.push(items[k]);
     delete weights[k];
   }
@@ -329,7 +333,7 @@ function backToSea(s) {
 }
 
 // GOLD-1, GOLD-2: gold gained at sea (coins, skip gold, Gold Pouch, chest gold),
-// counted for the doubloons (META-1). Tavern gold will not come through here.
+// counted for the doubloons (META-1). Tavern gold never comes through here (TAV-9, tavern.js).
 function earn(s, n) {
   s.ship.gold += n;
   s.goldEarned += n;
@@ -1251,6 +1255,7 @@ function enterPort(s) {
     if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = pool[cardKey(o)]; locked[k] = true; }
   }
   s.shop = { offers, locked, rerolls: 0 };
+  s.tavern = newTavern(); // TAV-3: plays are counted per port
   fillOffers(s);
 }
 
@@ -1283,15 +1288,19 @@ export const rerollPrice = s => s.data.shop.rerollBase + s.data.shop.rerollStep 
 // An offer as the Shipwright screen shows it: can it be bought now (LVL-10: the
 // pool and slot rules still hold; GOLD-3: never for more gold than the ship has)?
 export function offerInfo(s, k) {
-  const item = s.shop && s.shop.offers[k];
-  if (!item) return null;
-  const price = shopPrice(s, item), inPool = !!poolByKey(s)[cardKey(item)];
-  return { item, price, locked: s.shop.locked[k], inPool, canBuy: inPool && price <= s.ship.gold };
+  const offer = s.shop && s.shop.offers[k];
+  if (!offer) return null;
+  // A Free Upgrade from the Wheel can raise an item that is on offer here: show the level it would give now.
+  const now = poolByKey(s)[cardKey(offer)], item = now || offer, price = shopPrice(s, item);
+  const waiting = !!(s.tavern && s.tavern.picker); // the Free Upgrade is picked first, so its cards stay true
+  return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && price <= s.ship.gold };
 }
 
 // PORT-3: Cast Off starts the next leg: timer at 0, the ship centred on a clear
 // sea, the same hull, gold, weapons and crew.
 function castOff(s) {
+  settleTavern(s); // PORT-4: an unfinished High Tide pot or Free Upgrade is never lost
+  s.tavern = null;
   s.leg++;
   s.legTick = 0;
   s.phase = 'waves'; s.storm = null;
@@ -1309,10 +1318,10 @@ function portCommand(s, cmd, arg) {
   const k = Number.isInteger(arg) && arg >= 0 && arg < sh.offers.length ? arg : -1;
   switch (cmd) {
     case 'castOff': castOff(s); return { ok: true }; // PORT-3, PORT-4
-    case 'tavern': return { error: 'the tavern is coming later' }; // PORT-3: shown, not built yet (Content phase)
     case 'buy': { // SHOP-3, LVL-10, GOLD-3
       const o = k >= 0 ? offerInfo(s, k) : null;
       if (!o) return { error: 'no such offer' };
+      if (o.waiting) return { error: 'pick the Free Upgrade first' };
       if (!o.inPool) return { error: 'not in the pool any more' };
       if (o.price > p.gold) return { error: 'not enough gold' };
       const r = applyUpgrade(s, o.item);
@@ -1346,6 +1355,7 @@ function portCommand(s, cmd, arg) {
 // --- The run's end (RUN-5 to RUN-9, META-1) ----------------------------------
 
 function endRun(s, result, ending) {
+  settleTavern(s); // a quit in port still cashes out High Tide
   s.mode = 'over';
   s.result = result;
   s.ending = ending;
@@ -1384,7 +1394,8 @@ export function results(s) {
 
 // Commands from the player (MOVE-8): quit (RUN-7); in the picker pick, reroll,
 // skip and banish (LVL-6 to LVL-9), with `arg` the card's number (0 up); closeChest;
-// and in port castOff, tavern, buy, lock, shopReroll and repair (PORT, SHOP rules).
+// in port castOff, buy, lock, shopReroll and repair (PORT, SHOP rules), and the
+// tavern's commands (tavern.js).
 export function command(s, cmd, arg) {
   if (cmd === 'quit') {
     if (!running(s)) return { error: 'the run is not on' };
@@ -1399,7 +1410,8 @@ export function command(s, cmd, arg) {
     else backToSea(s);
     return { ok: true };
   }
-  if (['castOff', 'tavern', 'buy', 'lock', 'shopReroll', 'repair'].includes(cmd)) return portCommand(s, cmd, arg);
+  if (TAVERN_COMMANDS.includes(cmd)) return s.mode === 'port' ? tavernCommand(s, cmd, arg) : { error: 'not in port' };
+  if (['castOff', 'buy', 'lock', 'shopReroll', 'repair'].includes(cmd)) return portCommand(s, cmd, arg);
   if (!['pick', 'reroll', 'skip', 'banish'].includes(cmd)) return { error: 'unknown command' };
   if (s.mode !== 'levelUp' || !s.picker) return { error: 'no picker open' };
   const cards = s.picker.cards, lu = s.data.levelUp;
@@ -1495,5 +1507,9 @@ export function fingerprint(s) {
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.mode.length]) mix(v);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
+  if (s.tavern) {
+    const t = s.tavern;
+    for (const v of [t.plays, t.spins, s.tavernNet, t.high ? t.high.stake : -1, t.high ? t.high.num : -1, t.high ? t.high.at : -1, t.picker ? t.picker.cards.length : -1]) mix(v);
+  }
   return h.toString(16).padStart(8, '0');
 }

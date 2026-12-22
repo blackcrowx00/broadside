@@ -16,6 +16,7 @@ import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/sa
 import { finishRun } from '../../web/js/results.js';
 import { buoyArrow } from '../../web/js/hud.js';
 import * as PORT from '../../web/art/sprites/port.js';
+import { gameInfo } from '../../web/engine/tavern.js';
 import { run, ticks, foeIndex, countEvents, IDLE, near } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
@@ -172,7 +173,7 @@ test('RUN-9 DET-7 the results show the ending, time at sea, level, foes sunk, go
   assert.equal(r.foesSunk, 1);
   assert.equal(r.goldAtSea, s.goldEarned);
   assert.ok(r.goldAtSea >= 12);
-  assert.equal(r.tavernNet, 0, 'its own line (the tavern comes later)');
+  assert.equal(r.tavernNet, 0, 'its own line');
   assert.equal(r.doubloons, doubloonsFor(DATA, r.goldAtSea, false));
   assert.equal(r.seed, 4242, 'DET-7: the seed is in the results');
   const cannons = r.damage.find(x => x.id === 'deckCannons');
@@ -406,7 +407,7 @@ test('PORT-2 on arrival the ship repairs port.freeRepairShare of its max hull fo
 test('PORT-3 the port offers Shipwright, Tavern and Cast Off; Cast Off starts the next leg at 0 on a clear sea with the same hull, gold, weapons and crew', () => {
   const s = inPort();
   assert.ok(s.shop && s.shop.offers.length === DATA.shop.offers, 'the Shipwright');
-  assert.match(command(s, 'tavern').error, /coming later/, 'the Tavern is shown but not built yet');
+  assert.ok(s.tavern && DATA.tavern.games.every(g => gameInfo(s, g).reason !== 'closed'), 'the Tavern, with its games');
   applyUpgrade(s, { kind: 'newCrew', id: 'carpenter' });
   s.ship.gold = 33; s.ship.hull = 61;
   dropGem(s, 40, 40, 1); dropChest(s, -40, 40);

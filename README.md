@@ -17,7 +17,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - Your doubloons and Shipyard ranks carry over. Refund All now always gives back what you really paid, even if prices change later. It doesn't sell ships back.
 
 ### 0.2.7: seven new evolutions (2026-12-22)
-- Raise a weapon to level 8, have the right crew member aboard, and open a treasure chest on leg 2 or 3:
+- Raise a weapon to level 6, have the right crew member aboard, and open a treasure chest on leg 2 or 3:
   - Parrot Familiar + Lookout = Storm Parrot: lightning strikes the toughest foe, and now and then every gem flies to you.
   - Harpoon Line + Sailmaker = Tide-Taker Line: one more hook, and each drag ends in a whip crack.
   - Chain Shot + Spyglass = Mast Breaker: huge chains that stop foes dead for a second.

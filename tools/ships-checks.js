@@ -6,6 +6,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DATA } from '../web/data/index.js';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
@@ -94,7 +95,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.tap('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hull, sim.ship.maxHull, sim.weapons.map(w => w.id).join()]; });
-    ok(r.join(' ') === 'brigantine 120 deckCannons,swivelGun', `HULL-3 the run sails it (${r.join(' ')})`);
+    ok(r.join(' ') === `brigantine ${DATA.hulls.brigantine.hull} deckCannons,swivelGun`, `HULL-3 the run sails it (${r.join(' ')})`);
     await page.tap('#pausebtn'); await page.tap('#quit');
     await page.waitForSelector('#over:not([hidden])');
     ok(/^Run seed \d+ · Brigantine$/.test(await page.textContent('#overseed')), 'HULL-6 the results name the ship by the seed');

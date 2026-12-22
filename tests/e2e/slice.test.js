@@ -24,6 +24,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { DATA } from '../../web/data/index.js';
 import { startServer } from '../../tools/serve.js';
 import { newPage, fastForward } from '../../tools/browser-kit.js';
 
@@ -595,7 +596,7 @@ test('saves: a version 1 save opens whole; a bought, picked and painted ship sur
   assert.equal(await page.getAttribute('#titleship', 'aria-label'), 'Brigantine, storm sails, blue flag and trim');
   await page.tap('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
-  assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.hull, s.ship.maxHull, s.weapons.map(w => w.id), window.__game.renderer.info.ship]; }), ['brigantine', 130, ['deckCannons', 'swivelGun'], 'brigantine:storm:blue'], 'the ship, its planks, its guns and its paint');
+  assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.hull, s.ship.maxHull, s.weapons.map(w => w.id), window.__game.renderer.info.ship]; }), ['brigantine', DATA.hulls.brigantine.hull + DATA.meta.shipyard.hullPlanks.maxHull, ['deckCannons', 'swivelGun'], 'brigantine:storm:blue'], 'the ship, its planks, its guns and its paint');
   await page.tap('#pausebtn');
   await page.tap('#quit');
   await page.waitForSelector('#over:not([hidden])');

@@ -73,7 +73,7 @@ test('EVO-8 to EVO-14 (EVO-3) level-8 stats of the base weapon, plus only the ev
     ramBattery: { ramDamage: 40, ramShots: 8, ramSpreadDeg: 120, ramEverySec: 0.5 },
     boardingParty: { boarders: 6, aboardSec: 0, stay: 1 },
     scrapStorm: { cones: 3 },
-    starfall: { flares: 5, aimed: 1, starDamage: 35, burnSec: 2 },
+    starfall: { flares: L8('starfall').flares + E.starfall.extraFlares, aimed: 1, starDamage: E.starfall.starDamage, burnSec: E.starfall.burnSec },
   };
   for (const r of NEW) {
     const g = evolved(r.becomes).guns[0], want = { ...L8(r.becomes), ...change[r.becomes] };
@@ -116,7 +116,7 @@ test('EVO-8 to EVO-14 damage is × the damage multiplier (CREW-2)', () => {
   assert.equal(lost(u, c), 80);
   const v = evolved('starfall'); v.stats.damageMult = 2;
   const e = put(v, 'raider', 100, 0); step(v, IDLE); hold(v); v.stats.damageMult = 50; ticks(v, T(0.5));
-  assert.equal(lost(v, e), 2 * (35 + 10), 'fixed when it was fired');
+  assert.equal(lost(v, e), 2 * (E.starfall.starDamage + v.guns[0].damage), 'fixed when it was fired');
 });
 
 test('CHEST-3 EVO-8 to EVO-14 every evolution has its icon, its name and plain words from the data on the chest screen', () => {
@@ -136,7 +136,7 @@ test('CHEST-3 EVO-8 to EVO-14 every evolution has its icon, its name and plain w
   assert.match(say('ramBattery'), /40 damage.*fan of 8 balls/);
   assert.match(say('boardingParty'), /\+2 boarders/);
   assert.match(say('scrapStorm'), /3 ways/);
-  assert.match(say('starfall'), /\+2 flares/);
+  assert.match(say('starfall'), new RegExp(`\\+${E.starfall.extraFlares} flare`));
 });
 
 // --- Storm Parrot -----------------------------------------------------------------
@@ -576,7 +576,8 @@ test('EVO-13 each blast fires three full cones, 120° apart, the first with its 
 const flaresOf = s => Array.from({ length: s.flares.n }, (_, i) => [s.flares.x[i], s.flares.y[i]]);
 
 test('EVO-14 five flares, each at one of the toughest foes in the reference view when it fired, toughest first; spares follow the spiral, and only they move it on', () => {
-  const s = evolved('starfall');
+  const five = d => { calm(d); d.evo.starfall.extraFlares = 2; };
+  const s = evolved('starfall', five);
   assert.equal(s.guns[0].flares, 5);
   const foes = [[170, 80, 900], [60, 0, 800], [-60, 0, 700], [0, 60, 600], [0, -60, 500], [30, 30, 400]].map(([x, y, hp]) => [x, y, put(s, 'raider', x, y, hp)]);
   put(s, 'raider', 181, 0, 9000); // out of view
@@ -585,7 +586,7 @@ test('EVO-14 five flares, each at one of the toughest foes in the reference view
   assert.deepEqual(flaresOf(s), foes.slice(0, 5).map(([x, y]) => [x, y]));
   assert.equal(s.flareCount, 0, 'the spiral hasn\'t moved');
   // Two foes: three spares.
-  const t = evolved('starfall');
+  const t = evolved('starfall', five);
   put(t, 'raider', 100, 10, 500); put(t, 'raider', -100, 10, 700);
   const D = DATA.weapons.signalFlares.distPx, spiral = n => [Math.cos(n * 137.5 * DEG) * D[n % 4], Math.sin(n * 137.5 * DEG) * D[n % 4]];
   const same = (got, want) => got.every((v, i) => near(v[0], want[i][0], 1e-9) && near(v[1], want[i][1], 1e-9));
@@ -600,30 +601,30 @@ test('EVO-14 five flares, each at one of the toughest foes in the reference view
 
 test('EVO-14 a flare comes down where its foe was, with a blast of starDamage within patchPx and then the first burn; a foe the blast sinks isn\'t burnt', () => {
   const s = evolved('starfall', d => { calm(d); d.weapons.signalFlares.distPx = [1000]; });
-  const g = s.guns[0], r = F.raider.radiusPx;
+  const g = s.guns[0], r = F.raider.radiusPx, star = E.starfall.starDamage;
   const u = put(s, 'raider', 100, 0);
   step(s, IDLE); hold(s);
   s.foes.x[at(s, u)] = 100 + g.patchPx + r - 0.1; // it moved on; the patch still just reaches it
-  const out = put(s, 'raider', 100 - g.patchPx - r - 0.1, 0), weak = put(s, 'raider', 100, 5, 35), m = put(s, 'mermaid', 100, -5);
+  const out = put(s, 'raider', 100 - g.patchPx - r - 0.1, 0), weak = put(s, 'raider', 100, 5, star), m = put(s, 'mermaid', 100, -5);
   s.foes.timer[at(s, m)] = F.mermaid.diveEverySec;
   ticks(s, T(g.flightSec) - 1);
   assert.deepEqual([lost(s, u), countEvents(s, EV.STAR)], [0, 0]);
   step(s, IDLE);
-  assert.deepEqual([lost(s, u), lost(s, out), lost(s, m), at(s, weak)], [35 + g.damage, 0, 0, -1]);
+  assert.deepEqual([lost(s, u), lost(s, out), lost(s, m), at(s, weak)], [star + g.damage, 0, 0, -1]);
   assert.equal(s.ship.sunk, 1);
-  assert.equal(results(s).damage[0].total, 35 + g.damage + 35);
-  assert.equal(countEvents(s, EV.STAR), 5, 'every flare lands with a star');
+  assert.equal(results(s).damage[0].total, star + g.damage + star);
+  assert.equal(countEvents(s, EV.STAR), g.flares, 'every flare lands with a star');
   ticks(s, T(0.5));
-  assert.equal(lost(s, u), 35 + 2 * g.damage, 'then only burns');
+  assert.equal(lost(s, u), star + 2 * g.damage, 'then only burns');
 });
 
 test('EVO-14 Starfall\'s patches burn for evo.starfall.burnSec, not the base weapon\'s: 4 burns at half-second ticks, then out', () => {
-  const s = evolved('starfall'), g = s.guns[0];
-  assert.equal(g.burnSec, DATA.evo.starfall.burnSec);
+  const s = evolved('starfall', d => { calm(d); d.evo.starfall.burnSec = 2; }), g = s.guns[0];
+  assert.equal(g.burnSec, 2);
   assert.notEqual(g.burnSec, L8('starfall').burnSec);
   const u = put(s, 'raider', 100, 0);
   step(s, IDLE); hold(s);
   ticks(s, T(g.flightSec) + T(g.burnSec) + 2);
-  assert.equal(lost(s, u), 35 + g.burnSec / g.burnTickSec * g.damage);
+  assert.equal(lost(s, u), E.starfall.starDamage + g.burnSec / g.burnTickSec * g.damage);
   assert.equal(s.flares.n, 0, 'all out');
 });

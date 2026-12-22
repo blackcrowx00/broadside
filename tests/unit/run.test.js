@@ -847,9 +847,10 @@ test('CHEST-3 (Jack\'s #12 note) the evolution words come from the data: "twice 
   assert.match(chestText(d, r).body, /four times as often/);
   d.evo.blackpowderWake.cooldownMult = 0.4;
   assert.match(chestText(d, r).body, /2\.5× as often/);
-  const tb = chestText(DATA, { kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' }).body;
-  assert.match(tb, new RegExp(`\\+${DATA.evo.thunderBattery.extraShots} shots`));
-  assert.match(tb, new RegExp(`ring of ${DATA.evo.thunderBattery.ringShots} balls`));
+  const tb = x => chestText(x, { kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' }).body;
+  for (const [n, words] of [[1, '\\+1 shot,'], [2, '\\+2 shots,']]) { d.evo.thunderBattery.extraShots = n; assert.match(tb(d), new RegExp(words)); }
+  assert.match(tb(DATA), new RegExp(`\\+${DATA.evo.thunderBattery.extraShots} shots?,`));
+  assert.match(tb(DATA), new RegExp(`ring of ${DATA.evo.thunderBattery.ringShots} balls`));
 });
 
 test('CHEST-4 MOVE-1 (Jack\'s #12 note) turning the phone upright during a reveal doesn\'t use up its clock, so turning back never closes it', async () => {

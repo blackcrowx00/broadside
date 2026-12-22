@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, tests for balance pass 2)
+- **A test about behaviour sets the numbers it needs or reads them from the data; only the checks against `docs/RULES.md` hold the real numbers.** Reason: 13 tests broke when Skua tuned, though nothing they check had changed.
+- **Those checks now read more of `docs/RULES.md`:** the foe table (gems and coins too), the hull table, leg 1's wave table and the on/off values. Reason: the foe numbers were copied into the test, and `storm.pullsChests` wasn't checked at all.
+
 ## 2026-12-22 (Tern, rules for the balance pass)
 - **Three rule changes from Skua, built with neutral values:** EVO-1 (`evo.weaponLevel`, 8), CHEST-5 (`chest.driftPxPerSec`, 0) and STORM-2 (`storm.pullsChests`, false). Reason: the bot evolved something in 1 run of 120, because few chests are opened after leg 1 and few weapons reach level 8. With these values runs are the same as before, tick for tick; Skua sets the real ones after trials.
 - **Readings, for Skua to confirm:** a chest inside the pickup radius flies in (CHEST-1) instead of drifting. The storm pulls the chests on the sea when it starts; one dropped later only drifts. An evolved weapon has its level-8 stats even if it evolved at level 6.

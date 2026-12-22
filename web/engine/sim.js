@@ -249,7 +249,7 @@ export function recomputeStats(s) {
 
 // --- Evolutions (EVO rules) ---------------------------------------------------
 
-// EVO-5, EVO-6, EVO-8 to EVO-14: an evolved weapon is its base weapon at max level, changed by its evo data.
+// EVO-5, EVO-6, EVO-8 to EVO-14: an evolved weapon has its base weapon's max-level stats, whatever level it evolved at, changed by its evo data.
 export function evolvedStats(data, from, becomes) {
   const out = weaponStats(data, from, data.weapons.maxLevel), e = data.evo[becomes] || {};
   if (e.extraShots) out.shots += e.extraShots;

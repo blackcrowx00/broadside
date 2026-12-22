@@ -37,7 +37,7 @@ function maxOut(s) {
 const snap = s => JSON.stringify([s.weapons, s.crew, s.ship.hull, s.ship.gold, s.ship.maxHull, s.rerolls]);
 
 test('FOE-5 (chest part) a sunk elite also drops a chest where it sank; other foes never do', () => {
-  const s = run();
+  const s = run(d => { d.chest.driftPxPerSec = 0; }); // so it stays where it dropped
   noGuns(s);
   sink(s, 'raider', 200, 0);
   assert.equal(s.chests.n, 0, 'a raider drops no chest');
@@ -50,7 +50,7 @@ test('FOE-5 (chest part) a sunk elite also drops a chest where it sank; other fo
 });
 
 test('CHEST-1 a chest is collected like a gem (pickup radius, flies to the ship) and collecting it opens it', () => {
-  const s = run();
+  const s = run(d => { d.chest.driftPxPerSec = 0; }); // CHEST-5 off: only the pickup radius moves it
   noGuns(s);
   const R = DATA.ship.pickupRadiusPx;
   dropChest(s, R + 30, 0);
@@ -179,17 +179,17 @@ test('CHEST-4 several chests queue and reveal one after another; a level-up the 
   assert.equal(s.mode, 'sea');
 });
 
-test('CHEST-5 a chest drifts straight toward the ship at chest.driftPxPerSec until CHEST-1 picks it up; at 0 (the default) it stays', () => {
-  assert.equal(DATA.chest.driftPxPerSec, 0);
+test('CHEST-5 a chest drifts straight toward the ship at chest.driftPxPerSec until CHEST-1 picks it up; at 0 it stays', () => {
   const R = DATA.ship.pickupRadiusPx;
-  for (const v of [0, 40]) {
+  for (const v of new Set([0, 40, DATA.chest.driftPxPerSec])) {
     const s = run(d => { d.chest.driftPxPerSec = v; });
     noGuns(s);
-    dropChest(s, 300, -400); // 500 px off
+    const far = 3 * v + 200, x0 = far * 0.6, y0 = -far * 0.8;
+    dropChest(s, x0, y0);
     const loot = s.rng.loot.s, sea = s.rng.sea.s;
     ticks(s, 3 * HZ);
-    const k = (500 - 3 * v) / 500;
-    assert.ok(Math.abs(s.chests.x[0] - 300 * k) < 1e-6 && Math.abs(s.chests.y[0] + 400 * k) < 1e-6, `${v} px a second, in a straight line`);
+    const k = (far - 3 * v) / far;
+    assert.ok(Math.abs(s.chests.x[0] - x0 * k) < 1e-6 && Math.abs(s.chests.y[0] - y0 * k) < 1e-6, `${v} px a second, in a straight line`);
     assert.deepEqual([s.rng.loot.s, s.rng.sea.s], [loot, sea], 'nothing drawn');
     if (!v) continue;
     // It turns with the ship.
@@ -225,10 +225,9 @@ test('CHEST-5 it drifts in every phase: waves, the storm and the boss fight', ()
   }
 });
 
-test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start too, and several arriving together open one after another; false (the default) leaves them', () => {
-  assert.equal(DATA.storm.pullsChests, false);
+test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start too, and several arriving together open one after another; false leaves them', () => {
   for (const pulls of [false, true]) {
-    const s = run(d => { still(d); d.storm.pullsChests = pulls; });
+    const s = run(d => { still(d); d.storm.pullsChests = pulls; d.chest.driftPxPerSec = 0; });
     noGuns(s);
     dropChest(s, 500, 0); dropChest(s, -500, 0); dropChest(s, 0, 500);
     s.legTick = DATA.leg.durationSec * HZ - 1;
@@ -309,33 +308,33 @@ function cannonRecipe(leg, patch) {
   return s;
 }
 
-test('EVO-1 a recipe is a weapon at max level plus its paired crew member at any level', () => {
+test('EVO-1 a recipe is a weapon at evo.weaponLevel (here the max level) plus its paired crew member at any level', () => {
   assert.deepEqual(DATA.evo.recipes.slice(0, 2), [ // the seven after them: evos.test.js
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
   ]);
   // One level short: a normal reward.
-  const short = run(null, { leg: 2 });
+  const atMax = d => { d.evo.weaponLevel = MAX; };
+  const short = run(atMax, { leg: 2 });
   noGuns(short);
   weaponUp(short, 'deckCannons', MAX - 1);
   crewUp(short, 'masterGunner');
   openOne(short);
   assert.equal(short.reveals[0].kind, 'upgrade');
   // Max level but no crew member: a normal reward.
-  const alone = run(null, { leg: 2 });
+  const alone = run(atMax, { leg: 2 });
   noGuns(alone);
   weaponUp(alone, 'deckCannons', MAX);
   openOne(alone);
   assert.equal(alone.reveals[0].kind, 'upgrade');
   // Max level and the crew member at level 1: the evolution.
-  const s = cannonRecipe(2);
+  const s = cannonRecipe(2, atMax);
   openOne(s);
   assert.deepEqual(s.reveals[0], { id: 1, kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' });
 });
 
-test('EVO-1 evo.weaponLevel (8 by default, and 6) is the weapon level a recipe needs; crew at any level', () => {
-  assert.equal(DATA.evo.weaponLevel, 8);
-  for (const need of [DATA.evo.weaponLevel, 6]) for (const r of DATA.evo.recipes) for (let level = need - 1; level <= MAX; level++) {
+test('EVO-1 evo.weaponLevel (the data\'s, 6 and the max level) is the weapon level a recipe needs; crew at any level', () => {
+  for (const need of new Set([DATA.evo.weaponLevel, 6, MAX])) for (const r of DATA.evo.recipes) for (let level = need - 1; level <= MAX; level++) {
     const s = run(d => { still(d); d.evo.weaponLevel = need; }, { leg: 2, weapons: [{ id: r.weapon, level }], crew: [{ id: r.crew, level: 1 }] });
     noGuns(s);
     assert.deepEqual(s.known, [r.becomes], 'EVO-7: known at any level');
@@ -424,9 +423,8 @@ test('EVO-4 with several recipes ready, one chest evolves only the first in data
 });
 
 test('EVO-5 Thunder Battery: Deck Cannons\' level-8 stats plus extra shots, and a ring of balls every 4th volley', () => {
-  const TB = DATA.evo.thunderBattery;
-  assert.deepEqual([TB.extraShots, TB.ringEvery, TB.ringShots], [2, 4, 12]);
-  const s = cannonRecipe(2, still);
+  const TB = { extraShots: 2, ringEvery: 4, ringShots: 12 }; // its own numbers; project.test.js checks the real ones
+  const s = cannonRecipe(2, d => { still(d); Object.assign(d.evo.thunderBattery, TB); });
   openOne(s);
   command(s, 'closeChest');
   const g = s.guns.find(x => x.id === 'thunderBattery');

@@ -73,9 +73,17 @@ test('HULL-2 one owned hull is picked, every new run uses it, and a run keeps th
 });
 
 test('HULL-2 (screen) each hull\'s stats are in plain words, and buying asks first, saying a ship can\'t be sold back', () => {
-  assert.deepEqual(statWords(DATA, 'sloop'), ['100 hull', 'Speed 80', 'Turns fast', 'Small target', 'Guns: Deck Cannons']);
-  assert.deepEqual(statWords(DATA, 'brigantine'), ['120 hull', 'Speed 76', 'Turns fast', 'Medium target', 'Guns: Deck Cannons, Swivel Gun']);
-  assert.deepEqual(statWords(DATA, 'frigate'), ['180 hull', 'Speed 70', 'Turns slowly', 'Large target', 'Guns: Deck Cannons level 2']);
+  // Three sizes and two turn rates, set here so every word shows.
+  const d = data(x => {
+    Object.assign(x.hulls.sloop, { hull: 100, speedPxPerSec: 80, turnDegPerSec: 360, radiusPx: 8 });
+    Object.assign(x.hulls.brigantine, { hull: 120, speedPxPerSec: 76, turnDegPerSec: 360, radiusPx: 9 });
+    Object.assign(x.hulls.frigate, { hull: 180, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 10 });
+  });
+  assert.deepEqual(statWords(d, 'sloop'), ['100 hull', 'Speed 80', 'Turns fast', 'Small target', 'Guns: Deck Cannons']);
+  assert.deepEqual(statWords(d, 'brigantine'), ['120 hull', 'Speed 76', 'Turns fast', 'Medium target', 'Guns: Deck Cannons, Swivel Gun']);
+  assert.deepEqual(statWords(d, 'frigate'), ['180 hull', 'Speed 70', 'Turns slowly', 'Large target', 'Guns: Deck Cannons level 2']);
+  // The real numbers show too.
+  for (const id of HULLS) assert.deepEqual(statWords(DATA, id).slice(0, 2), [`${DATA.hulls[id].hull} hull`, `Speed ${DATA.hulls[id].speedPxPerSec}`]);
   assert.equal(askWords(DATA, 'frigate'), 'Buy the Frigate for 350 doubloons? A ship can\'t be sold back.');
   assert.equal(askWords(data(d => { d.meta.refundHulls = true; }), 'frigate'), 'Buy the Frigate for 350 doubloons?');
 });

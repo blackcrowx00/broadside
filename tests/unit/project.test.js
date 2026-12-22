@@ -96,9 +96,17 @@ function parseValues(text, n) {
   if (arr && n === 1) { try { return [JSON.parse(arr[0])]; } catch { return null; } }
   const str = text.match(/^"([^"]+)"/);
   if (str && n === 1) return [str[1]];
+  const bool = text.match(/^(true|false)\b/);
+  if (bool && n === 1) return [bool[1] === 'true'];
   const nums = text.split(/\s*\(/)[0].split(/,\s*/);
   if (nums.length !== n || !nums.every(x => /^-?\d+(\.\d+)?$/.test(x))) return null;
   return nums.map(Number);
+}
+// The rows of the RULES.md table whose header line starts with `head`, as cells.
+function tableUnder(head) {
+  const md = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8'), at = md.indexOf(head);
+  assert.ok(at >= 0, head);
+  return md.slice(at).split('\n\n')[0].split('\n').slice(2).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
 }
 const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), DATA);
 
@@ -116,12 +124,30 @@ test('data: web/data matches the RULES.md "Starting values" for every simple key
     });
   }
   assert.ok(checked >= 60, `checked ${checked} keys`);
-  // The foe table (section 4).
-  const t = { raider: [10, 40, 5, 6, 8], shark: [6, 70, 4, 5, 8], fireShip: [30, 28, 15, 8, 10], seaHorse: [5, 55, 3, 4, 6], crab: [24, 25, 6, 6, 8], tuna: [20, 60, 0, 7, 9], squid: [30, 0, 12, 7, 10], mermaid: [35, 45, 12, 6, 9], sloop: [50, 35, 10, 9, 12], whale: [250, 18, 20, 18, 22], seaSerpent: [400, 45, 12, 14, 16] };
-  for (const [id, [hp, sp, td, r, cr]] of Object.entries(t)) {
-    const f = DATA.foes[id];
-    assert.deepEqual([f.hp, id === 'squid' ? 0 : f.speedPxPerSec, f.touchDamage, f.radiusPx, f.coverRadiusPx], [hp, sp, td, r, cr], id);
+  // The foe table (section 4), every number in it.
+  const foes = tableUnder('| Foe | HP |');
+  const names = { 'Rowboat Raider': 'raider', Shark: 'shark', 'Fire Ship': 'fireShip', 'Sea Horse': 'seaHorse', Crab: 'crab', Tuna: 'tuna', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale', 'Sea Serpent': 'seaSerpent' };
+  const seen = [];
+  for (const [name, hp, speed, touch, r, cover, gem, coin, first] of foes) {
+    const plain = name.replace(/ \(.*/, ''), num = x => Number(/^\d+/.exec(x)[0]);
+    if (plain === 'Fort Barnacle') {
+      const b = DATA.boss;
+      assert.deepEqual([b.hp, b.speedPxPerSec, b.touchDamage, b.radiusPx, b.coverRadiusPx], [hp, speed, touch, r, cover].map(num), name);
+      continue;
+    }
+    const f = DATA.foes[names[plain]], c = coin === 'none' ? [0, 0] : /^(\d+)%, (\d+) gold/.exec(coin).slice(1).map(Number);
+    assert.deepEqual([f.hp, f.speedPxPerSec, f.touchDamage, f.radiusPx, f.coverRadiusPx, f.gem, Math.round(f.coinChance * 100), f.coinValue, f.firstLeg],
+      [num(hp), speed.startsWith('none') ? 0 : num(speed), num(touch), num(r), num(cover), gem.split(',')[0], ...c, num(first)], name);
+    seen.push(names[plain]);
   }
+  assert.deepEqual(seen.sort(), Object.keys(DATA.foes).sort(), 'every foe has its row');
+  // The hull table (section 10).
+  const hulls = tableUnder('| Hull (key, sprite) |').map(([name, price, hull, speed, turn, r]) => [/`(\w+)`/.exec(name)[1], price === 'free' ? 0 : Number(price), Number(hull), Number(speed), parseInt(turn, 10), Number(r)]);
+  assert.deepEqual(Object.entries(DATA.hulls).map(([id, h]) => [id, h.price, h.hull, h.speedPxPerSec, h.turnDegPerSec, h.radiusPx]), hulls);
+  // Leg 1's wave table (section 4; legs 2 and 3: WAVE-10 below).
+  const leg1 = tableUnder('| Minute | Spawn rate');
+  assert.deepEqual(leg1.map(r => Number(r[1])), DATA.waves.leg1.ratePerMin);
+  assert.deepEqual(leg1.map(r => Object.fromEntries(r[2].split(', ').map(x => /^(.+) (\d+)%$/.exec(x)).map(([, n, w]) => [names[n] || names[`Rowboat ${n}`], Number(w)]))), DATA.waves.leg1.mixPerMin);
 });
 
 test('GUN-2 data check: every weapon row in the Starting values table matches web/data/weapons.js, number by number', () => {

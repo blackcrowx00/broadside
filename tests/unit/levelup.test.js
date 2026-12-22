@@ -156,8 +156,9 @@ test('LVL-4 cards are drawn with no repeats (loot stream), weight × levelUp.own
   assert.equal(t.rng.sea.s, sea);
   assert.equal(t.rng.tavern.s, tav);
   // Owned items come up about ownedWeightMult times as often as unowned ones (seeded, so exact each run).
+  // Set to 1.5 here: with a bigger weight, three cards with no repeats pull the counts closer together.
   const counts = {};
-  const u = run(null, { seed: 5 });
+  const u = run(d => { d.levelUp.ownedWeightMult = 1.5; }, { seed: 5 });
   noGuns(u);
   for (let k = 0; k < 3000; k++) {
     levelUp(u);

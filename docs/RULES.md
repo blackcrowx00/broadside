@@ -186,7 +186,7 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Mermaid | 35 | 45 | 12 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 2 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
-| Ghost Ship | 30 | 38 | 10 | 9 | 14 | medium | 40%, 2 gold | 2 |
+| Ghost Ship | 35 | 38 | 10 | 9 | 14 | medium | 40%, 2 gold | 2 |
 | Thieving Gull (harmless) | 15 | 75 | 0 | 6 | 9 | small, plus what it stole | 100%, 3 gold | 1 |
 | Moon Jelly | 18 | 22 | 6 | 7 | 9 | small, then it splits | 20%, 1 gold | 1 |
 | Little Jelly | 5 | 36 | 3 | 4 | 5 | small | none | 1 |
@@ -443,7 +443,7 @@ Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds
 
 | Weapon (key) | Level 1 | Levels 2 to 8 add |
 |---|---|---|
-| Swivel Gun (`swivelGun`) | damage 4, cooldown 0.3 s, range 130, 1 shot, shot speed 260, pierce 1, ball radius 2 | L2 +1 damage, L3 −15% cooldown, L4 +1 shot, L5 +1 damage, L6 +1 pierce, L7 −15% cooldown, L8 +1 shot |
+| Swivel Gun (`swivelGun`) | damage 8, cooldown 0.3 s, range 130, 1 shot, shot speed 260, pierce 1, ball radius 2 | L2 +2 damage, L3 −15% cooldown, L4 +1 shot, L5 +2 damage, L6 +1 pierce, L7 −15% cooldown, L8 +1 shot |
 | Grapeshot (`grapeshot`) | damage 5, cooldown 1.4 s, range 75, 5 pellets, shot speed 240, pierce 1, pellet radius 2 | L2 +1 pellet, L3 +2 damage, L4 +15 range, L5 −15% cooldown, L6 +2 pellets, L7 +2 damage, L8 +1 pierce |
 | Chain Shot (`chainShot`) | damage 14, cooldown 2.6 s, range 160, 1 chain, shot speed 130, pierce 5, radius 8, slow 40% | L2 +4 damage, L3 +2 pierce, L4 −15% cooldown, L5 +1 chain, L6 +2 pierce, L7 +6 damage, L8 +1 chain |
 | Harpoon Line (`harpoonLine`) | damage 30, cooldown 3.0 s, range 150, 1 hook, pull 70, drag damage 10 | L2 +10 damage, L3 +20 pull, L4 +1 hook, L5 −15% cooldown, L6 +8 drag damage, L7 +20 damage, L8 +1 hook |
@@ -613,7 +613,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `weapons.powderKegs` | damage 25, cooldownSec 2.5, count 1, armSec 0.3, fuseSec 2, blastPx 24, levels as in section 3 | `web/data/weapons.js` |
 | `weapons.parrot` | damage 6, count 1, orbitPx 36, orbitDegPerSec 180, bodyPx 6, hitIntervalSec 0.5, levels as in section 3 | `web/data/weapons.js` |
 | `weapons.mortar` | damage 30, cooldownSec 3.0, rangePx 160, shells 1, flightSec 0.8, blastPx 28, levels as in section 3 | `web/data/weapons.js` |
-| `weapons.swivelGun` | damage 4, cooldownSec 0.3, rangePx 130, arcDeg 20, shots 1, gapPx 5, shotSpeedPxPerSec 260, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
+| `weapons.swivelGun` | damage 8, cooldownSec 0.3, rangePx 130, arcDeg 20, shots 1, gapPx 5, shotSpeedPxPerSec 260, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
 | `weapons.grapeshot` | damage 5, cooldownSec 1.4, rangePx 75, coneDeg 50, shots 5, shotSpeedPxPerSec 240, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
 | `weapons.chainShot` | damage 14, cooldownSec 2.6, rangePx 160, shots 1, shotSpeedPxPerSec 130, pierce 5, shotRadiusPx 8, slowPct 40, slowSec 1.5, levels as in the table | `web/data/weapons.js` |
 | `weapons.harpoonLine` | damage 30, cooldownSec 3.0, rangePx 150, hooks 1, pullPx 70, pullSec 0.5, stopPx 34, dragDamage 10, levels as in the table | `web/data/weapons.js` |

@@ -20,7 +20,7 @@ test('GUN-2 GUN-12 GUN-13 GUN-14 the level tables: stats at levels 1 and 8, one 
   const at = (id, L, ...keys) => { const g = weaponStats(DATA, id, L); return keys.map(k => Math.round(g[k] * 1e6) / 1e6); };
   const table = (id, keys, rows) => rows.forEach((want, k) => assert.deepEqual(at(id, k + 1, ...keys), want, `${id} level ${k + 1}`));
   table('swivelGun', ['damage', 'cooldownSec', 'shots', 'pierce'],
-    [[4, 0.3, 1, 1], [5, 0.3, 1, 1], [5, 0.255, 1, 1], [5, 0.255, 2, 1], [6, 0.255, 2, 1], [6, 0.255, 2, 2], [6, 0.21, 2, 2], [6, 0.21, 3, 2]]);
+    [[8, 0.3, 1, 1], [10, 0.3, 1, 1], [10, 0.255, 1, 1], [10, 0.255, 2, 1], [12, 0.255, 2, 1], [12, 0.255, 2, 2], [12, 0.21, 2, 2], [12, 0.21, 3, 2]]);
   table('grapeshot', ['damage', 'cooldownSec', 'rangePx', 'shots', 'pierce'],
     [[5, 1.4, 75, 5, 1], [5, 1.4, 75, 6, 1], [7, 1.4, 75, 6, 1], [7, 1.4, 90, 6, 1], [7, 1.19, 90, 6, 1], [7, 1.19, 90, 8, 1], [9, 1.19, 90, 8, 1], [9, 1.19, 90, 8, 2]]);
   table('chainShot', ['damage', 'cooldownSec', 'shots', 'pierce'],
@@ -186,7 +186,7 @@ test('GUN-12 its balls fly side by side gapPx apart, centred on the ship, and on
   step(s, IDLE);
   hold(s);
   ticks(s, HZ);
-  assert.deepEqual([a, b, c].map(u => lost(s, u)), [12, 12, 0], '2 balls of 6 each');
+  assert.deepEqual([a, b, c].map(u => lost(s, u)), [24, 24, 0], '2 balls of 12 each');
 });
 
 test('GUN-13 Grapeshot fires shots pellets evenly over coneDeg, edge to edge, the middle on the nearest foe in range', () => {

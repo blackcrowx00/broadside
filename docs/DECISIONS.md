@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Corvin, Content phase)
+- **The Content phase starts, and Corvin works through it item by item without asking at each step.** Owner: "start the content phase and keep going". The plan is Phase 3 in `docs/ROADMAP.md`. Questions only the owner can settle still go to the owner.
+- **The tavern comes first, then the Shipyard.** Reason: their rules are already written and agreed, so Tern can build while Skua writes the rules for the rest.
+- **The hull classes are part of this phase, last of the builds.** Reason: the owner put them after the vertical slice (2026-12-20), and they are bought in the Shipyard, which has to exist first.
+
 ## 2026-12-21 (Tern, release 0.2.0)
 - **STORM-8's 16 px is measured to the arrow's outer edge, not its centre.** `buoyArrow` in `web/js/hud.js` takes the sprite's reach from its anchor (`box`, by default the drawn `portArrow` in game px), so the whole arrow sits `hud.buoyArrowInsetPx` inside the screen edge and the safe areas. Reason: the rule says the arrow sits 16 px inside the edge "and inside the safe areas"; measured to the centre, the 3× arrow (35 CSS px wide) reached 3 px into the safe area (Petrel's slice playtest, problem 2). The data value is unchanged; the rule text needs no change, so this is a reading for Skua to confirm. The STORM-8 test now checks the whole sprite.
 - **The Shipwright's offer cards share the safe width** (`flex: 1 1 0; min-width: 0`, the row stretched to the screen's safe-area padding; `max-width` 172 px kept). Reason: four fixed 21vw cards were 796 px on an iPhone 15 against 734 px of safe width (hard rule 7). The smallest CSS change, made by Tern with Corvin's leave for this release (Heron owns `web/styles.css`; Heron may restyle it).

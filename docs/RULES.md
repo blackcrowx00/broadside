@@ -186,7 +186,7 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Mermaid | 35 | 45 | 12 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 2 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
-| Ghost Ship | 40 | 38 | 12 | 9 | 14 | medium | 40%, 2 gold | 2 |
+| Ghost Ship | 30 | 38 | 10 | 9 | 14 | medium | 40%, 2 gold | 2 |
 | Thieving Gull (harmless) | 15 | 75 | 0 | 6 | 9 | small, plus what it stole | 100%, 3 gold | 1 |
 | Moon Jelly | 18 | 22 | 6 | 7 | 9 | small, then it splits | 20%, 1 gold | 1 |
 | Little Jelly | 5 | 36 | 3 | 4 | 5 | small | none | 1 |
@@ -400,10 +400,10 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 | Minute | Table rate | Real rate (× 1.6) | Raider | Shark | Sea Horse | Crab | Squid | Mermaid | Pirate Sloop | Moon Jelly | Ghost Ship |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | 1.5 | 2.40 | 50 | 15 | 25 | | 10 | | | | |
-| 1 | 2.2 | 3.52 | 32 | 15 | 20 | 5 | 12 | 8 | | 5 | 3 |
-| 2 | 3.0 | 4.80 | 22 | 15 | 20 | 8 | 13 | 10 | 2 | 5 | 5 |
-| 3 | 3.8 | 6.08 | 16 | 15 | 18 | 12 | 14 | 11 | 3 | 5 | 6 |
-| 4 (to 4:30) | 4.5 | 7.20 | 12 | 14 | 16 | 14 | 15 | 13 | 4 | 5 | 7 |
+| 1 | 2.2 | 3.52 | 33 | 15 | 20 | 5 | 12 | 8 | | 5 | 2 |
+| 2 | 3.0 | 4.80 | 24 | 15 | 20 | 8 | 13 | 10 | 2 | 5 | 3 |
+| 3 | 3.8 | 6.08 | 19 | 15 | 18 | 12 | 14 | 11 | 3 | 5 | 3 |
+| 4 (to 4:30) | 4.5 | 7.20 | 15 | 14 | 16 | 14 | 15 | 13 | 4 | 5 | 4 |
 
 **Leg 3, the dusk squall** (`dusk`): the pirates' home water. Sloops that shoot, fire ships, a rare whale. Twist: a **fire fleet**, 8 Fire Ships at 1:30, 2:30 and 3:30.
 

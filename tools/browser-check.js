@@ -507,7 +507,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   await page.goto(`${base}?leg=${leg}&auto=1&god=1&seed=1000`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
   const late0 = await sim(page, () => window.__game.renderer.info.painted);
-  await fastForward(page, 20 * 60);
+  await fastForward(page, 26 * 60); // leg 1 starts slowly: long enough for a few foes
   await sleep(700);
   const look = await seaLook(page), foes = await sim(page, () => window.__game.sim.foes.n);
   ok(look.palette === palette && look.info.palette === palette && foes > 3, `RUN-11 ?leg=${leg} is ${palette} (water ${look.water}, ${foes} foes)`);

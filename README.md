@@ -16,6 +16,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - Moon Jelly: it drifts along slowly, and splits into three little ones when it sinks.
 - Turning no longer stops the ship, and the thumb pad follows your thumb.
 - You can buy at most 4 upgrades at each port, rerolled ones included.
+- The Swivel Gun does twice the damage.
 
 ### 0.3.3: seaweed, rocks and islands (2026-12-22)
 - Seaweed patches slow everything that sails through them: you, the foes and even Fort Barnacle. Lead a crowd through one to get away.

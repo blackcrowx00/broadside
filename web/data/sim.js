@@ -29,6 +29,7 @@ export const crowd = {
 export const limits = {
   foes: 2048,       // (prototype value 4000, lowered: caps hold 240; Skua confirmed 2026-12-21)
   shots: 800,       // player cannonballs (prototype value; Skua confirmed 2026-12-21)
+  bombs: 40,        // Bomb Barge bombs in the air (FOE-22)
   foeShots: 400,    // Pirate Sloop cannonballs (prototype value; Skua confirmed 2026-12-21)
   healthPacks: 256, // big enough that a pack is never lost (prototype value; Skua confirmed 2026-12-21)
   events: 2048,     // sim -> renderer messages per frame (prototype value 1024; Skua confirmed 2026-12-21)

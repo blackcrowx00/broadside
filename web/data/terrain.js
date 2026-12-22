@@ -12,4 +12,5 @@ export const terrain = {
   seaweed: { radiiPx: [32, 44], slowPct: 40 }, // TERR-3
   rocks: { radiiPx: [12] },                    // TERR-4
   island: { radiiPx: [24, 40] },               // TERR-4
+  dropOutPx: 4,      // drops from a foe sunk over land lie this far off the shore (TERR-8)
 };

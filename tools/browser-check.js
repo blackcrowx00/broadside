@@ -188,6 +188,7 @@ const forceLevelUp = page => page.evaluate(async () => {
     dropCrate(s, s.ship.x + 60, s.ship.y);
   });
   await sleep(300);
+  await clearPicker(page); // an open level-up stops play, so the crate could not open
   const crateHull = await sim(page, () => window.__game.sim.ship.hull);
   ok(await sim(page, () => window.__game.sim.crates.n >= 1), 'a flotsam crate floats on the sea');
   const crateAt = await sim(page, () => { const s = window.__game.sim, i = s.crates.n - 1; s.ship.x = s.crates.x[i]; s.ship.y = s.crates.y[i]; return [s.crates.x[i], s.crates.y[i]]; });

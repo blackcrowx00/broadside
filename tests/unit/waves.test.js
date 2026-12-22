@@ -110,7 +110,10 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
   assert.equal('newcomers' in DATA.waves, false);
   for (const leg of [1, 2, 3]) {
     const W = tableOf(leg);
-    const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; }, { leg });
+    // Two seeds counted together: one alone can land over 4 sd out (seed 1 did on leg 3; 1 of 1,116 such checks over 12 seeds, 2026-12-22).
+    const all = {};
+    for (const seed of [1, 2]) {
+    const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; }, { leg, seed });
     let before = {};
     for (let m = 0; m < 5; m++) {
       // The table's own weights, with nothing added.
@@ -118,11 +121,11 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
       assert.ok(near(rateNow(s), W.ratePerMin[m] * DATA.leg.rateMult[leg - 1]), `leg ${leg} minute ${m} rate`);
       // What really spawns in the minute: only that row's foes, in about its shares.
       toSec(s, m < 4 ? (m + 1) * 60 - 1 / HZ : DATA.leg.durationSec - 1);
-      const got = {};
-      let n = 0;
-      for (const [k, c] of Object.entries(s.count.byType)) { got[k] = c - (before[k] || 0); n += got[k]; }
+      const got = all[m] = all[m] || {};
+      for (const [k, c] of Object.entries(s.count.byType)) got[k] = (got[k] || 0) + c - (before[k] || 0);
+      const n = Object.values(got).reduce((a, b) => a + b, 0);
       for (const [k, c] of Object.entries(got)) if (c) assert.ok(W.mixPerMin[m][k] > 0, `leg ${leg} minute ${m}: a ${k} is not in the row`);
-      for (const [k, w] of Object.entries(W.mixPerMin[m])) {
+      if (seed === 2) for (const [k, w] of Object.entries(W.mixPerMin[m])) {
         const p = w / 100, sd = Math.sqrt(n * p * (1 - p));
         assert.ok(Math.abs((got[k] || 0) - n * p) <= 4 * sd + 1, `leg ${leg} minute ${m}: ${got[k] || 0} ${k} of ${n}, expected about ${(n * p).toFixed(1)}`);
       }
@@ -132,6 +135,7 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
     }
     // Over the leg, every foe in the table came.
     for (const m of W.mixPerMin) for (const k of Object.keys(m)) assert.ok(s.count.byType[k] > 0, `leg ${leg} spawns ${k}`);
+    }
   }
 });
 

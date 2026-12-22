@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Corvin: four more foes, 0.4.1)
+- **Starting numbers for the War Drummer, Bomb Barge, Snapper Turtle and Crab Nest** (FOE-21 to FOE-24). In the wave tables they take the place of some Raiders and Crabs, so the wave rates stay the same; nests and their crabs come on top.
+- **Bombs show a ring for their whole flight, and any ship can sail out of it, even from a standstill in seaweed** (a data check). Reason: the owner wants attacks that light up first; the new boss will use the same bombs and rings.
+- **The WAVE-10 test counts two seeds together.** Reason: with the new table, seed 1 alone landed 4.4 standard deviations out on one count; over 12 seeds the shares were right (1 miss in 1,116 checks). The limit itself is unchanged.
+
 ## 2026-12-22 (the owner: the whirlpool, and what comes after it)
 - **The whirlpool gets built:** a random boss on each leg, fought alone; a win gives everything it sucked up plus the boss's loot, a loss sends you back alive with nothing. Rules draft: `docs/whirlpool-rules.md`; the choices marked (pick) there are Corvin's and Skua's. Reason: the owner's idea, and they said to start.
 - **Corvin: it is built after the 0.4.2 boss arena and uses the same arena and attacks.** Reason: both need them, and 0.4.1 is being built now.

@@ -2,6 +2,24 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: War Drummer, Bomb Barge, Snapper Turtle and Crab Nest (0.4.1)
+
+By Corvin, the plain bot, `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`. The bot sails out of bomb rings.
+
+| Ship | 0.4.0 | First numbers | **0.4.1**, softened | Target | Doubloons a run | Stuck runs |
+|---|---|---|---|---|---|---|
+| Sloop | 62% | 46% (55 of 120) | **52%** (63) | 35% to 55% | 77 | 0 |
+| Brigantine | 59% | 52% (63) | **47%** (57) | 55% to 60% | 71 | 0 |
+| Frigate | 68% | 53% (64) | **62%** (74) | 60% to 65% | 87 | 0 |
+
+- Softened after the first runs: Snapper Turtle 45 to 36 hit points, the drum × 1.3 to × 1.2, a nest's crab every 4 s instead of 3.
+- **The Brigantine is under its target**, and went down when the foes got weaker, so much of that is luck: 120 runs can be off by about 9 points either way. Left as it is, since the new boss fight (0.4.2) changes every number here.
+- The Brigantine again wins less often than the free Sloop, the reason the Swivel Gun was doubled in 0.4.0. To be put right in the same pass.
+- **Crab Nests are hardly ever sunk by the bot** (Jack: 0 of 67 in 12 unsinkable runs from leg 2, only 15 hurt), so these numbers hold their crabs but not their reward. Starting cannons aim at the nearer crab, so a nest wants cannons of level 4 or so, which sink one in 2 to 10 s.
+- Since these runs, loot from a foe sunk on an island lies on the shore (TERR-8). It changes only a sunk nest or a gull caught over land.
+- About a third of all runs sink on leg 2 (39 to 41 of 120), the most of any leg.
+- Not checked: how the bomb rings and the crab nests feel to a person.
+
 ## 2026-12-22: three new foes, smoother turning, 4 buys a port, a stronger Swivel Gun (0.4.0)
 
 By Corvin, the plain bot, `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`. Each column adds to the one before it, except the ghosts column, which was undone.

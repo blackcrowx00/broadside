@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, the seven new evolutions)
+- **Readings of EVO-8 to EVO-14, for Skua to confirm** (no rule's meaning was changed):
+  - **The first bolt is ready the moment the Storm Parrot forms; the first gather comes 45 s later** (EVO-8). Only the gather says "from when it evolves". Both clocks run on over a port stop, since they count play ticks.
+  - **A foe hooked when already within `stopPx` is whipped at once** (EVO-9). GUN-15's drag starts and ends on that tick, so the hook (60) and the whip (40) land together.
+  - **A hook that sinks its foe, or strikes the boss, sets off no whip** (EVO-9): no drag began. So the whip hurts the boss only when a dragged foe ends up beside it.
+  - **A foe sunk by a weapon and passed by the storm wall on the same tick is the wall's** (EVO-9, STORM-5): it drops nothing, as before, and sets off no whip.
+  - **Hooks and flares already out when their weapon evolves stay plain** (EVO-9, EVO-14, GUN-11): what a hook or flare does is fixed when it is sent. Boarders are the exception the rule names.
+  - **"The first foe that touched" is the first in the foe list** (EVO-11): all touches in a tick happen together. The fan points at it even if the ram has just sunk it.
+  - **A touch while the fan reloads isn't saved up** (EVO-11). The foe is still rammed.
+  - **All five Starfall flares are aimed, not only the two extra** (EVO-14): "each comes down where one of the toughest foes was". With fewer than five foes in view, the rest follow the spiral.
+- **The rope has its own two palette slots (`C`, `D`), through `art/tools`.** Sunny and dusk look as before; on moonlit it is a warm cream. Reason: it was faint there, and lightening the shared sand slots would have changed the crates and the sand too.
+- **A stopped foe's picture holds still, and it shows the anchor instead of the slow marker** (art/README.md, "Markers").
+- **`?weapon=stormParrot` starts a run already evolved** (also in a list). An evolution and its base weapon count as one. `npm run playtest -- --evolved all` starts runs with each evolution, the usual Deck Cannons and the recipe's crew member at level 1.
+- **With 10 to 12 rows the results table closes up its lines** (`web/styles.css`, Heron's file, one rule). Reason: 12 rows can now really happen, and they ran off an iPhone SE.
+- **EVO-1's old test now checks the first two recipes, and new tests check all nine**, also against the table in `docs/RULES.md`. Reason: the list grew as the rules say; nothing else in that test changed.
+
 ## 2026-12-22 (Tern, Harpoon Line, Boarding Crew, Signal Flares)
 - **Readings of GUN-15 to GUN-17, for Skua to confirm** (no rule's meaning was changed):
   - **A foe already within `stopPx` when it is hooked is only hit** (GUN-15): the drag ends on the tick it starts, so nobody it overlaps is hurt.

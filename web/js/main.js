@@ -270,6 +270,7 @@ function endOfRun() {
     tr.firstChild.prepend(ic);
     return tr;
   }));
+  $('overdmg').classList.toggle('many', r.damage.length > 9); // up to 12 rows once every weapon has evolved
   $('over').classList.toggle('win', r.ending === 'victory');
   const win = r.ending === 'victory';
   $('overicon').dataset.scale = win ? '2' : '4'; // a treasure chest, or a skull

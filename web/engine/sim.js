@@ -259,7 +259,7 @@ export function evolvedStats(data, from, becomes) {
   if (e.radiusMult) { out.shotRadiusPx *= e.radiusMult; out.slowPct = e.slowPct; out.slowSec = e.holdSec; } // EVO-10
   if (e.extraBoarders) { out.boarders += e.extraBoarders; out.aboardSec = 0; out.stay = 1; } // EVO-12: no time limit
   if (e.extraFlares) { out.flares += e.extraFlares; out.aimed = 1; } // EVO-14
-  for (const k of ['chainPx', 'boltSec', 'boltDamage', 'gatherSec', 'whipDamage', 'whipPx', 'ramDamage', 'ramShots', 'ramSpreadDeg', 'ramEverySec', 'cones', 'starDamage']) if (e[k]) out[k] = e[k];
+  for (const k of ['chainPx', 'boltSec', 'boltDamage', 'gatherSec', 'whipDamage', 'whipPx', 'ramDamage', 'ramShots', 'ramSpreadDeg', 'ramEverySec', 'cones', 'starDamage', 'burnSec']) if (e[k]) out[k] = e[k];
   return out;
 }
 

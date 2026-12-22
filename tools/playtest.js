@@ -385,7 +385,7 @@ if (!isMainThread) {
     const ready = rs.filter(r => PATCHED.evo.recipes.some(x => readyAtEnd(r, x))).length;
     console.log(`  ended with a recipe ready (weapon at level ${need} or higher) but no chest for it: ${ready}; ended with any weapon at level ${need} or higher: ${rs.filter(r => Object.keys(DATA.weapons).some(id => levelIn(r, id) >= need)).length}`);
     const wonOf = xs => { const n = xs.filter(r => r.ending === 'victory').length; return `${n} of ${xs.length} won${xs.length ? ` (${(100 * n / xs.length).toFixed(0)}%)` : ''}`; };
-    console.log(`  runs that evolved something: ${wonOf(rs.filter(r => r.evos.length))}; runs that didn't: ${wonOf(rs.filter(r => !r.evos.length))}`);
+    console.log(`  runs that evolved something: ${wonOf(rs.filter(r => r.evos.length))}; runs that didn't: ${wonOf(rs.filter(r => !r.evos.length))}; of those, the ones that reached the boss: ${wonOf(rs.filter(r => !r.evos.length && r.bossSec != null))}`);
     console.log('  elites come / sunk by the ship, chests opened, all runs together (and a run that reached the leg):');
     for (const leg of legs) {
       const xs = rs.map(r => r.loot[leg]).filter(Boolean), sum = k => xs.reduce((a, x) => a + x[k], 0), per = k => (sum(k) / xs.length).toFixed(2);

@@ -73,7 +73,7 @@ test('EVO-8 to EVO-14 (EVO-3) level-8 stats of the base weapon, plus only the ev
     ramBattery: { ramDamage: 40, ramShots: 8, ramSpreadDeg: 120, ramEverySec: 0.5 },
     boardingParty: { boarders: 6, aboardSec: 0, stay: 1 },
     scrapStorm: { cones: 3 },
-    starfall: { flares: 5, aimed: 1, starDamage: 35 },
+    starfall: { flares: 5, aimed: 1, starDamage: 35, burnSec: 2 },
   };
   for (const r of NEW) {
     const g = evolved(r.becomes).guns[0], want = { ...L8(r.becomes), ...change[r.becomes] };
@@ -615,4 +615,15 @@ test('EVO-14 a flare comes down where its foe was, with a blast of starDamage wi
   assert.equal(countEvents(s, EV.STAR), 5, 'every flare lands with a star');
   ticks(s, T(0.5));
   assert.equal(lost(s, u), 35 + 2 * g.damage, 'then only burns');
+});
+
+test('EVO-14 Starfall\'s patches burn for evo.starfall.burnSec, not the base weapon\'s: 4 burns at half-second ticks, then out', () => {
+  const s = evolved('starfall'), g = s.guns[0];
+  assert.equal(g.burnSec, DATA.evo.starfall.burnSec);
+  assert.notEqual(g.burnSec, L8('starfall').burnSec);
+  const u = put(s, 'raider', 100, 0);
+  step(s, IDLE); hold(s);
+  ticks(s, T(g.flightSec) + T(g.burnSec) + 2);
+  assert.equal(lost(s, u), 35 + g.burnSec / g.burnTickSec * g.damage);
+  assert.equal(s.flares.n, 0, 'all out');
 });

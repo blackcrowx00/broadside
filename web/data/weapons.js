@@ -108,5 +108,5 @@ export const evo = {
   ramBattery: { name: 'Ram Battery', ramDamage: 40, ramShots: 8, ramSpreadDeg: 120, ramEverySec: 0.5 },
   boardingParty: { name: 'Boarding Party', extraBoarders: 2 },
   scrapStorm: { name: 'Scrap Storm', cones: 3 },
-  starfall: { name: 'Starfall', extraFlares: 2, starDamage: 35 },
+  starfall: { name: 'Starfall', extraFlares: 2, starDamage: 35, burnSec: 2 },
 };

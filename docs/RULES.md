@@ -456,7 +456,7 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 - **EVO-11** Swivel Gun + Iron Figurehead = **Ram Battery**. When a foe deals touch damage to the ship (FOE-3, FOE-4), that foe takes `ramDamage` (40) on the spot (a Fire Ship sinks anyway). In the Battery's next turn to fire, the same tick, it also fires a fan of `ramShots` (8) of its balls over `ramSpreadDeg` (120), its middle on the first foe that touched this tick; at most one fan every `ramEverySec` (0.5). The fan doesn't use up the normal cooldown.
 - **EVO-12** Boarding Crew + Ship's Cook = **Boarding Party**. +`extraBoarders` (2) boarders and no `aboardSec` limit: they go home only when no foe is in reach. Boarders out when it evolves come home at once.
 - **EVO-13** Grapeshot + Salvager = **Scrap Storm**. Each blast fires `cones` (3) full cones, evenly turned around the ship (every 120°), the first on the nearest foe.
-- **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (2) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (35) within `patchPx`, before the first burn.
+- **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (2) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (35) within `patchPx`, before the first burn. Its patches burn for `evo.starfall.burnSec` (2) instead of the base weapon's `burnSec`.
 
 ### Hull classes
 
@@ -596,7 +596,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
 | `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
 | `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
-| `evo.starfall.extraFlares`, `evo.starfall.starDamage` | 2, 35 | `web/data/weapons.js` |
+| `evo.starfall.extraFlares`, `evo.starfall.starDamage`, `evo.starfall.burnSec` | 2, 35, 2 | `web/data/weapons.js` |
 | `slots.crew` | 6 | `web/data/crew.js` |
 | `crew.maxLevel` | 5 | `web/data/crew.js` |
 | `crew.masterGunner.damagePct` | 10 | `web/data/crew.js` |

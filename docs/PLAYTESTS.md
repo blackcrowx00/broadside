@@ -2,6 +2,21 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: seaweed, rocks and islands (0.3.3)
+
+The bot (`npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`), which steers round rocks and islands and mildly away from seaweed. Nothing was tuned: every ship is inside its target.
+
+| Ship | Wins, 0.3.2 | Wins, 0.3.3 | Target | Doubloons a run | Stuck runs |
+|---|---|---|---|---|---|
+| Sloop | 54% | 43% (51 of 120) | 35% to 55% | 59 | 0 |
+| Brigantine | 60% | 58% (70) | 55% to 60% | 74 | 0 |
+| Frigate | 70% | 64% (77) | 60% to 65% | 84 | 0 |
+
+- 120 runs a ship can be off by about 9 points either way, so "a little harder" is all this shows.
+- The Frigate's stuck run (seed 539492) didn't come up this time. The seas are different now, so that doesn't mean the crowd problem is gone.
+- `node tools/stall.js`: a ship that only flees still sinks, 339 s after the boss came at the latest; one no foe can hurt, by 521 s.
+- Not checked: how the rocks and seaweed feel under a thumb. That needs a person on a phone.
+
 ## 2026-12-22: The boss's new anger (0.3.1)
 
 By Corvin: `npm run playtest -- --setups caps --seeds 120 --passes play --hull <ship>`, the plain bot.

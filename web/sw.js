@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.3.2';
+const VERSION = '0.3.3';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -34,6 +34,7 @@ const FILES = [
   'data/shop.js',
   'data/sim.js',
   'data/tavern.js',
+  'data/terrain.js',
   'data/waves.js',
   'data/weapons.js',
   'data/xp.js',
@@ -46,6 +47,7 @@ const FILES = [
   'engine/shipyard.js',
   'engine/sim.js',
   'engine/tavern.js',
+  'engine/terrain.js',
   'index.html',
   'js/chest.js',
   'js/flow.js',
@@ -70,6 +72,7 @@ const FILES = [
   'js/sprites.js',
   'js/tavern-ui.js',
   'js/tavern.js',
+  'js/terrain-art.js',
   'js/view.js',
   'js/wheel.js',
   'manifest.webmanifest',

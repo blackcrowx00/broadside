@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.3.3: seaweed, rocks and islands (2026-12-22)
+- Seaweed patches slow everything that sails through them: you, the foes and even Fort Barnacle. Lead a crowd through one to get away.
+- Rocks and islands stop you and the foes, and never hurt. Foes sail round them.
+- Enemy cannonballs can't get past rocks and islands, so hide behind them. Your own shots fly over.
+- Every run and every leg has a different sea.
+
 ### 0.3.2: the same ship and gems on every sea (2026-12-22)
 - Your ship and the gems keep the same colours on all three legs. The sea and the foes still change.
 - The Shipwright rerolls once at each port, for 5 gold. Plenty of gold no longer buys endless upgrades.

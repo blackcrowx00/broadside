@@ -381,7 +381,7 @@ const readInput = s => (opts.auto ? botInput(s) : input.read());
 
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = (now - last) / 1000;
+  let dt = Math.max(0, (now - last) / 1000); // the first frame's time can be earlier than `last`
   last = now;
   if (dt > 0.25) dt = 0.25;
   const t0 = performance.now();

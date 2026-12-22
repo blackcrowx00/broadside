@@ -9,6 +9,7 @@
 // and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
 import { bossIndex, offerInfo } from './sim.js';
+import { hullBase } from './hulls.js';
 import { makeRng, streamSeed, rand } from './rng.js';
 
 // How much the bot likes each kind of card (a simple rule, not game data).
@@ -30,7 +31,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5 };
+const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -58,7 +59,27 @@ export function botInput(s) {
   return out;
 }
 
+// Steer round rocks and islands (TERR-4), and a little away from seaweed (TERR-3).
 function steer(s) {
+  const out = steerFreely(s), p = s.ship, R = hullBase(s.data, s.hull).radiusPx;
+  let { mx, my } = out;
+  for (const w of s.terrain.all) {
+    if (w.kind !== 'seaweed') continue;
+    const dx = w.x - p.x, dy = w.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d < w.r + BOT.weedSeePx && mx * dx + my * dy > 0) { mx -= dx / d * BOT.weedPush; my -= dy / d * BOT.weedPush; }
+  }
+  for (const b of s.terrain.all) {
+    if (b.kind === 'seaweed') continue;
+    const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1, into = (mx * dx + my * dy) / d;
+    if (d > b.r + R + BOT.rockSeePx || into <= 0) continue;
+    const side = dx * my - dy * mx >= 0 ? 1 : -1;
+    mx = -dy / d * side; my = dx / d * side;
+  }
+  const len = Math.hypot(mx, my) || 1;
+  return { mx: mx / len, my: my / len };
+}
+
+function steerFreely(s) {
   const p = s.ship, f = s.foes, out = s.scratch;
   let fx = 0, fy = 0;
   const n = queryCircle(s.grid, f.x, f.y, f.r, p.x, p.y, 90, out, out.length);

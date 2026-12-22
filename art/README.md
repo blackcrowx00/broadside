@@ -138,6 +138,8 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `shore0`–`shore15` | 16×16 | 2 each (surf) |
 | | `palm` | 16×16 | 1 |
 | | `rocks` | 16×16 | 2 shapes |
+| | `island24`, `island40` | 56×56, 88×88 | 2 surf frames; the number is the radius that stops ships (TERR-4) |
+| | `seaweed` | 13×11 | 2 shapes, 2 sway frames each; `web/js/terrain-art.js` lays out patches, rock piles and islands |
 
 All sprites share one pixel scale. The game should draw them at a whole-number scale with smoothing off.
 

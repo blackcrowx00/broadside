@@ -11,6 +11,7 @@ import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow, bossWords } from './hud.js';
+import { TERRAIN_SPRITES, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
 import * as BOSS from '../art/sprites/boss.js';
@@ -99,6 +100,7 @@ export function createRenderer(canvas, data) {
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.angry, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+  for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
@@ -207,6 +209,13 @@ export function createRenderer(canvas, data) {
     b.setTransform(1, 0, 0, 1, -camX, -camY);
 
     const m = 40, x0 = camX - m, x1 = camX + bufW + m, y0 = camY - m, y1 = camY + bufH + m;
+
+    // Seaweed, rocks and islands (TERR rules): the ground everything else is drawn over.
+    for (const t of s.terrain.all) {
+      const far = t.r + 16;
+      if (t.x + far < camX || t.x - far > camX + bufW || t.y + far < camY || t.y - far > camY + bufH) continue;
+      for (const q of layout(t)) bank.draw(b, q.spr, q.spr.frames[q.sway ? q.at + Math.floor(time * q.spr.fps + q.sway) % 2 : q.at < 0 ? bank.frameAt(q.spr, time) : q.at], t.x + q.x, t.y + q.y);
+    }
 
     // Signal Flares' burning patches (GUN-17) lie on the water, under everything afloat; then each burns out.
     const fl = s.flares;

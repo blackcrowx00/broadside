@@ -524,7 +524,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
       const { PALETTES, LEGEND } = await import('./art/palettes.js');
       const s = window.__game.sim, G = s.data.gems.value, ink = [];
       const clear = () => { for (const k of ['foes', 'crates', 'shots', 'foeShots', 'coins', 'gems', 'packs']) s[k].n = 0; };
-      s.waves = false; s.data = structuredClone(s.data); s.data.flotsam.everySec = 1e6;
+      s.waves = false; s.data = structuredClone(s.data); s.data.flotsam.everySec = 1e6; s.data.terrain.enabled = false;
       clear(); await new Promise(r => setTimeout(r, 1500)); clear(); // smoke and splashes are over
       const at = [[-120, 30], [-100, 30], [-80, 30]]; // out of the ship's reach
       at.forEach(([x, y], i) => { s.gems.x[i] = s.ship.x + x; s.gems.y[i] = s.ship.y + y; s.gems.val[i] = [G.small, G.medium, G.large][i]; });
@@ -545,6 +545,56 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
     await context.close();
   }
   ok(seen.every(x => x.colours === seen[0].colours), 'RUN-11 the ship and the gems have the same colours on all three legs');
+}
+
+// A first frame stamped earlier than the page's own clock (browsers do that) must not run the
+// pictures backwards: an island in view from the start used to throw then.
+{
+  const { context, page } = await newPage(2);
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let n = 0;
+    window.requestAnimationFrame = f => raf(t => f(n++ === 0 ? t - 60 : t));
+  });
+  await page.goto(`${base}?leg=2&auto=1&god=1&seed=1000`);
+  await sleep(500);
+  const inView = await sim(page, () => window.__game.sim.terrain.all.some(t => t.kind === 'island' && Math.abs(t.x) < 200 && Math.abs(t.y) < 130));
+  ok(inView && page.errors.length === 0, `an early first frame draws an island without errors${page.errors.length ? ': ' + page.errors[0] : inView ? '' : ' (no island in view: pick another seed)'}`);
+  await context.close();
+}
+
+// Seaweed, rocks and islands (TERR rules): really drawn, on every leg, with nothing painted late.
+for (const leg of [1, 2, 3]) {
+  const { context, page } = await newPage(2);
+  await page.goto(`${base}?leg=${leg}&god=1&seed=1000`);
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+  for (const kind of ['seaweed', 'rocks', 'island']) {
+    const got = await page.evaluate(async kind => {
+      const s = window.__game.sim;
+      const { refreshTerrain } = await import('./engine/terrain.js');
+      const { layout } = await import('./js/terrain-art.js');
+      s.waves = false;
+      // Sail on, a square at a time, until there is one of this kind; then stop beside it.
+      let t;
+      for (let k = 0; k < 200 && !(t = s.terrain.all.find(f => f.kind === kind)); k++) { s.ship.x += s.data.terrain.cellPx; refreshTerrain(s); }
+      s.foes.n = 0; s.ship.vx = s.ship.vy = 0; s.ship.x = t.x - t.r - 40; s.ship.y = t.y + 10;
+      await new Promise(r => setTimeout(r, 1200)); // the camera is there
+      s.foes.n = 0;
+      const seen = []; let wide = 0;
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (a.length === 2) { seen.push(`${c.width}x${c.height}`); wide++; } return draw.call(this, c, ...a); };
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      CanvasRenderingContext2D.prototype.drawImage = draw;
+      const want = layout(t).map(q => `${q.spr.w}x${q.spr.h}`), had = {};
+      for (const k of seen) had[k] = (had[k] || 0) + 1;
+      const need = {}; for (const k of want) need[k] = (need[k] || 0) + 1;
+      return { pieces: want.length, wide, missing: Object.keys(need).filter(k => (had[k] || 0) < need[k]) };
+    }, kind);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `terrain-leg${leg}-${kind}.png`) });
+    ok(got.pieces > 0 && got.missing.length === 0, `TERR-7 leg ${leg}: ${kind} is drawn beside the ship (${got.pieces} pieces${got.missing.length ? `; missing ${got.missing}` : ''})`);
+  }
+  await context.close();
 }
 
 // --- Each new weapon ---------------------------------------------------------

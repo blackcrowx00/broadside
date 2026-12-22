@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner and Corvin: seaweed, rocks and islands, 0.3.3)
+- **Seaweed, rocks and islands go in now** (TERR rules, `docs/RULES.md` section 10). Reason: the owner missed rocks and islands (this phase had put them off) and had the idea of seaweed that "slows down everything that passes through it". Asked, they said "Go ahead with all 3".
+- **Rocks and islands stop ships and never hurt.** Reason: owner: "Hitting rock should just stop me and the enemy not hurt."
+- **Corvin's readings, for the owner to change after playing:**
+  - Foes' cannonballs stop at rocks and islands; the player's fly over. Reason: cover for the player, and guns that aim themselves shouldn't waste shots on a rock.
+  - Foes can't push the ship in seaweed. Reason: a slowed ship, above all the Frigate, could otherwise be pinned by a crowd.
+  - The 40% slow, the sizes and how many there are on each leg. Reason: starting values; the bot's wins stay in target with them.
+  - Every gap is wider than the boss, and foes sail round. Reason: nobody can get stuck, and hiding behind an island isn't a way to win.
+- **Their places come from the run's seed square by square, not from the run's random streams.** Reason: the sea has no edge, and the same seed must give the same sea however the ship sails (DET-4).
+
 ## 2026-12-22 (the owner, after beating 0.3.x: colours, rerolls and ship prices, 0.3.2)
 - **The player's ship and the gems look the same on every leg** (RUN-11). Reason: the owner liked the new look of leg 2, but the ship and gems changing colour was "a continuity error". They are painted in the Sunny colours on every sea; the paint and flag the player chose stay true too. Everything else still changes with the leg.
 - **One Shipwright reroll at each port** (SHOP-5, `shop.rerollsPerPort`), for 5 gold. Reason: the owner found that plenty of gold bought endless upgrades: "re-rolls should be given once and then that's it". Corvin read "once" as once per port visit. `shop.rerollStep` is gone, as there is no second reroll to price.

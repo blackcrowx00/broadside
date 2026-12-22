@@ -99,9 +99,11 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
   - 2026-12-22 (branch `agent/tern/hulls-paint`, v0.2.8; 0.2.7 is kept for the evolutions): the Ships screen (from the title and the Shipyard) shows the three hulls in the current paint, with Buy (a confirm step first) or Pick, 7 sail and 6 trim colours. A run sails the picked hull (its hull, speed, turn, radius and starting weapons), painted, with guns, armour, figurehead and sail pattern showing as upgrades stack, on all three seas. The save is version 2 and records what was paid. `?hull=frigate` starts a test run in that hull; `npm run playtest -- --hull frigate` measures it. New: `web/data/hulls.js`, `web/data/looks.js`, `web/engine/hulls.js`, `web/js/ships.js`, `web/js/ships-ui.js`, `web/js/looks.js`, `web/js/ship-sprites.js`, `tools/ships-checks.js`.
   - Tested: HULL-1 to HULL-6, META-7, LOOK-1 to LOOK-3, META-4 with changed prices, and the real 0.2.4 save code on a version 2 save. Win rate for each hull (60 seeds) is in `docs/PLAYTESTS.md`; nothing was tuned.
   - Open for the owner: the two hull questions in `docs/RULES.md`. For Skua: the readings in `docs/DECISIONS.md` (2026-12-22, Tern, hull classes) and the hulls' win rates.
-- [ ] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
-  - 2026-12-22 (Tern, branch `agent/tern/balance-rules`): the rules Skua asked for are built with neutral values (`evo.weaponLevel` 8, `chest.driftPxPerSec` 0, `storm.pullsChests` false), and `npm run playtest -- --bot recipe` goes for one evolution. Next: Skua's trials set the values.
-- [ ] Release 0.3.0 on GitHub Pages.
+- [x] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
+  - 2026-12-22 (branch `agent/petrel/content-playtest`): Petrel's content playtest is in `docs/PLAYTESTS.md`, "Playing the Content build". Its two release fixes are in 0.3.0: the Wheel's covered odds list, and the update that could stick on the old game. Its "fix soon" list is open.
+  - 2026-12-22 (Tern, branch `agent/tern/balance-rules`): the rules Skua asked for are built, and `npm run playtest -- --bot recipe` goes for one evolution.
+  - 2026-12-22 (branch `agent/skua/balance-pass`, v0.3.0): balance pass 2. The bot wins 48% in the Sloop, 58% in the Brigantine and 68% in the Frigate, and 35% of Sloop runs evolve something. Report in `docs/PLAYTESTS.md`.
+- [x] Release 0.3.0 on GitHub Pages (broadside #30).
 
 Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, islands and reefs, the Storm level dial, and everything in Polish.
 

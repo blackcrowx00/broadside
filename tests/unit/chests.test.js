@@ -262,7 +262,7 @@ test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start t
 test('EVO-1 CHEST-5 STORM-2 with 6, 40 and true, whole bot runs repeat tick for tick and never get stuck', () => {
   let opened = 0;
   const play = seed => {
-    const s = run(d => { d.evo.weaponLevel = 6; d.chest.driftPxPerSec = 40; d.storm.pullsChests = true; d.leg.durationSec = 60; d.boss.hp = 800; for (const l of [1, 2, 3]) d.waves[`leg${l}`].elitesAtSec = [10, 25, 55]; d.foes.seaSerpent.hp = 60; }, { seed, waves: true, god: true });
+    const s = run(d => { d.evo.weaponLevel = 6; d.chest.driftPxPerSec = DATA.chest.driftPxPerSec; d.storm.pullsChests = true; d.leg.durationSec = 60; d.boss.hp = 800; for (const l of [1, 2, 3]) d.waves[`leg${l}`].elitesAtSec = [10, 25, 55]; d.foes.seaSerpent.hp = 60; }, { seed, waves: true, god: true });
     const prints = [];
     for (let i = 0; i < 100000 && running(s); i++) { step(s, botInput(s)); s.ev.n = 0; prints.push(fingerprint(s)); }
     assert.equal(s.ending, 'victory');
@@ -561,4 +561,9 @@ test('bot: closes a chest reveal at once, the same way every time', () => {
   assert.deepEqual(a, b);
   assert.equal(a[1], 1, 'the reveal was shown once and closed');
   assert.equal(a[2], 'thunderBattery');
+});
+
+test('CHEST-5 data check: a chest drifts faster than any hull can sail with every speed upgrade', () => {
+  const pct = DATA.crew.sailmaker.speedPct * DATA.crew.maxLevel + DATA.meta.shipyard.sailCloth.speedPct * DATA.meta.shipyard.sailCloth.maxRanks;
+  for (const [id, h] of Object.entries(DATA.hulls)) assert.ok(DATA.chest.driftPxPerSec > h.speedPxPerSec * (1 + pct / 100), id);
 });

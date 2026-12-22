@@ -7,7 +7,7 @@
 // foe -> sprite id table).
 export const chest = {
   fallbackGold: 25,  // CHEST-2
-  driftPxPerSec: 120,  // CHEST-5: how fast a chest drifts to the ship (faster than any ship sails); 0 = it stays
+  driftPxPerSec: 140,  // CHEST-5: how fast a chest drifts to the ship (faster than any ship can sail, a test checks); 0 = it stays
   revealSec: 3,      // how long the reveal screen shows before play goes on by itself; a tap ends it sooner (CHEST-3, CHEST-4) (prototype value; Skua confirmed 2026-12-21)
 };
 

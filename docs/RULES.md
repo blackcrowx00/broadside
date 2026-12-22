@@ -126,7 +126,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-2** A chest's normal reward is one upgrade drawn from the level-up pool (LVL-3, LVL-4, loot stream), applied at once. If the pool is empty it gives `chest.fallbackGold` (25) gold.
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
-- **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (120, faster than any hull sails) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
+- **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (140, faster than any ship can sail with every speed upgrade) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
 
 ## 4. Foes and waves
 
@@ -472,7 +472,7 @@ The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tou
 | Brigantine (`brigantine`) | 150 | 125 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 
-Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull, speed and body radius (were 180, 70 and 10).
+Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
 
 - **HULL-1** The Sloop is owned from the start. The others are bought once, for good, with doubloons in the Shipyard, in any order. The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
 - **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked.
@@ -613,7 +613,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
-| `chest.driftPxPerSec` | 120 (balance pass 2, 2026-12-22; was 0) | `web/data/enemies.js` |
+| `chest.driftPxPerSec` | 140 (balance pass 2, 2026-12-22; was 0) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
 | `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |

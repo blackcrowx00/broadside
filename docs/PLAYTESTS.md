@@ -2,6 +2,60 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: Playing the Content build (0.2.8 with balance pass 2), before 0.3.0
+
+By Petrel. Played in Chromium with touch, sideways, at iPhone SE and iPhone 15 size (with the 15's notch and home bar). Screens were tapped for real; the sailing between them was speeded up with the bot's steering. Pictures are in `docs/shots/content-playtest/`.
+
+**Verdict: fix the first two, then ship.** Four whole runs from the title (3 wins, 1 sinking), one more offline: no page errors, no dead buttons, no stuck screens, nothing asked of the internet.
+
+### Fix before release
+
+1. **The Wheel's odds list is covered up.** On every phone size the colour boxes lie over the first letters, so "Fair Wind" reads "ir Wind". Port, Tavern, Wheel of the Four Winds. The live 0.2.4 rule is fine; this came with the paint buttons in 0.2.8, which use the same CSS name (`.screen .swatch` in `web/styles.css`, min-width 44 px). Naming the new rules `#paints .swatch` fixes it (tried on a copy). `wheel-odds-se.png`
+2. **An update can leave a phone on the old game until the next release.** If the browser still holds its own fresh copy of the old files, the service worker fills the new version's cache with them, and the phone then stays on the old game however often it is opened. Steps: serve 0.2.4 with `Cache-Control: max-age=600`, open it, swap in this build within 10 minutes, open four times: still 0.2.4, from a cache named 0.2.8. It needs a first visit or an update less than 10 minutes before a release, so it is rare, but a quick second release (0.3.0, then a fix) is just that case. The live 0.2.4 has the same code. GitHub Pages is known to send 10 minutes; I did not check our site. Fix: in `web/sw.js`, `cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))` (tried on a copy: it updates on the second visit).
+
+New tests in `tests/e2e/phone.test.js` catch both. **Three of them fail until the fixes are in** (the Wheel at two sizes, the update with `max-age=600`); on a copy with both fixes that file passes 9 of 9.
+
+### Fix soon
+
+3. **A long boss fight ends in one or two hits, with no warning on screen.** Fort Barnacle's anger (BOSS-4) has no limit and nothing shows it. Seed 40595: hull 96 of 100 two seconds before sinking, 363 s into the fight; one touch did 149. Seed 88109: hull 168 of 180, 318 s in. Show the anger, or cap it (Skua's call).
+4. **Picking sensibly wins far more than the bot's near-random picks.** Same steering, 0 ranks, Sloop, 16 seeds: 14 wins when the picks level up what is aboard and take the matching crew. The target of 35% to 55% is for the near-random bot. A person dodges differently, so watch the family's first runs before changing anything.
+5. **On an iPhone SE, a kill count of 4 digits runs under the "Shipwright" heading** (leg 2's port), and just touches "Evolution!". `shipwright-kills-se.png`
+6. **The storm and boss banners cover the top of the ship on an iPhone SE**, in a moment that needs steering. `storm-banner-se.png`, `boss-banner-se.png`
+
+### Ideas
+
+7. "The dockhands patched the hull (+0)" with a full hull: say the hull was sound.
+8. The Brigantine and Frigate both say "Large target", though each is only 1 px wider than the "small" Sloop.
+
+### Skua's questions
+
+- **Starfall against level 8 Signal Flares: yes, better.** Each weapon alone, 6 seeds: 181 against 164 damage a second in leg 3's waves, and the boss sunk in 183 to 228 s against 380 to 595 s. On leg 2 they are level (90 and 87). The gold stars land on foes, so it also looks like an upgrade. `starfall-sunny.png`
+- **Chests at 120 px/s: natural.** They glide in and speed up when near. 84 chests in 24 unsinkable bot runs were afloat 1.0 s (half of them), 2.0 s (nine in ten), 3.3 s at most. Two at once never happened. Three placed by hand came in one after the other, each with its own reveal and tap. `chest-drifting.png`
+- **Swivel Gun: not worth picking. Ram Battery: only for a reckless player.** Weapon alone, leg 2 to 200 s, 5 seeds; "near-sinkings" is how often the hull fell to 25 and was refilled:
+
+  | Damage a second (near-sinkings a run) | Bot | Bow at foes, backing off | Always charging |
+  |---|---|---|---|
+  | Swivel Gun, level 8 | 2 (0.2) | 5 (2.2) | 48 (134) |
+  | Ram Battery | 3 (0) | 9 (1.2) | 85 (37) |
+  | Deck Cannons, level 8 | 73 (0.6) | 76 (2.4) | 78 (111) |
+  | Thunder Battery | 87 (0.6) | 88 (2.2) | 91 (41) |
+
+  Foes chase, so to live you point the bow away from them. In whole runs the bow-first script won 4 of 16 in the Sloop and 6 of 16 in the Brigantine; plain steering with the same picks won 14 and 11. The script is not a person: a good player will do better than it.
+- **Leg 3's waves: fair, not sudden.** 24 plain-bot Sloop runs: 5 sank in leg 3's waves (at 154 to 269 s). All 5 were already down to 31 hull or less 10 s before, worn down by several kinds of foe, enemy shots most often. 4 more sank at the boss, 2 of them suddenly (item 3). In this batch leg 2 sank more (6).
+- **The Frigate: yes, too easy with every rank.** Sensible picks, 16 seeds: 16 wins with all ranks (15 with the bot's own picks), and in 9 of those 16 the hull never fell under 75% on legs 2 and 3. With some ranks (Planks 2, Gun Crew 2, the rest 1): 14. The Sloop with all ranks: 14. All ranks is a long way off for the family, so this can wait.
+
+With 16 to 24 seeds, gaps of 3 or 4 wins can be luck.
+
+### The rest
+
+- **The live save is safe.** A save made by the live 0.2.4 game itself (its own code banked 1,000 doubloons, its own Shipyard sold 7 ranks) kept all 645 doubloons and every rank in this build. Refund All offers the right 355. Reload, buy the Brigantine, reload: 495 left, ranks and ship there.
+- **Offline works:** with the server gone, a whole run through both ports to a win, banked and still there after a reload. After a release the first opening still shows the old game and the second the new one.
+- **New weapons and looks read well** on all three seas in runs started with them (15 scenes, 3 weapons each): ropes, stars, flares, bolts, chains and boarders stand out, and the ship is easy to find. Weakest: Grapeshot's pellets and Swivel balls on the moonlit sea are small and dim. `crowd-moonlit.png`, `storm-parrot-dusk.png`
+- **Most of the screen covered:** 32.7% at about 1:46 on leg 3, seed 40595, unsinkable, started on leg 3 (31.9% as the phone draws it). It is the busiest of 60 such starts and the new "busy" seed in `tests/e2e/phone.test.js`; the test now also fails if that screen stops being busy. `busiest-iphone15.png`
+- **Speed, on this computer, not a phone:** 60 fps in that moment (slowest 1% of frames 18 ms) and with six evolved weapons against 240 foes. With the processor slowed 4 times: 20 and 28 fps. Chromium draws without a graphics chip here, so that is a warning to try it on the oldest phone, not a prediction.
+- **Not checked:** a real iPhone or Safari, sound, how the thumb feels, and a person's play.
+- `npm test` 400 of 400. `npm run simulate`: 0 stuck.
+
 ## 2026-12-22: Balance pass 2 (0.3.0)
 
 Planned by Skua, run by Corvin with `npm run playtest`. 0 Shipyard ranks, no tavern, 0 stuck runs in every trial.
@@ -14,7 +68,7 @@ Planned by Skua, run by Corvin with `npm run playtest`. 0 Shipyard ranks, no tav
 | `levelUp.ownedWeightMult` 3 | 19 | 23 / 18 | 2 | 61 |
 | Softer legs 2 and 3 | 21 | 25 / 14 | 2 | 66 |
 | Sea Serpent 300 hit points | 15 | 22 / 23 | 1 | 57 |
-| All of these, evolve from level 6, chests that drift (40) and come with the storm | 27 (45%) | 17 / 16 | 24 | 78 |
+| All of these, a livelier middle of leg 1, weaker Thunder Battery and Starfall, evolve from level 6, chests that drift (40) and come with the storm | 27 (45%) | 17 / 16 | 24 | 78 |
 
 No single change was enough; together they were.
 
@@ -31,6 +85,7 @@ No single change was enough; together they were.
 - **The recipe bot** (it goes for one evolution) won 44 of 60 and evolved in 43. That was one step before the final numbers (Sea Serpent 15 gold, Starfall stronger), so take it as close, not exact.
 - **Boss time in wins, started evolved** (24 seeds): Thunder Battery 58 s, Starfall 70 s, Tide-Taker Line 80 s. With the final numbers the rest of the ship is stronger too, so these don't compare with the 0.2.7 table.
 - **Evolving still helps a lot** (76% of evolved Sloop runs won), but part of that is that longer runs evolve more.
+- **After these runs** the chest drift went from 120 to 140, so that no fully upgraded ship can outrun a chest. The runs were not repeated for it.
 - **Not judged:** the Swivel Gun and Ram Battery (the bot never aims the bow), and any of it on a real phone.
 
 ## 2026-12-22: The three hulls (0.2.8)

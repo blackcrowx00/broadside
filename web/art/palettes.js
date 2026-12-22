@@ -66,6 +66,9 @@ export const SLOTS = [
   ['7', 'foe shot rim'],               // 52
   ['8', 'tarred hull'],                // 53
   ['9', 'pirate sloop edge'],          // 54
+  // the harpoon's rope: the sand colours in sunny and dusk, lighter on the moonlit sea, where it was faint
+  ['C', 'rope'],                       // 55
+  ['D', 'rope light'],                 // 56
 ];
 
 // code -> palette index
@@ -90,6 +93,7 @@ const sunny = [
   '#43206e', '#7a44b8', '#b88cf0',
   '#2a3654', '#4d6890', '#8eaed0',
   '#1f1220', '#4a2631', '#1f1220',
+  '#ebbb72', '#ffe7aa',
 ];
 
 // Style B: night sailing by lantern light; curse glow is the bright colour.
@@ -111,6 +115,7 @@ const moonlit = [
   '#2c1652', '#5e36a4', '#a284ec',
   '#161e34', '#2e4066', '#5e78a4',
   '#ff6a4a', '#5e3654', '#8a4a6c',
+  '#c9b48e', '#f4e6c0',
 ];
 
 // Style D: sunset under storm clouds; warm light, dark teal sea.
@@ -132,6 +137,7 @@ const dusk = [
   '#3a1a50', '#70408e', '#b484c6',
   '#2c3550', '#4f5d80', '#7884a2',
   '#f0603c', '#74404e', '#9c5458',
+  '#b07a58', '#dcac78',
 ];
 
 export const PALETTES = {

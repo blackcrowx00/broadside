@@ -35,7 +35,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
   });
 
   function render() {
-    const save = getSave(), back = refundValue(data, save.ranks);
+    const save = getSave(), back = refundValue(data, save);
     $('yardbank').textContent = `${coins(save.doubloons)} to spend`;
     yardView(data, save).forEach((v, k) => {
       const c = cards[k];

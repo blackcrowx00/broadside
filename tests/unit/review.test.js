@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { step, command, spawnFoe, applyUpgrade, running, bossIndex, weaponKind, dmgIdsOf, EV } from '../../web/engine/sim.js';
 import { loadSave, bankDoubloons, unreadableKeys } from '../../web/js/save.js';
-import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
+import { finishRun, resultText, isTestRun, startWeapons } from '../../web/js/results.js';
 import { run, ticks, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
@@ -59,7 +59,7 @@ test('META-6 (Jack\'s review) every unreadable save is kept aside, numbered, up 
 test('RUN-8 (Jack\'s review) test runs (?god=1, ?auto=1, ?leg=, ?target=) never bank, and the results say "test run, not banked"', () => {
   assert.equal(isTestRun({ leg: 1, auto: false, god: false, target: 0 }), false, 'a real run');
   assert.equal(isTestRun({ leg: 1, auto: false, god: false, target: 0, seed: 7, debug: true }), false, '?seed and ?debug still bank');
-  for (const o of [{ god: true }, { auto: true }, { leg: 2 }, { leg: 3 }, { target: 400 }]) {
+  for (const o of [{ god: true }, { auto: true }, { leg: 2 }, { leg: 3 }, { target: 400 }, { weapons: startWeapons('mortar', DATA) }, { weapons: startWeapons('nonsense', DATA) }]) {
     assert.equal(isTestRun({ leg: 1, auto: false, god: false, target: 0, ...o }), true, JSON.stringify(o));
   }
   const s = run(null, { seed: 4242 });
@@ -139,4 +139,22 @@ test('FOE-12 BOSS-3 (Jack\'s review) each foe shot carries the kind of foe that 
   ticks(b, Math.round(DATA.boss.volleySec * HZ));
   assert.equal(b.foeShots.n, DATA.boss.volleyShots);
   for (let j = 0; j < b.foeShots.n; j++) assert.equal(b.types[b.foeShots.kind[j]], DATA.boss.id);
+});
+
+test('?weapon= starts a (test) run with the weapons and levels asked for; unknown names, repeats and any past the slots are left out', () => {
+  const W = DATA.weapons;
+  assert.deepEqual(startWeapons('chainShot:8', DATA), [{ id: 'chainShot', level: 8 }]);
+  assert.deepEqual(startWeapons('swivelGun:3, mortar,swivelGun:5', DATA), [{ id: 'swivelGun', level: 3 }, { id: 'mortar', level: 1 }]);
+  assert.deepEqual(startWeapons('mortar:99,grapeshot:-2,parrot:x', DATA).map(w => w.level), [W.maxLevel, 1, 1]);
+  assert.deepEqual(startWeapons('maxLevel,constructor,,laser:2', DATA), []);
+  assert.equal(startWeapons(Object.keys(W).join(), DATA).length, DATA.slots.weapons);
+  // An evolution's name starts with it already evolved; it and its base weapon count as one.
+  assert.deepEqual(startWeapons('stormParrot,thunderBattery:3,parrot:8,mortar', DATA), [{ id: 'stormParrot', from: 'parrot' }, { id: 'thunderBattery', from: 'deckCannons' }, { id: 'mortar', level: 1 }]);
+  assert.deepEqual(startWeapons('parrot:2,stormParrot', DATA), [{ id: 'parrot', level: 2 }]);
+  const all = run(null, { weapons: startWeapons(DATA.evo.recipes.map(r => r.becomes).join(), DATA) });
+  assert.deepEqual(all.weapons, DATA.evo.recipes.slice(0, DATA.slots.weapons).map(r => ({ id: r.becomes, from: r.weapon })));
+  assert.deepEqual(all.guns.map(g => g.id), all.weapons.map(w => w.id));
+  const s = run(null, { weapons: startWeapons('chainShot:8,grapeshot', DATA) });
+  assert.deepEqual(s.guns.map(g => [g.id, g.level]), [['chainShot', 8], ['grapeshot', 1]]);
+  assert.deepEqual(run(null, { weapons: [] }).weapons, [{ id: DATA.run.startWeapon, level: 1 }], 'nothing usable: the normal start');
 });

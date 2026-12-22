@@ -1,0 +1,14 @@
+// What the ship looks like (docs/RULES.md, "Looks and paint", LOOK-1 to LOOK-3).
+// Drawing only: the simulation never reads this. Skua owns the numbers.
+export const look = {
+  // LOOK-1: when each part appears.
+  gunsAtWeaponLevels: 10,
+  armourAtCrewLevels: 3,
+  stripesAtSailmaker: 1,
+  emblemAtSailmaker: 3,
+  // LOOK-3: the colours a new save starts with, and every colour with its name on the
+  // Ships screen. The keys are those of SAIL_DYES and TRIM_DYES in web/art/sprites/player.js.
+  paint: { sail: 'canvas', trim: 'blue' },
+  sails: { canvas: 'Canvas', crimson: 'Crimson', sunflower: 'Sunflower', emerald: 'Emerald', royal: 'Royal', violet: 'Violet', storm: 'Storm' },
+  trims: { blue: 'Blue', red: 'Red', gold: 'Gold', green: 'Green', violet: 'Violet', white: 'White' },
+};

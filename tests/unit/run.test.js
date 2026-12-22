@@ -136,6 +136,8 @@ test('RUN-6 (whole run) a hull at 0 in the storm or the boss fight is a loss at 
   assert.equal(t.result, 'loss');
 });
 
+// What the save holds, and nothing else (META-6, META-7; `paid` is what the ranks and hulls cost).
+const KEPT = ['doubloons', 'hull', 'hulls', 'paid', 'paint', 'ranks', 'version'];
 test('RUN-8 however the run ends, its doubloons are banked and saved before the results show', () => {
   for (const how of ['victory', 'sunk', 'quit']) {
     const st = store();
@@ -153,7 +155,7 @@ test('RUN-8 however the run ends, its doubloons are banked and saved before the 
     assert.equal(save.doubloons, want);
     assert.equal(JSON.parse(st.getItem(DATA.save.key)).doubloons, want, `${how}: written to storage`);
     // Gold, weapons, crew and level are not kept.
-    assert.deepEqual(Object.keys(save).sort(), ['doubloons', 'ranks', 'version']);
+    assert.deepEqual(Object.keys(save).sort(), KEPT);
     assert.throws(() => finishRun(createRun(DATA, { seed: 1 }), st, DATA), /not over/, 'a run still at sea banks nothing');
   }
 });
@@ -197,7 +199,7 @@ test('DET-7 a run replays from its seed and input log to the same results', () =
 });
 
 test('RUN-10 there is no mid-run save: the save holds only doubloons, ranks and its version, and only save.js touches storage', () => {
-  assert.deepEqual(Object.keys(emptySave(DATA)).sort(), ['doubloons', 'ranks', 'version']);
+  assert.deepEqual(Object.keys(emptySave(DATA)).sort(), KEPT);
   const walk = dir => readdirSync(dir).flatMap(f => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
   for (const f of walk(WEB).filter(f => f.endsWith('.js') && !f.includes('/art/'))) {
     const src = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '');
@@ -721,7 +723,7 @@ test('META-2 doubloons are the only thing kept between runs, and only playing ea
   const st = store();
   const s = run(); s.goldEarned = 120; command(s, 'quit');
   const { save } = finishRun(s, st, DATA);
-  assert.deepEqual(Object.keys(save).sort(), ['doubloons', 'ranks', 'version']);
+  assert.deepEqual(Object.keys(save).sort(), KEPT);
   assert.equal(save.doubloons, 12);
   // Only a finished run's doubloons go in; nothing else can add them.
   assert.throws(() => bankDoubloons(st, DATA, -5));
@@ -739,14 +741,14 @@ test('META-6 the save holds doubloons and ranks with a version, is written at ea
   bankDoubloons(st, DATA, 7);
   bankDoubloons(st, DATA, 5);
   const saved = JSON.parse(st.getItem(DATA.save.key));
-  assert.deepEqual(saved, { version: DATA.save.version, doubloons: 12, ranks: {} });
+  assert.deepEqual(saved, { ...emptySave(DATA), version: DATA.save.version, doubloons: 12, ranks: {} });
   // An older save (version 0: a bare doubloon count, or an object without a version) is migrated.
   assert.equal(migrateSave(9, DATA).doubloons, 9);
-  assert.deepEqual(migrateSave({ doubloons: 30 }, DATA), { version: DATA.save.version, doubloons: 30, ranks: {} });
+  assert.deepEqual(migrateSave({ doubloons: 30 }, DATA), { ...emptySave(DATA), version: DATA.save.version, doubloons: 30, ranks: {} });
   const old = store({ [DATA.save.key]: JSON.stringify({ doubloons: 40, ranks: { hullPlanks: 1 } }) });
   assert.equal(loadSave(old, DATA).doubloons, 40);
   bankDoubloons(old, DATA, 2);
-  assert.deepEqual(JSON.parse(old.getItem(DATA.save.key)), { version: DATA.save.version, doubloons: 42, ranks: { hullPlanks: 1 } });
+  assert.deepEqual(JSON.parse(old.getItem(DATA.save.key)), { ...emptySave(DATA), version: DATA.save.version, doubloons: 42, ranks: { hullPlanks: 1 }, paid: { ranks: { hullPlanks: [40] }, hulls: {} } });
   // A save that can't be read is kept aside, never wiped.
   const bad = store({ [DATA.save.key]: '{oops' });
   assert.equal(loadSave(bad, DATA).doubloons, 0);
@@ -845,9 +847,10 @@ test('CHEST-3 (Jack\'s #12 note) the evolution words come from the data: "twice 
   assert.match(chestText(d, r).body, /four times as often/);
   d.evo.blackpowderWake.cooldownMult = 0.4;
   assert.match(chestText(d, r).body, /2\.5× as often/);
-  const tb = chestText(DATA, { kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' }).body;
-  assert.match(tb, new RegExp(`\\+${DATA.evo.thunderBattery.extraShots} shots`));
-  assert.match(tb, new RegExp(`ring of ${DATA.evo.thunderBattery.ringShots} balls`));
+  const tb = x => chestText(x, { kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' }).body;
+  for (const [n, words] of [[1, '\\+1 shot,'], [2, '\\+2 shots,']]) { d.evo.thunderBattery.extraShots = n; assert.match(tb(d), new RegExp(words)); }
+  assert.match(tb(DATA), new RegExp(`\\+${DATA.evo.thunderBattery.extraShots} shots?,`));
+  assert.match(tb(DATA), new RegExp(`ring of ${DATA.evo.thunderBattery.ringShots} balls`));
 });
 
 test('CHEST-4 MOVE-1 (Jack\'s #12 note) turning the phone upright during a reveal doesn\'t use up its clock, so turning back never closes it', async () => {

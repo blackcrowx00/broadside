@@ -16,8 +16,15 @@
 // Seeds are 1000 + k × 7919, so the first 6 match `npm run simulate`.
 // --patch '{"xp":{"first":4}}' merges a what-if into every setup's copy of the
 // data (objects merge key by key; arrays and numbers replace), for balance work.
+// A key that isn't in the data stops the tool, so a typo can't pass for a result.
+// --bot recipe sails with the recipe bot (tools/recipe-bot.js), which goes for one
+// evolution; without it (or --bot plain) the plain bot of web/engine/bot.js sails.
 // --ranks '{"hullPlanks":3}' or --ranks max gives every run Shipyard ranks (META-5);
 // without it the bot sails with 0 ranks, so the numbers compare with earlier passes.
+// --hull brigantine or --hull frigate sails that hull (HULL-3); without it the bot sails the Sloop.
+// --evolved stormParrot (a list works; all = every one) gives each run that evolution from
+// the start, next to the usual Deck Cannons and with its recipe's crew member at level 1,
+// and prints how long the boss lasted for each.
 // Stuck: an exception, NaN, a pool overflow, normal foes over the CAP-1 cap,
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
@@ -28,8 +35,9 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { DATA } from '../web/data/index.js';
-import { createRun, step, running, results, xpToNext } from '../web/engine/sim.js';
+import { createRun, step, running, results, xpToNext, EV } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
+import { createRecipeBot } from './recipe-bot.js';
 import { cleanRanks } from '../web/engine/shipyard.js';
 
 const HZ = DATA.sim.tickHz;
@@ -41,12 +49,14 @@ const SETUPS = {
   gate20: d => { d.caps.maxCoverage = 0.20; return d; },
   alive60: d => { d.caps.maxAlive = d.caps.maxAlive.map(n => Math.round(n * 0.6)); return d; },
 };
+const BOTS = ['plain', 'recipe'];
 const seedOf = k => 1000 + k * 7919;
 
 // A copy of DATA with one switch changed. Functions don't exist in data, so a JSON copy is enough.
-function merge(d, p) {
+function merge(d, p, at = '') {
   for (const [k, v] of Object.entries(p)) {
-    if (v && typeof v === 'object' && !Array.isArray(v) && d[k] && typeof d[k] === 'object') merge(d[k], v); else d[k] = v;
+    if (!Object.hasOwn(d, k)) throw new Error(`--patch: no key called ${at}${k} in the data`);
+    if (v && typeof v === 'object' && !Array.isArray(v) && d[k] && typeof d[k] === 'object') merge(d[k], v, `${at}${k}.`); else d[k] = v;
   }
   return d;
 }
@@ -82,15 +92,26 @@ function newLeg() {
     hurt: 0, mended: 0, seaTicks: 0, calm: 0, longestCalm: 0, longestCalmAt: 0 };
 }
 
-function runOne({ setup, seed, god, start, patch, ranks }) {
+// A ship that starts with an evolution: it and the usual start weapon (unless that is what evolved), and its crew member.
+function evolvedStart(id) {
+  const r = DATA.evo.recipes.find(x => x.becomes === id);
+  if (!r) return {};
+  const first = DATA.run.startWeapon;
+  return { weapons: [{ id, from: r.weapon }, ...(r.weapon === first ? [] : [{ id: first, level: 1 }])], crew: [{ id: r.crew, level: 1 }] };
+}
+
+function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
   const data = dataFor(setup, patch);
   const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec)]);
   const cap = DATA.caps.maxCoverage;
   // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-4 makes it end).
   const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
-  const s = createRun(data, { seed, god, leg: start, ranks });
-  const r = { setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {},
+  const s = createRun(data, { seed, god, leg: start, ranks, hull, ...evolvedStart(evolved) });
+  const recipeBot = bot === 'recipe' ? createRecipeBot() : null, inputOf = recipeBot ? recipeBot.input : botInput;
+  const eliteNames = Object.keys(data.foes).filter(t => data.foes[t].elite), eliteTypes = eliteNames.map(t => s.typeIndex[t]);
+  const elitesCome = () => eliteNames.reduce((a, t) => a + (s.count.byType[t] || 0), 0);
+  const r = { evolved, bot, target: null, loot: {}, evos: [], setup, seed, god, start, err: null, legs: {}, levelAt60: null, levelEndLeg1: null, levelEndLeg2: null, levelAtBoss: null, bossSec: null, xpAt: {},
     goldFirstPort: null, buildAtBoss: null, calmToEnd: 0 };
   const buildOf = () => [...s.weapons.map(w => (w.from ? w.id : `${w.id}:${w.level}`)), ...s.crew.map(c => `${c.id}:${c.level}`)];
   // Every XP the ship has collected (XP-4, XP-5): the levels it has gained plus its progress.
@@ -103,8 +124,14 @@ function runOne({ setup, seed, god, start, patch, ranks }) {
       px0 = s.ship.x; py0 = s.ship.y;
       const t0 = s.tick, hull0 = s.ship.hull, max0 = s.ship.maxHull;
       if (s.mode === 'port' && ++portCalls > 1000) throw new Error('stuck in port');
-      step(s, botInput(s));
+      const come0 = elitesCome(), opened0 = s.chestsOpened;
+      step(s, inputOf(s));
+      // Elites that came, elites the ship sank (not the storm) and chests opened, by leg.
+      const loot = (r.loot[s.leg] ||= { come: 0, sunk: 0, chests: 0 });
+      loot.come += elitesCome() - come0; loot.chests += s.chestsOpened - opened0;
+      for (let i = 0; i < s.ev.n; i++) if (s.ev.type[i] === EV.SINK && eliteTypes.includes(s.ev.k[i])) loot.sunk++;
       s.ev.n = 0;
+      for (const w of s.weapons) if (w.from && w.id !== evolved && !r.evos.some(e => e.id === w.id)) r.evos.push({ id: w.id, leg: s.leg, sec: s.legTick / HZ });
       if (s.mode === 'levelUp' && (!s.picker || s.picker.cards.length !== data.levelUp.cards)) throw new Error('a level-up picker without its cards');
       if (s.mode === 'chest' && !s.reveals.length) throw new Error('a chest reveal without its reward');
       if (s.mode === 'port' && (!s.shop || s.shop.offers.length !== data.shop.offers)) throw new Error('a port without its offers');
@@ -129,7 +156,7 @@ function runOne({ setup, seed, god, start, patch, ranks }) {
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, p.gold, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
       if (p.gold < 0) throw new Error('gold below 0 (GOLD-3)');
       for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) throw new Error(`NaN in foe ${i}`);
-      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
+      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots', 'harpoons', 'boarders', 'flares']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
       let exemptAlive = 0;
       for (let i = 0; i < f.n; i++) if (exempt.has(s.types[f.type[i]])) exemptAlive++;
       if (data.caps.enabled && f.n - exemptAlive > maxAlive) throw new Error(`${f.n - exemptAlive} normal foes alive, over the cap of ${maxAlive}`);
@@ -178,6 +205,7 @@ function runOne({ setup, seed, god, start, patch, ranks }) {
     if (s.ending !== 'victory' && s.ending !== 'sunk') throw new Error(`ended as "${s.ending}"`);
     for (const [l, L] of Object.entries(r.legs)) if (L.minPath1s < 10) throw new Error(`ship held still on leg ${l}: it sailed ${L.minPath1s.toFixed(1)} px in 1 s`);
   } catch (e) { r.err = String(e.message || e); }
+  if (recipeBot && recipeBot.target) r.target = recipeBot.target.becomes;
   r.mode = s.mode; r.ending = s.ending; r.leg = s.leg; r.sec = s.tick / HZ; r.level = s.ship.level; r.sunk = s.ship.sunk;
   r.phase = s.phase; r.endLegSec = s.legTick / HZ; r.build = buildOf(); r.calmToEnd /= HZ;
   r.bossSec = bossAt >= 0 ? (s.tick - bossAt) / HZ : null;
@@ -195,18 +223,25 @@ if (!isMainThread) {
   const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const nSeeds = Number(arg('seeds', 100));
   const patch = arg('patch') ? JSON.parse(arg('patch')) : null;
+  const PATCHED = merge(JSON.parse(JSON.stringify(DATA)), patch || {}); // stops here on an unknown key
+  const bot = arg('bot', 'plain');
+  if (!BOTS.includes(bot)) throw new Error(`--bot: no bot called ${bot} (${BOTS.join(', ')})`);
   const ranks = !arg('ranks') ? {} : arg('ranks') === 'max'
     ? Object.fromEntries(Object.entries(DATA.meta.shipyard).map(([id, u]) => [id, u.maxRanks])) : cleanRanks(DATA, JSON.parse(arg('ranks')));
   for (const id in ranks) if (!Object.hasOwn(DATA.meta.shipyard, id)) throw new Error(`--ranks: no upgrade called ${id}`);
+  const hull = arg('hull', 'sloop');
+  if (!Object.hasOwn(DATA.hulls, hull)) throw new Error(`--hull: no hull called ${hull} (${Object.keys(DATA.hulls).join(', ')})`);
   const legs = String(arg('legs', '1,2,3')).split(',').map(Number);
   const setups = String(arg('setups', 'caps,noCaps,noLulls')).split(',');
   const passes = String(arg('passes', 'cover,play')).split(',');
   const start = Number(arg('start', 1));
+  const evo = arg('evolved', ''), evolvedList = evo === 'all' ? DATA.evo.recipes.map(x => x.becomes) : evo ? evo.split(',') : [''];
+  for (const id of evolvedList) if (id && !DATA.evo[id]) throw new Error(`--evolved: no evolution called ${id}`);
   const jobs = [];
-  for (const setup of setups) for (let k = 0; k < nSeeds; k++) {
+  for (const evolved of evolvedList) for (const setup of setups) for (let k = 0; k < nSeeds; k++) {
     // The play pass (stuck checks, how runs end) for every setup; the cover pass sees every tick of every leg.
-    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start, patch, ranks });
-    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start, patch, ranks });
+    if (passes.includes('cover')) jobs.push({ setup, seed: seedOf(k), god: true, start, patch, ranks, hull, evolved, bot });
+    if (passes.includes('play')) jobs.push({ setup, seed: seedOf(k), god: false, start, patch, ranks, hull, evolved, bot });
   }
   const t0 = Date.now();
   const runs = [];
@@ -232,13 +267,24 @@ if (!isMainThread) {
   // One record per run and leg it reached, for the per-leg tables.
   const legRecs = runs.flatMap(r => Object.entries(r.legs).map(([l, L]) => ({ ...L, leg: Number(l), setup: r.setup, seed: r.seed, god: r.god })));
   console.log(`Broadside playtest: ${nSeeds} seeds × setups ${setups.join(', ')}, whole runs from leg ${start} (${jobs.length} runs, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  console.log(`  Bot: ${bot}; hull: ${DATA.hulls[hull].name}`);
   if (Object.keys(ranks).length) console.log(`  Shipyard ranks: ${JSON.stringify(ranks)}`);
   if (patch) console.log(`  what-if patch: ${JSON.stringify(patch)}`);
   const stuck = runs.filter(r => r.err);
+  // Runs that started evolved: how long the boss lasted, for each evolution.
+  if (evo) {
+    console.log('\nStarted already evolved (play pass: wins / sunk on leg 1, 2, 3; boss fight in wins, mean, lowest to highest | unsinkable: boss fight; the evolution\'s share of the damage)');
+    const span = xs => (xs.length ? `${mean(xs).toFixed(0)} s (${Math.min(...xs).toFixed(0)} to ${Math.max(...xs).toFixed(0)}, ${xs.length})` : '-');
+    for (const id of evolvedList) {
+      const of = god => runs.filter(r => r.evolved === id && r.god === god && !r.err), play = of(false), won = play.filter(r => r.ending === 'victory');
+      const share = of(true).map(r => (r.damage.find(d => d.id === id) || { share: 0 }).share);
+      console.log(`  ${id.padEnd(16)} ${won.length} / ${[1, 2, 3].map(l => play.filter(r => r.ending === 'sunk' && r.leg === l).length).join(', ')} of ${play.length}; ${span(won.map(r => r.bossSec))} | ${span(of(true).filter(r => r.ending === 'victory').map(r => r.bossSec))}; ${pct(mean(share))}`);
+    }
+  }
   console.log(`\nStuck runs: ${stuck.length}`);
   for (const r of stuck) console.log(`  ${r.setup} seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`);
   const slow = legRecs.reduce((a, b) => (b.minPath1s < a.minPath1s ? b : a));
-  console.log(`  Least sailing in any 1 s: ${slow.minPath1s.toFixed(1)} px (${slow.setup} seed ${slow.seed} leg ${slow.leg}${slow.god ? ', unsinkable' : ''}); full speed is ${DATA.ship.speedPxPerSec} px.`);
+  console.log(`  Least sailing in any 1 s: ${slow.minPath1s.toFixed(1)} px (${slow.setup} seed ${slow.seed} leg ${slow.leg}${slow.god ? ', unsinkable' : ''}); full speed is ${DATA.hulls[hull].speedPxPerSec} px.`);
 
   // How whole runs end.
   console.log('\nHow runs end (setup, pass: Victory / sunk on leg 1, 2, 3; level at 1:00 and at the end of leg 1; boss fight length; gold earned at sea and doubloons)');
@@ -318,6 +364,48 @@ if (!isMainThread) {
     const wins = rs.filter(r => r.ending === 'victory');
     const tail = [...wins].sort((a, b) => b.calmToEnd - a.calmToEnd).slice(0, 5);
     console.log(`  wins: no hull lost in the last ${tail.map(r => `${r.calmToEnd.toFixed(0)} s (seed ${r.seed})`).join(', ')}`);
+    // Each weapon over whole runs: how often it was aboard at the end, those runs' wins, and its share of their damage
+    // (an evolution counts for its base weapon too).
+    const base = Object.fromEntries(DATA.evo.recipes.map(r => [r.becomes, r.weapon]));
+    console.log('  over whole runs, by weapon carried at the end: runs, wins, share of the damage (mean, lowest to highest), mean level');
+    for (const id of Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind)) {
+      const own = r => r.build.map(x => x.split(':')).find(([w]) => w === id || base[w] === id);
+      const xs = rs.filter(own);
+      if (!xs.length) { console.log(`    ${id.padEnd(16)}    0`); continue; }
+      const share = xs.map(r => r.damage.filter(d => d.id === id || base[d.id] === id).reduce((a, d) => a + d.share, 0)), won = xs.filter(r => r.ending === 'victory').length;
+      console.log(`    ${id.padEnd(16)} ${String(xs.length).padStart(4)} ${String(won).padStart(4)} (${(100 * won / xs.length).toFixed(0)}%)  ${pct(mean(share)).padStart(6)} (${pct(Math.min(...share))} to ${pct(Math.max(...share))})  level ${mean(xs.map(r => Number(own(r)[1] || DATA.weapons.maxLevel))).toFixed(1)}`);
+    }
+    // Evolutions reached in play (not the ones a run started with).
+    const evs = rs.flatMap(r => r.evos), by = {};
+    for (const e of evs) by[e.id] = (by[e.id] || 0) + 1;
+    console.log(`  evolved something: ${rs.filter(r => r.evos.length).length} of ${rs.length} runs, ${evs.length} evolutions (on leg 2: ${evs.filter(e => e.leg === 2).length}, leg 3: ${evs.filter(e => e.leg === 3).length}): ${Object.entries(by).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`);
+    // EVO-1: ready means the weapon at evo.weaponLevel or higher (as patched) and the crew member aboard.
+    const need = PATCHED.evo.weaponLevel, levelIn = (r, id) => { const b = r.build.find(x => x.startsWith(`${id}:`)); return b ? Number(b.split(':')[1]) : 0; };
+    const readyAtEnd = (r, x) => levelIn(r, x.weapon) >= need && levelIn(r, x.crew) > 0;
+    const ready = rs.filter(r => PATCHED.evo.recipes.some(x => readyAtEnd(r, x))).length;
+    console.log(`  ended with a recipe ready (weapon at level ${need} or higher) but no chest for it: ${ready}; ended with any weapon at level ${need} or higher: ${rs.filter(r => Object.keys(DATA.weapons).some(id => levelIn(r, id) >= need)).length}`);
+    const wonOf = xs => { const n = xs.filter(r => r.ending === 'victory').length; return `${n} of ${xs.length} won${xs.length ? ` (${(100 * n / xs.length).toFixed(0)}%)` : ''}`; };
+    console.log(`  runs that evolved something: ${wonOf(rs.filter(r => r.evos.length))}; runs that didn't: ${wonOf(rs.filter(r => !r.evos.length))}; of those, the ones that reached the boss: ${wonOf(rs.filter(r => !r.evos.length && r.bossSec != null))}`);
+    console.log('  elites come / sunk by the ship, chests opened, all runs together (and a run that reached the leg):');
+    for (const leg of legs) {
+      const xs = rs.map(r => r.loot[leg]).filter(Boolean), sum = k => xs.reduce((a, x) => a + x[k], 0), per = k => (sum(k) / xs.length).toFixed(2);
+      if (xs.length) console.log(`    leg ${leg}: ${sum('come')} / ${sum('sunk')}, ${sum('chests')} chests (${per('come')} / ${per('sunk')}, ${per('chests')}; ${xs.length} runs)`);
+    }
+    if (bot === 'recipe') {
+      console.log('  by target: runs, evolved it, ended with it ready but not evolved, wins');
+      for (const x of [...PATCHED.evo.recipes, null]) {
+        const xs = rs.filter(r => r.target === (x && x.becomes));
+        if (!xs.length) continue;
+        const got = x ? xs.filter(r => r.evos.some(e => e.id === x.becomes)) : [];
+        console.log(`    ${(x ? x.becomes : 'no target').padEnd(16)} ${String(xs.length).padStart(4)}  ${String(got.length).padStart(4)}  ${String(x ? xs.filter(r => readyAtEnd(r, x)).length : 0).padStart(4)}  ${wonOf(xs)}; evolved it: ${wonOf(got)}`);
+      }
+    } else {
+      console.log('  by evolution (the plain bot has no target): runs that evolved it, wins');
+      for (const x of PATCHED.evo.recipes) {
+        const xs = rs.filter(r => r.evos.some(e => e.id === x.becomes));
+        if (xs.length) console.log(`    ${x.becomes.padEnd(16)} ${wonOf(xs)}`);
+      }
+    }
     // Win rate and boss fight by what the ship carried at the boss (weapons and evolutions; crew).
     const has = {}; for (const r of rs.filter(r => r.buildAtBoss)) for (const it of new Set(r.buildAtBoss.map(x => x.split(':')[0]))) (has[it] ||= []).push(r);
     console.log('  at the boss, by item carried: runs, wins, boss fight mean (wins), top damage share mean');

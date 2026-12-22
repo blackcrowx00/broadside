@@ -17,7 +17,11 @@ import { data, run, near } from './helpers.js';
 
 const YARD = DATA.meta.shipyard, IDS = Object.keys(YARD), KEY = DATA.save.key;
 const MAX = Object.fromEntries(IDS.map(id => [id, YARD[id].maxRanks]));
-const bankOf = (doubloons, ranks = {}) => ({ version: DATA.save.version, doubloons, ranks });
+// A whole version 2 save (META-7) with these ranks, each paid for at the costs in the table.
+const bankOf = (doubloons, ranks = {}) => ({
+  version: DATA.save.version, doubloons, ranks, hulls: ['sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' },
+  paid: { ranks: Object.fromEntries(Object.entries(ranks).filter(([id]) => YARD[id]).map(([id, n]) => [id, Array.from({ length: Math.min(n, YARD[id].maxRanks) }, (_, k) => YARD[id].costBase + YARD[id].costStep * k)])), hulls: {} },
+});
 function store(init = {}) {
   const m = new Map(Object.entries(init));
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), map: m };
@@ -40,7 +44,7 @@ test('META-3 buying a rank takes its cost and adds one rank, and changes nothing
   const before = { ...bankOf(100, { gunCrew: 1 }), later: 'kept' };
   const copy = structuredClone(before);
   const r = buyRank(DATA, before, 'hullPlanks');
-  assert.deepEqual(r.bank, { ...copy, doubloons: 60, ranks: { gunCrew: 1, hullPlanks: 1 } });
+  assert.deepEqual(r.bank, { ...copy, doubloons: 60, ranks: { gunCrew: 1, hullPlanks: 1 }, paid: { ranks: { gunCrew: [50], hullPlanks: [40] }, hulls: {} } });
   assert.deepEqual([r.cost, r.rank], [40, 1]);
   assert.deepEqual(before, copy, 'the old bank is not changed (pure)');
   assert.equal(buyRank(DATA, r.bank, 'hullPlanks').bank.doubloons, 0, 'exactly enough is enough');
@@ -65,14 +69,14 @@ test('META-4 Refund All gives back exactly what was spent and resets every rank,
     let b = bankOf(150 + 37 * k), spent = 0;
     for (let i = 0; i < 30; i++) { const x = buyRank(DATA, b, IDS[(i * 7 + k * (i + 3)) % IDS.length]); if (!x.error) { b = x.bank; spent += x.cost; } }
     assert.ok(spent > 0);
-    assert.equal(spentOn(DATA, b.ranks), spent);
+    assert.equal(spentOn(DATA, b), spent);
     const r = refundAll(DATA, b);
     assert.equal(r.back, spent);
     assert.equal(r.bank.doubloons, 150 + 37 * k, 'back to where it began');
     assert.deepEqual(r.bank.ranks, {});
     assert.equal(refundAll(DATA, r.bank).error, 'nothing', 'a second refund pays nothing');
   }
-  assert.equal(spentOn(DATA, MAX), 400 + 500 + 180 + 135 + 270, 'every rank');
+  assert.equal(spentOn(DATA, { ranks: MAX }), 400 + 500 + 180 + 135 + 270, 'every rank');
 });
 
 test('META-4 the refund follows meta.refundShare, in whole doubloons', () => {
@@ -163,12 +167,12 @@ test('META-6 bad ranks in a save (over the max, negative, unknown, not numbers) 
 });
 
 test('META-6 a rank this version doesn\'t know (a newer save) has no effect and is kept through a buy and a refund', () => {
-  const st = store({ [KEY]: JSON.stringify({ version: 2, doubloons: 100, ranks: { newThing: 2 }, hulls: ['sloop'] }) });
-  assert.equal(spentOn(DATA, cleanRanks(DATA, { newThing: 2 })), 0);
+  const st = store({ [KEY]: JSON.stringify({ ...bankOf(100, { newThing: 2 }), version: 3, later: ['kept'] }) });
+  assert.equal(spentOn(DATA, { ranks: cleanRanks(DATA, { newThing: 2 }) }), 0);
   changeShipyard(st, DATA, 'buy', 'hullPlanks');
-  assert.deepEqual(saved(st), { version: 2, doubloons: 60, ranks: { newThing: 2, hullPlanks: 1 }, hulls: ['sloop'] });
+  assert.deepEqual(saved(st), { ...bankOf(60, { newThing: 2, hullPlanks: 1 }), version: 3, later: ['kept'] });
   changeShipyard(st, DATA, 'refund');
-  assert.deepEqual(saved(st), { version: 2, doubloons: 100, ranks: { newThing: 2 }, hulls: ['sloop'] });
+  assert.deepEqual(saved(st), { ...bankOf(100, { newThing: 2 }), version: 3, later: ['kept'] });
 });
 
 test('META-6 every Shipyard change is written at once, and a reload reads the same bank', () => {

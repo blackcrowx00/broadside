@@ -79,6 +79,13 @@ export function createSpriteBank(paletteName = 'sunny') {
     return true;
   }
 
+  // Give one grid's canvases back (the ship's old paint).
+  function forget(rows) {
+    const e = cache.get(rows);
+    if (e) for (const k in e) e[k].width = e[k].height = 0;
+    cache.delete(rows);
+  }
+
   // Frame index for a sprite at a time (seconds), with a per-thing offset.
   function frameAt(sprite, time, offset = 0) {
     const n = sprite.dirs ? sprite.frames[0].length : sprite.frames.length;
@@ -93,5 +100,5 @@ export function createSpriteBank(paletteName = 'sunny') {
     ctx.drawImage(c, Math.round(x) - fx, Math.round(y) - ay);
   }
 
-  return { get, frameAt, draw, free, get painted() { return painted; } };
+  return { get, frameAt, draw, free, forget, get painted() { return painted; } };
 }

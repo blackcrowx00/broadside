@@ -25,7 +25,7 @@ test('RUN-11 each leg has its own palette, and it changes at Cast Off, not on ar
 
 test('RUN-11 which leg is painted ahead: the next one anywhere in port, the first one between runs, the one being sailed at sea', () => {
   for (const m of ['port', 'shop', 'tavern', 'tide', 'wheel', 'wheelPick']) assert.equal(legToPrepare(m, 1, 1), 2, m);
-  for (const m of ['title', 'over', 'shipyard']) assert.equal(legToPrepare(m, 3, 1), 1, m);
+  for (const m of ['title', 'over', 'shipyard', 'ships']) assert.equal(legToPrepare(m, 3, 1), 1, m);
   for (const m of ['play', 'paused', 'levelUp', 'chest', 'rotate']) assert.equal(legToPrepare(m, 2, 1), 2, m);
 });
 

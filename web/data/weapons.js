@@ -4,7 +4,9 @@
 // `levels` lists what levels 2 to 8 add, in order: { stat: amount } adds a
 // flat amount; { statPct: n } changes that stat by n percent of its base.
 // `kind` says which rule fires it: cannons (GUN-3, or GUN-S with gun.mode
-// "sides"), kegs (GUN-6), parrot (GUN-7), mortar (GUN-8).
+// "sides"), kegs (GUN-6), parrot (GUN-7), mortar (GUN-8), swivel (GUN-12),
+// grapeshot (GUN-13), chain (GUN-14), harpoon (GUN-15), boarders (GUN-16),
+// flares (GUN-17).
 export const gun = {
   mode: 'allAround', // owner's decision; "sides" is an unused alternate (GUN-S)
   sideSpreadDeg: 20, // unused alternate, sides only
@@ -45,15 +47,66 @@ export const weapons = {
     damage: 30, cooldownSec: 3.0, rangePx: 160, shells: 1, flightSec: 0.8, blastPx: 28,
     levels: [{ damage: 10 }, { shells: 1 }, { blastPx: 6 }, { cooldownSecPct: -15 }, { shells: 1 }, { damage: 10 }, { shells: 1 }],
   },
+  swivelGun: {
+    name: 'Swivel Gun', kind: 'swivel',
+    weight: 1,
+    damage: 4, cooldownSec: 0.3, rangePx: 130, arcDeg: 20, shots: 1, gapPx: 5, shotSpeedPxPerSec: 260, pierce: 1, shotRadiusPx: 2,
+    levels: [{ damage: 1 }, { cooldownSecPct: -15 }, { shots: 1 }, { damage: 1 }, { pierce: 1 }, { cooldownSecPct: -15 }, { shots: 1 }],
+  },
+  grapeshot: {
+    name: 'Grapeshot', kind: 'grapeshot',
+    weight: 1,
+    damage: 5, cooldownSec: 1.4, rangePx: 75, coneDeg: 50, shots: 5, shotSpeedPxPerSec: 240, pierce: 1, shotRadiusPx: 2,
+    levels: [{ shots: 1 }, { damage: 2 }, { rangePx: 15 }, { cooldownSecPct: -15 }, { shots: 2 }, { damage: 2 }, { pierce: 1 }],
+  },
+  chainShot: {
+    name: 'Chain Shot', kind: 'chain',
+    weight: 1,
+    damage: 14, cooldownSec: 2.6, rangePx: 160, shots: 1, shotSpeedPxPerSec: 130, pierce: 5, shotRadiusPx: 8, slowPct: 40, slowSec: 1.5,
+    levels: [{ damage: 4 }, { pierce: 2 }, { cooldownSecPct: -15 }, { shots: 1 }, { pierce: 2 }, { damage: 6 }, { shots: 1 }],
+  },
+  harpoonLine: {
+    name: 'Harpoon Line', kind: 'harpoon',
+    weight: 1,
+    damage: 30, cooldownSec: 3.0, rangePx: 150, hooks: 1, pullPx: 70, pullSec: 0.5, stopPx: 34, dragDamage: 10,
+    levels: [{ damage: 10 }, { pullPx: 20 }, { hooks: 1 }, { cooldownSecPct: -15 }, { dragDamage: 8 }, { damage: 20 }, { hooks: 1 }],
+  },
+  boardingCrew: {
+    name: 'Boarding Crew', kind: 'boarders',
+    weight: 1,
+    damage: 5, cooldownSec: 6, boarders: 2, leapPx: 80, aboardSec: 4, hitIntervalSec: 0.5, recallPx: 170,
+    levels: [{ damage: 1 }, { boarders: 1 }, { leapPx: 20 }, { aboardSec: 2 }, { boarders: 1 }, { damage: 2 }, { cooldownSecPct: -20 }],
+  },
+  signalFlares: {
+    name: 'Signal Flares', kind: 'flares',
+    weight: 1,
+    damage: 5, cooldownSec: 2.0, flares: 1, distPx: [35, 50, 65, 80], flightSec: 0.5, burnSec: 3, burnTickSec: 0.5, patchPx: 18,
+    levels: [{ damage: 2 }, { flares: 1 }, { patchPx: 4 }, { cooldownSecPct: -10 }, { burnSec: 1 }, { damage: 3 }, { flares: 1 }],
+  },
 };
 
 export const evo = {
   minLeg: 2,
+  weaponLevel: 6, // EVO-1: the level a recipe's weapon needs
   recipes: [
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
+    { weapon: 'parrot', crew: 'lookout', becomes: 'stormParrot' },
+    { weapon: 'harpoonLine', crew: 'sailmaker', becomes: 'tideTakerLine' },
+    { weapon: 'chainShot', crew: 'spyglass', becomes: 'mastBreaker' },
+    { weapon: 'swivelGun', crew: 'ironFigurehead', becomes: 'ramBattery' },
+    { weapon: 'boardingCrew', crew: 'shipsCook', becomes: 'boardingParty' },
+    { weapon: 'grapeshot', crew: 'salvager', becomes: 'scrapStorm' },
+    { weapon: 'signalFlares', crew: 'luckyDoubloon', becomes: 'starfall' },
   ],
-  // EVO-5, EVO-6. An evolved weapon keeps its base weapon's kind and level-8 stats.
-  thunderBattery: { name: 'Thunder Battery', extraShots: 2, ringEvery: 4, ringShots: 12 },
+  // EVO-5, EVO-6, EVO-8 to EVO-14. An evolved weapon keeps its base weapon's kind and level-8 stats.
+  thunderBattery: { name: 'Thunder Battery', extraShots: 1, ringEvery: 4, ringShots: 10 },
   blackpowderWake: { name: 'Blackpowder Wake', cooldownMult: 0.5, chainPx: 40 },
+  stormParrot: { name: 'Storm Parrot', boltSec: 2, boltDamage: 70, gatherSec: 45 },
+  tideTakerLine: { name: 'Tide-Taker Line', extraHooks: 1, whipDamage: 40, whipPx: 28 },
+  mastBreaker: { name: 'Mast Breaker', radiusMult: 1.5, slowPct: 100, holdSec: 1.0 },
+  ramBattery: { name: 'Ram Battery', ramDamage: 40, ramShots: 8, ramSpreadDeg: 120, ramEverySec: 0.5 },
+  boardingParty: { name: 'Boarding Party', extraBoarders: 2 },
+  scrapStorm: { name: 'Scrap Storm', cones: 3 },
+  starfall: { name: 'Starfall', extraFlares: 1, starDamage: 25, burnSec: 2 },
 };

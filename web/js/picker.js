@@ -21,14 +21,18 @@ export function keyCard(code) {
 const STAT_WORDS = {
   damage: 'damage', shots: 'shot', pierce: 'pierce', count: '', blastPx: 'blast', cooldownSec: 'cooldown',
   orbitDegPerSec: '°/s orbit speed', orbitPx: 'orbit', shells: 'shell', rangePx: 'range',
+  hooks: 'hook', pullPx: 'pull', dragDamage: 'drag damage', boarders: 'boarder', leapPx: 'leap reach', aboardSec: 's aboard',
+  flares: 'flare', patchPx: 'patch size', burnSec: 's burning',
 };
-const COUNT_NOUN = { powderKegs: 'keg', parrot: 'parrot' };
+// Weapons with their own word for a stat.
+const NOUNS = { powderKegs: { count: 'keg' }, parrot: { count: 'parrot' }, grapeshot: { shots: 'pellet' }, chainShot: { shots: 'chain' } };
+const COUNTED = ['shots', 'shells', 'count', 'hooks', 'boarders', 'flares']; // these take an s
 function addWords(id, add) {
   return Object.entries(add).map(([k, v]) => {
     const sign = v > 0 ? '+' : '−';
     if (k.endsWith('Pct')) return `${sign}${Math.abs(v)}% ${STAT_WORDS[k.slice(0, -3)] || k.slice(0, -3)}`;
-    const noun = k === 'count' ? COUNT_NOUN[id] || 'more' : STAT_WORDS[k] || k;
-    const plural = Math.abs(v) !== 1 && (k === 'shots' || k === 'shells' || k === 'count') ? 's' : '';
+    const noun = (NOUNS[id] && NOUNS[id][k]) || STAT_WORDS[k] || (k === 'count' ? 'more' : k);
+    const plural = Math.abs(v) !== 1 && COUNTED.includes(k) ? 's' : '';
     return noun.startsWith('°') ? `${sign}${Math.abs(v)}${noun}` : `${sign}${Math.abs(v)} ${noun}${plural}`;
   }).join(', ');
 }
@@ -43,6 +47,10 @@ function crewWords(def) {
   if (def.hullPerSink) out.push(`repairs ${def.hullPerSink} hull per foe sunk`);
   if (def.maxHull) out.push(`+${def.maxHull} max hull (and repairs ${def.maxHull})`);
   if (def.speedPct) out.push(`+${def.speedPct}% speed`);
+  if (def.reachPct) out.push(`+${def.reachPct}% weapon range and shot speed`);
+  if (def.hitCutPct) out.push(`−${def.hitCutPct}% damage from hits`);
+  if (def.goldPct) out.push(`+${def.goldPct}% gold from coins`);
+  if (def.xpPct) out.push(`+${def.xpPct}% XP from gems`);
   if (def.rerollsPerLevel) out.push(`+${def.rerollsPerLevel} level-up reroll`);
   return out.join(', ');
 }
@@ -73,4 +81,10 @@ const WEAPON_BLURB = {
   kegs: 'Drops kegs behind the ship that blow up.',
   parrot: 'Parrots circle the ship and peck foes.',
   mortar: 'Lobs shells at the farthest foes on screen.',
+  swivel: 'Quick shots straight ahead: point the ship to aim.',
+  grapeshot: 'A short, wide blast of pellets at the nearest foe.',
+  chain: 'A spinning chain cuts through far foes and slows them.',
+  harpoon: 'Hooks the toughest foe and drags it in through the rest.',
+  boarders: 'Your crew leap onto foes nearby and fight there.',
+  flares: 'Flares burn on the water around the ship.',
 };

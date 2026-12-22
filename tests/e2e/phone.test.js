@@ -13,10 +13,14 @@
 //   frames per second (headless Chromium draws in software: a rough guide).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../../tools/serve.js';
 import { newPage, fastForward } from '../../tools/browser-kit.js';
 import { DATA } from '../../web/data/index.js';
+import { VERSION } from '../../web/version.js';
 import { createRun, step, fingerprint } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 
@@ -26,10 +30,10 @@ const PHONES = [
   { name: 'iPhone 15', width: 852, height: 393, dsf: 3, safe: [59, 59, 0, 21] },
   { name: 'iPhone 15 Pro Max', width: 932, height: 430, dsf: 3, safe: [59, 59, 0, 21] },
 ];
-// The worst coverage moment in docs/PLAYTESTS.md is this seed at 166 s in Node (44.7%). Chromium's
-// Math.sin, Math.cos and Math.atan2 round differently, so the browser's run drifts from Node's
-// and its busiest moment comes elsewhere; the last check below reports when the drift shows.
-const BUSY = { seed: 602844, leg: 3, sec: 164 };
+// The busiest spell of 60 leg 3 starts, looked for in Chromium itself on balance pass 2's numbers
+// (docs/PLAYTESTS.md, "Playing the Content build"): 25% to 29% covered, about 235 foes. New numbers
+// change every run, so the check below fails if this screen is no longer busy: then pick a new seed.
+const BUSY = { seed: 40595, leg: 3, sec: 104, minFoes: 150 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let server, browser, base;
@@ -102,6 +106,28 @@ for (const phone of PHONES) {
   });
 }
 
+for (const phone of PHONES.slice(0, 2)) {
+  test(`${phone.name}: the Wheel's odds list can be read, nothing drawn over the names (TAV-5)`, async () => {
+    const { context, page } = await open(phone, '?seed=1000&god=1');
+    await page.tap('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 100; s.leg = 1; s.toPort = true; });
+    await page.waitForSelector('#port:not([hidden])');
+    await page.tap('#tavern');
+    await page.waitForSelector('#tavernmenu:not([hidden])');
+    await page.tap('#tavgames button:last-child');
+    await page.waitForSelector('#wheel:not([hidden])');
+    const rows = await page.$$eval('#wheelodds li', lis => lis.map(li => {
+      const [a, b] = [li.querySelector('.swatch'), li.querySelector('b')].map(e => e.getBoundingClientRect());
+      return { name: li.querySelector('b').textContent, over: a.right - b.left };
+    }));
+    assert.ok(rows.length > 0, 'the odds are listed');
+    for (const r of rows) assert.ok(r.over <= 0.5, `${phone.name}: the colour box covers ${r.over.toFixed(0)} px of "${r.name}"`);
+    assert.deepEqual(page.errors, [], 'no page or console errors');
+    await context.close();
+  });
+}
+
 test('busy leg 3 run: drawn coverage and frames per second (iPhone 15)', async () => {
   const phone = PHONES[1];
   const { context, page } = await open(phone, `?leg=${BUSY.leg}&seed=${BUSY.seed}&auto=1&god=1`);
@@ -131,6 +157,7 @@ test('busy leg 3 run: drawn coverage and frames per second (iPhone 15)', async (
     + ` drawn coverage ${samples.map(x => pct(x.drawn)).join(', ')}; reference-view coverage ${samples.map(x => pct(x.ref)).join(', ')};`
     + ` ${samples.map(x => x.foes).join(', ')} foes; ${fps.join(', ')} fps`);
   assert.ok(samples.at(-1).tick > samples[0].tick, 'the run keeps going');
+  assert.ok(samples[0].foes >= BUSY.minFoes, `a busy screen: ${samples[0].foes} foes, at least ${BUSY.minFoes} wanted (choose a new BUSY seed)`);
   assert.ok(samples.every(x => Number.isFinite(x.drawn) && x.drawn >= 0 && x.drawn <= 1), 'drawn coverage is a real number');
   assert.ok(Math.min(...fps) > 0, 'frames are drawn');
   assert.deepEqual(page.errors, [], 'no page or console errors');
@@ -158,3 +185,36 @@ test('same seed in Chromium and in Node (DET-2 across engines, reported only)', 
   assert.equal(inPage.length, inNode.length, 'both runs reach the end');
   await context.close();
 });
+
+// A release reaches a phone that has an older version cached: the first visit still shows the old one and
+// fetches the new one, the second shows the new one. The old version here is this game with 0.0.1 in
+// version.js and sw.js. With `max-age=600` the browser keeps its own copy of each file for 10 minutes, as a
+// static host may ask it to; the new cache must not be filled from those old copies.
+for (const cacheControl of ['no-cache', 'max-age=600']) {
+  test(`an update from an older cached version arrives (files sent with ${cacheControl})`, async () => {
+    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+    let old = true;
+    const host = createServer(async (req, res) => {
+      const path = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+      try {
+        let body = await readFile(new URL(`../../web${path}`, import.meta.url));
+        if (old && (path === '/version.js' || path === '/sw.js')) body = String(body).replaceAll(`'${VERSION}'`, "'0.0.1'");
+        res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': cacheControl }).end(body);
+      } catch { res.writeHead(404).end(); }
+    });
+    await new Promise(r => host.listen(0, r));
+    const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+    const shown = () => page.waitForFunction(() => window.__game).then(() => page.evaluate(() => window.__game.version));
+    try {
+      await page.goto(`http://localhost:${host.address().port}/`);
+      assert.equal(await shown(), '0.0.1');
+      await page.waitForFunction(() => navigator.serviceWorker.controller);
+      old = false;
+      await page.reload();
+      assert.equal(await shown(), '0.0.1', 'the first visit after a release still opens from the cache');
+      for (let k = 0; k < 75 && await page.evaluate(async () => (await caches.keys()).join()) !== `broadside-${VERSION}`; k++) await sleep(200);
+      await page.reload();
+      assert.equal(await shown(), VERSION, 'the second visit has the new version');
+    } finally { await context.close(); host.closeAllConnections(); host.close(); }
+  });
+}

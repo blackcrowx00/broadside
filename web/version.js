@@ -1,2 +1,2 @@
 // The game's version. Bump it here, in web/sw.js and in package.json for every release (a test checks).
-export const VERSION = '0.2.4';
+export const VERSION = '0.3.0';

@@ -5,15 +5,16 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind } from '../engine/sim.js';
+import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
+import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
+import { createLookWatch } from './looks.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
-import * as PLAYER from '../art/sprites/player.js';
 import * as ENEMIES from '../art/sprites/enemies.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
 import * as EFFECTS from '../art/sprites/effects.js';
@@ -22,10 +23,16 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14 };
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
-const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
+const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
+  // Heron's Content art: the harpoon's flight out and how long a hook with nothing to drag shows (seconds), its rope's slack,
+  // a boarder's leap (seconds, height), and a flare's arc.
+  hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
+const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
+const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
+const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
 const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
@@ -34,10 +41,13 @@ export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
-  const shipSprite = PLAYER.sloop;
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
+  // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
+  const chainR = id => { const e = data.evo.recipes.find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
+  const SHOT = { swivel: () => ARMS.swivelBall, grapeshot: () => ARMS.grapePellet, chain: id => nearestR(CHAINS, chainR(id)) }; // the rest fire cannonballs
+  const shotSprites = dmgIdsOf(data).map(id => { const pick = SHOT[weaponKind(data, id)]; return pick ? pick(id) : PICKUPS.cannonball; });
   const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
   const probe = document.createElement('div');
@@ -78,15 +88,26 @@ export function createRenderer(canvas, data) {
       if (white) { jobs.push([rows, false, true]); if (flip) jobs.push([rows, true, true]); }
     }
   };
-  need(shipSprite, { white: true });
   for (const spr of new Set(foeSprites)) need(spr, { flip: !spr.dirs, white: true });
   for (const spr of new Set(sinkSprites)) if (spr) need(spr, { flip: true });
   for (const fl of flashes) for (const rows of fl.frames) jobs.push([rows]);
   need(ARMS.parrot, { flip: true });
+  need(ARMS.boarder, { flip: true });
+  need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   const seas = createSeas(makeSea, jobs, () => performance.now());
+  // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
+  let ship = null, dressed = '';
+  const lookNow = createLookWatch(data);
+  function dress(hull, paint) {
+    const key = `${hull}:${paint.sail}:${paint.trim}`;
+    if (key === dressed) return;
+    dressed = key;
+    ship = dressShip(hull, paint);
+    seas.setShip(ship.jobs);
+  }
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
 
@@ -137,6 +158,12 @@ export function createRenderer(canvas, data) {
       else if (t === EV.BLAST) {
         pushFx(shellBlast[ev.k[i]] ? FX.SHELL_BLAST : FX.BLAST, ev.x[i], ev.y[i], ev.v[i]);
       }
+      else if (t === EV.HARPOON) pushFx(FX.HOOK, ev.x[i], ev.y[i], ev.k[i]);
+      else if (t === EV.BOARDER_HOME) pushFx(FX.HOME, ev.x[i], ev.y[i]);
+      else if (t === EV.FLARE_OUT) pushFx(FX.PATCH_OUT, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.BOLT) pushFx(FX.BOLT, ev.x[i], ev.y[i]);
+      else if (t === EV.WHIP) pushFx(FX.WHIP, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.STAR) pushFx(FX.STAR, ev.x[i], ev.y[i], ev.v[i]);
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
     ev.n = 0;
@@ -153,7 +180,10 @@ export function createRenderer(canvas, data) {
   }
   const gemSprite = (p, i) => (p.val[i] >= data.gems.value.large ? PICKUPS.gemLarge : p.val[i] >= data.gems.value.medium ? PICKUPS.gemMedium : PICKUPS.gemSmall);
 
-  function draw(s, frameDt) {
+  // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
+  function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
+    dress(hull || s.hull, paint);
+    const look = lookNow(s);
     time += frameDt;
     sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
     bank = sea.bank;
@@ -174,6 +204,19 @@ export function createRenderer(canvas, data) {
     b.setTransform(1, 0, 0, 1, -camX, -camY);
 
     const m = 40, x0 = camX - m, x1 = camX + bufW + m, y0 = camY - m, y1 = camY + bufH + m;
+
+    // Signal Flares' burning patches (GUN-17) lie on the water, under everything afloat; then each burns out.
+    const fl = s.flares;
+    for (let i = 0; i < fl.n; i++) {
+      if (s.tick < fl.land[i]) continue;
+      const spr = nearestR(PATCH, fl.r[i]);
+      bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, fl.num[i] * 1.7)], fl.x[i], fl.y[i]); // each at its own point in the loop
+    }
+    for (let i = 0; i < fx.n; i++) {
+      if (fx.kind[i] !== FX.PATCH_OUT) continue;
+      const spr = nearestR(PATCH_OUT, fx.v[i]), fr = Math.floor(fx.age[i] * spr.fps);
+      if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
+    }
 
     // Water layer: smoke and splashes sit under the ships (art/README.md).
     for (let i = 0; i < fx.n; i++) {
@@ -220,20 +263,18 @@ export function createRenderer(canvas, data) {
       order[n++] = i;
     }
     const sorted = order.subarray(0, n).sort((a, c) => f.y[a] - f.y[c]);
-    let shipDrawn = false;
+    let shipDrawn = !!hull;
     const drawShip = () => {
       shipDrawn = true;
-      const dir = dirIndex(p.heading, shipSprite.dirs);
-      const frames = shipSprite.frames[dir];
-      const moving = Math.hypot(p.vx, p.vy) > 1;
-      const fr = moving ? bank.frameAt(shipSprite, time) : 0;
-      bank.draw(b, shipSprite, frames[fr], p.x, p.y, false, hurtFlash > 0);
+      const fr = Math.hypot(p.vx, p.vy) > 1 ? bank.frameAt(ship, time) : 0;
+      drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
     for (let k = 0; k < n; k++) {
       const i = sorted[k];
       if (!shipDrawn && f.y[i] > p.y) drawShip();
       const spr = foeSprites[f.type[i]];
-      const t = time + (f.uid[i] % 7) * 0.13;
+      const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
+      const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
       const white = f.flash[i] > 0;
       let mx = f.mvx[i], my = f.mvy[i];
       if (Math.abs(mx) < 0.05 && Math.abs(my) < 0.05) { mx = p.x - f.x[i]; my = p.y - f.y[i]; }
@@ -250,6 +291,8 @@ export function createRenderer(canvas, data) {
     }
     if (!shipDrawn) drawShip();
 
+    drawBoarders(s);
+
     // The Port Buoy (STORM-3).
     if (s.storm) {
       const by = PORT.portBuoy;
@@ -257,8 +300,7 @@ export function createRenderer(canvas, data) {
     }
 
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
-    const ball = PICKUPS.cannonball, ballRows = ball.frames[0];
-    for (let i = 0; i < s.shots.n; i++) bank.draw(b, ball, ballRows, s.shots.x[i], s.shots.y[i] - 3);
+    drawShots(s.shots, false);
     const fs = s.foeShots, hot = ARMS.bossShot, tar = ARMS.foeBall;
     for (let i = 0; i < fs.n; i++) {
       if (bossShot[fs.kind[i]]) bank.draw(b, hot, hot.frames[bank.frameAt(hot, time, i * 0.37)], fs.x[i], fs.y[i] - 3);
@@ -272,6 +314,14 @@ export function createRenderer(canvas, data) {
       const x = sh.sx[i] + (sh.tx[i] - sh.sx[i]) * k, y = sh.sy[i] + (sh.ty[i] - sh.sy[i]) * k - 4 * LOOK.shellArcPx * k * (1 - k);
       bank.draw(b, shell, shell.frames[bank.frameAt(shell, time, i * 0.5)], x, y);
     }
+    // Signal Flares on their way, in a higher arc, and the harpoons.
+    for (let i = 0; i < fl.n; i++) {
+      const k = (s.tick - fl.fired[i]) / (fl.land[i] - fl.fired[i]);
+      if (k >= 1) continue;
+      const x = fl.sx[i] + (fl.x[i] - fl.sx[i]) * k, y = fl.sy[i] - 6 + (fl.y[i] - fl.sy[i] + 6) * k - 4 * LOOK.flareArcPx * k * (1 - k);
+      bank.draw(b, ARMS.flare, ARMS.flare.frames[bank.frameAt(ARMS.flare, time, i)], x, y);
+    }
+    drawHooks(s);
     const pp = s.parrots, bird = ARMS.parrot;
     for (let i = 0; i < pp.n; i++) bank.draw(b, bird, bird.frames[bank.frameAt(bird, time, i * 1.5)], pp.x[i], pp.y[i] - 4, pp.y[i] > p.y);
 
@@ -300,6 +350,24 @@ export function createRenderer(canvas, data) {
       }
     }
 
+    drawShots(s.shots, true); // chains go over the hit sparks, or a crowd's sparks would hide them
+
+    // The evolutions' one-shots, over the crowd: Tide-Taker's whip, Starfall's landing, Storm Parrot's bolt (its foot on the foe).
+    for (let i = 0; i < fx.n; i++) {
+      const k = fx.kind[i];
+      if (k !== FX.WHIP && k !== FX.STAR && k !== FX.BOLT) continue;
+      const spr = k === FX.WHIP ? ARMS.whipBlast28 : k === FX.STAR ? nearestR(STARS, fx.v[i]) : EFFECTS.stormBolt, fr = Math.floor(fx.age[i] * spr.fps);
+      if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
+    }
+
+    // Slowed foes (GUN-14), or stopped ones (EVO-10): a marker just over each one's drawing. Not on a diving mermaid.
+    for (let k = 0; k < n; k++) {
+      const i = sorted[k];
+      if (f.slowLeft[i] <= 0 || f.hp[i] <= 0 || isDiving(s, i)) continue;
+      const spr = f.slowPct[i] >= 100 ? EFFECTS.stopped : EFFECTS.slowed;
+      bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.37)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] - 1);
+    }
+
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
     if (s.storm && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
@@ -317,6 +385,71 @@ export function createRenderer(canvas, data) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bufW, bufH, 0, 0, bufW * scale, bufH * scale);
     return n;
+  }
+
+  // The ship's shots: `chains` picks the Chain Shot's, or all the others.
+  function drawShots(sh, chains) {
+    for (let i = 0; i < sh.n; i++) {
+      const spr = shotSprites[sh.src[i]];
+      if (CHAINS.includes(spr) !== chains) continue;
+      bank.draw(b, spr, spr.frames[spr.frames.length > 1 ? bank.frameAt(spr, time, i * 0.7) : 0], sh.x[i], sh.y[i] - 3);
+    }
+  }
+
+  // A foe's pool index by uid, or -1 (it has sunk). `at` is where the sim last found it.
+  function foeAt(f, uid, at) {
+    if (at < f.n && f.uid[at] === uid) return at;
+    for (let i = 0; i < f.n; i++) if (f.uid[i] === uid) return i;
+    return -1;
+  }
+
+  // GUN-16: boarders fight on their foe's deck. The landing is instant in the rules, so the leap
+  // out (and home again) is only drawn: an arc, the first picture going up, the second coming down.
+  function drawBoarders(s) {
+    const bd = s.boarders, f = s.foes, man = ARMS.boarder, hz = data.sim.tickHz;
+    for (let i = 0; i < bd.n; i++) {
+      const e = foeAt(f, bd.uid[i], bd.at[i]), since = (s.tick - bd.landed[i]) / hz;
+      const up = e < 0 ? 4 : Math.round(foeSprites[f.type[e]].anchor[1] * 0.3); // how high the deck is
+      const x = e < 0 ? bd.x[i] : f.x[e], y = (e < 0 ? bd.y[i] : f.y[e]) - up;
+      if (since < LOOK.leapSec) drawLeap(bd.fx[i], bd.fy[i] - 6, x, y, since / LOOK.leapSec);
+      else bank.draw(b, man, man.frames[bank.frameAt(man, time, bd.uid[i] * 1.3)], x, y, bd.uid[i] % 2 === 1);
+    }
+    for (let i = 0; i < fx.n; i++) if (fx.kind[i] === FX.HOME && fx.age[i] < LOOK.leapSec) drawLeap(fx.x[i], fx.y[i] - 6, s.ship.x, s.ship.y - 6, fx.age[i] / LOOK.leapSec);
+  }
+  function drawLeap(x0, y0, x1, y1, u) {
+    const L = ARMS.boarderLeap;
+    bank.draw(b, L, L.frames[u < 0.5 ? 0 : 1], x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 4 * LOOK.leapUpPx * u * (1 - u), x1 < x0);
+  }
+
+  // GUN-15: every hook flies out (drawing only: the hit is instant), then holds tight: on the
+  // dragged foe for the drag, or for a moment where it struck a foe it sank or the boss.
+  function drawHooks(s) {
+    const h = s.harpoons, f = s.foes, fly = LOOK.hookFlySec;
+    for (let i = 0; i < fx.n; i++) {
+      if (fx.kind[i] !== FX.HOOK) continue;
+      const age = fx.age[i];
+      if (age < fly) drawHook(s.ship, fx.x[i], fx.y[i], age / fly, LOOK.ropeSagPx);
+      else if (!fx.v[i] && age < LOOK.hookHoldSec) drawHook(s.ship, fx.x[i], fx.y[i], 1, 0);
+    }
+    for (let i = 0; i < h.n; i++) {
+      const e = foeAt(f, h.uid[i], h.at[i]);
+      if (e >= 0 && (s.tick - h.since[i]) / data.sim.tickHz >= fly) drawHook(s.ship, f.x[e], f.y[e], 1, 0);
+    }
+  }
+  // The harpoon, `u` of the way from the ship to its foe at (x, y), and the rope: a dark edge
+  // first, then light and mid strands in turn, one stamp every 2 px (art/README.md).
+  function drawHook(p, x, y, u, sag) {
+    const spr = ARMS.harpoon, rope = ARMS.rope, a = Math.atan2(y - p.y, x - p.x), dir = dirIndex(a, spr.dirs);
+    const x0 = p.x + Math.cos(a) * 8, y0 = p.y - 6 + Math.sin(a) * 4;
+    const hx = x0 + (x - x0) * u, hy = y0 + (y - LOOK.hookUpPx - y0) * u;
+    const dx = hx + spr.eye[dir][0] - x0, dy = hy + spr.eye[dir][1] - y0, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
+    if (dx * Math.cos(a) + dy * Math.sin(a) > 0) { // not when the foe is right alongside
+      for (let pass = 0; pass < 2; pass++) for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        bank.draw(b, rope, rope.frames[pass ? 1 + (k >> 1) % 2 : 0], x0 + dx * t, y0 + dy * t + 4 * sag * t * (1 - t));
+      }
+    }
+    bank.draw(b, spr, spr.frames[dir][0], hx, hy);
   }
 
   // The storm wall (pass 3): Heron's storm tile behind the wall line at part
@@ -353,5 +486,5 @@ export function createRenderer(canvas, data) {
 
   // Paint a leg's sprites ahead, a few a frame (RUN-11). True once they are all ready.
   const prepare = (leg, budgetMs) => seas.prepare(paletteOf(data, leg), budgetMs);
-  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, painted: bank ? bank.painted : 0 }; } };
+  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

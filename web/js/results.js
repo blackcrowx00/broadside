@@ -4,9 +4,27 @@
 import { results } from '../engine/sim.js';
 import { bankRun, loadSave } from './save.js';
 
-// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=)
+// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=)
 // never banks doubloons into the family's save. ?seed and ?debug still bank.
-export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0);
+export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull);
+
+// ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
+// levels instead of the Deck Cannons. An evolution's name (?weapon=stormParrot) starts with
+// it already evolved. Unknown names, repeats (an evolution and its base weapon count as one)
+// and any past the slots are left out.
+export function startWeapons(text, data) {
+  const out = [];
+  for (const part of String(text || '').split(',')) {
+    const [id, level] = part.trim().split(':');
+    if (out.length >= data.slots.weapons) break;
+    const r = data.evo.recipes.find(x => x.becomes === id);
+    if (out.some(w => (w.from || w.id) === (r ? r.weapon : id))) continue;
+    if (r) { out.push({ id, from: r.weapon }); continue; }
+    if (!Object.hasOwn(data.weapons, id) || !data.weapons[id].kind) continue;
+    out.push({ id, level: Math.min(data.weapons.maxLevel, Math.max(1, Math.floor(Number(level)) || 1)) });
+  }
+  return out;
+}
 
 // `bank: false` (a test run) leaves the save as it is. `saved` is false if the
 // phone couldn't keep the doubloons; `save` is always what the phone holds.
@@ -29,7 +47,7 @@ export function resultText(data, r, save, banked = true, saved = true) {
     line: `${how} · ${fmtTime(r.timeAtSeaSec)} at sea · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
     doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''} · ${!banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
-    seed: `Run seed ${r.seed}`,
+    seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}` : ''}`, // HULL-6
     damage: r.damage.map(x => ({ name: x.name, total: round(x.total), perSec: x.perSec.toFixed(1) })),
   };
 }

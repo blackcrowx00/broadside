@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.2.4';
+const VERSION = '0.3.0';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -23,9 +23,11 @@ const FILES = [
   'data/enemies.js',
   'data/flotsam.js',
   'data/hud.js',
+  'data/hulls.js',
   'data/index.js',
   'data/input.js',
   'data/levelup.js',
+  'data/looks.js',
   'data/meta.js',
   'data/run.js',
   'data/ship.js',
@@ -35,8 +37,11 @@ const FILES = [
   'data/waves.js',
   'data/weapons.js',
   'data/xp.js',
+  'engine/arms.js',
   'engine/bot.js',
+  'engine/gear.js',
   'engine/grid.js',
+  'engine/hulls.js',
   'engine/rng.js',
   'engine/shipyard.js',
   'engine/sim.js',
@@ -48,6 +53,7 @@ const FILES = [
   'js/icons.js',
   'js/input.js',
   'js/keys.js',
+  'js/looks.js',
   'js/loop.js',
   'js/main.js',
   'js/pad.js',
@@ -56,6 +62,9 @@ const FILES = [
   'js/results.js',
   'js/save.js',
   'js/seas.js',
+  'js/ship-sprites.js',
+  'js/ships-ui.js',
+  'js/ships.js',
   'js/shipyard-ui.js',
   'js/shipyard.js',
   'js/sprites.js',
@@ -69,7 +78,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

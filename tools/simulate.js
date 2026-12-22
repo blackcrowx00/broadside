@@ -37,7 +37,11 @@ function check(s) {
   if (p.gold < 0) return 'gold below 0 (GOLD-3)';
   const f = s.foes;
   for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) return `NaN in foe ${i}`;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
+  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots', 'harpoons', 'boarders', 'flares']) if (s[name].n > s[name].cap) return `${name} pool overflow`;
+  // GUN-15, GUN-16: no foe is on a hook or boarded without a hook or boarder of its own.
+  let pulled = 0, boarded = 0;
+  for (let i = 0; i < f.n; i++) { if (f.pull[i] > 0) pulled++; if (f.boarded[i]) boarded++; }
+  if (pulled > s.harpoons.n || boarded > s.boarders.n) return `${pulled} foes hooked by ${s.harpoons.n} hooks, ${boarded} boarded by ${s.boarders.n} boarders`;
   // Elites, tuna and the boss may go past the cap (CAP-5, BOSS-5); leave them out.
   let normal = 0;
   for (let i = 0; i < f.n; i++) if (!exempt.has(s.types[f.type[i]])) normal++;

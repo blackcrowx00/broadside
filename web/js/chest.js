@@ -31,7 +31,7 @@ export function chestText(data, reveal) {
   return { title: '?', tag: '', body: '' };
 }
 
-// What an evolution does, in words, from its data (EVO-5, EVO-6).
+// What an evolution does, in words, from its data (EVO-5, EVO-6, EVO-8 to EVO-14).
 const TIMES = { 2: 'twice', 3: 'three times', 4: 'four times' };
 function evoBlurb(e) {
   const out = [];
@@ -42,6 +42,19 @@ function evoBlurb(e) {
     out.push(`kegs ${TIMES[r] || `${r}×`} as often`);
   }
   if (e.chainPx) out.push('each blast sets off the kegs near it');
+  if (e.boltSec) out.push(`lightning strikes the toughest foe every ${e.boltSec} s`);
+  if (e.gatherSec) out.push(`every ${e.gatherSec} s all gems fly to you`);
+  if (e.extraHooks) out.push(plus(e.extraHooks, 'hook'));
+  if (e.whipDamage) out.push('each drag ends in a whip crack that hurts every foe near');
+  if (e.radiusMult) out.push('bigger chains');
+  if (e.holdSec) out.push(`foes they hit stop dead for ${e.holdSec} s`);
+  if (e.ramDamage) out.push(`foes that touch you take ${e.ramDamage} damage`);
+  if (e.ramShots) out.push(`and set off a fan of ${e.ramShots} balls`);
+  if (e.extraBoarders) out.push(plus(e.extraBoarders, 'boarder'), 'and they fight on until no foe is in reach');
+  if (e.cones) out.push(`every blast fires ${e.cones} ways at once`);
+  if (e.extraFlares) out.push(plus(e.extraFlares, 'flare'), 'aimed at the toughest foes');
+  if (e.starDamage) out.push('and each lands with a blast');
   return out.length ? `${out.join(', ')}.` : 'a new weapon.';
 }
+const plus = (n, what) => `+${n} ${what}${n === 1 ? '' : 's'}`;
 const ordinal = n => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;

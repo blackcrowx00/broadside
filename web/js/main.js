@@ -1,7 +1,7 @@
 // Wires the pure simulation to the browser: the fixed-timestep loop, input,
 // the renderer, the HUD and the screens (title, pause, the level-up picker,
 // the chest reveal, the Storm Front and Fort Barnacle banners, the port and
-// the Shipwright, the tavern (tavern-ui.js), the Shipyard (shipyard-ui.js), turn your phone, the results), and the save (save.js).
+// the Shipwright, the tavern (tavern-ui.js), the Shipyard (shipyard-ui.js), the Ships screen (ships-ui.js), turn your phone, the results), and the save (save.js).
 //
 // URL options (for testing):
 //   ?seed=7       which run to play (otherwise a fresh seed each run)
@@ -9,17 +9,22 @@
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
+//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
+//                 an evolution's name, such as stormParrot, starts already evolved)
+//   ?hull=frigate  sail this hull, owned or not
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god or ?target is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon or ?hull is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, rerollPrice, bossIndex } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, loadSave } from './save.js';
-import { finishRun, resultText, isTestRun } from './results.js';
+import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
+import { createShipsUI } from './ships-ui.js';
+import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
@@ -36,6 +41,8 @@ const opts = {
   auto: q.get('auto') === '1',
   god: q.get('god') === '1',
   target: Number(q.get('target') || 0),
+  weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
+  hull: Object.hasOwn(DATA.hulls, q.get('hull') || '') ? q.get('hull') : null,
   debug: q.get('debug') === '1',
 };
 
@@ -51,7 +58,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, ranks: opts.auto ? {} : save.ranks }); // META-5; the autopilot sails with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -63,7 +70,7 @@ const input = createInput(DATA.pad, {
     if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -267,6 +274,7 @@ function endOfRun() {
     tr.firstChild.prepend(ic);
     return tr;
   }));
+  $('overdmg').classList.toggle('many', r.damage.length > 9); // up to 12 rows once every weapon has evolved
   $('over').classList.toggle('win', r.ending === 'victory');
   const win = r.ending === 'victory';
   $('overicon').dataset.scale = win ? '2' : '4'; // a treasure chest, or a skull
@@ -276,12 +284,18 @@ function endOfRun() {
   flowEvent(flow, 'runOver');
   showBank();
 }
-const showBank = () => { $('bank').textContent = `${coins(save.doubloons)} banked`; };
+const showBank = () => {
+  $('bank').textContent = `${coins(save.doubloons)} banked`;
+  shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
+};
 showBank();
 
 // The Shipyard (META rules), from the title and the results; every change is saved at once.
 const shipyardUI = createShipyardUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 for (const btn of document.querySelectorAll('[data-yard]')) btn.addEventListener('click', () => shipyardUI.open());
+// The Ships screen (HULL and LOOK rules), from the title and the Shipyard, the same way.
+const shipsUI = createShipsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
+for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListener('click', () => shipsUI.open());
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {
@@ -314,18 +328,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play';
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
   else if (flow.mode === 'shipyard') { shipyardUI.render(); focusFirst('shipyard'); }
+  else if (flow.mode === 'ships') { shipsUI.render(); focusFirst('ships'); }
   else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
 }
 
@@ -347,6 +362,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
+const BETWEEN_RUNS = ['title', 'ships', 'shipyard']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -378,7 +394,7 @@ function frame(now) {
   if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
   tavernUI.frame(dt);
   const t1 = performance.now();
-  stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0);
+  stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
   renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
   drawPad($('pad'), input.pad);
   const t2 = performance.now();

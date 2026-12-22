@@ -136,8 +136,8 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
 });
 
 test('WAVE-11 the multipliers apply once each: rate × leg.rateMult, hit points × leg.hpMult (swarms and elites included); swarm counts, elite counts and the escort rate are never multiplied', () => {
-  assert.deepEqual(DATA.leg.rateMult, [1, 1.6, 1.8]);
-  assert.deepEqual(DATA.leg.hpMult, [1, 2.4, 3.0]);
+  // The numbers themselves are checked against RULES.md in project.test.js; here they must differ from 1, so a missing or doubled one shows.
+  for (const m of [DATA.leg.rateMult, DATA.leg.hpMult]) assert.ok(m.length === DATA.run.legs && m[0] === 1 && m[1] > 1.2 && m[2] > 1.2, `${m}`);
   for (const leg of [2, 3]) {
     const W = tableOf(leg), hp = DATA.leg.hpMult[leg - 1];
     // The spawns really come at table rate × leg.rateMult.

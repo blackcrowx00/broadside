@@ -2,6 +2,94 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Skua and Corvin, balance pass 2)
+- **Evolving needs level 6, chests drift to the ship at 140 px/s and come in with the storm, and cards favour what is aboard × 3.** Reason: with 10 weapons and 12 crew the bot evolved something in 1 run of 120. 140 is faster than any ship can sail (124, a Sloop with Sailmaker 5 and Sail Cloth 3; the trials ran at 120); at 40, chests trailed the ship at the boss and never opened.
+- **Softer legs 2 and 3** (hit points × 2.1 and 2.7, leg 3's rate × 1.7), **a livelier middle of leg 1, and the boss enrages after 150 s.** Reason: the bigger card pool cut the bot's wins from 44% to 23%, and a run without an evolution needs a fair chance.
+- **Thunder Battery (+1 shot, ring of 10) and Starfall (+1 flare, star 25, 2 s burn) are toned down.** Reason: started evolved, they sank the boss in about 65 s, against 104 to 202 s for the others.
+- **Hulls: Brigantine 125 hull; Frigate 175 hull, radius 9.** Reason: at the first numbers the bigger ships won no more than the Sloop; with 135 and 190 the Frigate won 77%, too easy.
+- **The doubloon target is now 50 to 70 a run** (was 30 to 60), with slightly smaller coins from Fire Ships, Pirate Sloops and Sea Serpents. Reason: the old target was set before there were 500 doubloons of hulls to buy. The owner's prices and conversion are unchanged.
+- **All of Tern's 2026-12-22 readings are confirmed by Skua,** except two about the Shipyard from 0.2.2 that the 0.2.8 `paid` record replaced (refunds at today's prices; ranks above the maximum not refunded).
+- **A new version's files are always fetched afresh** (`cache: 'reload'` in `web/sw.js`). Reason: Petrel found that a phone holding the browser's own copy of the old files could fill the new version's cache with them and stay on the old game.
+- **0.2.5 to 0.2.8 were never published on their own.** They go out together as 0.3.0. Reason: the live game would have got harder until the balance pass.
+
+## 2026-12-22 (Tern, tests for balance pass 2)
+- **A test about behaviour sets the numbers it needs or reads them from the data; only the checks against `docs/RULES.md` hold the real numbers.** Reason: 13 tests broke when Skua tuned, though nothing they check had changed.
+- **Those checks now read more of `docs/RULES.md`:** the foe table (gems and coins too), the hull table, leg 1's wave table and the on/off values. Reason: the foe numbers were copied into the test, and `storm.pullsChests` wasn't checked at all.
+
+## 2026-12-22 (Tern, rules for the balance pass)
+- **Three rule changes from Skua, built with neutral values:** EVO-1 (`evo.weaponLevel`, 8), CHEST-5 (`chest.driftPxPerSec`, 0) and STORM-2 (`storm.pullsChests`, false). Reason: the bot evolved something in 1 run of 120, because few chests are opened after leg 1 and few weapons reach level 8. With these values runs are the same as before, tick for tick; Skua sets the real ones after trials.
+- **Readings, for Skua to confirm:** a chest inside the pickup radius flies in (CHEST-1) instead of drifting. The storm pulls the chests on the sea when it starts; one dropped later only drifts. An evolved weapon has its level-8 stats even if it evolved at level 6.
+- **`npm run playtest -- --bot recipe` sails with a bot that goes for one evolution** (`tools/recipe-bot.js`). Reason: the plain bot picks almost at random, so it can't show how often a player who wants an evolution gets one. The target is kept in the tool, never in the run. It takes any card of the target weapon first, then any card of the partner, also when that half is already good enough; if every card would give the last crew slot to someone else, it skips.
+- **The fingerprint now also covers a hook's `whip` and a flare's `star`, and a test fails if any evolution clock leaves it** (`gatherIn`, `ramWait`). Reason: Jack's review. Fingerprints of runs with those evolutions differ from 0.2.8's earlier ones; the runs themselves don't.
+- **`--patch` stops on a key that isn't in the data.** Reason: a typo used to run a whole trial on unchanged data.
+
+## 2026-12-22 (Corvin, after Jack's review of the hulls)
+- **A damaged save whose list of hulls is missing gets its bought hulls back from `paid.hulls`** (META-7 says so now, with the `paid` record). Reason: a bought ship should never be lost when the save still shows it was paid for.
+- **Don't make a Shipyard rank cheaper without thinking of old phones.** A phone still running a game cached before 0.2.8 refunds ranks at the old, higher prices, and that code can't be changed any more. Reason: Jack's review.
+- **GOLD-4's test lets through only the words "stripes" and "stripesAtSailmaker"** (a sail pattern), and checks that names like `stripeSession` are still caught. Reason: the first version let some payment names pass.
+
+## 2026-12-22 (Tern, hull classes, looks and paint)
+- **Readings of META-4, META-7, HULL-1 to HULL-6 and LOOK-1 to LOOK-3, for Skua to confirm** (no rule's meaning was changed):
+  - **Refund All pays back what was really paid, not today's prices** (META-4: "all of it, of the doubloons spent"). The version 2 save has one more key than META-7 lists: `paid`, the doubloons paid for each rank and each hull. This settles the gap noted under "Tern, the Shipyard" below.
+  - **A rank with no record is worth what the old games charged** (`save.oldCosts` in `web/data/meta.js`: a frozen copy of today's Shipyard costs, never to be changed). Every game up to 0.2.6 charged exactly that, so a version 1 save is right even if its phone first updates after a price change.
+  - **If a `maxRanks` is ever lowered, the ranks above it are still paid back** when their price was recorded.
+  - **Only looking at a version 1 save writes nothing.** It becomes version 2 at the first change (a run's end, a buy, a refund, a pick or paint).
+  - **A hull this game doesn't know (from a newer game) stays in the list of owned hulls**; it just can't be picked here.
+  - **A hull that costs 0 is owned from the start**, and the first of those (the Sloop) is the one to fall back on.
+  - **The Sloop reads `ship.*` and `run.startWeapon`** (HULL-3); a data check keeps `hulls.sloop` equal to them.
+  - **Between runs the picked ship is shown plain**, on the title and the Ships screen; the parts of LOOK-1 show only in a run.
+  - **In port a new part shows after Cast Off** (LOOK-2: the tick after the upgrade, when play goes on).
+- **An older cached game is safe on a version 2 save.** 0.2.4's `save.js` copies every key it doesn't know and keeps the higher version number, so hulls, paint and `paid` survive its banking, buying and refunding. What it buys or refunds isn't in `paid`, so this game makes `paid` fit the ranks each time it reads the save. A test runs the real 0.2.4 code (`tests/fixtures/save-0.2.4/`).
+- **Buying a ship has a confirm step** ("Not now" in focus, the 0.4 s tap lock before and after). Reason: hulls can't be refunded.
+- **`meta.refundHulls` (false) is the owner's open question 2 as a switch.** On, Refund All also sells back the bought hulls at the price paid, and the confirm step no longer says a ship can't be sold back. Question 1 (prices) is `hulls.*.price`.
+- **The ship is drawn as the hull with its parts laid over it, all painted ahead with the leg's sea.** Reason: no picture has to be made when the look changes, so there is no stutter. A new paint or hull gives the old one's pictures back. The white hit flash is shared by every colour.
+- **The title shows the picked ship beside the name, and the sea behind the title, Ships and Shipyard screens has no ship.** Reason: the old one sat behind the words and buttons, where nobody could see its paint.
+- **`?hull=<key>` starts a test run in that hull** (nothing is banked). The bot sails the Sloop unless told otherwise.
+- **The GOLD-4 check no longer trips on the word "stripes"** (it still finds the payment company's name). Reason: `look.stripesAtSailmaker` is Skua's key for a sail pattern.
+- **`web/styles.css` and the Ships screen's layout are Tern's plain version of the Shipyard's style**; Heron may restyle them.
+
+## 2026-12-22 (Tern, the seven new evolutions)
+- **Readings of EVO-8 to EVO-14, for Skua to confirm** (no rule's meaning was changed):
+  - **The first bolt is ready the moment the Storm Parrot forms; the first gather comes 45 s later** (EVO-8). Only the gather says "from when it evolves". Both clocks run on over a port stop, since they count play ticks.
+  - **A foe hooked when already within `stopPx` is whipped at once** (EVO-9). GUN-15's drag starts and ends on that tick, so the hook (60) and the whip (40) land together.
+  - **A hook that sinks its foe, or strikes the boss, sets off no whip** (EVO-9): no drag began. So the whip hurts the boss only when a dragged foe ends up beside it.
+  - **A foe sunk by a weapon and passed by the storm wall on the same tick is the wall's** (EVO-9, STORM-5): it drops nothing, as before, and sets off no whip.
+  - **Hooks and flares already out when their weapon evolves stay plain** (EVO-9, EVO-14, GUN-11): what a hook or flare does is fixed when it is sent. Boarders are the exception the rule names.
+  - **"The first foe that touched" is the first in the foe list** (EVO-11): all touches in a tick happen together. The fan points at it even if the ram has just sunk it.
+  - **A touch while the fan reloads isn't saved up** (EVO-11). The foe is still rammed.
+  - **All five Starfall flares are aimed, not only the two extra** (EVO-14): "each comes down where one of the toughest foes was". With fewer than five foes in view, the rest follow the spiral.
+- **The rope has its own two palette slots (`C`, `D`), through `art/tools`.** Sunny and dusk look as before; on moonlit it is a warm cream. Reason: it was faint there, and lightening the shared sand slots would have changed the crates and the sand too.
+- **A stopped foe's picture holds still, and it shows the anchor instead of the slow marker** (art/README.md, "Markers").
+- **`?weapon=stormParrot` starts a run already evolved** (also in a list). An evolution and its base weapon count as one. `npm run playtest -- --evolved all` starts runs with each evolution, the usual Deck Cannons and the recipe's crew member at level 1.
+- **With 10 to 12 rows the results table closes up its lines** (`web/styles.css`, Heron's file, one rule). Reason: 12 rows can now really happen, and they ran off an iPhone SE.
+- **EVO-1's old test now checks the first two recipes, and new tests check all nine**, also against the table in `docs/RULES.md`. Reason: the list grew as the rules say; nothing else in that test changed.
+
+## 2026-12-22 (Tern, Harpoon Line, Boarding Crew, Signal Flares)
+- **Readings of GUN-15 to GUN-17, for Skua to confirm** (no rule's meaning was changed):
+  - **A foe already within `stopPx` when it is hooked is only hit** (GUN-15): the drag ends on the tick it starts, so nobody it overlaps is hurt.
+  - **A recycled foe loses its hook and its boarder** (GUN-15, GUN-16, FOE-6). The hook lets go; the boarder leaps on from where his foe last was, or goes home. In play a foe that far off has already gone past `recallPx`.
+  - **A dragged Sea Horse doesn't sway** (GUN-15, FOE-8): the sway is its own movement, so the pull replaces it. The swing's clock runs on.
+  - **A boarder left at home waits for the next full cooldown** (GUN-16). If 3 are ready and 1 foe is near, 1 leaps, the cooldown restarts, and the other 2 wait for it. A boarder who comes home waits too.
+  - **A boarder's damage is fixed at each leap, not once for the whole trip** (GUN-11), but `aboardSec`, `leapPx` and `recallPx` are read as they are now, so a level taken while he is out counts at once.
+  - **A flare keeps the stats it was fired with** (GUN-17): a later level doesn't grow a patch that is already burning. The first flare goes up at once, like the first keg.
+  - **Hooks and boarders remember their foe by its id, never by its place in the pool.** Reason: a sunk foe's place is used again, and nothing may carry over to the new one.
+- **A hook that strikes the boss, sinks its foe or hits one too close to drag shows for 0.22 s where it struck.** Reason: with nothing to drag, the throw would otherwise be over before the eye caught it.
+- **The six weapon pictures are staged** (`tools/weapon-checks.js`): a set crowd, then the game held still at a good moment. The Swivel Gun's crowd starts farther off, because it fires only ahead and the ship was hidden by the foes beside it.
+- **Nothing was tuned.** Which weapons look weak or strong is in `docs/PLAYTESTS.md`, "The six new weapons and four new crew (0.2.6)", for the balance pass.
+
+## 2026-12-22 (Tern, new weapons and crew)
+- **Readings of GUN-11 to GUN-14 and CREW-6 to CREW-9, for Skua to confirm** (no rule's meaning was changed):
+  - **A slowed foe that is recycled stays slowed** (GUN-14, FOE-6): a slow is a timer, and timers carry over (FOE-17).
+  - **A slow that has run out never blocks a weaker one.** "At least as strong" compares `slowPct` only, so an equal or stronger chain also replaces a longer slow with its own shorter one.
+  - **Sway is slowed as movement, not as a timer:** a slowed Sea Horse swings as often but not as wide (GUN-14, FOE-8).
+  - **A foe exactly at ± `arcDeg` counts as ahead** (GUN-12).
+  - **Iron Figurehead also cuts the boss's enraged damage** (CREW-7, BOSS-4): the cut comes after everything else.
+  - **Tiny adding-up errors are cleaned** (to a millionth) in XP and the Quartermaster's fraction, so 25 gems at +8% are exactly 27 XP. Nothing is rounded otherwise.
+- **`?weapon=<key>:<level>` starts a run with that weapon instead of the Deck Cannons** (a list works). Like `?god` and `?leg` it is a test run, so nothing is banked.
+- **The Swivel Gun and Grapeshot show one muzzle flash a volley, not one a ball.** Reason: 8 flashes on one spot would cover the ship and use up the effects pool.
+- **Chains are drawn over the hit sparks.** Reason: a chain in a crowd vanished under its own sparks.
+- **The results screen's two boxes no longer stack on small phones** (`web/styles.css`, Heron's file: `flex-wrap` dropped, the table keeps its width). Reason: with 8 weapon rows the title and buttons ran off an iPhone SE. **For Heron:** once every weapon can evolve there can be 12 rows, and those run about 7 px off an iPhone SE.
+
 ## 2026-12-22 (Tern, legs 2 and 3)
 - **Readings of WAVE-10 to WAVE-13 and RUN-11, for Skua to confirm** (no rule's meaning was changed):
   - **A swarm's ring point is drawn even if the caps then skip every member** (WAVE-13, DET-4). A swarm foe whose `firstLeg` is later than the leg never comes, and then nothing is drawn (WAVE-9).

@@ -1,8 +1,8 @@
-// CREW-1 to CREW-4: crew slots and levels, and how stats add up.
+// CREW-1 to CREW-4, CREW-6 to CREW-9: crew slots and levels, how stats add up, and the four later crew.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, applyUpgrade, upgradePool, recomputeStats, dropGem, xpToNext, command, EV } from '../../web/engine/sim.js';
+import { step, spawnFoe, applyUpgrade, upgradePool, recomputeStats, weaponStats, evolvedStats, dropGem, dropCoin, xpToNext, command, EV } from '../../web/engine/sim.js';
 import { run, ticks, foeIndex, countEvents, near, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
@@ -16,7 +16,7 @@ const crewIds = Object.keys(C).filter(k => typeof C[k] === 'object');
 test('CREW-1 at most slots.crew crew; each goes from level 1 to crew.maxLevel and each level adds its effect once', () => {
   assert.equal(DATA.slots.crew, 6);
   assert.equal(C.maxLevel, 5);
-  assert.deepEqual(crewIds, ['masterGunner', 'powderMonkey', 'lookout', 'carpenter', 'salvager', 'shipsCook', 'sailmaker', 'luckyDoubloon']);
+  assert.deepEqual(crewIds, ['masterGunner', 'powderMonkey', 'lookout', 'carpenter', 'salvager', 'shipsCook', 'sailmaker', 'luckyDoubloon', 'spyglass', 'ironFigurehead', 'quartermaster', 'shipsCat']);
   const s = run();
   for (const id of crewIds.slice(0, 6)) take(s, id);
   assert.equal(s.crew.length, 6);
@@ -140,4 +140,125 @@ test('CREW-4 stats are recomputed when a weapon, crew member, level or Shipyard 
   t.shipyard.speedPct = 10;
   recomputeStats(t);
   assert.ok(near(t.stats.speedPxPerSec, DATA.ship.speedPxPerSec * 1.18));
+});
+
+const hold = s => { for (const g of s.guns) g.timer = 1e12; };
+
+test('CREW-6 Spyglass: +reachPct % per level to every weapon\'s rangePx, shotSpeedPxPerSec and leapPx, evolved weapons included; Kegs and Parrot don\'t change', () => {
+  assert.equal(C.spyglass.reachPct, 8);
+  const ids = Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind);
+  for (const level of [1, 5]) for (const id of ids) {
+    const s = run(null, { weapons: [{ id, level: 3 }] });
+    take(s, 'spyglass', level);
+    const base = weaponStats(DATA, id, 3), g = s.guns[0], k = 1 + level * 0.08;
+    for (const key in base) {
+      const want = ['rangePx', 'shotSpeedPxPerSec', 'leapPx'].includes(key) ? base[key] * k : base[key];
+      if (typeof want === 'number') assert.ok(near(g[key], want), `${id} ${key} at Spyglass ${level}`);
+    }
+  }
+  const e = run();
+  e.weapons = [{ id: 'thunderBattery', from: 'deckCannons' }];
+  take(e, 'spyglass', 5);
+  const b = evolvedStats(DATA, 'deckCannons', 'thunderBattery');
+  assert.ok(near(e.guns[0].rangePx, b.rangePx * 1.4) && near(e.guns[0].shotSpeedPxPerSec, b.shotSpeedPxPerSec * 1.4));
+  // Recomputing again (a level-up) doesn't stack it.
+  recomputeStats(e); recomputeStats(e);
+  assert.ok(near(e.guns[0].rangePx, b.rangePx * 1.4));
+  // The Mortar and Chain Shot still aim only inside the reference view.
+  for (const id of ['mortar', 'chainShot']) {
+    const s = run(d => { d.foes.crab.speedPxPerSec = 0; }, { weapons: [{ id, level: 1 }] });
+    take(s, 'spyglass', 5);
+    assert.ok(s.guns[0].rangePx > DATA.view.refW / 2 + 10);
+    spawnFoe(s, 'crab', DATA.view.refW / 2 + 5, 0);
+    step(s, IDLE);
+    assert.equal(s.shots.n + s.shells.n, 0, `${id}: off the view`);
+    spawnFoe(s, 'crab', 170, 0); // past the plain 160, inside the view
+    step(s, IDLE);
+    assert.equal(s.shots.n + s.shells.n, 1, `${id}: reaches farther in the view`);
+  }
+});
+
+test('CREW-7 Iron Figurehead: touch damage and shots, the boss\'s included, do hitCutPct % less per level; the storm is not a hit', () => {
+  assert.equal(C.ironFigurehead.hitCutPct, 6);
+  const lostTo = (level, setup) => {
+    const s = run(d => { d.xp.first = 1e9; });
+    hold(s);
+    if (level) take(s, 'ironFigurehead', level);
+    const h = s.ship.hull;
+    setup(s);
+    step(s, IDLE);
+    return h - s.ship.hull;
+  };
+  const foe = type => s => spawnFoe(s, type, 5, 0);
+  const shot = type => s => { const p = s.foeShots, def = type === 'sloop' ? DATA.foes.sloop : DATA.boss; p.n = 1; p.x[0] = 3; p.left[0] = 50; p.dmg[0] = def.shotDamage; p.r[0] = 2; };
+  for (const [what, setup, dmg] of [['raider', foe('raider'), 5], ['fire ship', foe('fireShip'), 15], ['boss touch', foe(DATA.boss.id), 25], ['sloop ball', shot('sloop'), 10], ['boss ball', shot('boss'), 12]]) {
+    for (const [level, k] of [[0, 1], [1, 0.94], [5, 0.7]]) assert.ok(near(lostTo(level, setup), dmg * k), `${what} at level ${level}: ${lostTo(level, setup)}`);
+  }
+  // Behind the storm wall: full damage.
+  const s = run();
+  hold(s);
+  take(s, 'ironFigurehead', 5);
+  s.legTick = Math.round(DATA.leg.durationSec * HZ) - 1;
+  step(s, IDLE);
+  s.storm.wall = s.ship.x * s.storm.ux + s.ship.y * s.storm.uy + 50;
+  const h = s.ship.hull;
+  step(s, IDLE);
+  assert.ok(near(h - s.ship.hull, DATA.storm.damagePerSec / HZ));
+});
+
+test('CREW-8 Quartermaster: coins are worth +goldPct % per level, the fraction kept and paid as 1 gold on the pickup that completes it; sea gold; other gold is not raised', () => {
+  assert.equal(C.quartermaster.goldPct, 8);
+  const s = run();
+  hold(s);
+  take(s, 'quartermaster', 5); // +40%
+  const got = [];
+  for (let k = 0; k < 5; k++) { const g = s.ship.gold; dropCoin(s, 0, 0, 1); step(s, IDLE); got.push(s.ship.gold - g); }
+  assert.deepEqual(got, [1, 1, 2, 1, 2], '0.4, 0.8, 1.2, 0.6, 1.0');
+  assert.equal(s.goldEarned, 7, 'gold earned at sea');
+  // A long run of coins at +8% adds up exactly.
+  const t = run();
+  hold(t);
+  take(t, 'quartermaster');
+  for (let k = 0; k < 100; k++) { dropCoin(t, 0, 0, 1); step(t, IDLE); if (k === 11) assert.equal(t.ship.gold, 12); if (k === 12) assert.equal(t.ship.gold, 14, '13 × 8% = 1.04'); }
+  assert.equal(t.ship.gold, 108);
+  // Skip gold and Gold Pouch are not coins.
+  const before = t.ship.gold;
+  applyUpgrade(t, { kind: 'goldPouch' });
+  assert.equal(t.ship.gold - before, DATA.levelUp.goldPouch);
+  dropGem(t, 0, 0, xpToNext(t.data, 1));
+  step(t, IDLE);
+  command(t, 'skip');
+  assert.equal(t.ship.gold - before, DATA.levelUp.goldPouch + DATA.levelUp.skipGold);
+  // The fraction outlives Cast Off (it is kept for the run).
+  t.coinBonus = 0.95; t.mode = 'port'; t.shop = { offers: [], locked: [], rerolls: 0 };
+  command(t, 'castOff');
+  const g = t.ship.gold;
+  dropCoin(t, 0, 0, 1);
+  step(t, IDLE);
+  assert.equal(t.ship.gold - g, 2);
+  // Without him, coins are plain.
+  const u = run();
+  dropCoin(u, 0, 0, 20);
+  step(u, IDLE);
+  assert.equal(u.ship.gold, 20);
+});
+
+test('CREW-9 Ship\'s Cat: gems are worth +xpPct % XP per level when picked up; XP may hold a fraction and is never rounded', () => {
+  assert.equal(C.shipsCat.xpPct, 8);
+  const s = run(d => { d.xp.first = 27; });
+  hold(s);
+  dropGem(s, 0, 0, 1);
+  take(s, 'shipsCat'); // aboard before the pickup: it counts then
+  step(s, IDLE);
+  assert.ok(near(s.ship.xp, 1.08));
+  for (let k = 0; k < 24; k++) { assert.equal(s.ship.level, 1, `gem ${k + 1}: ${s.ship.xp}`); dropGem(s, 0, 0, 1); step(s, IDLE); }
+  assert.equal(s.ship.level, 2, '25 × 1.08 is exactly 27: the level is not missed by a rounding crumb');
+  assert.equal(s.ship.xp, 0);
+  const t = run();
+  hold(t);
+  take(t, 'shipsCat', 5);
+  t.ship.xpNext = 1e9;
+  dropGem(t, 0, 0, 25);
+  step(t, IDLE);
+  assert.ok(near(t.ship.xp, 35));
 });

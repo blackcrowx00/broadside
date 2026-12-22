@@ -10,6 +10,39 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.3.0: the content release (2026-12-22)
+- Everything in 0.2.5 to 0.2.8 below goes out together, balanced as one game: 6 new weapons, 4 new crew, 7 new evolutions, 3 ships and free paint.
+- Evolving is a real part of a run now. A weapon can evolve from level 6 (it was 8), the game offers more upgrades for what you already have, and treasure chests float to your ship.
+- Legs 2 and 3 are a little easier, the middle of leg 1 is livelier, and the boss gives you 30 more seconds before it gets angry.
+- Thunder Battery is a little weaker, so it isn't the only good choice. Fire Ships, Pirate Sloops and Sea Serpents drop slightly fewer coins.
+
+### 0.2.8: three ships, and free paint (2026-12-22)
+- A Ships screen, from the title or the Shipyard. The Sloop is yours; buy the Brigantine (150 doubloons) or the Frigate (350) once and keep it for good. They are tougher and start with more guns, but are slower and easier to hit.
+- Paint is free: 7 sail colours and 6 colours for the flag and trim, on every ship.
+- Your ship changes as you get stronger in a run: more guns, armour, a figurehead and patterned sails.
+- Your doubloons and Shipyard ranks carry over. Refund All now always gives back what you really paid, even if prices change later. It doesn't sell ships back.
+
+### 0.2.7: seven new evolutions (2026-12-22)
+- Raise a weapon to level 6, have the right crew member aboard, and open a treasure chest on leg 2 or 3:
+  - Parrot Familiar + Lookout = Storm Parrot: lightning strikes the toughest foe, and now and then every gem flies to you.
+  - Harpoon Line + Sailmaker = Tide-Taker Line: one more hook, and each drag ends in a whip crack.
+  - Chain Shot + Spyglass = Mast Breaker: huge chains that stop foes dead for a second.
+  - Swivel Gun + Iron Figurehead = Ram Battery: foes that bump you get hurt and set off a fan of shots.
+  - Boarding Crew + Ship's Cook = Boarding Party: six boarders who fight on until no foe is in reach.
+  - Grapeshot + Salvager = Scrap Storm: every blast fires three ways.
+  - Signal Flares + Lucky Doubloon = Starfall: four flares, aimed at the toughest foes, that land with a blast.
+- The harpoon's rope is easier to see on the night sea.
+
+### 0.2.6: three more weapons (2026-12-22)
+- Harpoon Line: hooks the toughest foe in range and drags it to you, through everything in its way.
+- Boarding Crew: your crew leap onto nearby foes, fight there, and move on when a foe sinks.
+- Signal Flares: patches of fire on the water around the ship, in a spiral that turns as you go.
+
+### 0.2.5: three new weapons and four new crew (2026-12-22)
+- Swivel Gun: quick shots straight ahead, so you aim by steering. Grapeshot: a short, wide blast at the nearest foe. Chain Shot: a spinning chain that cuts through a crowd and slows it.
+- Spyglass (more range and faster shots), Iron Figurehead (hits hurt less), Quartermaster (more gold from coins) and Ship's Cat (more XP).
+- The ship still holds 6 weapons and 6 crew, so there is more to choose from.
+
 ### 0.2.4: the night sea and the dusk squall (2026-12-22)
 - Leg 2 is a night sea with its own creatures: squid, diving mermaids and, now and then, a shoal of 12 sharks.
 - Leg 3 is the pirates' home water at dusk: sloops that shoot, fire ships, a rare whale and a fleet of 8 fire ships.

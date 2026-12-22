@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, fingerprint, ringPoint, running } from '../../web/engine/sim.js';
+import { createRun, step, fingerprint, ringPoint, running, spawnFoe } from '../../web/engine/sim.js';
 import { makeStreams, streamSeed, rand } from '../../web/engine/rng.js';
 import { botInput } from '../../web/engine/bot.js';
 import { run, ticks } from './helpers.js';
@@ -62,6 +62,30 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
     assert.equal(a.prints.length, b.prints.length);
     for (let i = 0; i < a.prints.length; i++) assert.equal(a.prints[i], b.prints[i], `seed ${seed} tick ${i + 1}`);
   }
+});
+
+test('DET-2 the fingerprint sees the evolutions\' own state: gather and ram clocks, a hook\'s whip, a flare\'s star', () => {
+  // Changing one number, and nothing else, must change the fingerprint.
+  const sees = (s, what, set) => {
+    const before = fingerprint(s);
+    assert.equal(fingerprint(s), before, 'reading it changes nothing');
+    set();
+    assert.notEqual(fingerprint(s), before, `${what} is not in the fingerprint`);
+  };
+  const evolved = (id, from) => run(d => { for (const k in d.foes) { d.foes[k].hp = 1e6; d.foes[k].speedPxPerSec = 0; } }, { weapons: [{ id, from }] });
+  const parrot = evolved('stormParrot', 'parrot'), ram = evolved('ramBattery', 'swivelGun');
+  sees(parrot, 'gatherIn', () => { parrot.guns[0].gatherIn -= 1; });
+  sees(ram, 'ramWait', () => { ram.guns[0].ramWait += 0.1; });
+  const hook = evolved('tideTakerLine', 'harpoonLine');
+  spawnFoe(hook, 'whale', 100, 0);
+  step(hook, { mx: 0, my: 0 });
+  assert.ok(hook.harpoons.n > 0 && hook.harpoons.whip[0] > 0, 'a drag is on');
+  sees(hook, 'whip', () => { hook.harpoons.whip[0] += 1; });
+  const flare = evolved('starfall', 'signalFlares');
+  spawnFoe(flare, 'whale', 60, 0);
+  step(flare, { mx: 0, my: 0 });
+  assert.ok(flare.flares.n > 0 && flare.flares.star[0] > 0, 'a flare is up');
+  sees(flare, 'star', () => { flare.flares.star[0] += 1; });
 });
 
 test('DET-3 three streams (sea, loot, tavern) seeded from the run seed and the stream name', () => {

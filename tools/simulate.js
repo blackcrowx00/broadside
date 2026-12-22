@@ -24,7 +24,7 @@ import { botInput } from '../web/engine/bot.js';
 const HZ = DATA.sim.tickHz;
 const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ);
 // The longest a whole run may take before it counts as stuck: every leg, a
-// generous storm, and a long boss fight (BOSS-4 makes it end).
+// generous storm, and a long boss fight (BOSS-6 makes it end).
 const LIMIT = (DATA.run.legs * (DATA.leg.durationSec + 120) + 900) * HZ;
 const exempt = new Set([DATA.boss.id, ...Object.keys(DATA.foes).filter(t => DATA.foes[t].elite || DATA.foes[t].everySec)]);
 

@@ -113,7 +113,8 @@ export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode =
 // and stress tests), stressTarget (keep this many foes alive, ignoring waves and
 // caps; for fps checks), ranks (Shipyard ranks from the save, META-5), weapons ([{ id, level }], or
 // { id, from } for an evolved one: start with these instead of the hull's own; for testing),
-// crew ([{ id, level }], also for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown).
+// crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
+// already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -200,6 +201,13 @@ export function createRun(data, opts = {}) {
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls; // RUN-2, LVL-7
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
+  if (opts.bossAge != null) {
+    const age = toTicks(data, Math.max(0, Number(opts.bossAge) || 0));
+    s.leg = data.run.legs;
+    s.legTick = toTicks(data, data.leg.durationSec) + age;
+    startBoss(s);
+    s.boss.born = s.tick - age;
+  }
   return s;
 }
 
@@ -701,11 +709,15 @@ function fireFoeShot(s, x, y, ux, uy, def, kind) {
   emit(s, EV.FOE_FIRE, x, y, Math.atan2(uy, ux));
 }
 
-// BOSS-4: the boss's speed and damage multiplier after `ageSec` alive.
-export function bossMult(data, ageSec) {
-  const b = data.boss;
-  if (ageSec < b.enrageAfterSec - EPS) return 1;
-  return Math.pow(b.enrageMult, 1 + Math.floor((ageSec - b.enrageAfterSec + EPS) / b.enrageEverySec));
+// How long the boss has been alive, in play ticks (0 with no boss). Whole ticks, so every edge is exact.
+export const bossAge = s => (s.boss ? s.tick - s.boss.born : 0);
+const toTicks = (data, sec) => Math.round(sec * data.sim.tickHz);
+// BOSS-4: is a boss this old (ticks) angry?
+export const bossAngry = (data, age) => age >= toTicks(data, data.boss.enrageAfterSec);
+// BOSS-6: the hull a second the squall takes at this boss age (ticks): 0, then one squallDamagePerSec more every squallStepSec.
+export function squallRate(data, age) {
+  const b = data.boss, over = age - toTicks(data, b.squallAfterSec);
+  return over < 0 ? 0 : b.squallDamagePerSec * (1 + Math.floor(over / toTicks(data, b.squallStepSec)));
 }
 
 // BOSS-3: volleyShots shots evenly spaced around the boss, the first straight at the ship.
@@ -793,12 +805,12 @@ function updateFoes(s) {
         vx = f.hx[i] * f.spd[i]; vy = f.hy[i] * f.spd[i];
         harmless = true; clamp = false;
         break;
-      case MOVE.boss: { // BOSS-2 to BOSS-4: chase, a ring of shots every volleySec, enraged after enrageAfterSec
-        const m = bossMult(d, t);
-        f.spd[i] = def.speedPxPerSec * m; f.dmg[i] = def.touchDamage * m;
+      case MOVE.boss: { // BOSS-2 to BOSS-4: chase, a ring of shots every volleySec, angry from enrageAfterSec
+        const angry = bossAngry(d, bossAge(s)), hit = angry ? def.enrageDamageMult : 1;
+        f.spd[i] = def.speedPxPerSec * (angry ? def.enrageSpeedMult : 1); f.dmg[i] = def.touchDamage * hit;
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
         f.aux[i] += dt;
-        if (f.aux[i] >= def.volleySec - EPS) { bossVolley(s, x, y, ux, uy, def, m, f.type[i]); f.aux[i] = 0; }
+        if (f.aux[i] >= (angry ? def.enrageVolleySec : def.volleySec) - EPS) { bossVolley(s, x, y, ux, uy, def, hit, f.type[i]); f.aux[i] = 0; }
         break;
       }
       default: // FOE-2, FOE-9: chase
@@ -1326,8 +1338,15 @@ function startBoss(s) {
   s.budget = 0;
   const [x, y] = ringPoint(s);
   const uid = spawnFoe(s, s.data.boss.id, x, y); // BOSS-5: no cap stops it
-  s.boss = { uid, maxHp: s.data.boss.hp };
+  s.boss = { uid, maxHp: s.data.boss.hp, born: s.tick }; // its age counts play ticks from here (bossAge)
   emit(s, EV.BOSS, x, y);
+}
+
+// BOSS-6: like the storm's, this damage is not a hit (CREW-7). It has no HURT event: that would
+// shake the screen and blank the ship white on every tick to the end.
+function updateSquall(s) {
+  const rate = squallRate(s.data, bossAge(s));
+  if (rate > 0 && !s.god) s.ship.hull -= rate / tickHz(s);
 }
 
 // The boss's index in the foe pool, or -1.
@@ -1570,6 +1589,7 @@ export function step(s, input) {
   updateFlares(s);
   updateFoeShots(s);
   if (s.phase === 'storm') updateStorm(s);
+  if (s.phase === 'boss') updateSquall(s);
   removeSunk(s);
   pickups(s);
   levelUps(s);
@@ -1613,7 +1633,7 @@ export function fingerprint(s) {
   for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) mix(c.level);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
-  for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.mode.length]) mix(v);
+  for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.boss ? s.boss.born : 0, s.mode.length]) mix(v);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

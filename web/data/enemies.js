@@ -50,8 +50,14 @@ export const boss = {
   shotRadiusPx: 3,
   shotDamage: 12,   // balance pass 1 (2026-12-21): was 8
   escortRatePerSec: 1.0,
-  enrageAfterSec: 150,
-  enrageMult: 1.25,
-  enrageEverySec: 30,
+  enrageAfterSec: 150,    // BOSS-4: angry from here to the end
+  enrageDamageMult: 1.3,  // BOSS-4: touch and shots, once
+  enrageSpeedMult: 1.75,
+  enrageVolleySec: 3,
+  enrageWarnSec: 5,       // BOSS-7: "Getting angry!" this long before
+  squallAfterSec: 420,    // BOSS-6: the ship starts losing hull
+  squallDamagePerSec: 1,  // at first, and added again every squallStepSec
+  squallStepSec: 15,
+  squallWarnSec: 10,      // BOSS-7: "Storm coming! Sink the fort!" this long before
   sprite: 'fortBarnacle',
 };

@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Corvin, after Jack's review of the hulls)
+- **A damaged save whose list of hulls is missing gets its bought hulls back from `paid.hulls`** (META-7 says so now, with the `paid` record). Reason: a bought ship should never be lost when the save still shows it was paid for.
+- **Don't make a Shipyard rank cheaper without thinking of old phones.** A phone still running a game cached before 0.2.8 refunds ranks at the old, higher prices, and that code can't be changed any more. Reason: Jack's review.
+- **GOLD-4's test lets through only the words "stripes" and "stripesAtSailmaker"** (a sail pattern), and checks that names like `stripeSession` are still caught. Reason: the first version let some payment names pass.
+
 ## 2026-12-22 (Tern, hull classes, looks and paint)
 - **Readings of META-4, META-7, HULL-1 to HULL-6 and LOOK-1 to LOOK-3, for Skua to confirm** (no rule's meaning was changed):
   - **Refund All pays back what was really paid, not today's prices** (META-4: "all of it, of the doubloons spent"). The version 2 save has one more key than META-7 lists: `paid`, the doubloons paid for each rank and each hull. This settles the gap noted under "Tern, the Shipyard" below.
@@ -21,6 +26,19 @@ Newest first. Each entry: date, decision, reason.
 - **`?hull=<key>` starts a test run in that hull** (nothing is banked). The bot sails the Sloop unless told otherwise.
 - **The GOLD-4 check no longer trips on the word "stripes"** (it still finds the payment company's name). Reason: `look.stripesAtSailmaker` is Skua's key for a sail pattern.
 - **`web/styles.css` and the Ships screen's layout are Tern's plain version of the Shipyard's style**; Heron may restyle them.
+
+## 2026-12-22 (Tern, Harpoon Line, Boarding Crew, Signal Flares)
+- **Readings of GUN-15 to GUN-17, for Skua to confirm** (no rule's meaning was changed):
+  - **A foe already within `stopPx` when it is hooked is only hit** (GUN-15): the drag ends on the tick it starts, so nobody it overlaps is hurt.
+  - **A recycled foe loses its hook and its boarder** (GUN-15, GUN-16, FOE-6). The hook lets go; the boarder leaps on from where his foe last was, or goes home. In play a foe that far off has already gone past `recallPx`.
+  - **A dragged Sea Horse doesn't sway** (GUN-15, FOE-8): the sway is its own movement, so the pull replaces it. The swing's clock runs on.
+  - **A boarder left at home waits for the next full cooldown** (GUN-16). If 3 are ready and 1 foe is near, 1 leaps, the cooldown restarts, and the other 2 wait for it. A boarder who comes home waits too.
+  - **A boarder's damage is fixed at each leap, not once for the whole trip** (GUN-11), but `aboardSec`, `leapPx` and `recallPx` are read as they are now, so a level taken while he is out counts at once.
+  - **A flare keeps the stats it was fired with** (GUN-17): a later level doesn't grow a patch that is already burning. The first flare goes up at once, like the first keg.
+  - **Hooks and boarders remember their foe by its id, never by its place in the pool.** Reason: a sunk foe's place is used again, and nothing may carry over to the new one.
+- **A hook that strikes the boss, sinks its foe or hits one too close to drag shows for 0.22 s where it struck.** Reason: with nothing to drag, the throw would otherwise be over before the eye caught it.
+- **The six weapon pictures are staged** (`tools/weapon-checks.js`): a set crowd, then the game held still at a good moment. The Swivel Gun's crowd starts farther off, because it fires only ahead and the ship was hidden by the foes beside it.
+- **Nothing was tuned.** Which weapons look weak or strong is in `docs/PLAYTESTS.md`, "The six new weapons and four new crew (0.2.6)", for the balance pass.
 
 ## 2026-12-22 (Tern, new weapons and crew)
 - **Readings of GUN-11 to GUN-14 and CREW-6 to CREW-9, for Skua to confirm** (no rule's meaning was changed):

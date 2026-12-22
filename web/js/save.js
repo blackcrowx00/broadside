@@ -23,7 +23,9 @@ const cleanCosts = o => Object.fromEntries(Object.entries(plain(o)).filter(([, v
 export function migrateSave(raw, data) {
   if (typeof raw === 'number') raw = { doubloons: raw };
   if (!raw || typeof raw !== 'object') raw = {};
-  const hulls = cleanHulls(data, raw.hulls), paid = plain(raw.paid);
+  const paid = plain(raw.paid);
+  // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
+  const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
   return {
     ...raw, version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),

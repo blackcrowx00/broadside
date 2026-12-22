@@ -52,8 +52,10 @@ test('no runtime dependencies; Playwright is a pinned dev dependency only', () =
 });
 
 test('GOLD-4 web/ has no purchases, ads or payment code', () => {
-  // ("stripes" is a sail pattern, LOOK-1.)
-  const banned = /PaymentRequest|ApplePaySession|apple-pay|google-pay|paypal|stripe(?!s)|in-app purchase|itms-apps|apps\.apple\.com|play\.google\.com|adsbygoogle|admob/i;
+  // (Only the sail pattern's own two words get by: "stripes" and "stripesAtSailmaker", LOOK-1.)
+  const banned = /PaymentRequest|ApplePaySession|apple-pay|google-pay|paypal|stripe(?!s(?:\b|AtSailmaker))|in-app purchase|itms-apps|apps\.apple\.com|play\.google\.com|adsbygoogle|admob/i;
+  for (const w of ['stripe', 'Stripe(', 'js.stripe', 'stripeSession', 'stripeSecretKey', 'stripeSubscription', 'stripes_key']) assert.ok(banned.test(w), `${w} is caught`);
+  for (const w of ['stripes', 'stripesAtSailmaker']) assert.ok(!banned.test(w), w);
   for (const f of textFiles) {
     if (f.startsWith('art/sprites/')) continue; // pixel grids, no code
     assert.ok(!banned.test(readFileSync(join(WEB, f), 'utf8')), f);

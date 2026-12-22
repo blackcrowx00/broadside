@@ -67,7 +67,8 @@ test('META-7 an unknown or unowned picked hull becomes the Sloop, an unknown col
     // A newer game's hull stays owned, and can't be picked here.
     [{ hulls: ['sloop', 'brigantine', 'galleon'], hull: 'galleon', version: 3 }, { hull: 'sloop', version: 3, hulls: ['sloop', 'brigantine', 'galleon'] }],
     [{ hulls: ['brigantine', 'brigantine', 4, null, ''] }, { hulls: ['sloop', 'brigantine'] }],
-    [{ hulls: null }, { hulls: ['sloop'], hull: 'sloop' }], [{ hulls: { brigantine: true } }, { hulls: ['sloop'], hull: 'sloop' }],
+    // A list that is gone comes back from what was paid.
+    [{ hulls: null }, { hulls: ['sloop', 'brigantine'] }], [{ hulls: { brigantine: true } }, { hulls: ['sloop', 'brigantine'] }],
     [{ later: { a: 1 } }, { later: { a: 1 } }],
   ];
   for (const [bad, want] of cases) assert.deepEqual(migrateSave({ ...base, ...bad }, DATA), { ...base, ...bad, ...want }, JSON.stringify(bad));
@@ -133,4 +134,14 @@ test('META-7 a save that can\'t be read is kept aside before a hull or paint cha
   changeShips(st, DATA, 'sail', 'royal');
   assert.equal(st.getItem(`${KEY}.unreadable`), '{oops');
   assert.deepEqual(saved(st), { ...emptySave(DATA), paint: { sail: 'royal', trim: 'blue' } });
+});
+
+test('META-7 a damaged save whose list of hulls is gone gets its bought hulls back from what was paid; a list that is there is trusted', () => {
+  const paid = { hulls: { brigantine: 150 } };
+  for (const hulls of [undefined, null, 'x', {}]) {
+    const s = migrateSave({ version: 2, doubloons: 7, hulls, hull: 'brigantine', paid }, DATA);
+    assert.deepEqual([s.hulls, s.hull, s.doubloons], [['sloop', 'brigantine'], 'brigantine', 7]);
+  }
+  assert.deepEqual(migrateSave({ version: 2, hulls: ['sloop'], paid }, DATA).hulls, ['sloop']);
+  assert.deepEqual(migrateSave({ version: 2, paid: { hulls: { brigantine: 'x' } } }, DATA).hulls, ['sloop']);
 });

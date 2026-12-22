@@ -17,6 +17,42 @@ By Tern, with the build. Ran `npm run playtest -- --seeds 60 --setups caps --hul
 - **The Frigate levels fastest and sinks the boss fastest, but sinks most often on leg 2** (30 of 60).
 - **Stuck runs: 0 of 360.** The least sailing in any 1 s was 13.9 px (Frigate, leg 3).
 
+## 2026-12-22: The six new weapons and four new crew (0.2.6)
+
+By Tern, with the build. Ran `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 240 runs, 0 Shipyard ranks, no tavern. Nothing was tuned.
+
+| Play pass, 120 seeds | Wins | Sunk on leg 1 / 2 / 3 | Level, end of leg 2 / at the boss | Worst coverage, leg 1 / 2 / 3 | Doubloons | Stuck |
+|---|---|---|---|---|---|---|
+| 0.2.4 | 53 (44%) | 0 / 33 / 34 | 21.0 / 28.7 | not listed / 29.1% / 42.8% | 70 | 0 |
+| **0.2.6** | **29 (24%)** | **0 / 47 / 44** | **21.1 / 26.9** | **27.1% / 30.7% / 35.8%** | **58** | **0** |
+
+- **The bot wins much less: 24%, under the 35% to 55% target.** The levels are about the same, so the likely cause is the one Skua expected: 10 weapons and 12 crew spread the picks thinner, and the average weapon ends at about level 3. For the balance pass.
+- **Where it sank:** 47 in leg 2's waves, 18 in leg 3's waves, 26 at the boss. Boss fight 237 s on average (202 s in wins).
+- **Unsinkable pass:** worst coverage 25.8%, 32.3% and 40.6% by leg. Leg 3 is at or over 25% for 1.2% of the time (1.4% in play); the longest spell is 3.8 s.
+- **CAP-7 lull misses:** 210 (102 in play, 108 unsinkable); 0.2.4 had 170.
+- **Stuck runs: 0 of 240.** The least sailing in any 1 s was 14.4 px (0.2.4: 22.9; stuck is under 10).
+
+**Each weapon.** "Carried" is aboard when the run ended, with that weapon's share of the run's damage. Win rates rest on 55 to 73 runs each, so gaps of up to about 10 points can be luck. "Alone" is a rough side test: the weapon by itself at level 8 on an unsinkable ship through leg 2's sea phase, 6 seeds, no other upgrades.
+
+| Weapon | Runs carried | Wins when carried | Share of the damage (lowest to highest) | Alone: damage a second |
+|---|---|---|---|---|
+| Swivel Gun | 64 | 15 (23%) | 1.8% (0.4% to 4.2%) | 2 (112 when steered at foes) |
+| Grapeshot | 57 | 18 (32%) | 10.0% (5.0% to 37.3%) | 28 |
+| Chain Shot | 55 | 12 (22%) | 18.4% (7.5% to 44.5%) | 97 |
+| Harpoon Line | 65 | 18 (28%) | 19.2% (8.6% to 45.7%) | 58 |
+| Boarding Crew | 67 | 13 (19%) | 11.3% (4.4% to 34.6%) | 29 |
+| Signal Flares | 70 | 18 (26%) | 26.2% (8.2% to 64.7%) | 125 |
+| Deck Cannons (old) | 120 | 29 (24%) | 23.8% | 82 |
+| Powder Kegs (old) | 73 | 16 (22%) | 14.8% | 93 |
+| Parrot (old) | 70 | 14 (20%) | 2.3% | 11 |
+| Mortar (old) | 69 | 21 (30%) | 34.5% | 117 |
+
+- **The Swivel Gun is useless to the bot, and that says more about the bot than the gun.** The bot steers away from foes, so the bow never points at them. Steered at the nearest foe it did 112 a second, more than the Deck Cannons steered the same way (97). So the bot's picks of it are wasted, and the win rate above is probably a little low for a player who aims. Judge this gun with people, or with a bot that aims.
+- **Signal Flares is the strongest new weapon**, close to the Mortar, and needs no aiming at all. Worth a look, not a runaway: runs with it win about as often as the rest.
+- **Boarding Crew and Grapeshot are the weakest of the rest** in damage. Grapeshot also suffers from a bot that keeps its distance.
+- **The Parrot (an old weapon) is the weakest weapon of all** apart from the Swivel Gun in the bot's hands.
+- No new weapon is far too strong.
+
 ## 2026-12-22: Legs 2 and 3 (0.2.4)
 
 By Tern, with the build. Ran `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 240 runs, 0 Shipyard ranks, no tavern. Nothing was tuned.

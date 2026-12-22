@@ -322,6 +322,16 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   tv = await tav();
   ok(tv.spins === 1 && !/turns/.test(await page.textContent('#wheelmsg')) && (await page.$$('#wheelodds li.won')).length === 1, `reduced motion: the result shows at once (${await page.textContent('#wheelmsg')})`);
   await page.tap('#wheel [data-tavleave]');
+  // A Free Upgrade with one upgrade left: one card shows, the empty ones don't.
+  await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(async () => { const { drawItems } = await import('./engine/sim.js'); const s = window.__game.sim; s.tavern.picker = { cards: drawItems(s, 1, [], s.rng.tavern) }; });
+  await page.tap('#tavern');
+  await page.waitForSelector('#wheelpick:not([hidden])');
+  const shown = await page.$$eval('#wheelpick .card', cs => cs.filter(c => c.offsetParent).length);
+  ok(shown === 1, `a Free Upgrade with one upgrade left shows one card (${shown})`);
+  await page.tap('#wheelpick [data-tavleave]');
+  await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(() => { window.__game.sim.tavern.picker = null; });
   await page.waitForSelector('#port:not([hidden])');
   ok((await tav()).flow === 'port', 'Leave goes back to the port in one tap');
   await page.emulateMedia({ reducedMotion: null });

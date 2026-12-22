@@ -321,6 +321,7 @@ test('HT-5 the pot is exact whole-number maths, even past 2^53; a wrong guess lo
 
 test('HT-6 Cash Out pays the whole part, plus 1 with a chance of exactly the part after the point; the button says so; it cashes out by itself after highTide.maxGuesses', () => {
   assert.equal(cashText(DATA, { whole: 5, part: 75, den: 100 }), 'Cash out: 6 gold (75%) or 5 gold (25%)');
+  assert.equal(cashText(DATA, { whole: 5, part: 125, den: 1000 }), 'Cash out: 6 gold (13%) or 5 gold (87%)', 'an exact half still adds up to 100%');
   assert.equal(cashText(DATA, { whole: 5, part: 0, den: 100 }), 'Cash out: 5 gold');
   assert.equal(cashText(DATA, { whole: 5, part: 1, den: 10000 }), 'Cash out: 6 gold (under 1%) or 5 gold (over 99%)');
   assert.equal(potText({ whole: 7, part: 70, den: 100 }), '7.70');

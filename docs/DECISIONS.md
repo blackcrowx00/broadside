@@ -8,6 +8,7 @@ Newest first. Each entry: date, decision, reason.
 - **Corvin's readings, for the owner to change after playing:**
   - Foes' cannonballs stop at rocks and islands; the player's fly over. Reason: cover for the player, and guns that aim themselves shouldn't waste shots on a rock.
   - Foes can't push the ship in seaweed. Reason: a slowed ship, above all the Frigate, could otherwise be pinned by a crowd.
+  - The 40% slow, the sizes and how many there are on each leg. Reason: starting values; the bot's wins stay in target with them.
   - Every gap is wider than the boss, and foes sail round. Reason: nobody can get stuck, and hiding behind an island isn't a way to win.
 - **Their places come from the run's seed square by square, not from the run's random streams.** Reason: the sea has no edge, and the same seed must give the same sea however the ship sails (DET-4).
 

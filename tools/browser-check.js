@@ -547,6 +547,22 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   ok(seen.every(x => x.colours === seen[0].colours), 'RUN-11 the ship and the gems have the same colours on all three legs');
 }
 
+// A first frame stamped earlier than the page's own clock (browsers do that) must not run the
+// pictures backwards: an island in view from the start used to throw then.
+{
+  const { context, page } = await newPage(2);
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let n = 0;
+    window.requestAnimationFrame = f => raf(t => f(n++ === 0 ? t - 60 : t));
+  });
+  await page.goto(`${base}?leg=2&auto=1&god=1&seed=1000`);
+  await sleep(500);
+  const inView = await sim(page, () => window.__game.sim.terrain.all.some(t => t.kind === 'island' && Math.abs(t.x) < 200 && Math.abs(t.y) < 130));
+  ok(inView && page.errors.length === 0, `an early first frame draws an island without errors${page.errors.length ? ': ' + page.errors[0] : inView ? '' : ' (no island in view: pick another seed)'}`);
+  await context.close();
+}
+
 // Seaweed, rocks and islands (TERR rules): really drawn, on every leg, with nothing painted late.
 for (const leg of [1, 2, 3]) {
   const { context, page } = await newPage(2);

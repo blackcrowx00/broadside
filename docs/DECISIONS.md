@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, Harpoon Line, Boarding Crew, Signal Flares)
+- **Readings of GUN-15 to GUN-17, for Skua to confirm** (no rule's meaning was changed):
+  - **A foe already within `stopPx` when it is hooked is only hit** (GUN-15): the drag ends on the tick it starts, so nobody it overlaps is hurt.
+  - **A recycled foe loses its hook and its boarder** (GUN-15, GUN-16, FOE-6). The hook lets go; the boarder leaps on from where his foe last was, or goes home. In play a foe that far off has already gone past `recallPx`.
+  - **A dragged Sea Horse doesn't sway** (GUN-15, FOE-8): the sway is its own movement, so the pull replaces it. The swing's clock runs on.
+  - **A boarder left at home waits for the next full cooldown** (GUN-16). If 3 are ready and 1 foe is near, 1 leaps, the cooldown restarts, and the other 2 wait for it. A boarder who comes home waits too.
+  - **A boarder's damage is fixed at each leap, not once for the whole trip** (GUN-11), but `aboardSec`, `leapPx` and `recallPx` are read as they are now, so a level taken while he is out counts at once.
+  - **A flare keeps the stats it was fired with** (GUN-17): a later level doesn't grow a patch that is already burning. The first flare goes up at once, like the first keg.
+  - **Hooks and boarders remember their foe by its id, never by its place in the pool.** Reason: a sunk foe's place is used again, and nothing may carry over to the new one.
+- **A hook that strikes the boss, sinks its foe or hits one too close to drag shows for 0.22 s where it struck.** Reason: with nothing to drag, the throw would otherwise be over before the eye caught it.
+- **The six weapon pictures are staged** (`tools/weapon-checks.js`): a set crowd, then the game held still at a good moment. The Swivel Gun's crowd starts farther off, because it fires only ahead and the ship was hidden by the foes beside it.
+- **Nothing was tuned.** Which weapons look weak or strong is in `docs/PLAYTESTS.md`, "The six new weapons and four new crew (0.2.6)", for the balance pass.
+
 ## 2026-12-22 (Tern, new weapons and crew)
 - **Readings of GUN-11 to GUN-14 and CREW-6 to CREW-9, for Skua to confirm** (no rule's meaning was changed):
   - **A slowed foe that is recycled stays slowed** (GUN-14, FOE-6): a slow is a timer, and timers carry over (FOE-17).

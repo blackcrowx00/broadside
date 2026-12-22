@@ -547,6 +547,7 @@ for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
   await page.goto(`${base}?god=1&seed=1000`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
+  await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.foes.n = 0; s.ship.xpNext = 1e9; }); // no level-up of its own in the way
   const W = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'], C = ['spyglass', 'ironFigurehead', 'quartermaster', 'shipsCat'];
   const items = [...W.map(id => ({ kind: 'newWeapon', id, level: 1 })), ...C.map(id => ({ kind: 'newCrew', id, level: 1 })), { kind: 'weaponLevel', id: 'boardingCrew', level: 4 }, { kind: 'weaponLevel', id: 'harpoonLine', level: 6 }];
   // Every card: words and an icon, and nothing sticking out of it.
@@ -572,7 +573,7 @@ for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
     await page.tap('#chestgo');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
   }
-  await page.evaluate(() => { const s = window.__game.sim; s.foes.n = 0; s.waves = false; s.ship.gold = 500; s.toPort = true; });
+  await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
   await page.waitForSelector('#port:not([hidden])');
   for (let k = 0; k < items.length; k += 4) {
     await page.evaluate(offers => { window.__game.sim.shop.offers = offers; }, items.slice(k, k + 4));

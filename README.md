@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.6: three more weapons (2026-12-22)
+- Harpoon Line: hooks the toughest foe in range and drags it to you, through everything in its way.
+- Boarding Crew: your crew leap onto nearby foes, fight there, and move on when a foe sinks.
+- Signal Flares: patches of fire on the water around the ship, in a spiral that turns as you go.
+
 ### 0.2.5: three new weapons and four new crew (2026-12-22)
 - Swivel Gun: quick shots straight ahead, so you aim by steering. Grapeshot: a short, wide blast at the nearest foe. Chain Shot: a spinning chain that cuts through a crowd and slows it.
 - Spyglass (more range and faster shots), Iron Figurehead (hits hurt less), Quartermaster (more gold from coins) and Ship's Cat (more XP).

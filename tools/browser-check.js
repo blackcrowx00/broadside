@@ -541,6 +541,59 @@ if (shotsDir) {
   await context.close();
 }
 
+// --- The ten Content cards (GUN-11 to GUN-17, CREW-6 to CREW-9) on every screen that shows cards, smallest phone and iPhone 15 ---
+for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
+  const { context, page } = await newPage(2, size);
+  await page.goto(`${base}?god=1&seed=1000`);
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
+  const W = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'], C = ['spyglass', 'ironFigurehead', 'quartermaster', 'shipsCat'];
+  const items = [...W.map(id => ({ kind: 'newWeapon', id, level: 1 })), ...C.map(id => ({ kind: 'newCrew', id, level: 1 })), { kind: 'weaponLevel', id: 'boardingCrew', level: 4 }, { kind: 'weaponLevel', id: 'harpoonLine', level: 6 }];
+  // Every card: words and an icon, and nothing sticking out of it.
+  const cardsFit = sel => page.$$eval(sel, els => els.filter(e => e.offsetParent).map(e => {
+    const r = e.getBoundingClientRect(), c = e.querySelector('canvas'), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const good = [...e.querySelectorAll('b, i, .what, #chestwhat, canvas, button')].every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
+    return good && e.querySelector('b').textContent.length > 3 && e.querySelector('.what, #chestwhat').textContent.length > 5 && px.some(v => v > 0);
+  }));
+  const good = { picker: 0, chest: 0, shop: 0, wheel: 0 };
+  const tally = async (key, id, sel, n) => { const f = await cardsFit(sel); if (f.length === n && f.every(Boolean) && await inside(page, id)) good[key] += n; else console.log(`     ${key}: ${JSON.stringify(f)}`); };
+  const pic = async name => { if (shotsDir) await page.screenshot({ path: join(shotsDir, `cards-${name}-${size.width}.png`) }); };
+  for (let k = 0; k < items.length; k += 3) {
+    await page.evaluate(cards => { const s = window.__game.sim; s.pendingLevels = 1; s.picker = { id: ++s.pickers, cards }; s.mode = 'levelUp'; }, items.slice(k, k + 3));
+    await page.waitForSelector('#levelup:not([hidden])');
+    await tally('picker', 'levelup', '#levelup .card', 3);
+    if (k === 3) await pic('picker');
+    await clearPicker(page);
+  }
+  for (const item of items) {
+    await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'upgrade', item: x }); s.mode = 'chest'; }, item);
+    await page.waitForSelector('#chest:not([hidden])');
+    await tally('chest', 'chest', '#chest .prize', 1);
+    await page.tap('#chestgo');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  }
+  await page.evaluate(() => { const s = window.__game.sim; s.foes.n = 0; s.waves = false; s.ship.gold = 500; s.toPort = true; });
+  await page.waitForSelector('#port:not([hidden])');
+  for (let k = 0; k < items.length; k += 4) {
+    await page.evaluate(offers => { window.__game.sim.shop.offers = offers; }, items.slice(k, k + 4));
+    await page.tap('#shipwright');
+    await page.waitForSelector('#shop:not([hidden])');
+    await tally('shop', 'shop', '#offers .offer', 4);
+    if (k === 0) await pic('shop');
+    await page.tap('#shopback');
+  }
+  for (let k = 0; k < items.length; k += 3) {
+    await page.evaluate(cards => { window.__game.sim.tavern.picker = { cards }; }, items.slice(k, k + 3));
+    await page.tap('#tavern');
+    await page.waitForSelector('#wheelpick:not([hidden])');
+    await tally('wheel', 'wheelpick', '#wheelpickcards .card', 3);
+    await page.evaluate(() => { window.__game.sim.tavern.picker = null; window.__game.flow.mode = 'port'; });
+    await page.waitForSelector('#port:not([hidden])');
+  }
+  ok(Object.values(good).every(n => n === items.length) && page.errors.length === 0, `the ten new cards show their words and icons and fit at ${size.width} × ${size.height}: ${JSON.stringify(good)}`);
+  await context.close();
+}
+
 // --- The results with a full ship: 6 weapons and 2 evolutions' rows, on the smallest phone ---
 {
   const { context, page } = await newPage(2, { width: 667, height: 375 });

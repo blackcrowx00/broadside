@@ -56,7 +56,8 @@ export function throwHooks(s, g, dt) {
     const e = s.best[k];
     hitFoe(s, e, g.damage * s.stats.damageMult, g.code);
     const drag = f.hp[e] > 0 && !s.defs[f.type[e]].boss;
-    emit(s, EV.HARPOON, f.x[e], f.y[e], 0, drag ? 1 : 0);
+    // k 1: a drag follows, so the drawing stays on the foe (one already within stopPx is only struck).
+    emit(s, EV.HARPOON, f.x[e], f.y[e], 0, drag && Math.sqrt(s.bestD[k]) > g.stopPx ? 1 : 0);
     if (!drag) continue;
     f.pull[e] = g.pullPx / g.pullSec; // updateFoes moves it
     const i = h.n++;

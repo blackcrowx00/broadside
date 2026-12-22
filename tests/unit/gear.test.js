@@ -234,6 +234,7 @@ test('GUN-15 the drag ends early within stopPx of the ship, when the foe sinks, 
   const c = spawnFoe(on, 'raider', H.stopPx - 2, 0);
   ticks(on, 3);
   assert.deepEqual([lost(on, c), ...pos(on, c), on.harpoons.n], [H.damage, H.stopPx - 2, 0, 0], 'already close: hit, not dragged');
+  assert.deepEqual([on.ev.k[on.ev.type.indexOf(EV.HARPOON)], near1.ev.k[near1.ev.type.indexOf(EV.HARPOON)]], [0, 1], 'the drawing is told which throw drags');
   // Sinks in the drag.
   const s = only('harpoonLine');
   const b = spawnFoe(s, 'raider', 140, 0);

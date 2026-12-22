@@ -45,3 +45,10 @@ test('GUN-12 GUN-13 GUN-14 what each level adds, in words', () => {
   assert.deepEqual(all('grapeshot'), ['+1 pellet', '+2 damage', '+15 range', '−15% cooldown', '+2 pellets', '+2 damage', '+1 pierce']);
   assert.deepEqual(all('chainShot'), ['+4 damage', '+2 pierce', '−15% cooldown', '+1 chain', '+2 pierce', '+6 damage', '+1 chain']);
 });
+
+test('GUN-15 GUN-16 GUN-17 what each level adds, in words', () => {
+  const all = id => W[id].levels.map((_, k) => cardText(DATA, { kind: 'weaponLevel', id, level: k + 2 }).body);
+  assert.deepEqual(all('harpoonLine'), ['+10 damage', '+20 pull', '+1 hook', '−15% cooldown', '+8 drag damage', '+20 damage', '+1 hook']);
+  assert.deepEqual(all('boardingCrew'), ['+1 damage', '+1 boarder', '+20 leap reach', '+2 s aboard', '+1 boarder', '+2 damage', '−20% cooldown']);
+  assert.deepEqual(all('signalFlares'), ['+2 damage', '+1 flare', '+4 patch size', '−10% cooldown', '+1 s burning', '+3 damage', '+1 flare']);
+});

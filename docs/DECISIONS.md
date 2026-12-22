@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Skua, content rules)
+Spec only; rules, numbers and IDs are in `docs/RULES.md` section 10. All are Skua's starting choices inside the owner's approved scope.
+- **Not-built rules and numbers sit in their own section, outside the main Starting values table.** Reason: the data test checks every row there whose file exists, so early rows would fail; Tern moves each row as it is built.
+- **Legs 2 and 3 get their own wave tables** (WAVE-10 to WAVE-13): leg 2 is night-sea creatures with a shark shoal, leg 3 is pirates and fire ships with a fire fleet. One twist each, both the same small swarm rule, and swarms obey the owner's caps. `leg.rateMult` and `leg.hpMult` are unchanged and apply once, on top of the tables. Reason: each leg feels different while the difficulty stays near 0.2.0's (120 bot runs on a scratch copy: 43% wins, 0 / 25 / 43 sunk by leg; 0.2.0 was 56%, 0 / 20 / 33; the target is 35% to 55%).
+- **All six deferred weapons and all four deferred crew come in; none left out.** Reason: the owner approved the full lists, and each could be made simple. The Swivel Gun fires straight ahead, because Deck Cannons now do the "nearest foe" job it had in the Lab pitch.
+- **Seven new evolutions: one for each new weapon, plus Storm Parrot. None for the Mortar.** Reason: a recipe for every weapon keeps picks exciting, but the Mortar already does about half the damage where it's carried.
+- **Boarding Party keeps boarders aboard without a time limit; it doesn't turn foes to your side** (the Lab pitch's idea). Reason: foes fighting foes needs foe-against-foe checks, too heavy for 200+ on a phone.
+- **New weapons draw no random numbers**, and each does at most a few grid lookups a tick. Reason: seeds stay easy to replay and the phone stays fast.
+- **Iron Figurehead is a percentage (6% a level), not −1 per hit; the Quartermaster only raises coin gold.** Reason: most hits are 3 to 5 damage, so −5 would nearly end them; a reroll per port would do nothing on leg 3.
+- **Hulls: Sloop free, Brigantine 150, Frigate 350 doubloons.** Bought hulls start one upgrade ahead and are tougher, slower and wider. Refund All leaves them owned. Reason: a choice, not a ladder; and a child tapping Refund All shouldn't lose a ship. Both are open items for the owner in `docs/RULES.md`.
+- **Looks follow upgrades with the parts already drawn; paint is one sail colour and one flag and trim colour, free, for all hulls. Sail patterns come from the Sailmaker, not paint.** Reason: no new ship drawing is needed, and the two don't fight over the sails.
+- **Tern's STORM-8 reading confirmed:** the 16 px is measured to the arrow's outer edge. No rule text changes.
+- **The balance list from 0.2.0 is written down, not acted on** (section 10, "For the balance pass"). Reason: the full card pool changes every number.
+
 ## 2026-12-22 (Corvin, Content phase)
 - **The Content phase starts, and Corvin works through it item by item without asking at each step.** Owner: "start the content phase and keep going". The plan is Phase 3 in `docs/ROADMAP.md`. Questions only the owner can settle still go to the owner.
 - **The tavern comes first, then the Shipyard.** Reason: their rules are already written and agreed, so Tern can build while Skua writes the rules for the rest.

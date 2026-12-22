@@ -17,16 +17,18 @@
 // rules), evolutions (EVO rules), and the whole run: the Storm Front and the
 // Port Buoy (STORM rules), the port and the Shipwright (PORT, SHOP rules),
 // Fort Barnacle (BOSS rules), and the run's end and results (RUN rules,
-// META-1). The Swivel Gun, Grapeshot and Chain Shot live in arms.js. The tavern games live in tavern.js. The Shipyard's
+// META-1). The Swivel Gun, Grapeshot and Chain Shot live in arms.js; the
+// Harpoon Line, Boarding Crew and Signal Flares in gear.js. The tavern games live in tavern.js. The Shipyard's
 // ranks and costs live in shipyard.js.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
-import { fireSwivel, fireGrapeshot, fireChains, slowFoe } from './arms.js'; // like tavern.js, it uses the functions below only when called
+import { fireSwivel, fireGrapeshot, fireChains, slowFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
+import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, shedFoe, fireFlares, updateFlares } from './gear.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
 export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7 };
@@ -50,7 +52,7 @@ function makePool(cap, fields) {
   return p;
 }
 
-function removeAt(p, i) {
+export function removeAt(p, i) {
   const last = --p.n;
   if (i === last) return;
   for (const [a, per] of p.arrays) {
@@ -70,7 +72,7 @@ export function emit(s, type, x, y, v = 0, k = 0) {
 export function weaponStats(data, id, level) {
   const def = data.weapons[id];
   const out = {};
-  for (const k in def) if (typeof def[k] === 'number') out[k] = def[k];
+  for (const k in def) if (typeof def[k] === 'number' || (Array.isArray(def[k]) && k !== 'levels')) out[k] = def[k];
   for (let L = 2; L <= level; L++) {
     const add = def.levels[L - 2] || {};
     for (const k in add) {
@@ -156,6 +158,7 @@ export function createRun(data, opts = {}) {
     // and the recipes the ship has held both halves of (EVO-7).
     reveals: [], chestsOpened: 0, known: [],
     budget: 0, nextElite: 0, pendingElites: 0,
+    flareCount: 0, // Signal Flares fired this run (GUN-17: the spiral goes on)
     crateCount: 0, // flotsam crates that have appeared this run (HEAL-2)
     coverage: 0, cols, rows,
     count: { spawned: 0, skipped: 0, byType: {} },
@@ -164,6 +167,7 @@ export function createRun(data, opts = {}) {
       ['type', U8], ['mv', U8], ['uid', I32], ['flash', F32], ['touchCd', F64], ['timer', F64], ['act', U8],
       ['hx', F64], ['hy', F64], ['mvx', F32], ['mvy', F32], ['wob', F64], ['aux', F64], ['gone', U8],
       ['slowPct', F64], ['slowLeft', F64], // GUN-14
+      ['pull', F64], ['boarded', U8], // GUN-15: px a second toward the ship while on a hook; GUN-16: a boarder is aboard
       ['pnext', I32, L.parrots]]),
     shots: makePool(L.shots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F64], ['pierce', I32], ['r', F32], ['nHit', U8], ['src', U8], ['slowPct', F64], ['slowSec', F64], ['hits', I32, L.shotHitMemory]]),
     foeShots: makePool(L.foeShots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F32], ['r', F32], ['kind', U8]]),
@@ -176,6 +180,10 @@ export function createRun(data, opts = {}) {
     kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
     shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
+    // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
+    harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
+    boarders: makePool(L.boarders, [['uid', I32], ['at', I32], ['left', I32], ['landed', I32], ['hitAt', I32], ['x', F64], ['y', F64], ['fx', F64], ['fy', F64], ['dmg', F64], ['src', U8]]),
+    flares: makePool(L.flares, [['num', I32], ['x', F64], ['y', F64], ['sx', F64], ['sy', F64], ['fired', I32], ['land', I32], ['out', I32], ['every', I32], ['r', F64], ['dmg', F64], ['src', U8]]),
     ev: makePool(L.events, [['type', U8], ['x', F32], ['y', F32], ['v', F32], ['k', U8]]),
     grid: createGrid(data.grid.cellPx, data.grid.bits, L.foes),
     scratch: new I32(1024),
@@ -404,7 +412,7 @@ export function ringPoint(s) {
 }
 
 const legTable = s => s.data.waves[`leg${s.leg}`]; // WAVE-10: every leg has its own
-const tickHz = s => s.data.sim.tickHz;
+export const tickHz = s => s.data.sim.tickHz;
 function minuteOf(s) {
   const table = legTable(s), last = table.ratePerMin.length - 1;
   if (s.phase === 'boss') return last; // BOSS-1: escorts use the leg's last-minute mix
@@ -457,7 +465,7 @@ export function spawnFoe(s, type, x, y) {
   f.type[i] = ti; f.mv[i] = MOVE[def.move] ?? MOVE.chase;
   f.uid[i] = s.nextUid++;
   f.flash[i] = 0; f.touchCd[i] = 0; f.timer[i] = 0; f.act[i] = 0; f.wob[i] = 0; f.aux[i] = 0; f.gone[i] = 0;
-  f.slowPct[i] = 0; f.slowLeft[i] = 0; // nothing carries over from the last foe in this slot
+  f.slowPct[i] = 0; f.slowLeft[i] = 0; f.pull[i] = 0; f.boarded[i] = 0; // nothing carries over from the last foe in this slot
   f.pnext.fill(0, i * s.data.limits.parrots, (i + 1) * s.data.limits.parrots);
   f.mvx[i] = s.ship.x < x ? -1 : 1; f.mvy[i] = 0;
   // FOE-14: a tuna's line is set once, at where the ship is now.
@@ -478,7 +486,7 @@ function spawnOnRing(s, type) {
 // away from the ship, is its centre; member k sits gapPx × √k from it at k × 137.5°
 // (an even spiral). Each is checked against the caps with the foes alive at that
 // moment and this tick's coverage; a capped one is skipped, not saved (CAP-4).
-const SPIRAL = 137.5 * Math.PI / 180;
+export const SPIRAL = 137.5 * Math.PI / 180;
 function spawnSwarm(s, w) {
   const p = s.ship, [rx, ry] = ringPoint(s);
   const d = Math.hypot(rx - p.x, ry - p.y) || 1, out = s.data.swarm.outPx / d;
@@ -719,6 +727,7 @@ function updateFoes(s) {
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
       if (mv === MOVE.swimPast) { f.gone[i] = 1; continue; }
+      shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = ringPoint(s);
       f.x[i] = rx; f.y[i] = ry;
       continue;
@@ -780,6 +789,12 @@ function updateFoes(s) {
       }
       default: // FOE-2, FOE-9: chase
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
+    }
+    // GUN-15: on a hook, the pull takes the place of its own move (its timers and gun above
+    // carry on, and a slow doesn't weaken it). Diving slips the hook.
+    if (f.pull[i] > 0) {
+      if (isDiving(s, i)) f.pull[i] = 0;
+      else { vx = ux * f.pull[i]; vy = uy * f.pull[i]; extraX = 0; extraY = 0; own = 1; }
     }
     // Its own move, stopping at the ship's edge (it never steers onto the ship).
     let ox = x + (vx * dt + extraX) * own, oy = y + (vy * dt + extraY) * own;
@@ -959,13 +974,16 @@ function fireGuns(s) {
     else if (g.kind === 'swivel') fireSwivel(s, g, dt);
     else if (g.kind === 'grapeshot') fireGrapeshot(s, g, dt);
     else if (g.kind === 'chain') fireChains(s, g, dt);
+    else if (g.kind === 'harpoon') throwHooks(s, g, dt);
+    else if (g.kind === 'boarders') sendBoarders(s, g, dt);
+    else if (g.kind === 'flares') fireFlares(s, g, dt);
     // The Parrot has no cooldown (GUN-1); updateParrots moves it.
   }
 }
 
 // One weapon hit on foe e: its hit points, the flash, and the weapon's damage
 // total for the results (RUN-9; only what the foe had left counts).
-function hitFoe(s, e, dmg, src) {
+export function hitFoe(s, e, dmg, src) {
   const f = s.foes;
   s.dmgTotal[src] += Math.min(dmg, Math.max(0, f.hp[e]));
   f.hp[e] -= dmg;
@@ -1358,7 +1376,7 @@ function castOff(s) {
   s.legTick = 0;
   s.phase = 'waves'; s.storm = null;
   s.budget = 0; s.nextElite = 0; s.pendingElites = 0;
-  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells']) s[name].n = 0;
+  for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'shells', 'harpoons', 'boarders', 'flares']) s[name].n = 0;
   const p = s.ship;
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0;
   s.coverage = 0;
@@ -1517,6 +1535,9 @@ export function step(s, input) {
   updateKegs(s);
   updateShells(s);
   updateParrots(s);
+  updateHarpoons(s); // GUN-11's order
+  updateBoarders(s);
+  updateFlares(s);
   updateFoeShots(s);
   if (s.phase === 'storm') updateStorm(s);
   removeSunk(s);
@@ -1543,7 +1564,7 @@ export function fingerprint(s) {
   const p = s.ship;
   for (const v of [p.x, p.y, p.vx, p.vy, p.heading, p.hull, p.level, p.xp, p.gold, p.sunk, s.budget, s.coverage, s.foes.n, s.shots.n, s.gems.n]) mix(v);
   const f = s.foes;
-  for (let i = 0; i < f.n; i++) { mix(f.x[i]); mix(f.y[i]); mix(f.hp[i]); mix(f.timer[i]); mix(f.type[i]); mix(f.slowPct[i]); mix(f.slowLeft[i]); }
+  for (let i = 0; i < f.n; i++) { mix(f.x[i]); mix(f.y[i]); mix(f.hp[i]); mix(f.timer[i]); mix(f.type[i]); mix(f.slowPct[i]); mix(f.slowLeft[i]); mix(f.pull[i]); mix(f.boarded[i]); }
   for (let i = 0; i < s.shots.n; i++) { mix(s.shots.x[i]); mix(s.shots.y[i]); }
   for (let i = 0; i < s.foeShots.n; i++) { mix(s.foeShots.x[i]); mix(s.foeShots.y[i]); }
   for (let i = 0; i < s.gems.n; i++) { mix(s.gems.x[i]); mix(s.gems.val[i]); }
@@ -1552,7 +1573,10 @@ export function fingerprint(s) {
   for (let i = 0; i < s.chests.n; i++) { mix(s.chests.x[i]); mix(s.chests.y[i]); }
   for (let i = 0; i < s.crates.n; i++) { mix(s.crates.x[i]); mix(s.crates.y[i]); }
   for (let i = 0; i < s.packs.n; i++) { mix(s.packs.x[i]); mix(s.packs.y[i]); }
-  mix(s.crateCount); mix(s.coinBonus);
+  mix(s.crateCount); mix(s.coinBonus); mix(s.flareCount);
+  for (let i = 0; i < s.harpoons.n; i++) { mix(s.harpoons.uid[i]); mix(s.harpoons.end[i]); mix(s.harpoons.nHit[i]); }
+  for (let i = 0; i < s.boarders.n; i++) { mix(s.boarders.uid[i]); mix(s.boarders.left[i]); mix(s.boarders.hitAt[i]); }
+  for (let i = 0; i < s.flares.n; i++) { mix(s.flares.x[i]); mix(s.flares.y[i]); mix(s.flares.out[i]); }
   for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
   for (const w of s.weapons) mix(w.from ? -1 : w.level);

@@ -21,10 +21,12 @@ export function keyCard(code) {
 const STAT_WORDS = {
   damage: 'damage', shots: 'shot', pierce: 'pierce', count: '', blastPx: 'blast', cooldownSec: 'cooldown',
   orbitDegPerSec: '°/s orbit speed', orbitPx: 'orbit', shells: 'shell', rangePx: 'range',
+  hooks: 'hook', pullPx: 'pull', dragDamage: 'drag damage', boarders: 'boarder', leapPx: 'leap reach', aboardSec: 's aboard',
+  flares: 'flare', patchPx: 'patch size', burnSec: 's burning',
 };
 // Weapons with their own word for a stat.
 const NOUNS = { powderKegs: { count: 'keg' }, parrot: { count: 'parrot' }, grapeshot: { shots: 'pellet' }, chainShot: { shots: 'chain' } };
-const COUNTED = ['shots', 'shells', 'count']; // these take an s
+const COUNTED = ['shots', 'shells', 'count', 'hooks', 'boarders', 'flares']; // these take an s
 function addWords(id, add) {
   return Object.entries(add).map(([k, v]) => {
     const sign = v > 0 ? '+' : '−';
@@ -82,4 +84,7 @@ const WEAPON_BLURB = {
   swivel: 'Quick shots straight ahead: point the ship to aim.',
   grapeshot: 'A short, wide blast of pellets at the nearest foe.',
   chain: 'A spinning chain cuts through far foes and slows them.',
+  harpoon: 'Hooks the toughest foe and drags it in through the rest.',
+  boarders: 'Your crew leap onto foes nearby and fight there.',
+  flares: 'Flares burn on the water around the ship.',
 };

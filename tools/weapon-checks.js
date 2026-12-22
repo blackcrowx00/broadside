@@ -9,11 +9,14 @@ import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
 // level: a level that shows it well; leg: the sea it is checked on; sprites: the sizes
-// it must draw; at(s): the moment to look at (runs in the page).
+// it must draw; extra: more foes, [type, x, y] from the ship; at(s): the moment to look at (runs in the page).
 const WEAPONS = {
   swivelGun: { level: 8, leg: 1, sprites: ['4x4'], at: s => s.shots.n >= 9 },
   grapeshot: { level: 6, leg: 2, sprites: ['5x5'], at: s => s.shots.n >= 5 && Math.hypot(s.shots.x[0] - s.ship.x, s.shots.y[0] - s.ship.y) > 30 },
   chainShot: { level: 5, leg: 3, sprites: ['19x19', '7x9'], at: s => { let n = 0; for (let i = 0; i < s.foes.n; i++) if (s.foes.slowLeft[i] > 0) n++; return n >= 4 && s.shots.n > 0; } },
+  harpoonLine: { level: 8, leg: 2, sprites: ['17x17', '3x3'], extra: [['seaSerpent', 125, -50], ['seaSerpent', -118, 30], ['seaSerpent', -30, -76]], at: s => s.harpoons.n >= 3 && s.tick - s.harpoons.since[0] > 8 },
+  boardingCrew: { level: 6, leg: 1, sprites: ['14x13'], at: s => s.boarders.n >= 4 && s.tick - s.boarders.landed[0] > 25 },
+  signalFlares: { level: 8, leg: 3, sprites: ['9x9', '47x47'], at: s => { let n = 0; for (let i = 0; i < s.flares.n; i++) if (s.tick >= s.flares.land[i]) n++; return n >= 6 && s.flares.n > n && s.tick - s.flares.fired[s.flares.n - 1] > 12; } },
 };
 // Foes to fire at, by leg: [type, x, y] from the ship, a crowd ahead (east) and some around.
 const CROWD = { 1: ['raider', 'crab', 'shark'], 2: ['raider', 'mermaid', 'squid'], 3: ['sloop', 'raider', 'fireShip'] };
@@ -32,15 +35,16 @@ export async function checkWeapons({ browser, base, ok, shotsDir, legs, only }) 
     await page.click('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
     const late = await page.evaluate(() => window.__game.renderer.info.painted);
-    await page.evaluate(async kinds => {
+    await page.evaluate(async ([kinds, extra]) => {
       const { spawnFoe } = await import('./engine/sim.js');
       const s = window.__game.sim, p = s.ship;
       s.ship.xpNext = 1e9; // no picker in the way
+      for (const [type, x, y] of extra) spawnFoe(s, type, p.x + x, p.y + y);
       for (let k = 0; k < 22; k++) {
         const a = k < 14 ? (k % 7 - 3) * 0.13 : k * 2.4, d = k < 14 ? 62 + 26 * Math.floor(k / 7) + (k % 3) * 8 : 58 + (k % 4) * 12;
         spawnFoe(s, kinds[k % kinds.length], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
       }
-    }, CROWD[leg]);
+    }, [CROWD[leg], w.extra || []]);
     // Play goes on in real time until the moment to look at; then the sea holds still for the picture.
     const seen = await page.evaluate(src => new Promise(done => {
       const at = new Function(`return (${src})`)(), t0 = performance.now(), s = window.__game.sim;

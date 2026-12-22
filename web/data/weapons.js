@@ -5,7 +5,8 @@
 // flat amount; { statPct: n } changes that stat by n percent of its base.
 // `kind` says which rule fires it: cannons (GUN-3, or GUN-S with gun.mode
 // "sides"), kegs (GUN-6), parrot (GUN-7), mortar (GUN-8), swivel (GUN-12),
-// grapeshot (GUN-13), chain (GUN-14).
+// grapeshot (GUN-13), chain (GUN-14), harpoon (GUN-15), boarders (GUN-16),
+// flares (GUN-17).
 export const gun = {
   mode: 'allAround', // owner's decision; "sides" is an unused alternate (GUN-S)
   sideSpreadDeg: 20, // unused alternate, sides only
@@ -63,6 +64,24 @@ export const weapons = {
     weight: 1,
     damage: 14, cooldownSec: 2.6, rangePx: 160, shots: 1, shotSpeedPxPerSec: 130, pierce: 5, shotRadiusPx: 8, slowPct: 40, slowSec: 1.5,
     levels: [{ damage: 4 }, { pierce: 2 }, { cooldownSecPct: -15 }, { shots: 1 }, { pierce: 2 }, { damage: 6 }, { shots: 1 }],
+  },
+  harpoonLine: {
+    name: 'Harpoon Line', kind: 'harpoon',
+    weight: 1,
+    damage: 30, cooldownSec: 3.0, rangePx: 150, hooks: 1, pullPx: 70, pullSec: 0.5, stopPx: 34, dragDamage: 10,
+    levels: [{ damage: 10 }, { pullPx: 20 }, { hooks: 1 }, { cooldownSecPct: -15 }, { dragDamage: 8 }, { damage: 20 }, { hooks: 1 }],
+  },
+  boardingCrew: {
+    name: 'Boarding Crew', kind: 'boarders',
+    weight: 1,
+    damage: 5, cooldownSec: 6, boarders: 2, leapPx: 80, aboardSec: 4, hitIntervalSec: 0.5, recallPx: 170,
+    levels: [{ damage: 1 }, { boarders: 1 }, { leapPx: 20 }, { aboardSec: 2 }, { boarders: 1 }, { damage: 2 }, { cooldownSecPct: -20 }],
+  },
+  signalFlares: {
+    name: 'Signal Flares', kind: 'flares',
+    weight: 1,
+    damage: 5, cooldownSec: 2.0, flares: 1, distPx: [35, 50, 65, 80], flightSec: 0.5, burnSec: 3, burnTickSec: 0.5, patchPx: 18,
+    levels: [{ damage: 2 }, { flares: 1 }, { patchPx: 4 }, { cooldownSecPct: -10 }, { burnSec: 1 }, { damage: 3 }, { flares: 1 }],
   },
 };
 

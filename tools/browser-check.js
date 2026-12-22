@@ -564,15 +564,17 @@ if (shotsDir) {
 }
 
 // --- Frames per second with a crowd -------------------------------------
-for (const [target, leg, sea] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk']]) {
+// The last two rows carry all six new weapons at level 8 (GUN-12 to GUN-17).
+const SIX = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'].map(id => `${id}:8`).join();
+for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk'], [240, 3, 'dusk', SIX], [600, 3, 'dusk', SIX]]) {
   const { context, page } = await newPage(3);
-  await page.goto(`${base}?target=${target}&leg=${leg}&god=1&auto=1&debug=1`);
+  await page.goto(`${base}?target=${target}&leg=${leg}&god=1&auto=1&debug=1${weapons ? `&weapon=${weapons}` : ''}`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await sleep(3000);
   const samples = [];
   for (let k = 0; k < 6; k++) { await sleep(1000); samples.push(await sim(page, () => ({ ...window.__game.stats, foes: window.__game.sim.foes.n }))); }
   const avg = key => samples.reduce((a, s) => a + s[key], 0) / samples.length;
-  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), ${sea} sea, iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
+  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), ${sea} sea${weapons ? ', all six new weapons at level 8' : ''}, iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
   ok(await sim(page, () => window.__game.renderer.info.palette) === sea && page.errors.length === 0, `${target} foes on the ${sea} sea: no page errors`);
   await context.close();
 }

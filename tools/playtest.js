@@ -129,7 +129,7 @@ function runOne({ setup, seed, god, start, patch, ranks }) {
       for (const v of [p.x, p.y, p.vx, p.vy, p.hull, p.heading, p.xp, p.gold, s.coverage]) if (!Number.isFinite(v)) throw new Error('NaN in the ship or coverage');
       if (p.gold < 0) throw new Error('gold below 0 (GOLD-3)');
       for (let i = 0; i < f.n; i++) if (!Number.isFinite(f.x[i]) || !Number.isFinite(f.y[i]) || Number.isNaN(f.hp[i])) throw new Error(`NaN in foe ${i}`);
-      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
+      for (const name of ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'kegs', 'shells', 'parrots', 'harpoons', 'boarders', 'flares']) if (s[name].n > s[name].cap) throw new Error(`${name} pool overflow`);
       let exemptAlive = 0;
       for (let i = 0; i < f.n; i++) if (exempt.has(s.types[f.type[i]])) exemptAlive++;
       if (data.caps.enabled && f.n - exemptAlive > maxAlive) throw new Error(`${f.n - exemptAlive} normal foes alive, over the cap of ${maxAlive}`);
@@ -318,6 +318,17 @@ if (!isMainThread) {
     const wins = rs.filter(r => r.ending === 'victory');
     const tail = [...wins].sort((a, b) => b.calmToEnd - a.calmToEnd).slice(0, 5);
     console.log(`  wins: no hull lost in the last ${tail.map(r => `${r.calmToEnd.toFixed(0)} s (seed ${r.seed})`).join(', ')}`);
+    // Each weapon over whole runs: how often it was aboard at the end, those runs' wins, and its share of their damage
+    // (an evolution counts for its base weapon too).
+    const base = Object.fromEntries(DATA.evo.recipes.map(r => [r.becomes, r.weapon]));
+    console.log('  over whole runs, by weapon carried at the end: runs, wins, share of the damage (mean, lowest to highest), mean level');
+    for (const id of Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind)) {
+      const own = r => r.build.map(x => x.split(':')).find(([w]) => w === id || base[w] === id);
+      const xs = rs.filter(own);
+      if (!xs.length) { console.log(`    ${id.padEnd(16)}    0`); continue; }
+      const share = xs.map(r => r.damage.filter(d => d.id === id || base[d.id] === id).reduce((a, d) => a + d.share, 0)), won = xs.filter(r => r.ending === 'victory').length;
+      console.log(`    ${id.padEnd(16)} ${String(xs.length).padStart(4)} ${String(won).padStart(4)} (${(100 * won / xs.length).toFixed(0)}%)  ${pct(mean(share)).padStart(6)} (${pct(Math.min(...share))} to ${pct(Math.max(...share))})  level ${mean(xs.map(r => Number(own(r)[1] || DATA.weapons.maxLevel))).toFixed(1)}`);
+    }
     // Win rate and boss fight by what the ship carried at the boss (weapons and evolutions; crew).
     const has = {}; for (const r of rs.filter(r => r.buildAtBoss)) for (const it of new Set(r.buildAtBoss.map(x => x.split(':')[0]))) (has[it] ||= []).push(r);
     console.log('  at the boss, by item carried: runs, wins, boss fight mean (wins), top damage share mean');

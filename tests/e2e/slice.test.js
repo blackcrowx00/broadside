@@ -435,17 +435,18 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   const got = await page.evaluate(() => ({ coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem(window.__game.sim.data.save.key)) }));
   assert.ok(earned > 0 && want > 0, `the run earned gold at sea (${earned})`);
   assert.equal(got.saved.doubloons, want, `banked floor(${earned} ÷ ${per}) = ${want}: ${JSON.stringify(got.saved)}`);
+  const banked = `${want} doubloon${want === 1 ? '' : 's'} banked`; // the whole line, also right for 1
   assert.ok(got.coins.includes(`+${want}`), `the results show +${want}: "${got.coins}"`);
   await page.tap('#over [data-again]');
-  assert.ok((await page.textContent('#bank')).includes(`${want} doubloons`), 'the title shows the bank');
+  assert.equal(await page.textContent('#bank'), banked, 'the title shows the bank');
   await page.reload();
   await page.waitForSelector('#title:not([hidden])');
-  assert.ok((await page.textContent('#bank')).includes(`${want} doubloons`), 'still banked after a reload');
+  assert.equal(await page.textContent('#bank'), banked, 'still banked after a reload');
   // Offline after the first visit: the page, the bank and a run.
   await context.setOffline(true);
   await page.reload();
   await page.waitForSelector('#title:not([hidden])', { timeout: 5000 });
-  assert.ok((await page.textContent('#bank')).includes(`${want} doubloons`), 'the bank shows offline');
+  assert.equal(await page.textContent('#bank'), banked, 'the bank shows offline');
   await page.tap('[data-leg="1"]');
   await sleep(1200);
   assert.ok(await page.evaluate(() => window.__game.sim.tick) > 30, 'a run plays offline');

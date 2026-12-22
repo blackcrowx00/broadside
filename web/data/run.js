@@ -7,8 +7,8 @@ export const run = {
 
 export const leg = {
   durationSec: 270,
-  hpMult: [1, 2.4, 3.0],   // balance pass 1 (2026-12-21): was [1, 1.6, 2.4]
-  rateMult: [1, 1.6, 1.8], // balance pass 1 (2026-12-21): was [1, 1.3, 1.6]
+  hpMult: [1, 2.1, 2.7],   // balance pass 2 (2026-12-22): was [1, 2.4, 3.0]
+  rateMult: [1, 1.6, 1.7], // balance pass 2 (2026-12-22): was [1, 1.6, 1.8]
   palette: ['sunny', 'moonlit', 'dusk'], // each leg's colours, by name in web/art/palettes.js (RUN-11)
 };
 
@@ -19,7 +19,7 @@ export const storm = {
   wallBehindPx: 200,
   wallSpeedPxPerSec: 30,
   damagePerSec: 10,
-  pullsChests: false, // STORM-2: chests fly in at storm start too (neutral until Skua sets it)
+  pullsChests: true, // STORM-2: chests fly in at storm start too
 };
 
 // The port between legs (PORT rules).

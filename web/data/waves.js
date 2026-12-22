@@ -2,7 +2,7 @@
 // (docs/RULES.md, section 4 and "Starting values").
 export const waves = {
   leg1: {
-    ratePerMin: [1.5, 2.2, 3.0, 3.8, 4.5], // foes per second in a surge, for minutes 0 to 4
+    ratePerMin: [1.5, 2.4, 3.3, 4.1, 4.5], // foes per second in a surge, for minutes 0 to 4
     mixPerMin: [
       { raider: 100 },
       { raider: 70, shark: 20, seaHorse: 10 },

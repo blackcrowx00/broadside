@@ -87,7 +87,7 @@ export const weapons = {
 
 export const evo = {
   minLeg: 2,
-  weaponLevel: 8, // EVO-1: the level a recipe's weapon needs (neutral until Skua sets it)
+  weaponLevel: 6, // EVO-1: the level a recipe's weapon needs
   recipes: [
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
@@ -100,7 +100,7 @@ export const evo = {
     { weapon: 'signalFlares', crew: 'luckyDoubloon', becomes: 'starfall' },
   ],
   // EVO-5, EVO-6, EVO-8 to EVO-14. An evolved weapon keeps its base weapon's kind and level-8 stats.
-  thunderBattery: { name: 'Thunder Battery', extraShots: 2, ringEvery: 4, ringShots: 12 },
+  thunderBattery: { name: 'Thunder Battery', extraShots: 1, ringEvery: 4, ringShots: 10 },
   blackpowderWake: { name: 'Blackpowder Wake', cooldownMult: 0.5, chainPx: 40 },
   stormParrot: { name: 'Storm Parrot', boltSec: 2, boltDamage: 70, gatherSec: 45 },
   tideTakerLine: { name: 'Tide-Taker Line', extraHooks: 1, whipDamage: 40, whipPx: 28 },

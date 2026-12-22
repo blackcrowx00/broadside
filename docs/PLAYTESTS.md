@@ -2,6 +2,21 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: The three hulls (0.2.8)
+
+By Tern, with the build. Ran `npm run playtest -- --seeds 60 --setups caps --hull <hull>` for each hull: the same 60 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 360 runs in all, 0 Shipyard ranks, no tavern. The build has the six new weapons and four new crew, but not the seven new evolutions. Nothing was tuned.
+
+| Play pass, 60 seeds | Wins | Sunk on leg 1 / 2 / 3 | Level at 1:00 / end of leg 1 / at the boss | Boss fight, in wins | Worst coverage, leg 3 | Doubloons (mean) | Stuck |
+|---|---|---|---|---|---|---|---|
+| Sloop | 17 (28%) | 0 / 25 / 18 | 6.0 / 14.1 / 26.8 | 206 s | 35.3% | 59 | 0 |
+| Brigantine | 16 (27%) | 0 / 23 / 21 | 6.0 / 14.3 / 28.1 | 179 s | 33.0% | 63 | 0 |
+| Frigate | 14 (23%) | 0 / 30 / 16 | 7.1 / 15.4 / 31.5 | 143 s | 34.2% | 64 | 0 |
+
+- **The hulls are level for the bot:** 17, 16 and 14 wins. With 60 runs, a gap of under about 8 wins is luck, so none of them can be called better. The bought hulls are a choice, not a step up in wins; whether 150 and 350 doubloons should buy more than that is for Skua and the owner.
+- **All three are under the 35% to 55% target.** The Sloop's 28% is not the hulls' doing: 0.2.4 won 44%, and the bigger card pool since then thins out the bot's picks (Skua's trial saw the same, 19 of 60). The new evolutions are still to come.
+- **The Frigate levels fastest and sinks the boss fastest, but sinks most often on leg 2** (30 of 60).
+- **Stuck runs: 0 of 360.** The least sailing in any 1 s was 13.9 px (Frigate, leg 3).
+
 ## 2026-12-22: Legs 2 and 3 (0.2.4)
 
 By Tern, with the build. Ran `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 240 runs, 0 Shipyard ranks, no tavern. Nothing was tuned.

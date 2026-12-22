@@ -150,6 +150,9 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
   ['seaHorse', { w: 16, h: 24, anchor: [9, 22], fps: 5, frames: C.seaHorse() }, 'Sea horse, 16 x 24: bobs upright, its back fin flutters.'],
   ['whale', { w: 48, h: 32, anchor: [24, 27], fps: 3, frames: C.whale() }, 'Whale, 48 x 32 (large): surfaces, lifts its tail, blows a spout.'],
   ['tuna', { w: 24, h: 16, anchor: [12, 14], fps: 6, frames: C.tuna() }, 'Tuna, 24 x 16: hops happily. Harmless; it drops a health pack.'],
+  ['moonJelly', { w: 18, h: 20, anchor: [9, 13], fps: 4, frames: C.jelly(true) }, 'Moon Jelly, 18 x 20: a pale bell that pulses; it splits into three when sunk (FOE-20).'],
+  ['littleJelly', { w: 10, h: 11, anchor: [5, 7], fps: 5, frames: C.jelly(false) }, 'Little Jelly, 10 x 11: what a Moon Jelly splits into.'],
+  ['gull', { w: 22, h: 16, anchor: [10, 15], fps: 8, frames: C.gull() }, 'Thieving Gull, 22 x 16: flies with a red bandana and a sack for the gems it steals (FOE-19).'],
 ]);
 
 writeFile('boss.js', 'Bosses.', [

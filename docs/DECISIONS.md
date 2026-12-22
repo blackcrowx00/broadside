@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner and Corvin: the big fleet, 0.4.0)
+- **All 6 ships, 4 kinds of upgrade, 8 foes and 2 bosses from the Lab's idea page get built.** Reason: the owner ticked every one. Prices and numbers there are first guesses, to be tuned.
+- **Corvin: they go out as small updates, in the order in `docs/ROADMAP.md`, foes first.** Reason: each one changes how hard the game is, so each needs its own bot runs.
+- **Corvin's starting numbers for the Ghost Ship, Thieving Gull and Moon Jelly** (FOE-18 to FOE-20): the ghost and the jelly take the place of some Rowboat Raiders in the wave tables, so there are no more foes than before; one gull comes every 40 s. A sunk gull gives everything back.
+
 ## 2026-12-22 (the owner and Corvin: seaweed, rocks and islands, 0.3.3)
 - **Seaweed, rocks and islands go in now** (TERR rules, `docs/RULES.md` section 10). Reason: the owner missed rocks and islands (this phase had put them off) and had the idea of seaweed that "slows down everything that passes through it". Asked, they said "Go ahead with all 3".
 - **Rocks and islands stop ships and never hurt.** Reason: owner: "Hitting rock should just stop me and the enemy not hurt."

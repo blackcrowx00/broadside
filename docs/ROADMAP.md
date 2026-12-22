@@ -114,5 +114,18 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
 
 Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, the Storm level dial, and everything in Polish.
 
+## Phase 4: The big fleet (started 2026-12-22)
+
+The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab/pitches/broadside-ships-and-foes/` in crows-nest-hq). Corvin's order, one update at a time, each with its rules, tests, art, bot runs and Jack's review:
+
+- [x] 0.4.0 Three foes: Ghost Ship, Thieving Gull, Moon Jelly (FOE-18 to FOE-20; branch `agent/tern/ghost-gull-jelly`).
+- [ ] 0.4.1 Two ships that play differently, Schooner and Bomb Ketch, and ship levels.
+- [ ] 0.4.2 Four foes: War Drummer, Bomb Barge, Snapper Turtle, Crab Nest.
+- [ ] 0.4.3 Junkyard Raft and Turtle Ship, and more Shipyard ranks.
+- [ ] 0.4.4 Bounty Captain, and Fittings (parts swapped before a run).
+- [ ] 0.4.5 The Kraken and the Ghost Admiral: the last boss is picked at random.
+- [ ] 0.4.6 Galleon (needs the crowd problem solved first: ask the owner, who said to keep the Frigate for now) and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
+- [ ] 0.5.0 A balance pass over all of it.
+
 ## Later phases (from the Lab build plan)
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

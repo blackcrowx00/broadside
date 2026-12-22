@@ -136,7 +136,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 
 ## 4. Foes and waves
 
-- **FOE-1** Foe types come from data. v1: Rowboat Raider, Shark, Fire Ship, Sea Horse, Crab, Tuna, Squid, Mermaid, Pirate Sloop and Whale; the Sea Serpent elite; the Fort Barnacle boss. Each type has hit points, speed, touch damage, body radius, cover radius (CAP-2), gem tier, coin chance, coin value, a way of moving (`move`) and the first leg it can appear in (`firstLeg`).
+- **FOE-1** Foe types come from data. v1: Rowboat Raider, Shark, Fire Ship, Sea Horse, Crab, Tuna, Squid, Mermaid, Pirate Sloop and Whale; since 0.4.0 also the Ghost Ship, Thieving Gull, Moon Jelly and Little Jelly; the Sea Serpent elite; the Fort Barnacle boss. Each type has hit points, speed, touch damage, body radius, cover radius (CAP-2), gem tier, coin chance, coin value, a way of moving (`move`) and the first leg it can appear in (`firstLeg`).
 - **FOE-2** Foes steer straight at the ship (unless their own rule below says otherwise) and push apart from their neighbours. A push never moves the ship more than `crowd.maxPushPx` (1.0) in one tick. A data check keeps `crowd.maxPushPx` × `sim.tickHz` below `ship.speedPxPerSec` (60 against 80 px/s), so a crowd can never hold the ship still.
 - **FOE-3** A foe touching the ship deals its touch damage at most once per `foe.touchCooldownSec` (0.5).
 - **FOE-4** A Fire Ship that touches the ship explodes: it deals its touch damage once and sinks, dropping its loot.
@@ -156,6 +156,9 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns, except along the edge of a rock or island (TERR-5). Tuna and other foes push each other apart like any foes (FOE-2); a pushed tuna keeps its heading and does not steer back to its old line. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
 - **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) each time the leg timer reaches a whole multiple of `foes.tuna.everySec` (50): at 50, 100, 150, 200 and 250 s, during surges and lulls alike. No tuna come once a Storm Front has begun. On the last leg the leg timer keeps counting through the boss fight (RUN-3: it counts play ticks), so tuna keep coming at 300, 350 s and so on until the run ends. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
 - **FOE-16** A sunk tuna drops its gem and a health pack where it sank.
+- **FOE-18** Ghost Ship fades: it heads for the ship (FOE-2) and is solid for `foes.ghostShip.solidSec` (4), then faded for `foes.ghostShip.fadeSec` (2.5), and so on, starting solid. While faded it is out of reach both ways, like a diving Mermaid (FOE-11), and it sails straight through seaweed, rocks and islands (in place of TERR-3 to TERR-5). It never turns solid inside a rock or island: it stays faded until it is clear. It slips a harpoon when it fades.
+- **FOE-19** Thieving Gull steals gems: it is harmless like a tuna (no touch damage, no push) and flies over seaweed, rocks and islands. It goes for the nearest gem within `foes.gull.seekPx` (220) of itself that isn't already flying to the ship, and takes each one it reaches. With no gem in reach it follows the ship at `foes.gull.shyPx` (50). Once it carries `foes.gull.carryMax` (6) gems, or `foes.gull.huntSec` (12) after it came, it makes straight off, and past `foes.gull.escapePx` (280) from the ship it is gone with what it took. Sunk at any time, it drops everything it stole as one gem, on top of its own gem and coin. One comes on the spawn ring at each whole multiple of `foes.gull.everySec` (40) on the leg timer, by the same rules as tuna (FOE-15).
+- **FOE-20** Moon Jelly splits: where one sinks, `foes.moonJelly.splitCount` (3) Little Jellies appear, `foes.moonJelly.splitPx` (8) from that point, evenly round it. They ignore the caps but count toward them, like elites (CAP-5). One sunk by the storm wall or cleared at a leg's end doesn't split (FOE-7). Little Jellies come no other way.
 - **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. A pack picked up at full hull is used up and gives nothing. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
 
 Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near the ship now and then; sail over it for a health pack):
@@ -181,6 +184,10 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Mermaid | 35 | 45 | 12 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 2 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
+| Ghost Ship | 40 | 38 | 12 | 9 | 14 | medium | 40%, 2 gold | 2 |
+| Thieving Gull (harmless) | 15 | 75 | 0 | 6 | 9 | small, plus what it stole | 100%, 3 gold | 1 |
+| Moon Jelly | 18 | 22 | 6 | 7 | 9 | small, then it splits | 20%, 1 gold | 1 |
+| Little Jelly | 5 | 36 | 3 | 4 | 5 | small | none | 1 |
 | Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
 | Fort Barnacle (boss) | 9000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
@@ -208,9 +215,9 @@ Leg 1 wave table (`web/data/waves.js`):
 |---|---|---|
 | 0 | 1.5 | Raider 100% |
 | 1 | 2.4 | Raider 70%, Shark 20%, Sea Horse 10% |
-| 2 | 3.3 | Raider 50%, Shark 25%, Sea Horse 15%, Fire Ship 10% |
-| 3 | 4.1 | Raider 40%, Shark 20%, Sea Horse 10%, Crab 10%, Fire Ship 20% |
-| 4 (4:00 to 4:30) | 4.5 | Raider 30%, Shark 25%, Sea Horse 10%, Crab 10%, Fire Ship 25% |
+| 2 | 3.3 | Raider 45%, Shark 25%, Sea Horse 15%, Fire Ship 10%, Moon Jelly 5% |
+| 3 | 4.1 | Raider 34%, Shark 20%, Sea Horse 10%, Crab 10%, Fire Ship 20%, Moon Jelly 6% |
+| 4 (4:00 to 4:30) | 4.5 | Raider 24%, Shark 25%, Sea Horse 10%, Crab 10%, Fire Ship 25%, Moon Jelly 6% |
 
 Changed in balance pass 2 (2026-12-22): the rates of minutes 1 to 3 (were 2.2, 3.0 and 3.8).
 
@@ -387,23 +394,23 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 
 **Leg 2, the night sea** (`moonlit`): creatures from below. Few boats; sharks, squid and diving mermaids. Twist: a **shark shoal**, 12 Sharks at 1:15, 2:15, 3:15 and 4:15.
 
-| Minute | Table rate | Real rate (× 1.6) | Raider | Shark | Sea Horse | Crab | Squid | Mermaid | Pirate Sloop |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1.5 | 2.40 | 50 | 15 | 25 | | 10 | | |
-| 1 | 2.2 | 3.52 | 40 | 15 | 20 | 5 | 12 | 8 | |
-| 2 | 3.0 | 4.80 | 32 | 15 | 20 | 8 | 13 | 10 | 2 |
-| 3 | 3.8 | 6.08 | 27 | 15 | 18 | 12 | 14 | 11 | 3 |
-| 4 (to 4:30) | 4.5 | 7.20 | 24 | 14 | 16 | 14 | 15 | 13 | 4 |
+| Minute | Table rate | Real rate (× 1.6) | Raider | Shark | Sea Horse | Crab | Squid | Mermaid | Pirate Sloop | Moon Jelly | Ghost Ship |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.5 | 2.40 | 50 | 15 | 25 | | 10 | | | | |
+| 1 | 2.2 | 3.52 | 32 | 15 | 20 | 5 | 12 | 8 | | 5 | 3 |
+| 2 | 3.0 | 4.80 | 22 | 15 | 20 | 8 | 13 | 10 | 2 | 5 | 5 |
+| 3 | 3.8 | 6.08 | 16 | 15 | 18 | 12 | 14 | 11 | 3 | 5 | 6 |
+| 4 (to 4:30) | 4.5 | 7.20 | 12 | 14 | 16 | 14 | 15 | 13 | 4 | 5 | 7 |
 
 **Leg 3, the dusk squall** (`dusk`): the pirates' home water. Sloops that shoot, fire ships, a rare whale. Twist: a **fire fleet**, 8 Fire Ships at 1:30, 2:30 and 3:30.
 
-| Minute | Table rate | Real rate (× 1.7) | Raider | Shark | Crab | Fire Ship | Squid | Mermaid | Pirate Sloop | Whale |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1.7 | 2.89 | 55 | 15 | 10 | 10 | | | 10 | |
-| 1 | 2.4 | 4.08 | 42 | 17 | 10 | 15 | 4 | | 12 | |
-| 2 | 3.2 | 5.44 | 36 | 17 | 8 | 20 | 2 | 4 | 12 | 1 |
-| 3 | 4.0 | 6.80 | 31 | 17 | 8 | 22 | 3 | 5 | 13 | 1 |
-| 4 (and the boss's escorts) | 4.7 | 7.99 | 26 | 17 | 8 | 25 | 4 | 5 | 14 | 1 |
+| Minute | Table rate | Real rate (× 1.7) | Raider | Shark | Crab | Fire Ship | Squid | Mermaid | Pirate Sloop | Whale | Ghost Ship |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.7 | 2.89 | 55 | 15 | 10 | 10 | | | 10 | | |
+| 1 | 2.4 | 4.08 | 39 | 17 | 10 | 15 | 4 | | 12 | | 3 |
+| 2 | 3.2 | 5.44 | 33 | 17 | 8 | 20 | 2 | 4 | 12 | 1 | 3 |
+| 3 | 4.0 | 6.80 | 28 | 17 | 8 | 22 | 3 | 5 | 13 | 1 | 3 |
+| 4 (and the boss's escorts) | 4.7 | 7.99 | 23 | 17 | 8 | 25 | 4 | 5 | 14 | 1 | 3 |
 
 Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds, bot, play pass): 52 wins (43%), sunk 0 / 25 / 43 by leg, level 21.2 at the end of leg 2 and 28.4 at the boss, worst coverage 30.6% on leg 2 and 33.8% on leg 3, 73 doubloons a run, 0 stuck. 0.2.0 was 67 wins (56%), 0 / 20 / 33, levels 21.5 and 28.7, 33.2% and 35.3%, 74 doubloons.
 
@@ -507,7 +514,7 @@ The owner asked for all three (2026-12-22): seaweed "slows down everything that 
 - **TERR-1** The sea is cut into squares of `terrain.cellPx` (240). Each holds one thing at most, a seaweed patch, rocks or an island, by the leg's chances (`terrain.leg1` to `leg3`, in 100; the rest is open sea). Each is a circle with one of its kind's `radiiPx`. What lies where follows from the run's seed, the leg and the square, so a place looks the same on coming back to it and nothing is drawn from the run's other random streams. Any two are at least `terrain.gapPx` (72, give or take the rounding to whole pixels) apart, wider than Fort Barnacle, so there are no pockets to get stuck in.
 - **TERR-2** Nothing lies within `terrain.clearStartPx` (120) of where a leg starts.
 - **TERR-3** Seaweed slows the ship, every foe and the boss by `terrain.seaweed.slowPct` (40%) while their middle is inside it, on top of any slow from a weapon. A harpoon's pull isn't slowed. In seaweed, foes can't push the ship (FOE-2), so a crowd can't hold it there.
-- **TERR-4** Rocks and islands stop the ship, every foe and the boss. They hurt nobody. The ship slides along the edge. Foes' cannonballs stop there too, so an island is cover; the ship's own shots fly over, as the guns aim themselves. Loot floats over them.
+- **TERR-4** Rocks and islands stop the ship, every foe (but not a gull or a faded Ghost Ship) and the boss. They hurt nobody. The ship slides along the edge. Foes' cannonballs stop there too, so an island is cover; the ship's own shots fly over, as the guns aim themselves. Loot floats over them.
 - **TERR-5** A foe that reaches a rock or island goes along its edge, on the side it was heading for, until its way is clear. (TERR-4 and TERR-5 hold within `foe.recycleDistPx` of the ship. The boss alone can be farther off, far out of sight, and sails straight on there.)
 - **TERR-6** Nothing appears inside a rock or island: a foe or the Port Buoy is moved straight away from the ship until it is clear, and a flotsam crate to the nearest edge.
 - **TERR-7** The drawing fills the circle that counts, so what looks solid is solid.
@@ -643,11 +650,15 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `chest.driftPxPerSec` | 140 (balance pass 2, 2026-12-22; was 0) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
-| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
+| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.ghostShip`, `foes.gull`, `foes.moonJelly`, `foes.littleJelly`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, both jellies, Sea Serpent), "fade" (Ghost Ship), "thief" (Gull), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
 | `foes.seaHorse.wobblePx`, `foes.seaHorse.wobbleHz` | 10, 1 | `web/data/enemies.js` |
 | `foes.squid.jetSec`, `foes.squid.jetSpeedPxPerSec` | 0.5, 110 | `web/data/enemies.js` |
 | `foes.squid.driftSec`, `foes.squid.driftSpeedPxPerSec` | 1.0, 15 | `web/data/enemies.js` |
 | `foes.mermaid.diveEverySec`, `foes.mermaid.diveSec` | 5, 1.5 | `web/data/enemies.js` |
+| `foes.ghostShip.solidSec`, `foes.ghostShip.fadeSec` | 4, 2.5 | `web/data/enemies.js` |
+| `foes.gull.everySec`, `foes.gull.seekPx`, `foes.gull.carryMax`, `foes.gull.huntSec`, `foes.gull.shyPx`, `foes.gull.escapePx` | 40, 220, 6, 12, 50, 280 | `web/data/enemies.js` |
+| `foes.moonJelly.splitsInto` | "littleJelly" | `web/data/enemies.js` |
+| `foes.moonJelly.splitCount`, `foes.moonJelly.splitPx` | 3, 8 | `web/data/enemies.js` |
 | `foes.sloop.holdRangePx` | 110 | `web/data/enemies.js` |
 | `foes.sloop.shotSec`, `foes.sloop.shotRangePx` | 2.5, 200 | `web/data/enemies.js` |
 | `foes.sloop.shotSpeedPxPerSec`, `foes.sloop.shotDamage` | 100, 10 (balance pass 1; the shot damage was 6) | `web/data/enemies.js` |

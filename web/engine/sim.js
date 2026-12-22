@@ -35,7 +35,7 @@ import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarder
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), with
 // the definition each uses. The renderer draws from the same list.
@@ -680,10 +680,12 @@ const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
 // FOE-11: is foe i under water right now?
+// Out of reach: a diving mermaid (FOE-11) or a faded Ghost Ship (FOE-18).
 export function isDiving(s, i) {
-  return s.foes.mv[i] === MOVE.dive && s.foes.act[i] === 1;
+  const mv = s.foes.mv[i];
+  return (mv === MOVE.dive || mv === MOVE.fade) && s.foes.act[i] === 1;
 }
-// GUN-11: afloat, with hit points left, and not a diving mermaid.
+// GUN-11: afloat, with hit points left, and not diving or faded.
 export const targetable = (s, i) => s.foes.hp[i] > 0 && !s.foes.gone[i] && !isDiving(s, i);
 
 // Crowd spacing (from the Lab prototype): every foe works out its push from
@@ -747,6 +749,30 @@ function bossVolley(s, x, y, ux, uy, def, mult, kind) {
   emit(s, EV.VOLLEY, x, y);
 }
 
+// FOE-19: which way a gull flies. act: 0 looking for gems, 1 making off. aux: the XP it
+// carries; wob: how many gems that is.
+function thiefWay(s, i, def, dist) {
+  const f = s.foes, g = s.gems, p = s.ship, x = f.x[i], y = f.y[i];
+  if (!f.act[i]) {
+    let best = -1, bd = def.seekPx * def.seekPx;
+    for (let k = 0; k < g.n; k++) {
+      if (g.pull[k]) continue; // already on its way to the ship
+      const dx = g.x[k] - x, dy = g.y[k] - y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = k; }
+    }
+    if (best >= 0 && bd <= f.r[i] * f.r[i]) {
+      f.aux[i] += g.val[best]; f.wob[i]++;
+      removeAt(g, best);
+      best = -1;
+    }
+    if (f.wob[i] >= def.carryMax || f.timer[i] >= def.huntSec - EPS) f.act[i] = 1;
+    else if (best >= 0) { const d = Math.sqrt(bd) || 1; return [(g.x[best] - x) / d, (g.y[best] - y) / d]; }
+    else return dist > def.shyPx ? [(p.x - x) / dist, (p.y - y) / dist] : [0, 0];
+  }
+  if (dist > def.escapePx) f.gone[i] = 1; // it got away with them
+  return [(x - p.x) / dist, (y - p.y) / dist];
+}
+
 function updateFoes(s) {
   const d = s.data, f = s.foes, p = s.ship, dt = 1 / tickHz(s);
   const R = hullBase(d, s.hull).radiusPx, slack = d.crowd.touchSlackPx, recycle = d.foe.recycleDistPx;
@@ -764,13 +790,15 @@ function updateFoes(s) {
     let own = 1;
     if (f.slowLeft[i] > EPS) { own = Math.max(0, 1 - f.slowPct[i] / 100); f.slowLeft[i] -= dt; }
     const x = f.x[i], y = f.y[i];
-    own *= weedMult(s, x, y); // TERR-3
+    // A gull flies and a faded ghost isn't there: seaweed, rocks and islands are nothing to them (FOE-18, FOE-19).
+    let free = mv === MOVE.thief || (mv === MOVE.fade && f.act[i] === 1);
+    if (!free) own *= weedMult(s, x, y); // TERR-3
     let dx = p.x - x, dy = p.y - y;
     const dist = Math.hypot(dx, dy) || EPS;
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
-      if (mv === MOVE.swimPast) { f.gone[i] = 1; continue; }
+      if (mv === MOVE.swimPast || mv === MOVE.thief) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
@@ -823,6 +851,19 @@ function updateFoes(s) {
         vx = f.hx[i] * f.spd[i]; vy = f.hy[i] * f.spd[i];
         harmless = true; clamp = false;
         break;
+      case MOVE.fade: { // FOE-18: solid, then faded, turn about; it never turns solid inside a rock or island
+        if (!f.act[i] && t >= def.solidSec - EPS) { f.act[i] = 1; f.timer[i] = 0; free = true; }
+        else if (f.act[i] && t >= def.fadeSec - EPS && !solidAt(s, x, y, f.r[i])) { f.act[i] = 0; f.timer[i] = 0; free = false; }
+        if (f.act[i]) { harmless = true; clamp = false; }
+        vx = ux * f.spd[i]; vy = uy * f.spd[i];
+        break;
+      }
+      case MOVE.thief: { // FOE-19
+        harmless = true; clamp = false;
+        const [hx, hy] = thiefWay(s, i, def, dist);
+        vx = hx * f.spd[i]; vy = hy * f.spd[i];
+        break;
+      }
       case MOVE.boss: { // BOSS-2 to BOSS-4: chase, a ring of shots every volleySec, angry from enrageAfterSec
         const angry = bossAngry(d, bossAge(s)), hit = angry ? def.enrageDamageMult : 1;
         f.spd[i] = def.speedPxPerSec * (angry ? def.enrageSpeedMult : 1); f.dmg[i] = def.touchDamage * hit;
@@ -840,7 +881,7 @@ function updateFoes(s) {
       if (isDiving(s, i)) f.pull[i] = 0;
       else { vx = ux * f.pull[i]; vy = uy * f.pull[i]; extraX = 0; extraY = 0; own = 1; }
     }
-    const round = goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
+    const round = free ? null : goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
     if (round) [vx, vy] = round;
     // Its own move, stopping at the ship's edge (it never steers onto the ship).
     let ox = x + (vx * dt + extraX) * own, oy = y + (vy * dt + extraY) * own;
@@ -854,7 +895,7 @@ function updateFoes(s) {
     }
     // Then this tick's crowd push.
     let nx = ox + s.pushX[i], ny = oy + s.pushY[i];
-    const out = pushOut(s, nx, ny, f.r[i]); // TERR-4
+    const out = free ? null : pushOut(s, nx, ny, f.r[i]); // TERR-4
     if (out) { nx = out.x; ny = out.y; }
     f.mvx[i] = nx - x; f.mvy[i] = ny - y;
     f.x[i] = nx; f.y[i] = ny;
@@ -1222,6 +1263,14 @@ function openChest(s) {
   }
 }
 
+// FOE-20: the little ones, evenly round where the big one sank, the first toward +x.
+function split(s, def, x, y) {
+  for (let k = 0; k < def.splitCount; k++) {
+    const a = k * 2 * Math.PI / def.splitCount;
+    spawnFoe(s, def.splitsInto, x + Math.cos(a) * def.splitPx, y + Math.sin(a) * def.splitPx);
+  }
+}
+
 function removeSunk(s) {
   const f = s.foes, d = s.data;
   for (let i = f.n - 1; i >= 0; i--) {
@@ -1233,6 +1282,7 @@ function removeSunk(s) {
     emit(s, EV.SINK, x, y, 0, f.type[i]);
     if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
+    if (f.mv[i] === MOVE.thief && f.aux[i] > 0) dropGem(s, x, y, f.aux[i]); // FOE-19: what it stole, back in one gem
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
     if (def.elite) dropChest(s, x, y); // FOE-5
@@ -1240,6 +1290,7 @@ function removeSunk(s) {
     if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
     s.ship.sunk++;
     removeAt(f, i);
+    if (def.splitsInto) split(s, def, x, y); // FOE-20: they join at the end of the pool, so this pass doesn't meet them
   }
 }
 

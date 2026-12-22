@@ -27,6 +27,11 @@ export const foes = {
   mermaid:    { name: 'Mermaid', hp: 35, speedPxPerSec: 45, touchDamage: 12, radiusPx: 6, coverRadiusPx: 9, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'dive', diveEverySec: 5, diveSec: 1.5, sprite: 'mermaid' },
   sloop:      { name: 'Pirate Sloop', hp: 50, speedPxPerSec: 35, touchDamage: 10, radiusPx: 9, coverRadiusPx: 12, gem: 'medium', coinChance: 0.50, coinValue: 2, firstLeg: 2, move: 'keepDistance', holdRangePx: 110, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 10, shotRadiusPx: 2, sprite: 'pirateSloop' },
   whale:      { name: 'Whale', hp: 250, speedPxPerSec: 18, touchDamage: 20, radiusPx: 18, coverRadiusPx: 22, gem: 'large', coinChance: 0.60, coinValue: 5, firstLeg: 3, move: 'charge', chargeEverySec: 6, chargeRangePx: 150, chargeSpeedMult: 3, chargeSec: 1, sprite: 'whale' },
+  // The owner's picks of 2026-12-22 (FOE-18 to FOE-20).
+  ghostShip:  { name: 'Ghost Ship', hp: 40, speedPxPerSec: 38, touchDamage: 12, radiusPx: 9, coverRadiusPx: 14, gem: 'medium', coinChance: 0.40, coinValue: 2, firstLeg: 2, move: 'fade', solidSec: 4, fadeSec: 2.5, sprite: 'ghostShip' },
+  gull:       { name: 'Thieving Gull', hp: 15, speedPxPerSec: 75, touchDamage: 0, radiusPx: 6, coverRadiusPx: 9, gem: 'small', coinChance: 1, coinValue: 3, firstLeg: 1, move: 'thief', everySec: 40, seekPx: 220, carryMax: 6, huntSec: 12, shyPx: 50, escapePx: 280, sprite: 'gull' },
+  moonJelly:  { name: 'Moon Jelly', hp: 18, speedPxPerSec: 22, touchDamage: 6, radiusPx: 7, coverRadiusPx: 9, gem: 'small', coinChance: 0.20, coinValue: 1, firstLeg: 1, move: 'chase', splitsInto: 'littleJelly', splitCount: 3, splitPx: 8, sprite: 'moonJelly' },
+  littleJelly: { name: 'Little Jelly', hp: 5, speedPxPerSec: 36, touchDamage: 3, radiusPx: 4, coverRadiusPx: 5, gem: 'small', coinChance: 0, coinValue: 0, firstLeg: 1, move: 'chase', sprite: 'littleJelly' },
   seaSerpent: { name: 'Sea Serpent', hp: 300, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
 };
 

@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.0: ghosts, gulls and jellies (2026-12-22)
+- Ghost Ship (legs 2 and 3): it fades out and sails through islands. You can only hurt it while it's solid, and it can only hurt you then too.
+- Thieving Gull: it grabs gems you haven't picked up and flies off. Sink it to get them all back, and some gold.
+- Moon Jelly: it drifts along slowly, and splits into three little ones when it sinks.
+
 ### 0.3.3: seaweed, rocks and islands (2026-12-22)
 - Seaweed patches slow everything that sails through them: you, the foes and even Fort Barnacle. Lead a crowd through one to get away.
 - Rocks and islands stop you and the foes, and never hurt. Foes sail round them.

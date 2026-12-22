@@ -9,13 +9,15 @@
 // upright doesn't close it), the whole run (the Storm Front banner and the Port
 // Buoy, the port with the Shipwright, the Tavern and Cast Off, the tavern by
 // keyboard and with reduced motion, the boss, Victory, the sunk screen, the results and the banked doubloons), the Shipyard
-// (by keyboard, a double tap, the confirm step, a refund), and the game loads and plays offline. It also measures frames per second with a
-// few hundred foes (a rough guide: headless Chromium draws in software).
+// (by keyboard, a double tap, the confirm step, a refund), each leg's own colours (RUN-11: the real pixels, the change at
+// Cast Off and nothing painted late), and the game loads and plays offline. It also measures frames per second with a
+// few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
+// --shots also saves real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
-import { newPage as kitNewPage, fastForward } from './browser-kit.js';
+import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -32,6 +34,20 @@ const sim = (page, fn) => page.evaluate(fn);
 async function clearPicker(page) {
   for (let k = 0; k < 20 && await sim(page, () => window.__game.flow.mode === 'levelUp'); k++) { await sleep(450); await page.tap('#skip'); }
 }
+// What the sea is really drawn in: the commonest colour on the canvas, the palette whose deep water
+// it is, and how many pixels are in none of that palette's colours (white, the hit flash, is allowed).
+const seaLook = page => page.evaluate(async () => {
+  const { PALETTES, LEGEND } = await import('./art/palettes.js');
+  const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
+  const n = new Map();
+  for (const v of px) n.set(v, (n.get(v) || 0) + 1);
+  const hex = v => '#' + [v & 255, (v >> 8) & 255, (v >> 16) & 255].map(x => x.toString(16).padStart(2, '0')).join('');
+  const water = hex([...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
+  const palette = Object.keys(PALETTES).find(k => PALETTES[k].colors[LEGEND.B] === water) || '';
+  let strange = 0;
+  if (palette) { const own = new Set([...PALETTES[palette].colors, '#ffffff']); for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
+  return { palette, water, strange, info: window.__game.renderer.info };
+});
 // Give the ship just enough XP for one level-up; the picker opens on the next tick.
 const forceLevelUp = page => page.evaluate(async () => {
   const { dropGem } = await import('./engine/sim.js');
@@ -249,6 +265,8 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   const pb = await buttonsOf(page, 'port');
   ok(pb.length === 3 && pb.every(b => b.w >= 44 && b.h >= 44) && pb.some(b => /Shipwright/.test(b.text)) && pb.some(b => /Cast Off/.test(b.text)), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
   ok(pb.some(b => /Tavern/.test(b.text) && !b.disabled), 'the Tavern is open');
+  const portLook = await seaLook(page);
+  ok(portLook.palette === 'sunny', `RUN-11 in port after leg 1 the sea is still sunny (${portLook.water})`);
   ok(await sim(page, () => window.__game.sim.ship.hull) === 50 + 0.2 * 100, 'the free repair on arrival');
   ok(await inside(page, 'port'), 'the port screen fits');
   ok(await page.evaluate(() => document.activeElement && document.activeElement.closest('#port') !== null), 'keyboard: a port button has focus');
@@ -335,8 +353,24 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.waitForSelector('#port:not([hidden])');
   ok((await tav()).flow === 'port', 'Leave goes back to the port in one tap');
   await page.emulateMedia({ reducedMotion: null });
+  // RUN-11: leg 2's colours were painted ahead in port; Cast Off only swaps them, on a slow phone too.
+  const cdp = await context.newCDPSession(page);
+  const held = await sim(page, () => window.__game.renderer.info.held);
+  ok(held.join() === 'sunny,moonlit' && await sim(page, () => window.__game.renderer.prepare(2, 0)), 'RUN-11 in port the moonlit sea is painted and waiting, and no more than two are held');
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await sleep(500);
+  await page.evaluate(() => {
+    const g = window.__game; g.gaps = []; let last = performance.now();
+    const f = now => { g.gaps.push(now - last); last = now; if (g.gaps.length < 90) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
   await page.tap('#castoff');
-  await sleep(300);
+  await page.waitForFunction(() => window.__game.gaps.length >= 90);
+  const gaps = await sim(page, () => window.__game.gaps);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log(`info Cast Off on a 4 times slower CPU: longest frame ${Math.max(...gaps).toFixed(0)} ms of ${gaps.length}`);
+  const cast = await seaLook(page);
+  ok(cast.palette === 'moonlit' && cast.info.held.join() === 'moonlit' && cast.info.ready, `RUN-11 from Cast Off the sea is moonlit (${cast.water}), and the sunny one is let go`);
   ok(await sim(page, () => window.__game.flow.mode === 'play' && window.__game.sim.leg === 2 && window.__game.sim.legTick > 0), 'Cast Off sails leg 2');
   // Sunk: the results screen.
   await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; });
@@ -444,14 +478,42 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await context.close();
 }
 
-if (shotsDir) {
+// --- Each leg's own colours (RUN-11) --------------------------------------
+let sunnyHud = '';
+for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   const { context, page } = await newPage(2);
-  await page.goto(`${base}?leg=3&auto=1&god=1&seed=24757`);
-  await page.waitForFunction(() => window.__game.flow.mode === 'play');
-  await fastForward(page, 130 * 60);
-  await sleep(800);
-  await page.screenshot({ path: join(shotsDir, 'leg3-preview.png') });
-  ok(page.errors.length === 0, 'leg 3 preview: no page errors');
+  await page.goto(`${base}?leg=${leg}&auto=1&god=1&seed=1000`);
+  await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+  const late0 = await sim(page, () => window.__game.renderer.info.painted);
+  await fastForward(page, 20 * 60);
+  await sleep(700);
+  const look = await seaLook(page), foes = await sim(page, () => window.__game.sim.foes.n);
+  ok(look.palette === palette && look.info.palette === palette && foes > 3, `RUN-11 ?leg=${leg} is ${palette} (water ${look.water}, ${foes} foes)`);
+  ok(look.strange === 0, `RUN-11 leg ${leg}: every pixel of the sea and what's on it is a ${palette} colour (${look.strange} are not)`);
+  const hudCss = await page.evaluate(() => ['hull', 'gold', 'pausebtn'].map(id => getComputedStyle(document.getElementById(id))).map(c => c.color + c.backgroundImage + c.backgroundColor).join());
+  ok(leg === 1 ? !!(sunnyHud = hudCss) : hudCss === sunnyHud, `RUN-11 leg ${leg}: the HUD's colours are the sunny ones`);
+  await sailTo(page, leg, 200);
+  await sleep(1500);
+  const late = await sim(page, () => window.__game.renderer.info.painted) - late0;
+  ok(late === 0, `RUN-11 leg ${leg}: nothing is painted late, in play (${late} sprites)`);
+  ok(page.errors.length === 0, `leg ${leg} colours: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  await context.close();
+}
+
+// Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
+if (shotsDir) {
+  const { context, page } = await newPage(2, { width: 852, height: 393 });
+  for (const [name, leg, sec] of [['leg2-play', 2, 165], ['leg2-shoal', 2, 197.5], ['leg2-storm', 2, 270.2], ['leg3-play', 3, 140], ['leg3-fleet', 3, 152.5], ['leg3-boss', 3, 281]]) {
+    const wall = name === 'leg2-storm'; // no autopilot here: the ship lies still until the storm wall is close
+    await page.goto(`${base}?god=1&seed=1000${wall ? '' : '&auto=1'}`);
+    if (wall) await page.click('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await sailTo(page, leg, sec);
+    await sleep(500);
+    if (wall) for (let k = 0; k < 12; k++) { await sleep(400); await clearPicker(page); }
+    await page.screenshot({ path: join(shotsDir, `${name}.png`) });
+  }
+  ok(page.errors.length === 0, 'leg 2 and 3 screenshots: no page errors');
   await context.close();
 }
 
@@ -475,16 +537,16 @@ if (shotsDir) {
 }
 
 // --- Frames per second with a crowd -------------------------------------
-for (const target of [300, 600]) {
+for (const [target, leg, sea] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk']]) {
   const { context, page } = await newPage(3);
-  await page.goto(`${base}?target=${target}&god=1&auto=1&debug=1`);
+  await page.goto(`${base}?target=${target}&leg=${leg}&god=1&auto=1&debug=1`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await sleep(3000);
   const samples = [];
   for (let k = 0; k < 6; k++) { await sleep(1000); samples.push(await sim(page, () => ({ ...window.__game.stats, foes: window.__game.sim.foes.n }))); }
   const avg = key => samples.reduce((a, s) => a + s[key], 0) / samples.length;
-  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
-  ok(page.errors.length === 0, `${target} foes: no page errors`);
+  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), ${sea} sea, iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
+  ok(await sim(page, () => window.__game.renderer.info.palette) === sea && page.errors.length === 0, `${target} foes on the ${sea} sea: no page errors`);
   await context.close();
 }
 

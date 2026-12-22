@@ -9,6 +9,7 @@ export const leg = {
   durationSec: 270,
   hpMult: [1, 2.4, 3.0],   // balance pass 1 (2026-12-21): was [1, 1.6, 2.4]
   rateMult: [1, 1.6, 1.8], // balance pass 1 (2026-12-21): was [1, 1.3, 1.6]
+  palette: ['sunny', 'moonlit', 'dusk'], // each leg's colours, by name in web/art/palettes.js (RUN-11)
 };
 
 // The Storm Front that ends every leg but the last (STORM rules).

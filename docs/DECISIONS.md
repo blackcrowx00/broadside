@@ -2,8 +2,24 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, legs 2 and 3)
+- **Readings of WAVE-10 to WAVE-13 and RUN-11, for Skua to confirm** (no rule's meaning was changed):
+  - **A swarm's ring point is drawn even if the caps then skip every member** (WAVE-13, DET-4). A swarm foe whose `firstLeg` is later than the leg never comes, and then nothing is drawn (WAVE-9).
+  - **Every member is checked against the same coverage**, the one measured at the start of the tick; only the count of foes alive grows as members appear.
+  - **Member 0's angle, 0°, points east**, and angles turn clockwise on screen, whichever side the swarm comes from.
+  - **A swarm comes only on the exact tick of its time.** One due on the tick a Storm Front begins would still come; the data check keeps every time earlier than that.
+  - **The Port Buoy arrow is part of the HUD, so it stays Sunny** (RUN-11, STORM-8); the buoy itself is on the sea and takes the leg's colours.
+  - **The sea behind the port, the results and the title keeps the colours of the leg last sailed**, since the colours change at Cast Off. A new run begins in its first leg's colours.
+- **The next sea is painted ahead in port, up to 4 ms a frame, and Cast Off only swaps it** (`web/js/seas.js`). The old sea is then freed a few sprites a frame. Reason: painting all 552 pictures at once took about 140 ms on a 4 times slowed computer, and freeing them all at once still cost 50 to 80 ms. Now Cast Off drops no frame there. A sea is about 1.5 MB with the shared white hit flashes, and at most two are held. A sprite missing from the list in `render.js` still draws, but the browser check fails because it was painted late.
+- **The mark where a Mortar shell will land is pale on the dark seas** (the palette's foam colour). Reason: a dark shadow couldn't be seen there.
+- **The moonlit stone ramp (`m M n N`) is lighter again.** Reason: the player's cannonball was the faintest thing on the moonlit sea (Jack's review of the art). The same slots colour sharks, whales, kegs' bands and blast smoke, which gain a little too. Sunny and dusk are unchanged. `web/art/palettes.js` is edited by hand; no art tool builds it.
+- **WAVE-8's test is replaced by WAVE-10's, because the rule was replaced.** The old test compared minute 0's rate and mix and then checked that each newcomer came within 2 minutes. The new one compares all 5 minutes on all 3 legs, and counts what really spawns against each row's shares.
+- **WAVE-9's two tests now read each leg's own table, elite and swarm** instead of leg 1's table plus newcomers, and also check that a whale put in leg 2's mix or swarm never comes.
+- **CAP-1's test raises leg 3's own spawn rate**, not leg 1's, because leg 3 no longer reads leg 1's table. What it checks is the same. The wave tests' ship no longer levels up (`xp.first` is huge in their own copy), so no picker can stop a long check.
+- **The whole-run numbers are Skua's to judge in the balance pass**, not tuned here: `docs/PLAYTESTS.md`, "Legs 2 and 3 (0.2.4)".
+
 ## 2026-12-22 (Heron, Content phase art)
-- **The Content art goes into the existing sprite files (`icons.js`, `weapons.js`, `effects.js`), unused until Tern hooks it up.** Reason: no new files under `web/`, so the offline list and the version stay as they are. How to draw each piece is in `art/README.md`.
+- **The Content art goes into the existing sprite files (`icons.js`, `weapons.js`, `effects.js`), unused until Tern hooks it up; the five Shipyard icons are the exception, live since 0.2.3.** Reason: no new files under `web/`, so the offline list and the version stay as they are. How to draw each piece is in `art/README.md`.
 - **Three new palette slots at the end (`7` foe shot rim, `8` tarred hull, `9` pirate sloop edge).** In sunny they equal the ink and line colours, so sunny looks exactly the same. Reason: on the dark seas the pirate sloop and its cannonballs nearly vanished, and lightening the shared ink or line slots would have washed out every other sprite.
 - **Some moonlit and dusk colours are lighter (iron, reds, wood; the whale on dusk; sand on moonlit). The water stays as it was.** Reason: only what was hard to see was changed, so the night and dusk moods stay.
 - **Mast Breaker's chain is its own 27 px drawing, not the small one scaled 1.5 times.** Reason: a part-pixel scale breaks up pixel art.

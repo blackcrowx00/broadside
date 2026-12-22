@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
+import { PALETTES, SLOTS } from '../../web/art/palettes.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const WEB = join(ROOT, 'web');
@@ -35,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.2.3 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.2.4 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.2.3');
+  assert.equal(pkg.version, '0.2.4');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -124,14 +125,62 @@ test('FOE-2 data check: crowd.maxPushPx × sim.tickHz stays below ship.speedPxPe
   assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < DATA.ship.speedPxPerSec);
 });
 
-test('WAVE-9 data check: no leg\'s table, newcomers or tuna bring a foe before its firstLeg', () => {
+test('WAVE-9 data check: no leg\'s own table, elite, swarm or tuna brings a foe before its firstLeg', () => {
   for (let leg = 1; leg <= DATA.run.legs; leg++) {
-    const mixes = DATA.waves.leg1.mixPerMin.map(m => ({ ...m }));
-    for (const m of mixes) for (const [k, w] of Object.entries(DATA.waves.newcomers[leg - 1] || {})) m[k] = (m[k] || 0) + w;
-    for (const m of mixes) for (const k of Object.keys(m)) assert.ok(DATA.foes[k].firstLeg <= leg, `${k} on leg ${leg}`);
+    const W = DATA.waves[`leg${leg}`];
+    for (const m of W.mixPerMin) for (const k of Object.keys(m)) assert.ok(DATA.foes[k].firstLeg <= leg, `${k} on leg ${leg}`);
+    assert.ok(DATA.foes[W.elite].firstLeg <= leg, `leg ${leg}'s elite`);
+    if (W.swarm) assert.ok(DATA.foes[W.swarm.foe].firstLeg <= leg, `leg ${leg}'s swarm`);
   }
   assert.equal(DATA.foes.tuna.firstLeg, 1);
-  assert.equal(DATA.foes[DATA.waves.leg1.elite].firstLeg, 1);
+});
+
+test('WAVE-10 data check: every leg has a complete table (a rate and weights adding up to 100 for each minute), and legs 2 and 3 match the tables in RULES.md', () => {
+  const minutes = Math.ceil(DATA.leg.durationSec / 60);
+  for (let leg = 1; leg <= DATA.run.legs; leg++) {
+    const W = DATA.waves[`leg${leg}`];
+    assert.equal(W.ratePerMin.length, minutes);
+    assert.equal(W.mixPerMin.length, minutes);
+    for (const m of W.mixPerMin) assert.equal(Object.values(m).reduce((a, b) => a + b, 0), 100, `leg ${leg}`);
+    assert.ok(DATA.foes[W.elite].elite);
+  }
+  const md = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8');
+  const ids = { Raider: 'raider', Shark: 'shark', 'Sea Horse': 'seaHorse', Crab: 'crab', 'Fire Ship': 'fireShip', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale' };
+  for (const leg of [2, 3]) {
+    const W = DATA.waves[`leg${leg}`];
+    const lines = md.slice(md.indexOf(`**Leg ${leg}, the `)).split('\n').filter(l => l.startsWith('|')).slice(0, 2 + minutes).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
+    const foes = lines[0].slice(3).map(h => ids[h]);
+    assert.ok(foes.length >= 7 && foes.every(Boolean), `leg ${leg}'s columns: ${lines[0]}`);
+    lines.slice(2).forEach((row, m) => {
+      assert.equal(W.ratePerMin[m], Number(row[1]), `leg ${leg} minute ${m} rate`);
+      assert.ok(Math.abs(W.ratePerMin[m] * DATA.leg.rateMult[leg - 1] - Number(row[2])) < 0.006, `leg ${leg} minute ${m} real rate`);
+      const want = {};
+      row.slice(3).forEach((c, i) => { if (c) want[foes[i]] = Number(c); });
+      assert.deepEqual(W.mixPerMin[m], want, `leg ${leg} minute ${m} mix`);
+    });
+  }
+});
+
+test('WAVE-13 data check: the swarms match RULES.md, and every swarm time falls inside a surge and before the leg ends', () => {
+  let rows = 0;
+  for (const row of startingValues()) {
+    const m = row.keys[0].match(/^waves\.leg(\d)\.swarm$/);
+    if (!m) continue;
+    const v = row.value.match(/^foe (\w+), count (\d+), gapPx (\d+), atSec (\[[^\]]*\])/);
+    assert.deepEqual(DATA.waves[`leg${m[1]}`].swarm, { foe: v[1], count: Number(v[2]), gapPx: Number(v[3]), atSec: JSON.parse(v[4]) }, row.keys[0]);
+    rows++;
+  }
+  assert.equal(rows, 2, 'both swarms are in the Starting values table');
+  const { surgeSec, lullSec } = DATA.wave;
+  for (let leg = 1; leg <= DATA.run.legs; leg++) for (const t of DATA.waves[`leg${leg}`].swarm?.atSec || []) {
+    assert.ok(t > 0 && t < DATA.leg.durationSec && t % (surgeSec + lullSec) < surgeSec, `leg ${leg}: ${t} s`);
+  }
+});
+
+test('RUN-11 data check: leg.palette names a palette of web/art/palettes.js for each leg: sunny, moonlit, dusk', () => {
+  assert.deepEqual(DATA.leg.palette, ['sunny', 'moonlit', 'dusk']);
+  assert.equal(DATA.leg.palette.length, DATA.run.legs);
+  for (const name of DATA.leg.palette) assert.equal(PALETTES[name].colors.length, SLOTS.length, name);
 });
 
 test('art: every foe has a sprite in web/art/sprites, using the foe-to-sprite ids in art/README.md', async () => {

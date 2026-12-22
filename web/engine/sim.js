@@ -10,7 +10,7 @@
 // Built so far: sailing (MOVE-9), the four v1 weapons (GUN rules: Deck
 // Cannons all around or, with gun.mode "sides", from the sides; Powder Kegs,
 // Parrot Familiar, Mortar), crew and stats (CREW rules), every v1 foe and its
-// trick (FOE rules), waves, surges, lulls, elites and tuna (WAVE rules), the
+// trick (FOE rules), each leg's waves, surges, lulls, elites, swarms and tuna (WAVE rules), the
 // screen limits (CAP rules), gems, coins, health packs and flotsam crates
 // (HEAL rules), levels and the
 // level-up picker (XP and LVL rules), elite chests and their reveal (CHEST
@@ -392,7 +392,7 @@ export function ringPoint(s) {
   return [s.ship.x + x, s.ship.y + y];
 }
 
-const legTable = s => s.data.waves[`leg${s.leg}`] || s.data.waves.leg1;
+const legTable = s => s.data.waves[`leg${s.leg}`]; // WAVE-10: every leg has its own
 const tickHz = s => s.data.sim.tickHz;
 function minuteOf(s) {
   const table = legTable(s), last = table.ratePerMin.length - 1;
@@ -414,13 +414,14 @@ export function rateNow(s) {
   return inLull(s) ? base * s.data.wave.lullRateMult : base;
 }
 
-// WAVE-2, WAVE-8, WAVE-9: this minute's mix, plus the leg's newcomers, without
+// WAVE-9: may this foe type come on this leg?
+const comesYet = (s, type) => !!s.data.foes[type] && s.data.foes[type].firstLeg <= s.leg;
+
+// WAVE-2, WAVE-9, WAVE-10: this minute's mix from the leg's own table, without
 // any type whose firstLeg is later than this leg.
 export function mixNow(s) {
-  const out = {};
-  const add = (m) => { for (const k in m) if (s.data.foes[k] && s.data.foes[k].firstLeg <= s.leg) out[k] = (out[k] || 0) + m[k]; };
-  add(legTable(s).mixPerMin[minuteOf(s)]);
-  add(s.data.waves.newcomers[legIndex(s)] || {});
+  const out = {}, mix = legTable(s).mixPerMin[minuteOf(s)];
+  for (const k in mix) if (comesYet(s, k)) out[k] = mix[k];
   return out;
 }
 
@@ -461,6 +462,23 @@ function spawnOnRing(s, type) {
   return spawnFoe(s, type, x, y);
 }
 
+// WAVE-13: one swarm. A ring point (the only draw), moved swarm.outPx straight
+// away from the ship, is its centre; member k sits gapPx × √k from it at k × 137.5°
+// (an even spiral). Each is checked against the caps with the foes alive at that
+// moment and this tick's coverage; a capped one is skipped, not saved (CAP-4).
+const SPIRAL = 137.5 * Math.PI / 180;
+function spawnSwarm(s, w) {
+  const p = s.ship, [rx, ry] = ringPoint(s);
+  const d = Math.hypot(rx - p.x, ry - p.y) || 1, out = s.data.swarm.outPx / d;
+  const cx = rx + (rx - p.x) * out, cy = ry + (ry - p.y) * out;
+  for (let k = 0; k < w.count; k++) {
+    if (capped(s)) { s.count.skipped++; continue; }
+    const a = k * SPIRAL, r = w.gapPx * Math.sqrt(k);
+    spawnFoe(s, w.foe, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+}
+
+// WAVE-1 to WAVE-13. Order in a tick: elites, swarm, tuna, normal spawns.
 function spawner(s) {
   const d = s.data, hz = tickHz(s);
   if (s.stressTarget) { // fps checks: hold the foe count at the target
@@ -477,6 +495,9 @@ function spawner(s) {
   if (s.phase === 'waves' && s.pendingElites > 0 && !inLull(s)) {
     for (; s.pendingElites > 0; s.pendingElites--) spawnOnRing(s, table.elite);
   }
+  // WAVE-13: the leg's swarm, at each of its times, lull or not; never in the boss phase.
+  const w = table.swarm;
+  if (w && s.phase === 'waves' && comesYet(s, w.foe) && w.atSec.some(t => Math.round(t * hz) === s.legTick)) spawnSwarm(s, w);
   // FOE-15: types with `everySec` (the tuna) come at each whole multiple of it, ignoring caps (CAP-5).
   for (let ti = 0; ti < s.types.length; ti++) {
     const def = s.defs[ti], type = s.types[ti], every = def.everySec;

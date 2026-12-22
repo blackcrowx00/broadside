@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.3.2: the same ship and gems on every sea (2026-12-22)
+- Your ship and the gems keep the same colours on all three legs. The sea and the foes still change.
+- The Shipwright rerolls once at each port, for 5 gold. Plenty of gold no longer buys endless upgrades.
+
 ### 0.3.1: a fairer angry boss (2026-12-22)
 - Fort Barnacle warns you now: "Getting angry!", then "ANGRY!" with an angry face by its health bar and over the fort.
 - It gets angry once, 2 and a half minutes after it arrives, and its hits stop growing. A long fight no longer ends in one giant hit.

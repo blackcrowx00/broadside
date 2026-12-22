@@ -269,7 +269,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **SHOP-2** Prices by kind (`shop.price`): new weapon 40, weapon level 25, new crew 30, crew level 20, × `shop.portPriceMult` for the port (1 at the first, 1.25 at the second), rounded down.
 - **SHOP-3** Buying applies the upgrade at once, like picking that card, and leaves its spot empty until the next reroll or port.
 - **SHOP-4** Lock is a free on/off toggle per offer. Locked offers survive rerolls and carry over to the next port if they are still in the pool, at that port's price.
-- **SHOP-5** Reroll redraws every unlocked offer. It costs `shop.rerollBase` (5) + `shop.rerollStep` (5) × the rerolls already made at this port; the count resets at each port.
+- **SHOP-5** Reroll redraws every unlocked offer. It costs `shop.rerollBase` (5) gold and can be used `shop.rerollsPerPort` (1) time at each port; then the button is off and says so, and bought spots stay empty until the next port.
 - **SHOP-6** Repair gives +`shop.repairHull` (10) hull for `shop.repairPrice` (5) gold, as many times as the player likes, never above max hull.
 
 ## 7. The tavern
@@ -383,7 +383,7 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
   - Each member is checked against the caps like a normal spawn (CAP-1 with the foes alive at that moment, CAP-3 with this tick's coverage); a capped one is skipped, not saved (CAP-4).
   - It comes on top of the normal spawns and doesn't use the budget. Order in the spawn step: elites, swarm, tuna, normal spawns.
   - Members are ordinary foes from then on. No swarm comes in a storm or the boss phase. All times fall inside surges (a data check); with a changed table, one due in a lull still comes on time.
-- **RUN-11** Each leg is drawn in its own palette, `leg.palette`: "sunny", "moonlit", "dusk" (`web/art/palettes.js`). It changes at Cast Off. The port, HUD and other screens stay Sunny. Drawing only.
+- **RUN-11** Each leg is drawn in its own palette, `leg.palette`: "sunny", "moonlit", "dusk" (`web/art/palettes.js`). It changes at Cast Off. The player's ship (its paint and parts too) and the gems keep their Sunny colours on every leg, so they always look the same. The port, HUD and other screens stay Sunny. Drawing only.
 
 **Leg 2, the night sea** (`moonlit`): creatures from below. Few boats; sharks, squid and diving mermaids. Twist: a **shark shoal**, 12 Sharks at 1:15, 2:15, 3:15 and 4:15.
 
@@ -702,7 +702,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `shop.price` | newWeapon 40, weaponLevel 25, newCrew 30, crewLevel 20 | `web/data/shop.js` |
 | `shop.portPriceMult` | [1, 1.25] | `web/data/shop.js` |
 | `shop.rerollBase` | 5 | `web/data/shop.js` |
-| `shop.rerollStep` | 5 | `web/data/shop.js` |
+| `shop.rerollsPerPort` | 1 (0.3.2; replaces `rerollStep`) | `web/data/shop.js` |
 | `shop.repairHull` | 10 | `web/data/shop.js` |
 | `shop.repairPrice` | 5 | `web/data/shop.js` |
 | `tavern.games` | ["highTide", "wheel"] | `web/data/tavern.js` |

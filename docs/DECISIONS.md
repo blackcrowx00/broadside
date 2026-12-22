@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner, after beating 0.3.x: colours, rerolls and ship prices, 0.3.2)
+- **The player's ship and the gems look the same on every leg** (RUN-11). Reason: the owner liked the new look of leg 2, but the ship and gems changing colour was "a continuity error". They are painted in the Sunny colours on every sea; the paint and flag the player chose stay true too. Everything else still changes with the leg.
+- **One Shipwright reroll at each port** (SHOP-5, `shop.rerollsPerPort`), for 5 gold. Reason: the owner found that plenty of gold bought endless upgrades: "re-rolls should be given once and then that's it". Corvin read "once" as once per port visit. `shop.rerollStep` is gone, as there is no second reroll to price.
+- **The ship prices stay for now (150 and 350) and go up later.** Reason: the owner wants a game to grind for. How ships are upgraded and priced is a separate task for another day.
+
 ## 2026-12-22 (the owner, Skua and Tern: the boss's anger, 0.3.1)
 - **The owner asked for "a clear warning, and limit how hard it can hit".** Reason: Petrel saw long boss fights end in one or two hits (one touch did 149) with nothing on screen to explain it.
 - **Skua: the boss gets angry once, with set numbers** (damage × 1.3, speed × 1.75, a volley every 3 s; BOSS-4). Reason: × 1.25 every 30 s had no limit, so a long fight ended in a hit nobody could survive.

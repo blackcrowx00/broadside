@@ -41,9 +41,14 @@ async function clearPicker(page) {
   for (let k = 0; k < 20 && await sim(page, () => window.__game.flow.mode === 'levelUp'); k++) { await sleep(450); await page.tap('#skip'); }
 }
 // What the sea is really drawn in: the commonest colour on the canvas, the palette whose deep water
-// it is, and how many pixels are in none of that palette's colours (white, the hit flash, is allowed).
+// it is, and how many pixels are in none of that palette's colours. Allowed besides: white (the hit flash)
+// and the sunny colours of the ship and the gems, which never change (RUN-11).
 const seaLook = page => page.evaluate(async () => {
   const { PALETTES, LEGEND } = await import('./art/palettes.js');
+  const { gemSmall, gemMedium, gemLarge } = await import('./art/sprites/pickups.js');
+  const { dressShip } = await import('./js/ship-sprites.js'), g = window.__game;
+  const grids = [...dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint).jobs.map(j => j[0]), ...[gemSmall, gemMedium, gemLarge].flatMap(s => s.frames)];
+  const steady = [...new Set(grids.flat().join(''))].filter(ch => ch !== '.').map(ch => PALETTES.sunny.colors[LEGEND[ch]]);
   const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
   const n = new Map();
   for (const v of px) n.set(v, (n.get(v) || 0) + 1);
@@ -51,7 +56,7 @@ const seaLook = page => page.evaluate(async () => {
   const water = hex([...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
   const palette = Object.keys(PALETTES).find(k => PALETTES[k].colors[LEGEND.B] === water) || '';
   let strange = 0;
-  if (palette) { const own = new Set([...PALETTES[palette].colors, '#ffffff']); for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
+  if (palette) { const own = new Set([...PALETTES[palette].colors, ...steady, '#ffffff']); for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
   return { palette, water, strange, info: window.__game.renderer.info };
 });
 // Give the ship just enough XP for one level-up; the picker opens on the next tick.
@@ -293,6 +298,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok(after.gold < before.gold && after.owned !== before.owned && (await page.textContent('#offers .offer:nth-child(2) .buy')) === 'Sold', `Buy applies the upgrade and spends gold (${before.gold} -> ${after.gold})`);
   await page.tap('#shopreroll');
   ok(await sim(page, () => window.__game.sim.ship.gold) === after.gold - 5 && (await page.textContent('#offers .offer:nth-child(1) .lock')) === 'Locked', 'Reroll costs 5 gold and keeps the locked offer');
+  ok(await page.isDisabled('#shopreroll') && (await page.textContent('#shopreroll')) === 'Reroll used', 'SHOP-5 one reroll a port: the button is off and says so');
   await page.tap('#repair');
   ok(await sim(page, () => window.__game.sim.ship.hull) === 80, 'Repair adds 10 hull');
   await page.tap('#shopback');
@@ -495,7 +501,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   await sleep(700);
   const look = await seaLook(page), foes = await sim(page, () => window.__game.sim.foes.n);
   ok(look.palette === palette && look.info.palette === palette && foes > 3, `RUN-11 ?leg=${leg} is ${palette} (water ${look.water}, ${foes} foes)`);
-  ok(look.strange === 0, `RUN-11 leg ${leg}: every pixel of the sea and what's on it is a ${palette} colour (${look.strange} are not)`);
+  ok(look.strange === 0, `RUN-11 leg ${leg}: every pixel of the sea and what's on it is a ${palette} colour, or the ship's or a gem's own (${look.strange} are not)`);
   const hudCss = await page.evaluate(() => ['hull', 'gold', 'pausebtn'].map(id => getComputedStyle(document.getElementById(id))).map(c => c.color + c.backgroundImage + c.backgroundColor).join());
   ok(leg === 1 ? !!(sunnyHud = hudCss) : hudCss === sunnyHud, `RUN-11 leg ${leg}: the HUD's colours are the sunny ones`);
   await sailTo(page, leg, 200);
@@ -504,6 +510,41 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   ok(late === 0, `RUN-11 leg ${leg}: nothing is painted late, in play (${late} sprites)`);
   ok(page.errors.length === 0, `leg ${leg} colours: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
+}
+
+// The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.
+{
+  const seen = [];
+  for (const leg of [1, 2, 3]) {
+    const { context, page } = await newPage(2);
+    await page.goto(`${base}?leg=${leg}&god=1&seed=1000`);
+    await page.click('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+    const got = await page.evaluate(async () => {
+      const { PALETTES, LEGEND } = await import('./art/palettes.js');
+      const s = window.__game.sim, G = s.data.gems.value, ink = [];
+      const clear = () => { for (const k of ['foes', 'crates', 'shots', 'foeShots', 'coins', 'gems', 'packs']) s[k].n = 0; };
+      s.waves = false; s.data = structuredClone(s.data); s.data.flotsam.everySec = 1e6;
+      clear(); await new Promise(r => setTimeout(r, 1500)); clear(); // smoke and splashes are over
+      const at = [[-120, 30], [-100, 30], [-80, 30]]; // out of the ship's reach
+      at.forEach(([x, y], i) => { s.gems.x[i] = s.ship.x + x; s.gems.y[i] = s.ship.y + y; s.gems.val[i] = [G.small, G.medium, G.large][i]; });
+      s.gems.n = 3;
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (c.width <= 64 && c.height <= 64) ink.push(c); return draw.call(this, c, ...a); };
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      CanvasRenderingContext2D.prototype.drawImage = draw;
+      const hex = d => '#' + [d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join('');
+      const colours = new Set();
+      for (const c of new Set(ink)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) colours.add(hex(d.subarray(i, i + 3))); }
+      const sunny = new Set(PALETTES.sunny.colors);
+      return { drawn: new Set(ink).size, off: [...colours].filter(x => !sunny.has(x)).length, colours: [...colours].sort().join() };
+    });
+    seen.push(got);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `steady-leg${leg}.png`) });
+    ok(got.drawn >= 4 && got.off === 0, `RUN-11 leg ${leg}: the ship and the three gems are in their sunny colours (${got.drawn} pictures, ${got.off} colours off)`);
+    await context.close();
+  }
+  ok(seen.every(x => x.colours === seen[0].colours), 'RUN-11 the ship and the gems have the same colours on all three legs');
 }
 
 // --- Each new weapon ---------------------------------------------------------

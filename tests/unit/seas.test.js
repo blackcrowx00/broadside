@@ -65,6 +65,19 @@ test('RUN-11 at most two palettes are held, and the old one is freed at the chan
   assert.deepEqual(seas.names, ['sunny']);
 });
 
+test('RUN-11 a steady grid (the ship and the gems) is painted in the sunny colours in every leg\'s palette', () => {
+  globalThis.document = { createElement: () => { const c = { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { c.px = img.data; } }) }; return c; } };
+  try {
+    const grid = ['BO'], other = ['BO'], steady = new WeakSet([grid]);
+    const [sunny, ...rest] = DATA.leg.palette.map(p => createSpriteBank(p, steady));
+    for (const bank of rest) {
+      assert.deepEqual([...bank.get(grid).px], [...sunny.get(grid).px]);
+      assert.deepEqual([...bank.get(grid, true).px], [...sunny.get(grid, true).px]);
+      assert.notDeepEqual([...bank.get(other).px], [...sunny.get(other).px], 'everything else changes with the leg');
+    }
+  } finally { delete globalThis.document; }
+});
+
 test('RUN-11 a sprite bank paints a grid in its own palette\'s colours; the white hit flash is shared', () => {
   const made = [];
   globalThis.document = { createElement: () => { const c = { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: img => { c.px = img.data; } }) }; made.push(c); return c; } };

@@ -100,6 +100,7 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
   - Tested: HULL-1 to HULL-6, META-7, LOOK-1 to LOOK-3, META-4 with changed prices, and the real 0.2.4 save code on a version 2 save. Win rate for each hull (60 seeds) is in `docs/PLAYTESTS.md`; nothing was tuned.
   - Open for the owner: the two hull questions in `docs/RULES.md`. For Skua: the readings in `docs/DECISIONS.md` (2026-12-22, Tern, hull classes) and the hulls' win rates.
 - [ ] Skua and Petrel: balance pass and content playtest. Includes the after-0.2.0 list in `docs/PLAYTESTS.md` (Thunder Battery and the boss, doubloons and first-port gold, leg 1's gentle pace).
+  - 2026-12-22 (branch `agent/petrel/content-playtest`): Petrel's content playtest is in `docs/PLAYTESTS.md`, "Playing the Content build". Two fixes before 0.3.0: the Wheel's covered odds list and the update that can stick on the old game. Three e2e tests fail until they are in.
   - 2026-12-22 (Tern, branch `agent/tern/balance-rules`): the rules Skua asked for are built with neutral values (`evo.weaponLevel` 8, `chest.driftPxPerSec` 0, `storm.pullsChests` false), and `npm run playtest -- --bot recipe` goes for one evolution. Next: Skua's trials set the values.
 - [ ] Release 0.3.0 on GitHub Pages.
 

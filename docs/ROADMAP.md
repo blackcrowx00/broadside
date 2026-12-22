@@ -126,7 +126,8 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
   - Each attack shows on the water first (a red lane, circle or ring), then lands, then leaves a gap to hit back.
   - Attacks: a charge down a lit lane; claw slams in lit circles; the ring of shots it has now, with a gap to sail through; a turning spiral of shots; a call for a few crabs.
   - Three stages by health left: more attacks and shorter gaps as it weakens. BOSS-4 (angry) and BOSS-6 (squall) are looked at again then.
-- [ ] 0.4.3 The Kraken and the Ghost Admiral, on the same attack system; the last boss is picked at random.
+- [ ] 0.4.3 The whirlpool, with the Kraken as its first boss, on the same arena and attack system (the owner, 2026-12-22). Rules draft: `docs/whirlpool-rules.md`. Fort Barnacle stays the last boss.
+- [ ] Then the Ghost Admiral (may become Davy Jones), as a whirlpool boss.
 - [ ] 0.4.4 Schooner, Bomb Ketch and ship levels.
 - [ ] 0.4.5 Junkyard Raft, Turtle Ship and more Shipyard ranks.
 - [ ] 0.4.6 Bounty Captain, and Fittings (parts swapped before a run).

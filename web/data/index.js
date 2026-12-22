@@ -12,6 +12,7 @@ import { chest, foe, foes, healthPack, boss } from './enemies.js';
 import { flotsam } from './flotsam.js';
 import { waves, wave, caps, coverage } from './waves.js';
 import { shop } from './shop.js';
+import { tavern, highTide, wheel } from './tavern.js';
 import { meta, save } from './meta.js';
 
 export const DATA = {
@@ -24,5 +25,5 @@ export const DATA = {
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss, flotsam,
   waves, wave, caps, coverage,
-  shop, meta, save,
+  shop, tavern, highTide, wheel, meta, save,
 };

@@ -4,22 +4,18 @@
 // test checks). `storage` is passed in (localStorage in the browser, a stand-in
 // in Node tests); a storage that throws (private browsing) never stops the game.
 
+import { cleanRanks, buyRank, refundAll } from '../engine/shipyard.js';
+
 const blank = data => ({ version: data.save.version, doubloons: 0, ranks: {} });
 export const emptySave = data => blank(data);
 
 const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
-function cleanRanks(r) {
-  const out = {};
-  if (r && typeof r === 'object') for (const k of Object.keys(r)) { const n = count(r[k]); if (n) out[k] = n; }
-  return out;
-}
-
 // Any older save becomes the current version, keeping its doubloons and ranks
 // (never wiped). Version 0 was a bare doubloon count or an object with no version.
 export function migrateSave(raw, data) {
   if (typeof raw === 'number') raw = { doubloons: raw };
   if (!raw || typeof raw !== 'object') return blank(data);
-  const out = { ...raw, version: Math.max(data.save.version, raw.version | 0), doubloons: count(raw.doubloons), ranks: cleanRanks(raw.ranks) };
+  const out = { ...raw, version: Math.max(data.save.version, raw.version | 0), doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks) };
   return out;
 }
 
@@ -58,19 +54,37 @@ export function loadSave(storage, data) {
   return p.ok ? migrateSave(p.v, data) : blank(data);
 }
 
-// RUN-8, META-1: add a finished run's doubloons and write the save. A save that
+// Write the save now and check it is really there. True if it is. A save that
 // couldn't be read is kept aside first (keepAside), never wiped.
-export function bankDoubloons(storage, data, doubloons) {
+function writeSave(storage, data, save) {
+  const text = JSON.stringify(save), raw = readRaw(storage, data);
+  try {
+    if (raw != null && !parse(raw).ok) keepAside(storage, data, raw);
+    storage.setItem(data.save.key, text);
+    return storage.getItem(data.save.key) === text;
+  } catch { return false; } // storage is off (private browsing) or full
+}
+
+// RUN-8, META-1: add a finished run's doubloons and write the save.
+// { save, saved }: `saved` is false if the phone couldn't keep it.
+export function bankRun(storage, data, doubloons) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
-  const raw = readRaw(storage, data);
-  const unreadable = raw != null && !parse(raw).ok;
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
-  try {
-    if (unreadable) keepAside(storage, data, raw);
-    storage.setItem(data.save.key, JSON.stringify(save));
-  } catch { /* storage is off (private browsing): the run still shows its results */ }
-  return save;
+  return { save, saved: writeSave(storage, data, save) };
+}
+export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
+
+// META-3, META-4, META-6: one Shipyard change ('buy' an upgrade's next rank, or
+// 'refund' them all), written at once. Returns the engine's answer plus `save`,
+// the bank as the phone now holds it. If it can't be written, nothing has
+// changed and the error is 'notSaved'.
+export function changeShipyard(storage, data, cmd, id) {
+  const before = loadSave(storage, data);
+  const r = cmd === 'refund' ? refundAll(data, before) : buyRank(data, before, id);
+  if (r.error) return { ...r, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { ...r, save: r.bank };
 }
 
 // The browser's storage, or null if it is switched off.

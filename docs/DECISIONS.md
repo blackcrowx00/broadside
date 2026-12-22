@@ -11,6 +11,36 @@ Newest first. Each entry: date, decision, reason.
 - **Storm Parrot's bolt is blue-white; Starfall lands as a gold star.** Reason: they can't be confused with the storm wall's yellow lightning or a keg blast.
 - **The Spyglass icon is the view through a glass; the Shipyard's Long Glass is a telescope on a tripod.** Reason: the Lookout already has the hand telescope.
 
+## 2026-12-22 (Tern, the Shipyard)
+- **Readings of section 8, for Skua to confirm** (no rule text was changed):
+  - **Refund All pays at today's prices** (META-4). The save holds ranks, not what was paid (META-6), so this is exactly what was spent only while the costs stay the same. If the balance pass changes a cost, ranks bought before it refund at the new price; decide then whether the save should also hold what was spent.
+  - **A rank over the max counts as the max**, in a run and in a refund (META-3). Lowering a `maxRanks` later would lose the doubloons spent above it.
+  - **An upgrade this version doesn't know has no effect, isn't refunded, and stays in the save** (META-6). Reason: it comes from a newer version.
+  - **A replay needs the ranks as well as the seed and inputs** (DET-7, RUN-9). `results()` now carries `ranks`; the results screen shows only the seed.
+  - **The Shipyard works on pages opened with test options.** It spends real doubloons there; only the test run's own doubloons aren't banked (RUN-8).
+- **The bot sails with 0 ranks**, in `npm run simulate`, `npm run playtest` and `?auto=1` (even if the phone's save has ranks). Reason: balance numbers stay comparable. `--ranks` turns them on for a playtest.
+- **A change is written, read back and only then shown.** If that fails, nothing is bought or refunded. A run's doubloons that can't be saved read "not saved", and the bank shown is what the phone holds. Reason: the screen must never promise doubloons a reload would lose.
+- **Shipyard buttons ignore taps for `levelUp.inputLockSec` (0.4 s) after each change**, as in the tavern; Back always works. Reason: a double tap must not buy twice.
+- **`web/data/meta.js` still has a comment saying every rank is 0 until this screen exists.** It is Skua's file, so it is left for Skua to update.
+
+## 2026-12-22 (Tern, the tavern)
+- **Readings of section 7, for Skua to confirm** (no rule text was changed):
+  - **Leave during a High Tide play cashes out** (TAV-10, HT-6): the same Cash Out, with the same fair rounding; the button then reads "Cash out and leave", and the port screen says what was paid. Cast Off and Quit do the same. Reason: PORT-4 says nothing is lost by leaving.
+  - **Leave on a Free Upgrade keeps its cards waiting** at that port (WHL-3, PORT-4). The Tavern button opens them again. Casting off without picking gives the first card; the screen says so. The Shipwright doesn't sell while cards wait, so a card can't go stale.
+  - **The stake limit uses the gold held when the stake is placed** (TAV-4), so the Wheel needs 75 gold and High Tide 25.
+  - **Family mode** (TAV-11, off): the games play the same, but gold, hull and upgrades never change, since the chips are worth nothing. Stake limits still follow the ship's gold, as TAV-4 says, so a ship with under 25 gold can't play; Skua may want a fixed pile of chips.
+  - **Free Upgrade cards** use the level-up weights (LVL-4) and are drawn when the wheel is spun (TAV-6). "Hull is full" and "pool is empty" are also read at the spin.
+  - **Pots show two decimals**, though the exact pot can have more. A cash-out chance that isn't certain never shows as 0% or 100%: it reads "under 1%" or "over 99%" (HT-3, HT-6).
+  - **Even splits:** Long-k goes Higher too, like Safe-k (TAV-13 names only Safe-k's tie). The bot stakes `tavern.minStake`.
+- **The whole-run bot stays out of the tavern**, in `npm run simulate`, `npm run playtest` and `?auto=1`. Reason: today's balance numbers stay comparable.
+- **The whole deck is shuffled when the stake is placed**, and guesses only turn cards. Reason: TAV-6.
+- **Whole-number draws use a new `randInt`** (`web/engine/rng.js`), which throws back the few raw draws that would make some results likelier. Reason: the shown odds equal the real odds exactly (TAV-5), up to the generator itself.
+- **Pots switch to BigInt when stake × factors would pass 2^53.** Reason: HT-5's exact maths at any amount of gold.
+- **The wheel always stops on the middle of its slice**, and with reduced motion it doesn't turn at all. Reason: TAV-6 (no near-misses). `wheel.spinSec` 3 and `wheel.spinTurns` 4 are new prototype values for Skua to confirm.
+- **Tavern play buttons ignore taps for `levelUp.inputLockSec` (0.4 s) after each change**, and a held key doesn't repeat; Leave and Back always work. Reason: a double tap must not stake or guess twice.
+- **A Shipwright offer shows the level it would give now.** Reason: a Wheel upgrade can raise an item already on offer.
+- **PORT-3's test and the browser check no longer expect "coming later"**; they check that the tavern is open. Reason: it is built.
+
 ## 2026-12-22 (Skua, content rules)
 Spec only; rules, numbers and IDs are in `docs/RULES.md` section 10. All are Skua's starting choices inside the owner's approved scope.
 - **Not-built rules and numbers sit in their own section, outside the main Starting values table.** Reason: the data test checks every row there whose file exists, so early rows would fail; Tern moves each row as it is built.

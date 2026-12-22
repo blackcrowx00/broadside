@@ -3,12 +3,13 @@
 // iPhone's notch and home bar emulated as safe areas on both sides.
 //   npm run test:e2e                (checks only)
 //   SHOTS=1 npm run test:e2e        (also one screenshot per screen at 852 × 393,
-//                                    deviceScaleFactor 2, into art/review/shots/slice-*.png)
+//                                    deviceScaleFactor 2, into art/review/shots/slice-*.png, tavern-*.png and shipyard-*.png)
 // The walk: a minute of leg 1 with the autopilot (so the gold is real), the
 // level-up picker, a chest reveal, the Storm Front banner and the Port Buoy
-// arrow (pointing at each notch side), the port, the Shipwright, Cast Off, the
+// arrow (pointing at each notch side), the port, the Shipwright, the tavern (its
+// menu, High Tide, the Wheel, the Free Upgrade cards, a game greyed out), Cast Off, the
 // same again after leg 2, Fort Barnacle's banner and hit-point bar, pause, and
-// Victory with the results. The clock is moved on with the test hooks (as
+// Victory with the results; and the Shipyard from the title and the results. The clock is moved on with the test hooks (as
 // `npm run check:browser` does); the URL has no test options, so the run banks.
 // On every screen:
 // - no page or console errors;
@@ -68,8 +69,8 @@ function inspect([roots, safe]) {
   const name = e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} "${e.textContent.trim().slice(0, 24)}"`;
   const inside = (r, b) => r.left >= b.left - tol && r.right <= b.right + tol && r.top >= b.top - tol && r.bottom <= b.bottom + tol;
   const safeBox = { left: sl, right: W - sr, top: st, bottom: H - sb };
-  const FRAME = 'button, .card, .prize, .offer, #porttext, .banner, .chip, .badge, td, th, #bosshud';
-  const BOXES = '.card, .prize, .offer, #porttext, .banner, .chip, .badge, .bar, table'; // cards, banners, chips and bars must sit inside the safe area too
+  const FRAME = 'button, li, .upgrade, .seacard, .card, .prize, .offer, #porttext, .banner, .chip, .badge, td, th, #bosshud';
+  const BOXES = 'li, .upgrade, .pip, .seacard, input, .card, .prize, .offer, #porttext, .banner, .chip, .badge, .bar, table'; // cards, banners, chips and bars must sit inside the safe area too
   const texts = [];
   for (const root of roots.flatMap(sel => [...document.querySelectorAll(sel)])) {
     if (!shown(root)) continue;
@@ -77,6 +78,7 @@ function inspect([roots, safe]) {
       if (!shown(e)) continue;
       const r = e.getBoundingClientRect();
       if (e.tagName === 'BUTTON' && (r.width < 44 - 0.01 || r.height < 44 - 0.01)) out.push(`${name(e)} is ${r.width.toFixed(0)} × ${r.height.toFixed(0)} px, under 44`);
+      if (e.tagName === 'INPUT' && r.height < 44 - 0.01) out.push(`the slider is ${r.height.toFixed(0)} px high, under 44`);
       if ((e.tagName === 'BUTTON' || e.tagName === 'CANVAS' || e.matches(BOXES)) && !inside(r, safeBox)) out.push(`${name(e)} (${r.left.toFixed(0)}-${r.right.toFixed(0)} × ${r.top.toFixed(0)}-${r.bottom.toFixed(0)}) is outside the safe area (${sl}-${W - sr} × ${st}-${H - sb})`);
       // This element's own text: one glyph box per line.
       const nodes = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
@@ -139,6 +141,144 @@ async function settle(page, until) {
   }
   return (await mode(page))[0];
 }
+// The tavern, from the port and back to it (TAV, HT and WHL rules). `look` checks each screen.
+// The deck and the tavern stream are set so the walk sees every screen.
+async function walkTavern(page, look) {
+  const LOCK = 450; // a screen ignores taps for its first 0.4 s
+  const flow = () => page.evaluate(() => window.__game.flow.mode);
+  const gold = () => page.evaluate(() => window.__game.sim.ship.gold);
+  const rig = slice => page.evaluate(async id => {
+    const { randInt } = await import('./engine/rng.js');
+    const s = window.__game.sim, all = s.data.wheel.slices, k = all.findIndex(x => x.id === id), from = all.slice(0, k).reduce((a, x) => a + x.weight, 0);
+    for (let seed = 1; ; seed++) { const v = randInt({ s: seed }, all.reduce((a, x) => a + x.weight, 0)); if (v >= from && v < from + all[k].weight) { s.rng.tavern.s = seed; return; } }
+  }, slice);
+  const stake = async deck => {
+    await page.tap('#tavgames .game:nth-child(1)');
+    await page.waitForSelector('#tide:not([hidden])');
+    await sleep(LOCK);
+    if (!deck.length) return;
+    await page.tap('#tidemore');
+    await page.tap('#tideplace');
+    await page.evaluate(d => { const h = window.__game.sim.tavern.high; h.deck = [...d, ...h.deck.filter(v => !d.includes(v))]; }, deck);
+    await sleep(LOCK);
+  };
+  await page.tap('#tavern');
+  await page.waitForSelector('#tavernmenu:not([hidden])');
+  await look('tavern menu', ['#tavernmenu'], 'tavern-menu');
+  // High Tide: the odds before the stake, a right guess, a loss.
+  const before = await gold();
+  await stake([]);
+  await page.focus('#tiderange');
+  await page.keyboard.press('End'); // the slider stops at the 20% limit
+  assert.equal(await page.textContent('#tidestake'), `Stake ${Math.floor(before * 0.2)} gold`);
+  await look('High Tide stake, at the limit', ['#tide']);
+  await page.fill('#tiderange', '19');
+  await look('High Tide stake', ['#tide'], 'tavern-high-tide-stake');
+  await page.tap('#tideback');
+  await sleep(LOCK);
+  await stake([4, 8, 5, 6, 3]);
+  assert.equal(await gold(), before - 6, 'the stake is taken: the lowest, plus one');
+  for (const [k, side] of ['higher', 'lower', 'higher'].entries()) { await page.tap(`#tide${side}`); await sleep(LOCK); await look(`High Tide after ${k + 1} right`, ['#tide'], k === 1 ? 'tavern-high-tide-play' : null); }
+  await page.tap('#tidehigher'); // the 3: lost
+  await sleep(LOCK);
+  assert.match(await page.textContent('#tidepot'), /pot is lost/);
+  await look('High Tide lost', ['#tide'], 'tavern-high-tide-lost');
+  await page.tap('#tideback');
+  await sleep(LOCK);
+  // The Wheel: the odds, the spin, a Free Upgrade; Leave keeps its cards waiting.
+  await page.tap('#tavgames .game:nth-child(2)');
+  await page.waitForSelector('#wheel:not([hidden])');
+  await look('the Wheel', ['#wheel'], 'tavern-wheel');
+  await sleep(LOCK);
+  await rig('freeUpgrade');
+  await page.tap('#wheelspin');
+  await sleep(300);
+  await look('the Wheel turning', ['#wheel']);
+  await page.waitForSelector('#wheelcards:not([hidden])', { timeout: 8000 });
+  await look('the Wheel stopped', ['#wheel'], 'tavern-wheel-won');
+  await sleep(LOCK);
+  await page.tap('#wheelcards');
+  await page.waitForSelector('#wheelpick:not([hidden])');
+  await look('Free Upgrade cards', ['#wheelpick'], 'tavern-free-upgrade');
+  await page.tap('#wheelpick [data-tavleave]');
+  await page.waitForSelector('#port:not([hidden])');
+  await look('port with a Free Upgrade waiting', ['#port']);
+  await page.tap('#shipwright');
+  await page.waitForSelector('#shop:not([hidden])');
+  await look('Shipwright with a Free Upgrade waiting', ['#shop']);
+  await page.tap('#shopback');
+  await page.tap('#tavern');
+  await sleep(LOCK);
+  await page.tap('#wheelpickcards .card:nth-child(1)');
+  await page.waitForSelector('#tavernmenu:not([hidden])');
+  await look('tavern menu, the spin used', ['#tavernmenu'], 'tavern-menu-used');
+  assert.ok(await page.isDisabled('#tavgames .game:nth-child(2)'), 'one spin a port');
+  // Leave during a play cashes out, and the port says so.
+  await stake([4, 8]);
+  await page.tap('#tidehigher');
+  await sleep(LOCK);
+  const mid = await gold();
+  await page.tap('#tideleave');
+  await page.waitForSelector('#port:not([hidden])');
+  assert.equal(await flow(), 'port');
+  const paid = (await gold()) - mid;
+  assert.ok(paid === 9 || paid === 10, `leaving cashes out the 9.24 pot (${paid})`);
+  assert.match(await page.textContent('#porttext'), new RegExp(`cashed out ${paid} gold`));
+  await look('port after leaving High Tide', ['#port']);
+}
+// The Shipyard, from the title (META-3, META-4, META-6): nothing banked, some
+// ranks, the confirm step, a refund, every rank, and a save that fails.
+async function walkShipyard(page, look) {
+  const LOCK = 450; // a screen ignores taps for its first 0.4 s
+  const put = v => page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, ...x })), v);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
+  const buy = n => `#yardcards .upgrade:nth-child(${n}) .buy`;
+  const enter = async () => { await page.tap('#title [data-yard]'); await page.waitForSelector('#shipyard:not([hidden])'); await sleep(LOCK); };
+  const leave = async () => { await page.tap('#yardback'); await page.waitForSelector('#title:not([hidden])'); };
+  await look('title', ['#title'], 'shipyard-title');
+  await enter();
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), 5, 'nothing banked: each Buy says how many more');
+  assert.ok(await page.isDisabled('#yardrefund'));
+  await look('Shipyard, nothing banked', ['#shipyard'], 'shipyard-empty');
+  await leave();
+  await put({ doubloons: 214, ranks: { hullPlanks: 2, longGlass: 3 } });
+  await enter();
+  await look('Shipyard', ['#shipyard'], 'shipyard');
+  await page.tap(buy(2));
+  assert.deepEqual(await saved(), { version: 1, doubloons: 164, ranks: { hullPlanks: 2, longGlass: 3, gunCrew: 1 } }, 'saved at once');
+  await look('Shipyard after a buy', ['#shipyard'], 'shipyard-bought');
+  await sleep(LOCK);
+  await page.tap('#yardrefund');
+  assert.equal((await saved()).doubloons, 164, 'Refund All asks first');
+  await look('Shipyard, Refund All confirm', ['#shipyard'], 'shipyard-refund');
+  await sleep(LOCK);
+  await page.tap('#yardno');
+  await sleep(LOCK);
+  await page.tap('#yardrefund');
+  await sleep(LOCK);
+  await page.tap('#yardyes');
+  assert.deepEqual(await saved(), { version: 1, doubloons: 164 + 100 + 135 + 50, ranks: {} }, 'every doubloon back');
+  await look('Shipyard after a refund', ['#shipyard']);
+  await sleep(LOCK);
+  // Storage full: nothing changes, and the screen says so.
+  await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; });
+  await page.tap(buy(1));
+  assert.match(await page.textContent('#yardmsg'), /Couldn't save.*full or blocked/);
+  assert.equal(await page.textContent('#yardbank'), '449 doubloons to spend');
+  await look('Shipyard, the save failed', ['#shipyard'], 'shipyard-not-saved');
+  await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+  await leave();
+  assert.match(await page.textContent('#bank'), /^449 doubloons banked$/);
+  // The longest words: every rank owned, and a big bank.
+  await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3 } });
+  await enter();
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && x.textContent === 'Max rank').length), 5);
+  await look('Shipyard, every rank', ['#shipyard'], 'shipyard-max');
+  await leave();
+  await put({ doubloons: 30, ranks: { spareCharts: 1, hullPlanks: 1 } });
+  await enter();
+  await leave();
+}
 const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
 
 for (const phone of PHONES) {
@@ -150,13 +290,15 @@ for (const phone of PHONES) {
       if (!r.texts) problems.push(`${where}: no text shown`);
       for (const x of r.problems) problems.push(`${phone.name}, ${where}: ${x}`);
       if (page.errors.length) problems.push(`${phone.name}, ${where}: page errors: ${page.errors.splice(0).join(' | ')}`);
-      if (shot && phone.shots && SHOTS) await page.screenshot({ path: new URL(`slice-${shot}.png`, SHOTS).pathname });
+      if (shot && phone.shots && SHOTS) await page.screenshot({ path: new URL(`${/^(tavern|shipyard)/.test(shot) ? '' : 'slice-'}${shot}.png`, SHOTS).pathname });
     };
     const HUD = ['#hud', '#pausebtn'];
     await page.evaluate(() => localStorage.clear());
     await page.waitForSelector('#title:not([hidden])');
+    await walkShipyard(page, look);
     await page.tap('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.ship.maxHull - s.data.ship.hull, s.rerolls - s.data.levelUp.rerolls]; }), [10, 1], 'the run starts with the ranks (META-5)');
     // A minute of real play with the autopilot: real gold, real level-ups (it picks its cards).
     await page.evaluate(() => { window.__game.sim.god = true; });
     await fastForward(page, 60 * 60);
@@ -208,6 +350,18 @@ for (const phone of PHONES) {
       await page.tap('#offers .offer:nth-child(1) .lock');
       await look(`Shipwright after leg ${leg}, an offer locked`, ['#shop']);
       await page.tap('#shopback');
+      if (leg === 1) await walkTavern(page, look);
+      else { // short of gold: both games greyed out, each with its reason
+        const g = await page.evaluate(() => { const p = window.__game.sim.ship, was = p.gold; p.gold = 20; return was; });
+        await page.tap('#tavern');
+        await page.waitForSelector('#tavernmenu:not([hidden])');
+        assert.ok(await page.isDisabled('#tavgames .game:nth-child(1)') && await page.isDisabled('#tavgames .game:nth-child(2)'));
+        assert.match(await page.textContent('#tavgames'), /Needs 25 gold.*Needs 75 gold/);
+        await look('tavern menu, short of gold', ['#tavernmenu'], 'tavern-menu-closed');
+        await page.tap('#tavernmenu [data-tavleave]');
+        await page.waitForSelector('#port:not([hidden])');
+        await page.evaluate(n => { window.__game.sim.ship.gold = n; }, g);
+      }
       await page.tap('#castoff');
       await page.waitForFunction(l => window.__game.flow.mode !== 'port' && window.__game.sim.leg === l + 1, leg);
     }
@@ -236,6 +390,22 @@ for (const phone of PHONES) {
     await sleep(200);
     await look('Victory and results', ['#over'], 'victory');
     assert.equal(await page.textContent('#overtitle'), 'Victory!');
+
+    // The Shipyard from the results, and back: the results show the bank as it is now.
+    await page.tap('#over [data-yard]');
+    await page.waitForSelector('#shipyard:not([hidden])');
+    await sleep(450);
+    await look('Shipyard from the results', ['#shipyard']);
+    const bank = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).doubloons);
+    const had = await bank();
+    await page.tap('#yardrefund');
+    await sleep(450);
+    await page.tap('#yardyes');
+    assert.equal(await bank(), had + 100);
+    await page.tap('#yardback');
+    await page.waitForSelector('#over:not([hidden])');
+    assert.ok((await page.textContent('#overcoins')).includes(`${had + 100} banked`));
+    await look('results after the Shipyard', ['#over']);
 
     assert.deepEqual(page.remote, [], 'no requests off the local server');
     assert.deepEqual(problems, [], `${problems.length} problem(s):\n${problems.join('\n')}`);
@@ -293,6 +463,37 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   assert.ok(t.earned > 0, 'the test run earned gold');
   assert.ok(t.coins.includes('test run, not banked'), `"${t.coins}"`);
   assert.equal(t.saved.doubloons, want, 'the bank is unchanged');
+  assert.deepEqual(page.errors, [], 'no page or console errors');
+  await context.close();
+});
+
+test('saves: a Shipyard buy and a refund survive a reload, also offline, and the next run has the ranks (META-3 to META-6)', async () => {
+  const { context, page } = await open(PHONES[1], '?seed=4242');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 100, ranks: {} })); });
+  await page.reload(); // now the service worker controls the page
+  await page.waitForSelector('#title:not([hidden])');
+  await context.setOffline(true);
+  await page.reload();
+  const yard = async () => { await page.waitForSelector('#title:not([hidden])', { timeout: 5000 }); await page.tap('#title [data-yard]'); await page.waitForSelector('#shipyard:not([hidden])'); await sleep(450); };
+  await yard();
+  await page.tap('#yardcards .upgrade:nth-child(1) .buy');
+  await page.reload(); // at once, still offline
+  await page.waitForSelector('#title:not([hidden])');
+  assert.equal(await page.textContent('#bank'), '60 doubloons banked');
+  await page.tap('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  assert.equal(await page.evaluate(() => window.__game.sim.ship.hull - window.__game.sim.data.ship.hull), 10, 'full hull with the planks');
+  await page.reload(); // the run is lost, the rank is not
+  await yard();
+  assert.equal(await page.getAttribute('#yardcards .upgrade:nth-child(1) .pips', 'aria-label'), 'Rank 1 of 5');
+  await page.tap('#yardrefund');
+  await sleep(450);
+  await page.tap('#yardyes');
+  await page.reload();
+  await page.waitForSelector('#title:not([hidden])');
+  assert.equal(await page.textContent('#bank'), '100 doubloons banked');
+  await context.setOffline(false);
   assert.deepEqual(page.errors, [], 'no page or console errors');
   await context.close();
 });

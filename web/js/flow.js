@@ -3,10 +3,12 @@
 //
 // Modes: title, play, paused (the pause menu), levelUp (the level-up picker),
 // chest (a chest reveal), port (the port: Shipwright, Tavern, Cast Off), shop
-// (the Shipwright), rotate (turn your phone), quitting (Quit run was tapped;
-// main.js ends the run), over (the results screen).
+// (the Shipwright), tavern (the tavern's menu), tide (High Tide), wheel (the
+// Wheel), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
+// main.js ends the run), over (the results screen), shipyard (the Shipyard,
+// from the title or the results, and back to `yardFrom`).
 export function createFlow() {
-  return { mode: 'title', before: null, menu: [] };
+  return { mode: 'title', before: null, menu: [], yardFrom: 'title' };
 }
 
 export const canTick = f => f.mode === 'play';
@@ -38,8 +40,17 @@ export function flowEvent(f, ev) {
     case 'port': if (m === 'play') set(f, 'port'); break; // PORT-1, MOVE-10: no ticks in port
     case 'shop': if (m === 'port') set(f, 'shop'); break; // the Shipwright
     case 'shopBack': if (m === 'shop') set(f, 'port'); break;
+    case 'tavern': if (m === 'port') set(f, 'tavern'); break; // the tavern's menu
+    case 'tavernCards': if (m === 'port') set(f, 'wheelPick'); break; // a Free Upgrade left waiting
+    case 'tide': case 'wheel': if (m === 'tavern') set(f, ev); break;
+    case 'wheelCards': if (m === 'wheel' || m === 'tavern') set(f, 'wheelPick'); break; // WHL-3
+    case 'wheelPicked': if (m === 'wheelPick') set(f, 'tavern'); break;
+    case 'tavernBack': if (m === 'tide' || m === 'wheel') set(f, 'tavern'); break;
+    case 'tavernLeave': if (m === 'tavern' || m === 'tide' || m === 'wheel' || m === 'wheelPick') set(f, 'port'); break; // TAV-10
     case 'castOff': if (m === 'port' || m === 'shop') set(f, 'play'); break; // PORT-3
     case 'runOver': if (m !== 'rotate') set(f, 'over'); else f.before = 'over'; break;
+    case 'shipyard': if (m === 'title' || m === 'over') { f.yardFrom = m; set(f, 'shipyard'); } break; // META-3: between runs only
+    case 'shipyardBack': if (m === 'shipyard') set(f, f.yardFrom); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

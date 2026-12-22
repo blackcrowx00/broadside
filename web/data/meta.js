@@ -4,7 +4,7 @@ export const meta = {
   goldPerDoubloon: 10, // META-1 (owner agreed)
   winMult: 1.5,        // META-1 (owner agreed)
   refundShare: 1.0,    // META-4
-  // META-3, META-5. The Shipyard screen comes in the Content phase; until then every rank is 0.
+  // META-3, META-5. Bought on the Shipyard screen; ranks start at 0.
   // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7).
   shipyard: {
     hullPlanks:  { name: 'Hull Planks', maxHull: 10, maxRanks: 5, costBase: 40, costStep: 20 },

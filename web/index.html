@@ -30,8 +30,10 @@
   <p>Steer with your thumb anywhere on the sea (or the arrow keys / WASD). Your cannons fire on their own at the nearest foe.</p>
   <div class="row">
     <button data-leg="1" class="big">Set sail</button>
+    <button data-yard>Shipyard</button>
   </div>
-  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="bank"></span> <span id="version"></span></p>
+  <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p>
+  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="version"></span></p>
 </section>
 
 <section id="pause" class="screen" hidden>
@@ -72,7 +74,18 @@
     <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
   </div>
   <p class="small" id="overseed"></p>
-  <div class="row"><button data-again class="big">Sail again</button></div>
+  <div class="row"><button data-again class="big">Sail again</button><button data-yard>Shipyard</button></div>
+</section>
+
+<section id="shipyard" class="screen" hidden>
+  <header><button id="yardback">Back</button><h2>Shipyard</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="yardbank"></span></p></header>
+  <div class="row" id="yardcards"></div>
+  <div class="yardfoot">
+    <p id="yardmsg" aria-live="polite"></p>
+    <button id="yardrefund"></button>
+    <button id="yardno" hidden>Keep my ranks</button>
+    <button id="yardyes" class="danger" hidden></button>
+  </div>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">
@@ -86,7 +99,7 @@
   <p id="porttext"></p>
   <div class="row">
     <button id="shipwright" class="tile"><canvas data-icon="shipwright" data-scale="2" aria-hidden="true"></canvas>Shipwright</button>
-    <button id="tavern" class="tile" disabled><canvas data-icon="tavern" data-scale="2" aria-hidden="true"></canvas>Tavern (coming later)</button>
+    <button id="tavern" class="tile"><canvas data-icon="tavern" data-scale="2" aria-hidden="true"></canvas><span id="tavernlabel">Tavern</span></button>
     <button id="castoff" class="big tile"><canvas data-icon="castOff" data-scale="2" aria-hidden="true"></canvas>Cast Off</button>
   </div>
 </section>
@@ -100,6 +113,56 @@
     <button id="repair">Repair</button>
     <button id="shopback" class="big">Back to port</button>
   </div>
+</section>
+
+<section id="tavernmenu" class="screen tav" hidden>
+  <header><span></span><h2>The Tavern</h2><button data-tavleave>Leave</button></header>
+  <p id="tavtext"></p>
+  <p id="tavnote" class="note" hidden></p>
+  <div class="row" id="tavgames"></div>
+  <p class="small">Games use the gold from this run only.</p>
+</section>
+
+<section id="tide" class="screen tav" hidden>
+  <header><button id="tideback" data-tavback>Back</button><h2>High Tide</h2><button id="tideleave" data-tavleave>Leave</button></header>
+  <p id="tidetext"></p>
+  <div id="tidestart">
+    <p id="tidehelp" class="help"></p>
+    <table id="tideodds"><caption>Your chance on the first guess, and what a right guess multiplies your pot by</caption></table>
+    <div class="row stake">
+      <button id="tideless" aria-label="Lower the stake by 1">−</button>
+      <label><b id="tidestake"></b><input id="tiderange" type="range" step="1" aria-label="Stake"><span id="tidelimits"></span></label>
+      <button id="tidemore" aria-label="Raise the stake by 1">+</button>
+      <button id="tideplace" class="big"></button>
+    </div>
+  </div>
+  <div id="tideplay" hidden>
+    <div id="tidecards"></div>
+    <p id="tidepot" aria-live="polite"></p>
+    <div id="tideguess">
+      <div class="row"><button id="tidehigher" class="guess"><b></b><span></span></button><button id="tidelower" class="guess"><b></b><span></span></button></div>
+      <div class="row"><button id="tidecash" class="big"></button></div>
+    </div>
+  </div>
+</section>
+
+<section id="wheel" class="screen tav" hidden>
+  <header><button data-tavback>Back</button><h2>Wheel of the Four Winds</h2><button data-tavleave>Leave</button></header>
+  <p id="wheeltext"></p>
+  <div class="spinner">
+    <canvas id="wheelart" aria-hidden="true"></canvas>
+    <div class="side">
+      <ul id="wheelodds"></ul>
+      <p id="wheelmsg" aria-live="polite" hidden></p>
+      <div class="row"><button id="wheelspin" class="big"></button><button id="wheelcards" class="big" hidden>See the cards</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="wheelpick" class="screen tav" hidden>
+  <header><span></span><h2>Free Upgrade</h2><button data-tavleave>Leave</button></header>
+  <div class="row cards" id="wheelpickcards"></div>
+  <p class="small">Pick one (or keys 1 to 3). If you leave, the cards wait here. If you cast off without picking, you get the first card.</p>
 </section>
 
 <section id="rotate" class="screen" hidden>

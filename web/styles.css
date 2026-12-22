@@ -122,7 +122,7 @@ canvas[hidden] { display: none !important; }
 @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 /* A wooden-framed parchment card, shared by the picker, the chest and the Shipwright. */
-#levelup .card, #chest .prize, #shop .offer {
+#levelup .card, #wheelpick .card, #chest .prize, #shop .offer {
   --tag: var(--green-d);
   color: var(--ink); background: linear-gradient(var(--sail) 0 60%, var(--sand));
   border: 3px solid var(--wood-d); border-radius: 4px;
@@ -132,7 +132,7 @@ canvas[hidden] { display: none !important; }
 [data-kind="crew"] { --tag: var(--blue); }
 [data-kind="evolution"] { --tag: var(--violet); }
 [data-kind="supplies"] { --tag: var(--green-d); }
-#levelup .card i, #chest .prize i, #shop .offer i {
+#levelup .card i, #wheelpick .card i, #chest .prize i, #shop .offer i {
   font-style: normal; font-weight: 800; color: var(--sail); background: var(--tag);
   padding: 0 7px; border: 2px solid var(--ink); border-radius: 2px; text-shadow: 0 1px 0 var(--ink);
 }
@@ -140,16 +140,17 @@ canvas[hidden] { display: none !important; }
 
 /* The level-up picker (LVL rules). */
 #levelup { gap: 8px; }
-#levelup .cards { flex-wrap: nowrap; gap: 12px; }
-#levelup .card {
+#levelup .cards, #wheelpick .cards { flex-wrap: nowrap; gap: 12px; }
+#levelup .card, #wheelpick .card {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
   width: 30vw; max-width: 196px; min-height: 150px; padding: 10px 10px 10px; font-weight: 700;
 }
-#levelup .card canvas { margin: 2px 0 1px; }
-#levelup .card b { font-size: 16px; font-weight: 900; line-height: 1.15; }
-#levelup .card i { font-size: 11px; }
-#levelup .card .what { font-size: 13px; line-height: 1.25; font-weight: 600; }
-#levelup .card .key {
+#wheelpick .card[hidden] { display: none; }
+#levelup .card canvas, #wheelpick .card canvas { margin: 2px 0 1px; }
+#levelup .card b, #wheelpick .card b { font-size: 16px; font-weight: 900; line-height: 1.15; }
+#levelup .card i, #wheelpick .card i { font-size: 11px; }
+#levelup .card .what, #wheelpick .card .what { font-size: 13px; line-height: 1.25; font-weight: 600; }
+#levelup .card .key, #wheelpick .card .key {
   position: absolute; top: 6px; left: 8px; min-width: 16px; font-size: 11px; line-height: 16px; font-weight: 900;
   color: var(--wood); border: 2px solid var(--wood-xl); border-radius: 2px;
 }
@@ -217,6 +218,65 @@ canvas[hidden] { display: none !important; }
 #shop .offer button.on { background: var(--gold-l); }
 #shop .offer button.lock { min-width: 56px; padding: 0 4px; font-size: 12px; }
 
+/* The tavern (TAV, HT and WHL rules). Leave always sits at the top right. */
+.tav { justify-content: flex-start; gap: 8px; background: radial-gradient(ellipse at 50% 30%, rgba(140, 71, 39, .72), rgba(31, 18, 32, .94) 75%); }
+.tav header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; align-self: stretch; }
+.tav header h2 { grid-column: 2; }
+.tav header [data-tavleave] { grid-column: 3; justify-self: end; }
+.tav header [data-tavback] { grid-column: 1; justify-self: start; }
+.tav .note, #wheelmsg { font-weight: 800; color: var(--gold-l); }
+#tavernmenu .game {
+  display: flex; align-items: center; gap: 12px; width: 300px; max-width: 46%; min-height: 112px; padding: 10px 14px; text-align: left;
+}
+#tavgames { align-self: stretch; margin: 6px 0; flex-wrap: nowrap; }
+#tavernmenu .words { display: flex; flex-direction: column; gap: 4px; }
+#tavernmenu .words b { font-size: 18px; font-weight: 900; }
+#tavernmenu .what { font-size: 13px; line-height: 1.3; font-weight: 600; }
+.screen#tavernmenu .game:disabled { opacity: 1; color: #4d4550; background: #b9b0a4; box-shadow: inset 0 -4px 0 #968c84, 0 3px 0 var(--ink); }
+#tavernmenu .game:disabled canvas { filter: grayscale(1); opacity: .6; }
+
+#tidestart, #tideplay, #tideguess { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; }
+#tidestart[hidden], #tideplay[hidden], #tideguess[hidden] { display: none; }
+#tide .help { max-width: 660px; font-size: 13px; line-height: 1.35; }
+#tideodds { border-collapse: collapse; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); font-size: 12px; line-height: 1.2; }
+#tideodds caption { padding-bottom: 3px; font-size: 12px; color: var(--sand); }
+#tideodds th, #tideodds td { padding: 3px 0; min-width: 47px; border: 1px solid var(--sail-s); font-weight: 600; }
+#tideodds th { padding: 3px 6px; text-align: left; font-weight: 800; }
+#tideodds tr:first-child { background: var(--sand); }
+#tideodds td b { display: block; font-weight: 900; }
+#tideodds td.off { color: #7d6a62; background: var(--sail-s); }
+.stake { align-items: center; }
+.stake label { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; width: 292px; font-size: 13px; }
+.stake label b { font-size: 16px; color: var(--gold-l); }
+.stake input { grid-row: 2; grid-column: 1 / 3; width: 100%; height: 44px; margin: 0; accent-color: var(--gold); touch-action: none; }
+#tidecards { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 92px; }
+.seacard {
+  display: flex; align-items: flex-start; justify-content: center; width: 40px; height: 56px; padding-top: 4px; font-size: 20px; font-weight: 900; color: var(--ink);
+  background: linear-gradient(to top, var(--sea) 0 var(--tide), var(--foam) var(--tide) calc(var(--tide) + 3px), var(--sail) calc(var(--tide) + 3px));
+  border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 var(--ink); text-shadow: 1px 0 0 var(--sail), -1px 0 0 var(--sail), 0 1px 0 var(--sail), 0 -1px 0 var(--sail);
+}
+.seacard.past { opacity: .75; }
+.seacard.face { width: 60px; height: 82px; font-size: 34px; border-color: var(--gold); outline: 3px solid var(--ink); }
+.seacard.lost { border-color: var(--red); }
+#tidepot { max-width: 640px; font-weight: 700; }
+#tideguess .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 268px; min-height: 58px; padding: 4px 8px; }
+#tideguess .guess b { font-size: 16px; font-weight: 900; }
+#tideguess .guess span { font-size: 14px; }
+
+#wheel .spinner { display: flex; align-items: center; justify-content: center; gap: 22px; }
+#wheelart { width: 270px; height: 270px; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+#wheel .side { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 252px; }
+#wheelodds { margin: 0; padding: 4px 8px; list-style: none; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink); }
+#wheelodds li { display: grid; grid-template-columns: 24px 96px 104px 150px; align-items: center; gap: 6px; padding: 3px 4px; font-size: 13px; text-align: left; }
+#wheelodds li + li { border-top: 1px solid var(--sail-s); }
+#wheelodds li.won { background: var(--gold-l); }
+#wheelodds b { font-weight: 900; }
+.swatch { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); box-sizing: border-box; }
+@media (max-height: 380px), (max-width: 760px) {
+  #wheel .spinner { gap: 14px; }
+  #wheelart { width: 180px; height: 180px; }
+}
+
 /* The results screen (RUN-9): the run on the left, the weapons on the right. */
 #over { gap: 6px; }
 #over .overhead { display: flex; align-items: center; gap: 10px; }
@@ -237,3 +297,32 @@ canvas[hidden] { display: none !important; }
 
 /* Pause. */
 #pause h2 { font-size: 30px; }
+
+/* The Shipyard (META rules), between runs: five upgrades in one row. */
+.screen .bankline { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 800; color: var(--gold-l); }
+#shipyard { gap: 8px; background: radial-gradient(ellipse at 50% 30%, rgba(140, 71, 39, .72), rgba(31, 18, 32, .94) 75%); }
+#shipyard header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; align-self: stretch; }
+#shipyard header button { justify-self: start; }
+#shipyard header .bankline { justify-self: end; }
+#yardcards { flex-wrap: nowrap; gap: 8px; align-self: stretch; }
+#yardcards .upgrade {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; max-width: 164px; padding: 8px 6px;
+  color: var(--ink); background: linear-gradient(var(--sail) 0 60%, var(--sand)); border: 3px solid var(--wood-d); border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--wood-xl), inset 0 0 0 4px var(--sail), 0 4px 0 var(--ink);
+}
+#yardcards b { font-size: 15px; font-weight: 900; line-height: 1.1; }
+#yardcards .pips { display: flex; gap: 3px; }
+#yardcards .pip { width: 9px; height: 9px; border: 2px solid var(--ink); background: var(--sail-s); }
+#yardcards .pip.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-l); }
+#yardcards .what { min-height: 2.4em; font-size: 12px; line-height: 1.2; font-weight: 600; } /* room for two lines, so Buy never moves */
+#yardcards .next { flex: 1; color: var(--green-d); font-weight: 800; }
+#yardcards .cost { font-size: 12px; font-weight: 800; }
+#yardcards .buy { align-self: stretch; margin: 0 2px; padding: 0 4px; font-size: 14px; border-width: 2px; }
+#yardcards .buy:not(:disabled) { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
+/* Off, but still readable: the button says why. */
+.screen#shipyard button:disabled { opacity: 1; color: #3b3340; background: #b9b0a4; box-shadow: inset 0 -3px 0 #968c84, 0 2px 0 var(--ink); }
+.yardfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; align-self: stretch; min-height: 52px; }
+#yardmsg { flex: 1; text-align: left; font-size: 14px; }
+#yardmsg.failed { padding: 4px 8px; font-weight: 800; background: var(--red-d); border: 2px solid var(--red-l); }
+.yardfoot button { flex: none; }
+#shipyard button.danger { color: var(--sail); background: var(--red); box-shadow: inset 0 -4px 0 var(--red-d), 0 3px 0 var(--ink); }

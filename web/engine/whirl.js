@@ -4,7 +4,7 @@
 import { rand } from './rng.js';
 import { buildGrid } from './grid.js';
 import { hullBase } from './hulls.js';
-import { refreshTerrain, clearAway, solidAt } from './terrain.js';
+import { refreshTerrain, clearAway, pushOut, solidAt } from './terrain.js';
 import { emit, EV, MOVE, SPIRAL, tickHz, seaPools, SEA_POOLS, removeAt, spawnFoe, stopShip, dropGem, dropCoin, dropPack, dropChest, dropCrate, earn } from './sim.js'; // used only when called
 import { updateWarnings } from './attacks.js';
 import { startKraken, updateKraken } from './kraken.js';
@@ -26,6 +26,8 @@ export function planWhirl(s) {
 }
 
 export const whirlOpen = s => !!s.whirl && s.whirl.open;
+// WHIRL-4: is this point in an open whirlpool's reach? A chest there doesn't drift to the ship.
+export const whirlHolds = (s, x, y) => whirlOpen(s) && Math.hypot(x - s.whirl.x, y - s.whirl.y) < s.data.whirl.pullPx;
 // WHIRL-6: is the ship inside its pull (where foes can't push it)?
 export const inWhirl = s => whirlOpen(s) && Math.hypot(s.ship.x - s.whirl.x, s.ship.y - s.whirl.y) < s.data.whirl.pullPx;
 
@@ -97,8 +99,13 @@ export function closeWhirl(s) {
   const w = s.whirl;
   s.whirl = null;
   if (!w || !w.open) return;
+  // Nothing is left inside a rock or island (TERR-4): not what comes back, nor what was on its way in.
+  const R = s.data.flotsam.radiusPx, clear = (x, y) => { const q = pushOut(s, x, y, R); return q ? [q.x, q.y] : [x, y]; };
+  for (const pool of [s.gems, s.coins, s.packs, s.chests, s.crates]) for (let i = 0; i < pool.n; i++) {
+    if (Math.hypot(pool.x[i] - w.x, pool.y[i] - w.y) < s.data.whirl.pullPx) [pool.x[i], pool.y[i]] = clear(pool.x[i], pool.y[i]);
+  }
   let k = 0;
-  const spot = () => { const a = k * SPIRAL, r = 7 * Math.sqrt(k++); return [w.x + Math.cos(a) * r, w.y + Math.sin(a) * r]; };
+  const spot = () => { const a = k * SPIRAL, r = 7 * Math.sqrt(k++); return clear(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r); };
   for (const v of w.hoard.gems) dropGem(s, ...spot(), v);
   for (const v of w.hoard.coins) dropCoin(s, ...spot(), v);
   for (let i = 0; i < w.hoard.packs; i++) dropPack(s, ...spot());
@@ -194,8 +201,14 @@ function reward(s, h) {
   let k = 0;
   const give = (pool, put) => { // a full pool still gives: one makes room by joining its neighbour (XP-3)
     const a = k * SPIRAL, r = 16 + 5 * Math.sqrt(k++), n = pool.n;
-    put(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
-    if (pool.n > n) pool.pull[n] = 1;
+    const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+    put(x, y);
+    let at = n;
+    if (pool.n === n) { // full: the one it joined flies in instead
+      let bd = Infinity;
+      for (let i = 0; i < n; i++) { const e = Math.hypot(pool.x[i] - x, pool.y[i] - y); if (e < bd) { bd = e; at = i; } }
+    }
+    pool.pull[at] = 1;
   };
   // At most this many of each fly in; the values are shared out over them, so nothing is lost.
   const heap = (list, most) => { const out = []; list.forEach((v, i) => { out[i % most] = (out[i % most] || 0) + v; }); return out; };

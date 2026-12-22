@@ -4,12 +4,12 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-22 (Corvin: the whirlpool, 0.4.2)
 - **The whirlpool is built before Fort Barnacle's new fight, not after it.** Reason: the owner said "Build the whirlpool". The round arena (`web/engine/whirl.js`) and the attacks that show on the water first (`web/engine/attacks.js`) are written for any boss, so Fort Barnacle's fight can use them next.
-- **The Kraken has 1000, 2400 and 3800 hit points by leg**, down from the draft's 1200, 4000 and 7000. Reason: with the draft's numbers the bot won 12 of 23 fights on leg 1, 4 of 21 on leg 2 and 3 of 18 on leg 3; now it wins 19 of 34, 15 of 31 and 10 of 24.
+- **The Kraken has 1000, 2400 and 3800 hit points by leg**, down from the draft's 1200, 4000 and 7000. Reason: with the draft's numbers the bot won 12 of 23 fights on leg 1, 4 of 21 on leg 2 and 3 of 18 on leg 3; now it wins 19 of 30, 15 of 30 and 11 of 21 with the Sloop.
 - **The first set of arms waits 2 seconds more before striking.** Reason: the banner covers the middle of the screen for its 3 seconds.
 - **The rules draft moved into `docs/RULES.md`** (section 10) and `docs/whirlpool-rules.md` is gone, as planned there.
 
 ## 2026-12-22 (the owner: the whirlpool, and what comes after it)
-- **The whirlpool gets built:** a random boss on each leg, fought alone; a win gives everything it sucked up plus the boss's loot, a loss sends you back alive with nothing. Rules draft: `docs/whirlpool-rules.md`; the choices marked (pick) there are Corvin's and Skua's. Reason: the owner's idea, and they said to start.
+- **The whirlpool gets built:** a random boss on each leg, fought alone; a win gives everything it sucked up plus the boss's loot, a loss sends you back alive with nothing. Rules draft: `docs/whirlpool-rules.md` (now in `docs/RULES.md`, section 10); the choices marked (pick) there are Corvin's and Skua's. Reason: the owner's idea, and they said to start.
 - **Corvin: it is built after the 0.4.2 boss arena and uses the same arena and attacks.** Reason: both need them, and 0.4.1 is being built now.
 - **Fort Barnacle stays the last boss and the Kraken becomes the first whirlpool boss.** (Corvin's reading; the owner then said yes.) Until now the Kraken was planned as a random last boss (0.4.3). Reason: the owner put Fort Barnacle at level 3 and the other bosses in whirlpools.
 - **A whirlpool fight lasts 75 seconds at most** (WHIRL-12). Reason: the owner: "75 is fine let's see how it goes". Look at it again after they play it.

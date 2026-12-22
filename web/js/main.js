@@ -326,7 +326,7 @@ function focusFirst(id) {
 function start(leg) {
   if (flow.mode !== 'play') {
     sim = newRun(leg);
-    noticeFor = ''; noticeLeft = 0; syncNotice();
+    noticeFor = ''; whirlSaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
     input.reset();

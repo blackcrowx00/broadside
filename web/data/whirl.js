@@ -35,7 +35,7 @@ export const whirlBosses = {
     damageMult: [1, 1.2, 1.4], // every hit it does, by leg
     // KRAK-1: the arms
     arms: [3, 4, 5], armShare: 0.15, armRingPx: 62, riseSec: 1, riseDamage: 10, risePx: 14,
-    // KRAK-2: the slam. `introSec` keeps the first set still until the banner has gone; `firstSec` and `gapSec` stagger the arms, so they don't all strike at once.
+    // KRAK-2: the slam. `introSec`: the first set waits this much longer, until the banner has gone; `firstSec` and `gapSec` stagger the arms, so they don't all strike at once.
     introSec: 2, firstSec: 0.6, gapSec: 0.7, restSec: 2.6, reachPx: 105, slamWarnSec: 1, slamWidePx: 16, slamDamage: 14, downSec: 1.5,
     // KRAK-3: the sweep, every sweepEvery-th strike of an arm
     sweepLeg: 2, sweepEvery: 3, sweepWarnSec: 1.2, sweepPx: 80, sweepDeg: 80, sweepDamage: 12,

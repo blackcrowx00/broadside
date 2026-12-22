@@ -547,7 +547,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
   - Elites are pulled but never swallowed. A Crab Nest stays put.
 - **WHIRL-6** The ship is drawn in from `whirl.pullPx` inward, from nothing at the edge up to `whirl.shipPullPxPerSec` (30) at the middle. Inside `whirl.pullPx`, foes can't push the ship (as in STORM-7). A data check keeps the pull below the slowest hull's speed in seaweed (70 × 60% = 42), so a steered ship can always sail out.
 - **WHIRL-7** The ship falls in when its middle is within `whirl.mouthPx` (18) of the whirlpool's middle.
-- **WHIRL-8** If it closes with nobody inside, the hoard bobs back up around where it was. The gem and coin limits hold (XP-3). Crates come back only while fewer than the most HEAL-4 allows are on the sea; any others come back as health packs. Nothing is lost by staying away.
+- **WHIRL-8** If it closes with nobody inside, the hoard bobs back up around where it was. Anything that would be inside a rock or island is put at its edge (TERR-4). The gem and coin limits hold (XP-3). Crates come back only while fewer than the most HEAL-4 allows are on the sea; any others come back as health packs. Nothing is lost by staying away.
 
 #### In the arena
 
@@ -555,7 +555,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 - **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 9000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
-- **WHIRL-13** Weapons and crew work as usual, except that nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
+- **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
 
 #### Winning, losing and going back
 

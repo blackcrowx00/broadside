@@ -33,7 +33,7 @@ function raiseArms(s) {
     if (uid < 0) continue;
     const i = f.n - 1;
     f.hp[i] = A.maxHp * k.armShare / n; f.act[i] = 1; f.dmg[i] *= mult(s, k);
-    f.wob[i] = k.riseSec + (A.mind.sets === 1 ? k.introSec : k.firstSec) + j * k.gapSec; f.hx[i] = 0; f.hy[i] = 0;
+    f.wob[i] = k.riseSec + (A.mind.sets === 1 ? k.introSec : 0) + k.firstSec + j * k.gapSec; f.hx[i] = 0; f.hy[i] = 0;
     warn(s, { shape: 'circle', x, y, r: k.risePx, dmg: k.riseDamage * mult(s, k), uid }, k.riseSec);
   }
 }

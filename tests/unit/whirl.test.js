@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { step, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, fingerprint, command, isDiving, createRun, running, MOVE, SEA_POOLS } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
-import { arenaLeft, whirlOpen } from '../../web/engine/whirl.js';
+import { arenaLeft, whirlOpen, closeWhirl } from '../../web/engine/whirl.js';
 import { warn, under } from '../../web/engine/attacks.js';
 import { headIndex } from '../../web/engine/kraken.js';
 import { arenaWords, whirlNotice } from '../../web/js/hud.js';
 import { isTestRun } from '../../web/js/results.js';
+import { solidAt } from '../../web/engine/terrain.js';
 import { data, run, ticks, near, foeIndex, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz, W = DATA.whirl, K = DATA.whirlBosses.kraken;
@@ -77,6 +78,42 @@ test('WHIRL-4 gems, coins, packs, crates and chests in reach are swallowed into 
   ticks(s, Math.ceil(60 / W.itemPullPxPerSec * HZ) + 5);
   assert.deepEqual(w.hoard, { gems: [5], coins: [3], packs: 1, crates: 1, chests: 1 });
   assert.equal(s.gems.n, 2);
+});
+
+test('WHIRL-4 CHEST-5 a chest in reach is swallowed wherever the ship is, and drifts to the ship only from outside it', () => {
+  for (let k = 0; k < 8; k++) for (const d of [15, 60, 110]) {
+    const s = opened(), w = s.whirl, a = k * Math.PI / 4;
+    dropChest(s, w.x + Math.cos(a) * d, w.y + Math.sin(a) * d);
+    if (Math.hypot(s.chests.x[0] - s.ship.x, s.chests.y[0] - s.ship.y) < 40) continue; // in the ship's own pickup reach
+    ticks(s, 3 * HZ);
+    assert.equal(w.hoard.chests, 1, `angle ${k}, ${d} px`); assert.equal(s.chestsOpened, 0);
+  }
+  const s = opened(); s.ship.x = s.whirl.x - 400; dropChest(s, s.whirl.x - W.pullPx - 20, s.whirl.y);
+  const x = s.chests.x[0]; step(s, IDLE); assert.ok(s.chests.x[0] < x);
+});
+
+test('WHIRL-8 TERR-4 what comes back, and what was on its way in, is never inside a rock or island', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = opened(d => { d.terrain.enabled = true; }, { seed }), w = s.whirl;
+    w.hoard.gems = Array(60).fill(1); w.hoard.crates = 1;
+    for (const b of s.terrain.all) if (b.kind !== 'seaweed' && Math.hypot(b.x - w.x, b.y - w.y) < W.pullPx) dropCoin(s, b.x, b.y, 1);
+    closeWhirl(s);
+    for (const [p, r] of [[s.gems, 0], [s.coins, 0], [s.crates, DATA.flotsam.radiusPx - 0.01]]) for (let i = 0; i < p.n; i++) assert.ok(!solidAt(s, p.x[i], p.y[i], r), `seed ${seed}`);
+  }
+});
+
+test('WHIRL-14 XP-3 with the sea full of gems the reward still flies to the ship', () => {
+  const s = opened(d => { d.xp.first = 1e9; });
+  while (s.gems.n < s.gems.cap) dropGem(s, s.ship.x - 2000 - s.gems.n, s.ship.y, 1);
+  s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); winNow(s);
+  let flying = 0; for (let i = 0; i < s.gems.n; i++) if (s.gems.pull[i]) flying += s.gems.val[i];
+  assert.ok(flying >= W.bossGems * DATA.gems.value.large);
+});
+
+test('WHIRL-13 EVO-8 the Storm Parrot\'s gem gathering waits in the arena', () => {
+  const s = inside(null, { god: true, weapons: [{ id: 'stormParrot', from: 'parrot' }] }); still(s);
+  const g = s.guns[0].gatherIn; assert.ok(g > 0);
+  ticks(s, 60); assert.equal(s.guns[0].gatherIn, g);
 });
 
 test('WHIRL-5 a foe at the middle is swallowed with everything it would drop, not sunk; elites are only pulled', () => {

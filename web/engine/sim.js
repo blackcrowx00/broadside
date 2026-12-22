@@ -30,7 +30,7 @@ import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway 
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
-import { planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
+import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult } from './attacks.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
@@ -1449,7 +1449,7 @@ function driftChests(s) {
   const p = s.ship, c = s.chests, step = s.data.chest.driftPxPerSec / tickHz(s);
   if (!(step > 0)) return;
   for (let i = 0; i < c.n; i++) {
-    if (c.pull[i]) continue;
+    if (c.pull[i] || whirlHolds(s, c.x[i], c.y[i])) continue; // WHIRL-4
     const dx = p.x - c.x[i], dy = p.y - c.y[i], k = Math.min(1, step / (Math.hypot(dx, dy) || 1));
     c.x[i] += dx * k; c.y[i] += dy * k;
   }

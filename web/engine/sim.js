@@ -1382,8 +1382,10 @@ function removeSunk(s) {
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }
     if (f.hp[i] > 0) continue;
     const def = s.defs[f.type[i]];
-    const x = f.x[i], y = f.y[i];
+    let x = f.x[i], y = f.y[i];
     emit(s, EV.SINK, x, y, 0, f.type[i]);
+    const b = solidAt(s, x, y, 0); // TERR-8: sunk over land (a nest, a gull), it leaves its drops on the shore nearest the ship
+    if (b) { const dx = s.ship.x - b.x, dy = s.ship.y - b.y, k = (b.r + s.data.terrain.dropOutPx) / (Math.hypot(dx, dy) || 1); x = b.x + dx * k; y = b.y + dy * k; }
     if (def.whirl) { if (def.whirlHead) s.arena.sunk = true; } // WHIRL-14: this doesn't win the run
     else if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);

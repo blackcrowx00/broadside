@@ -14,6 +14,9 @@ By Corvin, the plain bot, `npm run playtest -- --setups caps --seeds 120 --passe
 
 - Softened after the first runs: Snapper Turtle 45 to 36 hit points, the drum × 1.3 to × 1.2, a nest's crab every 4 s instead of 3.
 - **The Brigantine is under its target**, and went down when the foes got weaker, so much of that is luck: 120 runs can be off by about 9 points either way. Left as it is, since the new boss fight (0.4.2) changes every number here.
+- The Brigantine again wins less often than the free Sloop, the reason the Swivel Gun was doubled in 0.4.0. To be put right in the same pass.
+- **Crab Nests are hardly ever sunk by the bot** (Jack: 0 of 67 in 12 unsinkable runs from leg 2, only 15 hurt), so these numbers hold their crabs but not their reward. Starting cannons aim at the nearer crab, so a nest wants cannons of level 4 or so, which sink one in 2 to 10 s.
+- Since these runs, loot from a foe sunk on an island lies on the shore (TERR-8). It changes only a sunk nest or a gull caught over land.
 - About a third of all runs sink on leg 2 (39 to 41 of 120), the most of any leg.
 - Not checked: how the bomb rings and the crab nests feel to a person.
 

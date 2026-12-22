@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.8: three ships, and free paint (2026-12-22)
+- A Ships screen, from the title or the Shipyard. The Sloop is yours; buy the Brigantine (150 doubloons) or the Frigate (350) once and keep it for good. They are tougher and start with more guns, but are slower and easier to hit.
+- Paint is free: 7 sail colours and 6 colours for the flag and trim, on every ship.
+- Your ship changes as you get stronger in a run: more guns, armour, a figurehead and patterned sails.
+- Your doubloons and Shipyard ranks carry over. Refund All now always gives back what you really paid, even if prices change later. It doesn't sell ships back.
+
 ### 0.2.5: three new weapons and four new crew (2026-12-22)
 - Swivel Gun: quick shots straight ahead, so you aim by steering. Grapeshot: a short, wide blast at the nearest foe. Chain Shot: a spinning chain that cuts through a crowd and slows it.
 - Spyglass (more range and faster shots), Iron Figurehead (hits hurt less), Quartermaster (more gold from coins) and Ship's Cat (more XP).

@@ -283,7 +283,13 @@ async function walkShipyard(page, look) {
 }
 // The Ships screen, from the title and the Shipyard (HULL-1, HULL-2, LOOK-3): too few
 // doubloons, the confirm step, a buy, a pick, paint, a save that fails, and every ship owned.
-async function walkShips(page, look) {
+async function walkShips(page, lookAt) {
+  // Every look at the Ships screen also checks that nothing in a ship's card spills out of it.
+  const look = async (where, roots) => {
+    await lookAt(where, roots);
+    const out = await page.$$eval('#hullcards .hullcard', cs => cs.flatMap(c => [...c.children].filter(e => e.offsetParent && e.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom - 3).map(e => e.textContent)));
+    if (roots[0] === '#ships') assert.deepEqual(out, [], `${where}: spills out of its card`);
+  };
   const LOCK = 450;
   const put = v => page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify(x)), v);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));

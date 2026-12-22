@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, hull classes, looks and paint)
+- **Readings of META-4, META-7, HULL-1 to HULL-6 and LOOK-1 to LOOK-3, for Skua to confirm** (no rule's meaning was changed):
+  - **Refund All pays back what was really paid, not today's prices** (META-4: "all of it, of the doubloons spent"). The version 2 save has one more key than META-7 lists: `paid`, the doubloons paid for each rank and each hull. This settles the gap noted under "Tern, the Shipyard" below.
+  - **A rank with no record is worth what the old games charged** (`save.oldCosts` in `web/data/meta.js`: a frozen copy of today's Shipyard costs, never to be changed). Every game up to 0.2.6 charged exactly that, so a version 1 save is right even if its phone first updates after a price change.
+  - **If a `maxRanks` is ever lowered, the ranks above it are still paid back** when their price was recorded.
+  - **Only looking at a version 1 save writes nothing.** It becomes version 2 at the first change (a run's end, a buy, a refund, a pick or paint).
+  - **A hull this game doesn't know (from a newer game) stays in the list of owned hulls**; it just can't be picked here.
+  - **A hull that costs 0 is owned from the start**, and the first of those (the Sloop) is the one to fall back on.
+  - **The Sloop reads `ship.*` and `run.startWeapon`** (HULL-3); a data check keeps `hulls.sloop` equal to them.
+  - **Between runs the picked ship is shown plain**, on the title and the Ships screen; the parts of LOOK-1 show only in a run.
+  - **In port a new part shows after Cast Off** (LOOK-2: the tick after the upgrade, when play goes on).
+- **An older cached game is safe on a version 2 save.** 0.2.4's `save.js` copies every key it doesn't know and keeps the higher version number, so hulls, paint and `paid` survive its banking, buying and refunding. What it buys or refunds isn't in `paid`, so this game makes `paid` fit the ranks each time it reads the save. A test runs the real 0.2.4 code (`tests/fixtures/save-0.2.4/`).
+- **Buying a ship has a confirm step** ("Not now" in focus, the 0.4 s tap lock before and after). Reason: hulls can't be refunded.
+- **`meta.refundHulls` (false) is the owner's open question 2 as a switch.** On, Refund All also sells back the bought hulls at the price paid, and the confirm step no longer says a ship can't be sold back. Question 1 (prices) is `hulls.*.price`.
+- **The ship is drawn as the hull with its parts laid over it, all painted ahead with the leg's sea.** Reason: no picture has to be made when the look changes, so there is no stutter. A new paint or hull gives the old one's pictures back. The white hit flash is shared by every colour.
+- **The title shows the picked ship beside the name, and the sea behind the title, Ships and Shipyard screens has no ship.** Reason: the old one sat behind the words and buttons, where nobody could see its paint.
+- **`?hull=<key>` starts a test run in that hull** (nothing is banked). The bot sails the Sloop unless told otherwise.
+- **The GOLD-4 check no longer trips on the word "stripes"** (it still finds the payment company's name). Reason: `look.stripesAtSailmaker` is Skua's key for a sail pattern.
+- **`web/styles.css` and the Ships screen's layout are Tern's plain version of the Shipyard's style**; Heron may restyle them.
+
 ## 2026-12-22 (Tern, new weapons and crew)
 - **Readings of GUN-11 to GUN-14 and CREW-6 to CREW-9, for Skua to confirm** (no rule's meaning was changed):
   - **A slowed foe that is recycled stays slowed** (GUN-14, FOE-6): a slow is a timer, and timers carry over (FOE-17).

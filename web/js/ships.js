@@ -10,8 +10,8 @@ export function statWords(data, id) {
     `${h.hull} hull`,
     `Speed ${h.speedPxPerSec}`,
     h.turnDegPerSec < Math.max(...turns) ? 'Turns slowly' : 'Turns fast',
-    h.radiusPx === Math.min(...sizes) ? 'Small target' : h.radiusPx === Math.max(...sizes) ? 'Biggest target' : 'Bigger target',
-    `Starts with ${guns.join(' and ')}`,
+    h.radiusPx === Math.min(...sizes) ? 'Small target' : h.radiusPx === Math.max(...sizes) ? 'Large target' : 'Medium target',
+    `Guns: ${guns.join(', ')}`,
   ];
 }
 
@@ -23,7 +23,7 @@ export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coin
 
 // What just happened; `r` is what changeShips returned.
 export function shipsMessage(data, cmd, id, r) {
-  if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. ${cmd === 'buy' ? 'Nothing was bought and no doubloons were spent.' : 'Nothing was changed.'}`;
+  if (r.error === 'notSaved') return `Couldn't save: phone storage is full or blocked. ${cmd === 'buy' ? 'Nothing was bought, no doubloons were spent.' : 'Nothing was changed.'}`;
   if (r.error) return '';
   if (cmd === 'buy') return `The ${data.hulls[id].name} is yours. You sail it from the next run on. Saved.`;
   if (cmd === 'pick') return `You sail the ${data.hulls[id].name} from the next run on. Saved.`;

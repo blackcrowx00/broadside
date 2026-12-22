@@ -203,7 +203,7 @@ To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhon
 
 ## Content phase art (drawn 22 December 2026)
 
-In play: the five Shipyard icons (since 0.2.3) the moonlit and dusk seas (since 0.2.4), and the four crew icons, the Swivel Gun, Grapeshot, Chain Shot and the `slowed` marker (since 0.2.5). The rest waits for its weapon, crew member or evolution to be built.
+In play: the brigantine and frigate, the upgrade parts and the sail and trim colours (since 0.2.8; `web/js/ship-sprites.js` draws them), the five Shipyard icons (since 0.2.3) the moonlit and dusk seas (since 0.2.4), and the four crew icons, the Swivel Gun, Grapeshot, Chain Shot and the `slowed` marker (since 0.2.5). The rest waits for its weapon, crew member or evolution to be built.
 
 Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built into the existing sprite files, so `web/sw.js` needs no new entries. The review page's Content section (`art/review/content.js`) plays all of it on the three seas; its `scene()` and `layRope()` are working examples. `node art/tools/shots-content.js` retakes `art/review/shots/content-*.png`.
 

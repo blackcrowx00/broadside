@@ -315,6 +315,7 @@ function start(leg) {
     tavernUI.clearNote();
     clock.acc = 0;
     input.reset();
+    hud(); // at once, so nothing from the last run (a boss warning) shows for a moment
     flowEvent(flow, 'start');
   }
 }

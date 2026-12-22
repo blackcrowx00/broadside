@@ -53,7 +53,7 @@ export const boss = {
   enrageAfterSec: 150,    // BOSS-4: angry from here to the end
   enrageDamageMult: 1.3,  // BOSS-4: touch and shots, once
   enrageSpeedMult: 1.75,
-  enrageVolleySec: 3,
+  enrageVolleySec: 3,     // the same as volleySec: anger doesn't speed up its firing
   enrageWarnSec: 5,       // BOSS-7: "Getting angry!" this long before
   squallAfterSec: 420,    // BOSS-6: the ship starts losing hull
   squallDamagePerSec: 1,  // at first, and added again every squallStepSec

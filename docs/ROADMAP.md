@@ -107,6 +107,7 @@ Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern gam
 - [ ] Tern: the boss's anger, with a clear warning and a limit on how hard it can hit (owner, 2026-12-22).
   - 2026-12-22 (branch `agent/tern/boss-anger`, v0.3.1): BOSS-4 rewritten, BOSS-6 (the squall) and BOSS-7 (the warnings) added; item 3 of Petrel's list. `?boss=145` starts a test run at the boss at that age (not banked). New: `tools/stall.js`, `tools/boss-checks.js`; `npm run playtest` prints fights that reach the squall and how suddenly the ship sinks at the boss. Pictures: `art/review/shots/boss-*.png`.
   - Next: Corvin's trials of the numbers, then Jack's review.
+  - Open: a crowd can nearly stop the Frigate (FOE-2; seed 539492 in `docs/PLAYTESTS.md`). Asked the owner.
 
 Not in this phase: Bones, the Shell Game and the Bounty Wager (owner: later), rarity tiers, captains, islands and reefs, the Storm level dial, and everything in Polish.
 

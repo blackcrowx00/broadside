@@ -75,6 +75,21 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
     ok(page.errors.length === 0, `${at}: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
     await context.close();
   }
+  // The next run starts with the last one's warning gone, from the very first moment.
+  const { context, page } = await newPage(browser, 1, { width: 667, height: 375 });
+  await page.goto(`${base}?seed=1000&leg=${DATA.run.legs}`);
+  await page.click('[data-leg="1"]');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+  await page.waitForFunction(() => window.__game.sim.phase === 'boss');
+  await page.evaluate(sec => { const s = window.__game.sim; s.boss.born = s.tick - sec * s.data.sim.tickHz; }, B.enrageAfterSec + 1);
+  await page.waitForFunction(() => document.getElementById('bossname').textContent === 'ANGRY!');
+  await page.evaluate(() => { window.__game.sim.ship.hull = 0.001; window.__game.sim.boss.born -= 1e6; });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-again]')].some(b => b.offsetParent));
+  await page.evaluate(() => [...document.querySelectorAll('[data-again]')].find(b => b.offsetParent).click());
+  const next = await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); return { mode: window.__game.flow.mode, up: !document.getElementById('bosshud').hidden }; });
+  ok(next.mode === 'play' && !next.up, `BOSS-7 the next run starts without the last one's warning`);
+  await context.close();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

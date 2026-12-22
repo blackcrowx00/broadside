@@ -1,16 +1,19 @@
-// WAVE and CAP rules: where and how fast foes spawn, surges and lulls, elites, screen limits.
+// WAVE and CAP rules: where and how fast foes spawn, each leg's own table, surges and lulls, elites, swarms, screen limits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, ringPoint, coverageNow, rateNow, mixNow, inLull } from '../../web/engine/sim.js';
+import { step, spawnFoe, ringPoint, coverageNow, rateNow, mixNow, inLull, bossIndex } from '../../web/engine/sim.js';
+import { makeRng, rand } from '../../web/engine/rng.js';
 import { run, ticks, near } from './helpers.js';
 
 const HZ = DATA.sim.tickHz, W1 = DATA.waves.leg1;
+const tableOf = leg => DATA.waves[`leg${leg}`];
 const sec = s => s.legTick / HZ;
 const noGuns = s => { s.guns[0].timer = 1e12; };
-// A wave run: the ship can't sink and doesn't shoot, so foes pile up as spawned.
+// A wave run: the ship can't sink, level up or shoot, so foes pile up as spawned.
+// No elites, swarms or tuna on any leg unless `patch` puts them back.
 function waveRun(patch, opts = {}) {
-  const s = run(d => { d.waves.leg1.elitesAtSec = []; d.foes.tuna.everySec = 1e9; if (patch) patch(d); }, { waves: true, god: true, ...opts });
+  const s = run(d => { for (const k of ['leg1', 'leg2', 'leg3']) { d.waves[k].elitesAtSec = []; if (d.waves[k].swarm) d.waves[k].swarm.atSec = []; } d.xp.first = 1e9; d.foes.tuna.everySec = 1e9; if (patch) patch(d); }, { waves: true, god: true, ...opts });
   noGuns(s);
   return s;
 }
@@ -102,31 +105,219 @@ test('WAVE-7 wave.lullsEnabled turns surges and lulls off', () => {
   assert.equal(rateNow(s), W1.ratePerMin[0]);
 });
 
-test('WAVE-8 (and RUN-4) legs 2 and 3 reuse leg 1\'s table × leg.rateMult and add that leg\'s newcomer weights', () => {
-  for (const leg of [2, 3]) {
+// WAVE-10 replaced WAVE-8 (legs 2 and 3 on leg 1's table plus newcomers) on 2026-12-22; the ID WAVE-8 is never reused.
+test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complete table, minute by minute, and waves.newcomers is gone', () => {
+  assert.equal('newcomers' in DATA.waves, false);
+  for (const leg of [1, 2, 3]) {
+    const W = tableOf(leg);
     const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; }, { leg });
-    assert.ok(near(rateNow(s), W1.ratePerMin[0] * DATA.leg.rateMult[leg - 1]));
-    const mix = mixNow(s);
-    for (const [k, w] of Object.entries(DATA.waves.newcomers[leg - 1])) assert.equal(mix[k], (W1.mixPerMin[0][k] || 0) + w);
-    assert.equal(mix.raider, W1.mixPerMin[0].raider);
-    toSec(s, 120); // two minutes: leg 3's whale is a rare newcomer (weight 1)
-    for (const k of Object.keys(DATA.waves.newcomers[leg - 1])) assert.ok(s.count.byType[k] > 0, `leg ${leg} spawns ${k}`);
+    let before = {};
+    for (let m = 0; m < 5; m++) {
+      // The table's own weights, with nothing added.
+      assert.deepEqual(mixNow(s), W.mixPerMin[m], `leg ${leg} minute ${m} mix`);
+      assert.ok(near(rateNow(s), W.ratePerMin[m] * DATA.leg.rateMult[leg - 1]), `leg ${leg} minute ${m} rate`);
+      // What really spawns in the minute: only that row's foes, in about its shares.
+      toSec(s, m < 4 ? (m + 1) * 60 - 1 / HZ : DATA.leg.durationSec - 1);
+      const got = {};
+      let n = 0;
+      for (const [k, c] of Object.entries(s.count.byType)) { got[k] = c - (before[k] || 0); n += got[k]; }
+      for (const [k, c] of Object.entries(got)) if (c) assert.ok(W.mixPerMin[m][k] > 0, `leg ${leg} minute ${m}: a ${k} is not in the row`);
+      for (const [k, w] of Object.entries(W.mixPerMin[m])) {
+        const p = w / 100, sd = Math.sqrt(n * p * (1 - p));
+        assert.ok(Math.abs((got[k] || 0) - n * p) <= 4 * sd + 1, `leg ${leg} minute ${m}: ${got[k] || 0} ${k} of ${n}, expected about ${(n * p).toFixed(1)}`);
+      }
+      if (m < 4) toSec(s, (m + 1) * 60);
+      before = { ...s.count.byType };
+      s.foes.n = 0; // a clear sea for the next minute (this check is about what spawns)
+    }
+    // Over the leg, every foe in the table came.
+    for (const m of W.mixPerMin) for (const k of Object.keys(m)) assert.ok(s.count.byType[k] > 0, `leg ${leg} spawns ${k}`);
   }
 });
 
-test('WAVE-9 a foe type never spawns before its firstLeg', () => {
+test('WAVE-11 the multipliers apply once each: rate × leg.rateMult, hit points × leg.hpMult (swarms and elites included); swarm counts, elite counts and the escort rate are never multiplied', () => {
+  assert.deepEqual(DATA.leg.rateMult, [1, 1.6, 1.8]);
+  assert.deepEqual(DATA.leg.hpMult, [1, 2.4, 3.0]);
+  for (const leg of [2, 3]) {
+    const W = tableOf(leg), hp = DATA.leg.hpMult[leg - 1];
+    // The spawns really come at table rate × leg.rateMult.
+    const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; }, { leg });
+    toSec(s, 59);
+    assert.ok(Math.abs(s.count.spawned - W.ratePerMin[0] * DATA.leg.rateMult[leg - 1] * 59) <= 1, `leg ${leg}: ${s.count.spawned} in 59 s`);
+    for (let i = 0; i < s.foes.n; i++) assert.ok(near(s.foes.hp[i], DATA.foes[s.types[s.foes.type[i]]].hp * hp), 'a normal foe\'s hit points');
+    // One elite and one swarm, nothing else.
+    const e = waveRun(d => { const w = d.waves[`leg${leg}`]; w.ratePerMin = [0, 0, 0, 0, 0]; w.elitesAtSec = [1]; w.swarm.atSec = [2]; }, { leg });
+    toSec(e, 2);
+    assert.equal(e.count.byType.seaSerpent, 1, 'one elite');
+    assert.equal(e.count.byType[W.swarm.foe], W.swarm.count, 'the swarm\'s own count');
+    for (let i = 0; i < e.foes.n; i++) assert.ok(near(e.foes.hp[i], DATA.foes[e.types[e.foes.type[i]]].hp * hp), `leg ${leg} ${e.types[e.foes.type[i]]} hit points × ${hp}, once`);
+  }
+  // The boss's escorts on leg 3: boss.escortRatePerSec as it is, from leg 3's last row.
+  const b = waveRun(d => { d.leg.durationSec = 1; d.caps.enabled = false; }, { leg: 3 });
+  toSec(b, 1);
+  assert.ok(bossIndex(b) >= 0);
+  const n0 = b.count.spawned;
+  toSec(b, 21);
+  assert.ok(Math.abs(b.count.spawned - n0 - 20 * DATA.boss.escortRatePerSec) <= 1, `${b.count.spawned - n0} escorts in 20 s`);
+  assert.deepEqual(mixNow(b), DATA.waves.leg3.mixPerMin[4]);
+});
+
+test('WAVE-12 legs 2 and 3 have their own elite times, one Sea Serpent at each; one due in a lull waits for the surge (WAVE-5)', () => {
+  assert.deepEqual(DATA.waves.leg2.elitesAtSec, [120, 200]);
+  assert.deepEqual(DATA.waves.leg3.elitesAtSec, [70, 200]);
+  for (const leg of [2, 3]) {
+    const at = tableOf(leg).elitesAtSec;
+    assert.equal(tableOf(leg).elite, 'seaSerpent');
+    const s = waveRun(d => { d.waves[`leg${leg}`].elitesAtSec = [...at]; d.caps.maxAlive = [0, 0, 0]; }, { leg });
+    for (let k = 0; k < at.length; k++) {
+      toSec(s, at[k] - 1 / HZ);
+      assert.equal(s.count.byType.seaSerpent || 0, k, `leg ${leg}: none before ${at[k]} s`);
+      toSec(s, at[k]);
+      assert.equal(s.count.byType.seaSerpent, k + 1, `leg ${leg}: one at ${at[k]} s, over the caps (CAP-5)`);
+    }
+    toSec(s, DATA.leg.durationSec - 1);
+    assert.equal(s.count.byType.seaSerpent, at.length);
+    const w = waveRun(d => { d.waves[`leg${leg}`].elitesAtSec = [DATA.wave.surgeSec + 2]; }, { leg });
+    toSec(w, DATA.wave.surgeSec + DATA.wave.lullSec - 1 / HZ);
+    assert.equal(w.count.byType.seaSerpent || 0, 0, 'it waits out the lull');
+    toSec(w, DATA.wave.surgeSec + DATA.wave.lullSec);
+    assert.equal(w.count.byType.seaSerpent, 1);
+  }
+});
+
+// A run with only the leg's swarm in it, stopped the tick before its first time.
+function swarmRun(leg, patch, atSec = [2]) {
+  const s = waveRun(d => { const w = d.waves[`leg${leg}`]; w.ratePerMin = [0, 0, 0, 0, 0]; w.swarm.atSec = atSec; if (patch) patch(d, w); }, { leg });
+  toSec(s, atSec[0] - 1 / HZ);
+  return s;
+}
+
+test('WAVE-13 each leg\'s swarm comes at each of its times: count foes of its type together, and leg 1 has none', () => {
+  assert.equal(DATA.waves.leg1.swarm, undefined);
+  for (const leg of [2, 3]) {
+    const W = tableOf(leg).swarm;
+    const s = swarmRun(leg, null, [...W.atSec]);
+    let n = 0;
+    for (const t of W.atSec) {
+      toSec(s, t - 1 / HZ);
+      assert.equal(s.count.spawned, n, `leg ${leg}: nothing between swarms`);
+      step(s, { mx: 0, my: 0 });
+      n += W.count;
+      assert.equal(s.count.byType[W.foe], n, `leg ${leg}: ${W.count} ${W.foe} on the tick of ${t} s`);
+      assert.equal(s.count.spawned, n);
+    }
+    toSec(s, DATA.leg.durationSec - 1);
+    assert.equal(s.count.spawned, n);
+  }
+});
+
+test('WAVE-13 the swarm\'s shape: one ring point from the sea stream, moved swarm.outPx straight away from the ship; member k at gapPx × √k and k × 137.5°', () => {
+  for (const leg of [2, 3]) {
+    const s = swarmRun(leg, d => { d.foes[tableOf(leg).swarm.foe].speedPxPerSec = 0; d.crowd.strength = 0; });
+    s.ship.x = 500; s.ship.y = -300; // the ring is around the ship, wherever it is
+    const W = s.data.waves[`leg${leg}`].swarm;
+    const r = makeRng(s.rng.sea.s), loot = s.rng.loot.s;
+    const [rx, ry] = ringPoint({ ...s, rng: { sea: r } });
+    step(s, { mx: 0, my: 0 });
+    assert.equal(s.rng.sea.s, r.s, 'one ring point, and nothing else drawn');
+    assert.equal(s.rng.loot.s, loot);
+    const d = Math.hypot(rx - s.ship.x, ry - s.ship.y);
+    const cx = rx + (rx - s.ship.x) / d * DATA.swarm.outPx, cy = ry + (ry - s.ship.y) / d * DATA.swarm.outPx;
+    assert.equal(s.foes.n, W.count);
+    for (let k = 0; k < W.count; k++) {
+      const a = k * 137.5 * Math.PI / 180, q = W.gapPx * Math.sqrt(k);
+      assert.ok(near(s.foes.x[k], cx + Math.cos(a) * q, 1e-6) && near(s.foes.y[k], cy + Math.sin(a) * q, 1e-6), `leg ${leg} member ${k}`);
+    }
+  }
+});
+
+test('WAVE-13 each member is checked against the caps like a normal spawn: CAP-1 with the foes alive at that moment, CAP-3 with the tick\'s coverage; a capped one is skipped, not saved', () => {
+  const s = swarmRun(2, d => { d.caps.maxAlive = [5, 5, 5]; });
+  step(s, { mx: 0, my: 0 });
+  assert.equal(s.count.byType.shark, 5, 'the first five fit');
+  assert.equal(s.count.skipped, DATA.waves.leg2.swarm.count - 5);
+  s.foes.n = 0;
+  toSec(s, 10);
+  assert.equal(s.count.byType.shark, 5, 'the others never come');
+  const c = swarmRun(3, d => { d.caps.maxCoverage = 0; });
+  const r = makeRng(c.rng.sea.s);
+  step(c, { mx: 0, my: 0 });
+  assert.equal(c.count.spawned, 0, 'coverage at the cap: none');
+  assert.equal(c.count.skipped, DATA.waves.leg3.swarm.count);
+  rand(r);
+  assert.equal(c.rng.sea.s, r.s, 'the ring point is drawn all the same');
+  // This tick's coverage for all: members that cover the view don't stop the later ones.
+  const w = swarmRun(2, d => { d.swarm.outPx = -200; d.foes.shark.coverRadiusPx = 200; });
+  step(w, { mx: 0, my: 0 });
+  assert.equal(w.count.byType.shark, DATA.waves.leg2.swarm.count);
+  assert.ok(coverageNow(w) >= DATA.caps.maxCoverage);
+  const off = swarmRun(2, d => { d.caps.enabled = false; d.caps.maxAlive = [0, 0, 0]; });
+  step(off, { mx: 0, my: 0 });
+  assert.equal(off.count.byType.shark, DATA.waves.leg2.swarm.count, 'CAP-6: no caps, no skips');
+});
+
+test('WAVE-13 a swarm comes on top of the normal spawns, not from the budget, in the order elites, swarm, tuna, normal spawns', () => {
+  const s = waveRun(d => {
+    const w = d.waves.leg2;
+    w.ratePerMin = [HZ / DATA.leg.rateMult[1], 0, 0, 0, 0]; // one normal spawn a tick
+    w.mixPerMin[0] = { crab: 100 };
+    w.elitesAtSec = [2]; w.swarm.atSec = [2]; d.foes.tuna.everySec = 2; d.caps.enabled = false;
+  }, { leg: 2 });
+  toSec(s, 2 - 1 / HZ);
+  s.foes.n = 0;
+  s.budget = 0.5;
+  step(s, { mx: 0, my: 0 });
+  const order = [...s.foes.type.subarray(0, s.foes.n)].map(t => s.types[t]);
+  assert.deepEqual(order, ['seaSerpent', ...Array(DATA.waves.leg2.swarm.count).fill('shark'), 'tuna', 'crab']);
+  assert.ok(near(s.budget, 0.5), 'the budget paid only for the crab');
+});
+
+test('WAVE-13 a swarm due in a lull still comes on time; none comes in a storm or the boss phase', () => {
+  const t = DATA.wave.surgeSec + 5;
+  const s = swarmRun(2, null, [t]);
+  assert.equal(inLull(s), true);
+  step(s, { mx: 0, my: 0 });
+  assert.equal(s.count.byType.shark, DATA.waves.leg2.swarm.count);
+  const storm = swarmRun(2, d => { d.leg.durationSec = 1; }, [3]);
+  assert.equal(storm.phase, 'storm');
+  ticks(storm, 60);
+  assert.equal(storm.count.spawned, 0);
+  const boss = swarmRun(3, d => { d.leg.durationSec = 1; d.boss.escortRatePerSec = 0; }, [3]);
+  assert.equal(boss.phase, 'boss');
+  ticks(boss, 60);
+  assert.equal(boss.count.byType.fireShip || 0, 0);
+});
+
+test('WAVE-13 members are ordinary foes: they chase, sink and drop loot like any other', () => {
+  const s = swarmRun(3);
+  step(s, { mx: 0, my: 0 });
+  const f = s.foes, W = DATA.waves.leg3.swarm;
+  const from = Math.hypot(f.x[0] - s.ship.x, f.y[0] - s.ship.y);
+  ticks(s, 60);
+  assert.ok(Math.hypot(f.x[0] - s.ship.x, f.y[0] - s.ship.y) < from - 15, 'it sails at the ship');
+  for (let i = 0; i < f.n; i++) f.hp[i] = 0;
+  step(s, { mx: 0, my: 0 });
+  assert.equal(s.ship.sunk, W.count);
+  assert.equal(s.gems.n, W.count);
+});
+
+test('WAVE-9 a foe type never spawns before its firstLeg, from a mix or a swarm', () => {
   const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; for (const m of d.waves.leg1.mixPerMin) Object.assign(m, { squid: 50, whale: 50 }); });
   toSec(s, 30);
   assert.equal(s.count.byType.squid || 0, 0);
   assert.equal(s.count.byType.whale || 0, 0);
   assert.ok(s.count.byType.raider > 0);
+  const t = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; for (const m of d.waves.leg2.mixPerMin) m.whale = 100; Object.assign(d.waves.leg2.swarm, { foe: 'whale', atSec: [5] }); }, { leg: 2 });
+  toSec(t, 30);
+  assert.equal(t.count.byType.whale || 0, 0, 'no whale on leg 2');
+  assert.ok(t.count.byType.squid > 0);
 });
 
 test('CAP-1 at most caps.maxAlive foes for the current leg are alive at once', () => {
   const s = waveRun(d => { d.caps.maxAlive = [5, 7, 9]; d.waves.leg1.ratePerMin = [50, 50, 50, 50, 50]; });
   for (let k = 0; k < 20 * HZ; k++) { step(s, { mx: 0, my: 0 }); assert.ok(s.foes.n <= 5); }
   assert.equal(s.foes.n, 5);
-  const t = waveRun(d => { d.caps.maxAlive = [5, 7, 9]; d.waves.leg1.ratePerMin = [50, 50, 50, 50, 50]; }, { leg: 3 });
+  const t = waveRun(d => { d.caps.maxAlive = [5, 7, 9]; d.waves.leg3.ratePerMin = [50, 50, 50, 50, 50]; }, { leg: 3 });
   toSec(t, 10);
   assert.equal(t.foes.n, 9);
 });

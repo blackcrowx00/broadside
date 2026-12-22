@@ -201,7 +201,9 @@ The game tells a mortar blast from a keg blast by where it lands (a shell's targ
 
 To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhone 15 sideways, notch insets emulated). Add `heal` after the prefix for just the crate and Salvager shots.
 
-## Content phase art (drawn 22 December 2026, not hooked up yet)
+## Content phase art (drawn 22 December 2026)
+
+In play: the five Shipyard icons (since 0.2.3) and the moonlit and dusk seas (since 0.2.4). The rest waits for its weapon, crew member or evolution to be built.
 
 Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built into the existing sprite files, so `web/sw.js` needs no new entries. The review page's Content section (`art/review/content.js`) plays all of it on the three seas; its `scene()` and `layRope()` are working examples. `node art/tools/shots-content.js` retakes `art/review/shots/content-*.png`.
 
@@ -251,7 +253,7 @@ Every foe, shot and pickup was checked on moonlit and dusk against the deep wate
 
 - **Pirate sloop** (black on near-black): its outer outline now uses slot `9` and its tarred planks slot `8`.
 - **Its cannonball** (the worst: a dark ball nobody could dodge): its outline uses slot `7`, a hot red ring.
-- **Your cannonballs, the mortar shell and other iron:** the stone ramp (`m M n N`) is lighter on both.
+- **Your cannonballs, the mortar shell and other iron:** the stone ramp (`m M n N`) is lighter on both, and lighter again on moonlit since 0.2.4 (your cannonball was still the faintest thing there; sharks and keg blasts gain a little too).
 - **Crab and other reds:** `r R` are lighter on both.
 - **Wooden hulls:** `d w W h` lighter on moonlit, `d` on dusk. **Whale:** `4 5` lighter on dusk. **Crate and rope:** `T i` lighter on moonlit.
 

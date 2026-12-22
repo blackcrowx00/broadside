@@ -27,9 +27,13 @@ export function rotateGrid(rows, turns) {
   return g;
 }
 
+// The white (hit flash) canvases are the same in every palette, so all banks share them.
+const whites = new Map(); // grid -> { pw, fw }
+
 export function createSpriteBank(paletteName = 'sunny') {
   const rgb = PALETTES[paletteName].colors.map(hexToRgb);
-  const cache = new Map(); // grid -> { plain, flip, white, whiteFlip }
+  const cache = new Map(); // grid -> { p, f } (plain, flipped)
+  let painted = 0;
 
   function paint(rows, flip, white) {
     const h = rows.length, w = rows[0].length;
@@ -56,10 +60,23 @@ export function createSpriteBank(paletteName = 'sunny') {
 
   // The canvas for one frame grid.
   function get(rows, flip = false, white = false) {
-    let e = cache.get(rows);
-    if (!e) { e = {}; cache.set(rows, e); }
-    const key = (flip ? 'f' : 'p') + (white ? 'w' : '');
-    return e[key] || (e[key] = paint(rows, flip, white));
+    const m = white ? whites : cache;
+    let e = m.get(rows);
+    if (!e) { e = {}; m.set(rows, e); }
+    const key = flip ? 'f' : 'p';
+    if (!e[key]) { e[key] = paint(rows, flip, white); painted++; }
+    return e[key];
+  }
+
+  // Gives up to n grids' canvases back (Safari is slow to free them by itself).
+  // True once none are left. The bank still works afterwards: it paints again.
+  function free(n = Infinity) {
+    for (const [rows, e] of cache) {
+      if (n-- <= 0) return false;
+      for (const k in e) e[k].width = e[k].height = 0;
+      cache.delete(rows);
+    }
+    return true;
   }
 
   // Frame index for a sprite at a time (seconds), with a per-thing offset.
@@ -76,5 +93,5 @@ export function createSpriteBank(paletteName = 'sunny') {
     ctx.drawImage(c, Math.round(x) - fx, Math.round(y) - ay);
   }
 
-  return { get, frameAt, draw };
+  return { get, frameAt, draw, free, get painted() { return painted; } };
 }

@@ -13,12 +13,39 @@ export const waves = {
     elitesAtSec: [130, 190],
     elite: 'seaSerpent',
   },
-  // Legs 2 and 3 reuse leg 1's table (WAVE-8), with these weights added.
-  newcomers: [
-    {},
-    { squid: 10, mermaid: 8, sloop: 6 },
-    { squid: 10, mermaid: 8, sloop: 6, whale: 1 }, // whale was 4: whales piled up and made most of leg 3's coverage spikes (balance pass 1)
-  ],
+  // Leg 2, the night sea: creatures from below (WAVE-10). Rates are before leg.rateMult (WAVE-11).
+  leg2: {
+    ratePerMin: [1.5, 2.2, 3.0, 3.8, 4.5],
+    mixPerMin: [
+      { raider: 50, shark: 15, seaHorse: 25, squid: 10 },
+      { raider: 40, shark: 15, seaHorse: 20, crab: 5, squid: 12, mermaid: 8 },
+      { raider: 32, shark: 15, seaHorse: 20, crab: 8, squid: 13, mermaid: 10, sloop: 2 },
+      { raider: 27, shark: 15, seaHorse: 18, crab: 12, squid: 14, mermaid: 11, sloop: 3 },
+      { raider: 24, shark: 14, seaHorse: 16, crab: 14, squid: 15, mermaid: 13, sloop: 4 },
+    ],
+    elitesAtSec: [120, 200],
+    elite: 'seaSerpent',
+    swarm: { foe: 'shark', count: 12, gapPx: 9, atSec: [75, 135, 195, 255] }, // the shark shoal (WAVE-13)
+  },
+  // Leg 3, the dusk squall: the pirates' home water.
+  leg3: {
+    ratePerMin: [1.7, 2.4, 3.2, 4.0, 4.7],
+    mixPerMin: [
+      { raider: 55, shark: 15, crab: 10, fireShip: 10, sloop: 10 },
+      { raider: 42, shark: 17, crab: 10, fireShip: 15, squid: 4, sloop: 12 },
+      { raider: 36, shark: 17, crab: 8, fireShip: 20, squid: 2, mermaid: 4, sloop: 12, whale: 1 },
+      { raider: 31, shark: 17, crab: 8, fireShip: 22, squid: 3, mermaid: 5, sloop: 13, whale: 1 },
+      { raider: 26, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1 }, // and the boss's escorts (BOSS-1)
+    ],
+    elitesAtSec: [70, 200],
+    elite: 'seaSerpent',
+    swarm: { foe: 'fireShip', count: 8, gapPx: 14, atSec: [90, 150, 210] }, // the fire fleet (WAVE-13)
+  },
+};
+
+// Swarms (WAVE-13): each leg's own swarm sits in its table above.
+export const swarm = {
+  outPx: 40, // the swarm's centre, this far outside the spawn ring
 };
 
 export const wave = {

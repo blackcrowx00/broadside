@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.4: the night sea and the dusk squall (2026-12-22)
+- Leg 2 is a night sea with its own creatures: squid, diving mermaids and, now and then, a shoal of 12 sharks.
+- Leg 3 is the pirates' home water at dusk: sloops that shoot, fire ships, a rare whale and a fleet of 8 fire ships.
+- The sea and everything on it changes colour when you cast off.
+
 ### 0.2.3: Shipyard icons (2026-12-22)
 - The Shipyard's five upgrades have their own icons. (Art for the coming weapons, crew and night and dusk seas is in place, not in play yet.)
 

@@ -74,7 +74,7 @@ export function harpoon() {
 // Rope: three 3 x 3 stamps. 0 = the dark edge, 1 and 2 = a light and a mid strand (see art/README.md).
 export const rope = () => [['OOO', 'OOO', 'OOO'], ['...', '.i.', '...'], ['...', '.T.', '...']];
 
-// ---------- Boarder, 14 x 15, faces right: 4 fighting frames, and 2 leaping ----------
+// ---------- Boarder, 14 x 13, faces right: 4 fighting frames, and 2 leaping ----------
 const B = {
   ready: [
     '............',

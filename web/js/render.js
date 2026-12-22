@@ -7,6 +7,8 @@
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
 import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
+import { createSeas, paletteOf } from './seas.js';
+import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
 import * as BOSS from '../art/sprites/boss.js';
@@ -23,16 +25,15 @@ const FX_MAX = 160;
 const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8 };
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
-const LOOK = { shadow: 'rgba(20, 10, 30, 0.35)', shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
+const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3 };
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
 const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
 
-export function createRenderer(canvas, data, opts = {}) {
+export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
-  const bank = createSpriteBank(opts.palette || 'sunny');
   const shipSprite = PLAYER.sloop;
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
@@ -45,8 +46,6 @@ export function createRenderer(canvas, data, opts = {}) {
   let safe = [0, 0, 0, 0], dpr = 1, safeAt = -1;
   const readSafe = () => { const cs = getComputedStyle(probe); safe = [cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].map(x => parseFloat(x) || 0); };
   const water = TILES.deepWater;
-  const waterPatterns = water.frames.map(rows => b.createPattern(bank.get(rows), 'repeat'));
-  const stormPatterns = EFFECTS.stormCloud.frames.map(rows => b.createPattern(bank.get(rows), 'repeat'));
 
   // Muzzle flashes in 8 directions: flash (east) and flashDiag (north-east) turned in quarter turns.
   // A quarter turn clockwise moves pixel (x, y) of a size-n grid to (n - 1 - y, x).
@@ -59,6 +58,37 @@ export function createRenderer(canvas, data, opts = {}) {
     for (let t = 0; t < turns; t++) [ax, ay] = [base.h - 1 - ay, ax];
     flashes[d] = { frames: base.frames.map(rows => rotateGrid(rows, turns)), anchor: [ax, ay] };
   }
+
+  // RUN-11: one sea per palette (seas.js): its sprites, water and storm patterns, and the mark
+  // where a Mortar shell will land (dark on the sunny sea; on the dark seas, the palette's foam).
+  const makeSea = name => {
+    const bank = createSpriteBank(name);
+    const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
+    const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
+    return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
+      shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
+  };
+  // Every sprite a leg can draw, to paint ahead. A sprite drawn below belongs in this list
+  // (`npm run check:browser` counts the ones painted late).
+  const jobs = [];
+  const need = (spr, { flip = false, white = false } = {}) => {
+    for (const fr of spr.frames) for (const rows of spr.dirs ? fr : [fr]) {
+      jobs.push([rows]);
+      if (flip) jobs.push([rows, true]);
+      if (white) { jobs.push([rows, false, true]); if (flip) jobs.push([rows, true, true]); }
+    }
+  };
+  need(shipSprite, { white: true });
+  for (const spr of new Set(foeSprites)) need(spr, { flip: !spr.dirs, white: true });
+  for (const spr of new Set(sinkSprites)) if (spr) need(spr, { flip: true });
+  for (const fl of flashes) for (const rows of fl.frames) jobs.push([rows]);
+  need(ARMS.parrot, { flip: true });
+  for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
+    PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
+    ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+  const seas = createSeas(makeSea, jobs, () => performance.now());
+  let sea = null, bank = null; // the ones being drawn, set by draw()
+  const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
 
   let scale = 1, bufW = 0, bufH = 0, time = 0, shake = 0;
   const fx = { n: 0, kind: new Uint8Array(FX_MAX), x: new Float32Array(FX_MAX), y: new Float32Array(FX_MAX), v: new Float32Array(FX_MAX), age: new Float32Array(FX_MAX) };
@@ -125,6 +155,8 @@ export function createRenderer(canvas, data, opts = {}) {
 
   function draw(s, frameDt) {
     time += frameDt;
+    sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
+    bank = sea.bank;
     drainEvents(s);
     const p = s.ship;
     lastShipX = p.x;
@@ -133,11 +165,11 @@ export function createRenderer(canvas, data, opts = {}) {
     if (hurtFlash > 0) hurtFlash -= frameDt;
 
     // Sea: one pattern fill, scrolled with the camera.
-    const wf = Math.floor(time * water.fps) % waterPatterns.length;
+    const wf = Math.floor(time * water.fps) % sea.water.length;
     b.setTransform(1, 0, 0, 1, 0, 0);
     const ox = ((camX % 16) + 16) % 16, oy = ((camY % 16) + 16) % 16;
     b.translate(-ox, -oy);
-    b.fillStyle = waterPatterns[wf];
+    b.fillStyle = sea.water[wf];
     b.fillRect(0, 0, bufW + 16, bufH + 16);
     b.setTransform(1, 0, 0, 1, -camX, -camY);
 
@@ -173,7 +205,7 @@ export function createRenderer(canvas, data, opts = {}) {
       bank.draw(b, keg, keg.frames[f], kg.x[i], kg.y[i]);
     }
     const sh = s.shells;
-    b.fillStyle = LOOK.shadow;
+    b.fillStyle = sea.shadow;
     for (let i = 0; i < sh.n; i++) {
       const k = Math.min(1, sh.age[i] / sh.flight[i]), r = 2 + Math.round(3 * k);
       b.fillRect(Math.round(sh.tx[i]) - r, Math.round(sh.ty[i]) - 1, 2 * r, 2);
@@ -276,7 +308,7 @@ export function createRenderer(canvas, data, opts = {}) {
         bx: s.storm.bx - camX, by: s.storm.by - camY, safe: safe.map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
       if (a.show) {
         const ar = PORT.portArrow, frames = ar.frames[dirIndex(a.angle, ar.dirs)];
-        bank.draw(b, ar, frames[bank.frameAt(ar, time)], a.x + camX, a.y + camY);
+        hudBank.draw(b, ar, frames[hudBank.frameAt(ar, time)], a.x + camX, a.y + camY);
       }
     }
 
@@ -294,7 +326,7 @@ export function createRenderer(canvas, data, opts = {}) {
     const L = 4 * (bufW + bufH), ux = st.ux, uy = st.uy, vx = -uy, vy = ux;
     const px = ux * st.wall, py = uy * st.wall;
     b.globalAlpha = LOOK.stormAlpha;
-    b.fillStyle = stormPatterns[Math.floor(time * EFFECTS.stormCloud.fps) % stormPatterns.length];
+    b.fillStyle = sea.storm[Math.floor(time * EFFECTS.stormCloud.fps) % sea.storm.length];
     b.beginPath();
     b.moveTo(px + vx * L, py + vy * L); b.lineTo(px - vx * L, py - vy * L);
     b.lineTo(px - vx * L - ux * L, py - vy * L - uy * L); b.lineTo(px + vx * L - ux * L, py + vy * L - uy * L);
@@ -319,5 +351,7 @@ export function createRenderer(canvas, data, opts = {}) {
     }
   }
 
-  return { draw, resize, get info() { return { scale, bufW, bufH }; } };
+  // Paint a leg's sprites ahead, a few a frame (RUN-11). True once they are all ready.
+  const prepare = (leg, budgetMs) => seas.prepare(paletteOf(data, leg), budgetMs);
+  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, painted: bank ? bank.painted : 0 }; } };
 }

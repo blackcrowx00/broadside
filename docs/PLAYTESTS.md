@@ -2,6 +2,23 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: Legs 2 and 3 (0.2.4)
+
+By Tern, with the build. Ran `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 240 runs, 0 Shipyard ranks, no tavern. Nothing was tuned.
+
+| Play pass, 120 seeds | Wins | Sunk on leg 1 / 2 / 3 | Level, end of leg 2 / at the boss | Worst coverage, leg 2 / leg 3 | Doubloons | Stuck |
+|---|---|---|---|---|---|---|
+| 0.2.0 (from Skua's trial notes) | 67 (56%) | 0 / 20 / 33 | 21.5 / 28.7 | 33.2% / 35.3% | 74 | 0 |
+| Skua's trial of these tables | 52 (43%) | 0 / 25 / 43 | 21.2 / 28.4 | 30.6% / 33.8% | 73 | 0 |
+| **0.2.4, as built** | **53 (44%)** | **0 / 33 / 34** | **21.0 / 28.7** | **29.1% / 42.8%** | **70** | **0** |
+
+- **Wins match the trial** and sit inside the 35% to 55% target. More runs sink on leg 2 than in the trial (33 against 25) and fewer on leg 3 (34 against 43). With 120 runs a gap that size can be luck.
+- **Where it sank:** 32 in leg 2's waves, 1 in its storm, 20 in leg 3's waves, 14 at the boss. Boss fight 180 s on average (167 s in wins).
+- **Coverage, for the balance pass:** leg 3's worst moment is higher than the trial's: 42.8% in play (seed 24757, 210.8 s) and 44.0% unsinkable (seed 222732, 268.0 s). These are short spikes. Leg 3 is at or over 25% for 0.8% of the time, the longest spell is 4.1 s, and half of all leg 3 runs never pass about 29%. In the 268 s one, 42% of the covered area was foes that sailed into view after the cap had already stopped new spawns.
+- **Unsinkable pass:** worst coverage 26.9%, 30.4% and 44.0% by leg.
+- **CAP-7 lull misses:** 170 (78 in play, 92 unsinkable), mostly at 180 s and 240 s on legs 2 and 3, as before.
+- **Stuck runs: 0 of 240.** The least sailing in any 1 s was 22.9 px, so no crowd or swarm held the ship still.
+
 ## 2026-12-21: Slice playtest (0.1.9)
 
 Ran: `npm run playtest -- --seeds 120 --setups caps` (120 seeds, each a whole run twice: a play pass and an unsinkable cover pass, so 240 runs through all three legs, both Storm Fronts, both ports and Fort Barnacle; caps on as in the data); `npm run test:e2e` with the new slice walk (`tests/e2e/slice.test.js`: one real run through every slice screen in sideways Chromium at iPhone SE 667 × 375, iPhone 15 852 × 393 and iPhone 15 Pro Max 932 × 430, the iPhone notch and home bar set as safe areas, 59 px each side and 21 px at the bottom; the SE has none); and the new saves test. Screenshots of each screen (iPhone 15, 2×): `art/review/shots/slice-*.png`, made with `SHOTS=1 npm run test:e2e`; I looked at every one.

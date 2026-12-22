@@ -25,6 +25,7 @@ import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
+import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { VERSION } from '../version.js';
 
@@ -347,7 +348,7 @@ function hud() {
 }
 
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
-window.__game = { stats, flow, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
+window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
 const readInput = s => (opts.auto ? botInput(s) : input.read());
 
@@ -378,6 +379,7 @@ function frame(now) {
   tavernUI.frame(dt);
   const t1 = performance.now();
   stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0);
+  renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
   drawPad($('pad'), input.pad);
   const t2 = performance.now();
   showScreen();

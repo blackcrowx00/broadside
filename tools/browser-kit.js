@@ -22,3 +22,14 @@ export const fastForward = (page, ticks) => page.evaluate(async n => {
   for (let i = 0; i < n && (s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest'); i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
   return s.legTick;
 }, ticks);
+
+// Sail the live run on with the bot, ports included, to `sec` seconds into leg `leg` (a real build,
+// not a fresh ship dropped into a late leg). The page must be a ?auto=1&god=1 run. Returns [leg, seconds].
+export const sailTo = (page, leg, sec) => page.evaluate(async ([leg, sec]) => {
+  const { step, running } = await import('./engine/sim.js');
+  const { botInput } = await import('./engine/bot.js');
+  const s = window.__game.sim, at = sec * s.data.sim.tickHz;
+  while (running(s) && (s.leg < leg || (s.leg === leg && s.legTick < at))) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
+  s.ev.n = 0; // old flashes and splashes would all show at once
+  return [s.leg, s.legTick / s.data.sim.tickHz];
+}, [leg, sec]);

@@ -7,7 +7,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - Every rule has an ID. Tern writes one test per ID, with the ID in the test name. Petrel tests against the same IDs.
 - Numbers are data keys, written like `leg.durationSec` (270): the key, then its starting value. Every key is listed in [Starting values](#starting-values) with the `web/data/` file it lives in. Code never holds the number.
 - Cannons firing all around the ship, the surges and lulls, and the screen limits are the owner's decisions (2026-12-20). Lulls and caps still sit behind data switches (WAVE-7, CAP-6) so Petrel can play with and without. The side-cannon rules are kept as an unused alternate ([GUN-S](#unused-alternate-side-cannons)).
-- Sections 1 to 9 are the game as built or being built. Section 10 holds the rest of the Content phase, written but not built yet, with its own table of numbers.
+- Sections 1 to 9 are the game as built or being built. Section 10 holds the rest of the Content phase, with its own table of the numbers not built yet; legs 2 and 3 there are built (0.2.4).
 - **Words:** *world px* are the game's own pixels (art is drawn at whole-number zoom on top). A *tick* is one fixed simulation step. *Foes* are enemies. The *reference view* is the fixed-size patch of sea around the ship that the simulation treats as "the screen" (DET-6).
 
 ## 1. The run
@@ -160,7 +160,7 @@ Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near 
 - **HEAL-6** When a Storm Front begins, every crate on the sea opens into its health pack first, at any hull, so STORM-2 pulls the packs in. A crate still on the sea when the run ends is gone.
 - **HEAL-7** Crates and their packs aren't foes: they never count toward the caps or coverage (CAP-1, CAP-2), and the caps never stop a crate (CAP-3, CAP-4). Packs have no cap of their own (XP-3 is for gems and coins).
 
-Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 25). Speed is in px/s. "First leg" is the first leg the foe can appear in (WAVE-8, WAVE-9).
+Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 25). Speed is in px/s. "First leg" is the first leg the foe can appear in (WAVE-9).
 
 | Foe | HP | Speed | Touch | Body r | Cover r | Gem | Coin | First leg |
 |---|---|---|---|---|---|---|---|---|
@@ -188,8 +188,10 @@ Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn s
 - **WAVE-5** In a lull the spawn rate is × `wave.lullRateMult` (0.15), and an elite due in a lull waits for the next surge to begin.
 - **WAVE-6** Elites spawn at the leg times in `waves.leg1.elitesAtSec` (130 and 190), one at each time, on the spawn ring.
 - **WAVE-7** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
-- **WAVE-8** More foe types appear as the run goes on. In v1, legs 2 and 3 reuse leg 1's table, made harder by `leg.rateMult` and `leg.hpMult`, and each minute's mix also gets that leg's newcomer weights `waves.newcomers` added before the pick (WAVE-2): leg 2 adds Squid 10, Mermaid 8, Pirate Sloop 6; leg 3 adds Squid 10, Mermaid 8, Pirate Sloop 6, Whale 1. (Leg 1's weights in each minute add up to 100, so these read as rough percentages.) This holds until WAVE-10 (section 10), which replaces it, is built.
-- **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's table, newcomers and FOE-15).
+- **WAVE-8** Replaced by WAVE-10 on 2026-12-22 (0.2.4). It let legs 2 and 3 reuse leg 1's table with newcomer weights added (`waves.newcomers`, now gone). The ID stays here and is never reused.
+- **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's own table, elite and swarm, and FOE-15).
+
+WAVE-10 to WAVE-13 (each leg's own table, its elites and its swarm) are in section 10, "Legs 2 and 3", with those legs' tables.
 
 Leg 1 wave table (`web/data/waves.js`):
 
@@ -354,11 +356,13 @@ Shipyard v1 (`web/data/meta.js`):
 
 ## 10. Content rules (not built yet)
 
-Written 2026-12-22 for the rest of Phase 3. Nothing in this section is in the game until Tern builds it.
+Written 2026-12-22 for the rest of Phase 3. Nothing in this section is in the game until Tern builds it. Built so far: "Legs 2 and 3" (0.2.4).
 
 **Tern, when you build a rule here:** move each of its rows from [Content numbers](#content-numbers-not-built-yet) into the main [Starting values](#starting-values) table in the same pull request, so the data test checks it. (That test reads only the main table; these rows would fail there today, because their files exist and their keys don't.) The rules keep their IDs and can stay in this section; when it's all built, drop "(not built yet)". New data goes after the old in each file; new weapons and crew change the seeded card draws, so a seed plays differently from 0.2.0.
 
 ### Legs 2 and 3
+
+Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 
 - **WAVE-10** Every leg has its own complete wave table, `waves.leg1`, `waves.leg2` and `waves.leg3`. This replaces WAVE-8: when it is built, legs 2 and 3 stop reusing leg 1's table and `waves.newcomers` is removed (with its row, and the newcomers part of the WAVE-9 data check, which then reads each leg's own table). WAVE-1 to WAVE-7, the caps, tuna and crates work as before.
 - **WAVE-11** The multipliers apply once each. The rate in a table is **before** `leg.rateMult`: foes per second in a surge = table rate × `leg.rateMult` (1.6 on leg 2, 1.8 on leg 3), as in WAVE-3. Hit points in the foe table are before `leg.hpMult` (RUN-4), swarms and elites included. Swarm counts, elite counts and `boss.escortRatePerSec` are never multiplied. The two multipliers keep their 0.2.0 values.
@@ -499,18 +503,6 @@ Not changed now. Skua and Petrel look at these once all the content is in:
 
 | Key | Starting value | File |
 |---|---|---|
-| `waves.leg2.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
-| `waves.leg2.mixPerMin` | as in the leg 2 table | `web/data/waves.js` |
-| `waves.leg2.elitesAtSec` | [120, 200] | `web/data/waves.js` |
-| `waves.leg2.elite` | "seaSerpent" | `web/data/waves.js` |
-| `waves.leg2.swarm` | foe shark, count 12, gapPx 9, atSec [75, 135, 195, 255] | `web/data/waves.js` |
-| `waves.leg3.ratePerMin` | [1.7, 2.4, 3.2, 4.0, 4.7] | `web/data/waves.js` |
-| `waves.leg3.mixPerMin` | as in the leg 3 table | `web/data/waves.js` |
-| `waves.leg3.elitesAtSec` | [70, 200] | `web/data/waves.js` |
-| `waves.leg3.elite` | "seaSerpent" | `web/data/waves.js` |
-| `waves.leg3.swarm` | foe fireShip, count 8, gapPx 14, atSec [90, 150, 210] | `web/data/waves.js` |
-| `swarm.outPx` | 40 | `web/data/waves.js` |
-| `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
 | `weapons.swivelGun` | damage 4, cooldownSec 0.3, rangePx 130, arcDeg 20, shots 1, gapPx 5, shotSpeedPxPerSec 260, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
 | `weapons.grapeshot` | damage 5, cooldownSec 1.4, rangePx 75, coneDeg 50, shots 5, shotSpeedPxPerSec 240, pierce 1, shotRadiusPx 2, levels as in the table | `web/data/weapons.js` |
 | `weapons.chainShot` | damage 14, cooldownSec 2.6, rangePx 160, shots 1, shotSpeedPxPerSec 130, pierce 5, shotRadiusPx 8, slowPct 40, slowSec 1.5, levels as in the table | `web/data/weapons.js` |
@@ -583,6 +575,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `leg.durationSec` | 270 | `web/data/run.js` |
 | `leg.hpMult` | [1, 2.4, 3.0] (balance pass 1, 2026-12-21; was [1, 1.6, 2.4]) | `web/data/run.js` |
 | `leg.rateMult` | [1, 1.6, 1.8] (balance pass 1, 2026-12-21; was [1, 1.3, 1.6]) | `web/data/run.js` |
+| `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
 | `storm.buoyDistPx` | 400 | `web/data/run.js` |
 | `storm.buoyRadiusPx` | 24 | `web/data/run.js` |
 | `storm.wallBehindPx` | 200 | `web/data/run.js` |
@@ -670,7 +663,17 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `waves.leg1.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
 | `waves.leg1.mixPerMin` | as in the wave table, section 4 | `web/data/waves.js` |
 | `waves.leg1.elitesAtSec` | [130, 190] | `web/data/waves.js` |
-| `waves.newcomers` | leg 2: squid 10, mermaid 8, sloop 6; leg 3: squid 10, mermaid 8, sloop 6, whale 1 (balance pass 1; whale was 4) | `web/data/waves.js` |
+| `waves.leg2.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
+| `waves.leg2.mixPerMin` | as in the leg 2 table | `web/data/waves.js` |
+| `waves.leg2.elitesAtSec` | [120, 200] | `web/data/waves.js` |
+| `waves.leg2.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg2.swarm` | foe shark, count 12, gapPx 9, atSec [75, 135, 195, 255] | `web/data/waves.js` |
+| `waves.leg3.ratePerMin` | [1.7, 2.4, 3.2, 4.0, 4.7] | `web/data/waves.js` |
+| `waves.leg3.mixPerMin` | as in the leg 3 table | `web/data/waves.js` |
+| `waves.leg3.elitesAtSec` | [70, 200] | `web/data/waves.js` |
+| `waves.leg3.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg3.swarm` | foe fireShip, count 8, gapPx 14, atSec [90, 150, 210] | `web/data/waves.js` |
+| `swarm.outPx` | 40 | `web/data/waves.js` |
 | `wave.lullsEnabled` | true | `web/data/waves.js` |
 | `wave.surgeSec` | 45 (owner agreed) | `web/data/waves.js` |
 | `wave.lullSec` | 15 (owner agreed) | `web/data/waves.js` |

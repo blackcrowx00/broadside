@@ -34,3 +34,11 @@ export function countEvents(s, type) {
 }
 
 export const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
+
+// Take a run (waves off, unsinkable) from the sea to its port: the leg's end, then the buoy.
+export function sailToPort(s) {
+  s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 1;
+  step(s, IDLE);
+  s.ship.x = s.storm.bx; s.ship.y = s.storm.by;
+  step(s, IDLE);
+}

@@ -24,7 +24,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
   - Swivel Gun + Iron Figurehead = Ram Battery: foes that bump you get hurt and set off a fan of shots.
   - Boarding Crew + Ship's Cook = Boarding Party: six boarders who fight on until no foe is in reach.
   - Grapeshot + Salvager = Scrap Storm: every blast fires three ways.
-  - Signal Flares + Lucky Doubloon = Starfall: five flares, aimed at the toughest foes, that land with a blast.
+  - Signal Flares + Lucky Doubloon = Starfall: four flares, aimed at the toughest foes, that land with a blast.
 - The harpoon's rope is easier to see on the night sea.
 
 ### 0.2.6: three more weapons (2026-12-22)

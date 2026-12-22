@@ -175,7 +175,7 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Mermaid | 35 | 45 | 12 | 6 | 9 | medium | 30%, 2 gold | 2 |
 | Pirate Sloop | 50 | 35 | 10 | 9 | 12 | medium | 50%, 2 gold | 2 |
 | Whale | 250 | 18 (×3 when charging) | 20 | 18 | 22 | large | 60%, 5 gold | 3 |
-| Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 15 gold, plus a chest | 1 |
+| Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
 | Fort Barnacle (boss) | 9000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
 Changed in balance pass 2 (2026-12-22): the Sea Serpent's hit points (was 400) and gold (was 20), and the Fire Ship's and Pirate Sloop's gold (was 3 each).
@@ -460,7 +460,7 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 - **EVO-11** Swivel Gun + Iron Figurehead = **Ram Battery**. When a foe deals touch damage to the ship (FOE-3, FOE-4), that foe takes `ramDamage` (40) on the spot (a Fire Ship sinks anyway). In the Battery's next turn to fire, the same tick, it also fires a fan of `ramShots` (8) of its balls over `ramSpreadDeg` (120), its middle on the first foe that touched this tick; at most one fan every `ramEverySec` (0.5). The fan doesn't use up the normal cooldown.
 - **EVO-12** Boarding Crew + Ship's Cook = **Boarding Party**. +`extraBoarders` (2) boarders and no `aboardSec` limit: they go home only when no foe is in reach. Boarders out when it evolves come home at once.
 - **EVO-13** Grapeshot + Salvager = **Scrap Storm**. Each blast fires `cones` (3) full cones, evenly turned around the ship (every 120°), the first on the nearest foe.
-- **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (2) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (35) within `patchPx`, before the first burn. Its patches burn for `evo.starfall.burnSec` (2) instead of the base weapon's `burnSec`.
+- **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (1) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (25) within `patchPx`, before the first burn. Its patches burn for `evo.starfall.burnSec` (2) instead of the base weapon's `burnSec`.
 
 ### Hull classes
 
@@ -469,8 +469,8 @@ The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tou
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
-| Brigantine (`brigantine`) | 150 | 135 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
-| Frigate (`frigate`) | 350 | 190 | 72 | 240°/s | 9 | Deck Cannons level 2 |
+| Brigantine (`brigantine`) | 150 | 125 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
+| Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull, speed and body radius (were 180, 70 and 10).
 
@@ -494,17 +494,9 @@ All drawing only: the simulation never reads them and the body radius never chan
 - **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
 - **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once.
 
-### For the balance pass
+### Balance pass 2 (2026-12-22)
 
-Not changed now. Skua and Petrel look at these once all the content is in:
-
-- **Thunder Battery** (sinks the boss in 54 to 90 s): `evo.thunderBattery.extraShots`, `ringEvery`, `ringShots`. Hold the seven new evolutions to the same measure.
-- **Doubloons** (74 a run against a target of 30 to 60) and first-port gold: the foes' `coinChance` and `coinValue`, `crew.quartermaster.goldPct`, `hulls.*.price`, the Shipyard costs, and the target itself, now that hulls cost 500 in all. `meta.goldPerDoubloon` and `meta.winMult` are the owner's.
-- **Leg 1's pace** (gentle; level 13.3 at its end, target 15): `waves.leg1.ratePerMin`, `mixPerMin`, `elitesAtSec`, and `xp.first`, `xp.growth`, `xp.curve`.
-- **The bigger card pool.** With 10 weapons and 12 crew, picks spread thinner. A rough try with stand-in weapons and four blank crew cut the bot's wins to 19 of 60: look at `levelUp.ownedWeightMult` (2.5 gave 20 of 60, so no fix by itself), `leg.hpMult`, `boss.hp`, and how rarely runs evolve anything (9 of 120): `evo.minLeg` and the elite times.
-- **Mortar** (47% to 50% of the damage where carried): `weapons.mortar`.
-- **Hulls:** win rate of each on the same seeds. An early try (Deck Cannons level 1 on all): 130 hull, speed 76, radius 9 won 36 of 60; 170, 70, 10 won 24; the Sloop 31. The bot lost most with a bigger radius.
-- **Coverage and lulls** (CAP-7 misses, the boss's arrival): the leg 2 and 3 tables and swarm counts. The caps are the owner's.
+Done with all the content in. What was tried and measured is in `docs/PLAYTESTS.md`; the reasons are in `docs/DECISIONS.md`. Still to judge with people, not the bot: the Swivel Gun and Ram Battery (the bot never aims the bow).
 
 ## Balance targets (for Petrel's tuning, not rules)
 
@@ -512,7 +504,9 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 - Level 6 by about 1:00, level 15 by the end of leg 1, level 25 by the end of leg 2, about level 30 at the boss.
 - About 100 to 150 gold at the first port.
-- About 30 to 60 doubloons for an average run, so the first Shipyard rank comes after one or two runs.
+- About 50 to 70 doubloons for an average run in the Sloop (was 30 to 60, set before there were hulls to buy; balance pass 2), so the first Shipyard rank comes after one run and the Brigantine after about three.
+- The bot with 0 Shipyard ranks wins 35% to 55% in the Sloop, 55% to 60% in the Brigantine and 60% to 65% in the Frigate.
+- An evolution in 30% to 50% of the plain bot's runs, and a fair chance at the boss without one.
 - The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
 
@@ -602,7 +596,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
 | `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
 | `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
-| `evo.starfall.extraFlares`, `evo.starfall.starDamage`, `evo.starfall.burnSec` | 2, 35, 2 (`burnSec` is new in balance pass 2, 2026-12-22; it was the base weapon's 4 at level 8) | `web/data/weapons.js` |
+| `evo.starfall.extraFlares`, `evo.starfall.starDamage`, `evo.starfall.burnSec` | 1, 25, 2 (extra flares were 2 and star damage 35; `burnSec` is new in balance pass 2, 2026-12-22; it was the base weapon's 4 at level 8) | `web/data/weapons.js` |
 | `slots.crew` | 6 | `web/data/crew.js` |
 | `crew.maxLevel` | 5 | `web/data/crew.js` |
 | `crew.masterGunner.damagePct` | 10 | `web/data/crew.js` |
@@ -721,8 +715,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |
 | `meta.shipyard` | as in the Shipyard table, section 8 | `web/data/meta.js` |
 | `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
-| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 135, 190 (balance pass 2, 2026-12-22; was 100, 120, 180) | `web/data/hulls.js` |
-| `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 72 (balance pass 2, 2026-12-22; was 80, 76, 70) | `web/data/hulls.js` |
+| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 125, 175 (balance pass 2, 2026-12-22; was 100, 120, 180) | `web/data/hulls.js` |
+| `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |
 | `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2 | `web/data/hulls.js` |

@@ -27,7 +27,7 @@ export const foes = {
   mermaid:    { name: 'Mermaid', hp: 35, speedPxPerSec: 45, touchDamage: 12, radiusPx: 6, coverRadiusPx: 9, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'dive', diveEverySec: 5, diveSec: 1.5, sprite: 'mermaid' },
   sloop:      { name: 'Pirate Sloop', hp: 50, speedPxPerSec: 35, touchDamage: 10, radiusPx: 9, coverRadiusPx: 12, gem: 'medium', coinChance: 0.50, coinValue: 2, firstLeg: 2, move: 'keepDistance', holdRangePx: 110, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 10, shotRadiusPx: 2, sprite: 'pirateSloop' },
   whale:      { name: 'Whale', hp: 250, speedPxPerSec: 18, touchDamage: 20, radiusPx: 18, coverRadiusPx: 22, gem: 'large', coinChance: 0.60, coinValue: 5, firstLeg: 3, move: 'charge', chargeEverySec: 6, chargeRangePx: 150, chargeSpeedMult: 3, chargeSec: 1, sprite: 'whale' },
-  seaSerpent: { name: 'Sea Serpent', hp: 300, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 15, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
+  seaSerpent: { name: 'Sea Serpent', hp: 300, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
 };
 
 export const healthPack = {

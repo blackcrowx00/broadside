@@ -19,6 +19,15 @@ export function rand(r) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+// A whole number from 0 to n - 1, every one exactly as likely (n up to 2^32): the
+// few raw draws that would tip the balance are thrown back and drawn again.
+export function randInt(r, n) {
+  const top = 4294967296 - (4294967296 % n);
+  let v;
+  do v = rand(r) * 4294967296; while (v >= top);
+  return v % n;
+}
+
 // A stream's seed: FNV-1a over the stream name, mixed with the run seed.
 export function streamSeed(runSeed, name) {
   let h = 0x811c9dc5 ^ (runSeed >>> 0);

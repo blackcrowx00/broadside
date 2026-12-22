@@ -201,7 +201,7 @@ To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhon
 ## Still to come
 
 - Turning and attack frames for the enemies (they mirror for now). Sinking is done (pass 3).
-- The tavern screen, a drawn port scene behind the port's buttons, and a pixel game font if the owner wants one.
+- The tavern's icons and wheel redrawn (Tern's plain set is in since 0.2.1), a drawn port scene behind the port's buttons, and a pixel game font if the owner wants one.
 - Ship and upgrade art matched to the upgrade rules once Skua and the owner settle how upgrades work (the parts and colour swaps already cover either way: buy a part, or level it up).
 - A longer wake trail drawn by the game behind the ship (the sprite's own wake is short, to keep the frames small).
 - More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.

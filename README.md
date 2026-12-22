@@ -10,6 +10,9 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.1: the tavern (2026-12-22)
+- The Tavern is open in port: High Tide (guess higher or lower) and the Wheel of the Four Winds. In-run gold only, the odds always on screen, 3 plays a port.
+
 ### 0.2.0: the vertical slice (2026-12-21)
 - A whole run: three sea legs, a port stop after legs 1 and 2, and Fort Barnacle, the boss, at the end of leg 3.
 - Level-ups: pick one of 3 cards, with reroll, banish and skip. Weapons (Deck Cannons, Powder Kegs, Parrot Familiar, Mortar) and 8 crew.

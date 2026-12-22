@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, the tavern)
+- **Readings of section 7, for Skua to confirm** (no rule text was changed):
+  - **Leave during a High Tide play cashes out** (TAV-10, HT-6): the same Cash Out, with the same fair rounding; the button then reads "Cash out and leave", and the port screen says what was paid. Cast Off and Quit do the same. Reason: PORT-4 says nothing is lost by leaving.
+  - **Leave on a Free Upgrade keeps its cards waiting** at that port (WHL-3, PORT-4). The Tavern button opens them again. Casting off without picking gives the first card; the screen says so. The Shipwright doesn't sell while cards wait, so a card can't go stale.
+  - **The stake limit uses the gold held when the stake is placed** (TAV-4), so the Wheel needs 75 gold and High Tide 25.
+  - **Family mode** (TAV-11, off): the games play the same, but gold, hull and upgrades never change, since the chips are worth nothing. Stake limits still follow the ship's gold, as TAV-4 says, so a ship with under 25 gold can't play; Skua may want a fixed pile of chips.
+  - **Free Upgrade cards** use the level-up weights (LVL-4) and are drawn when the wheel is spun (TAV-6). "Hull is full" and "pool is empty" are also read at the spin.
+  - **Pots show two decimals**, though the exact pot can have more. A cash-out chance that isn't certain never shows as 0% or 100%: it reads "under 1%" or "over 99%" (HT-3, HT-6).
+  - **Even splits:** Long-k goes Higher too, like Safe-k (TAV-13 names only Safe-k's tie). The bot stakes `tavern.minStake`.
+- **The whole-run bot stays out of the tavern**, in `npm run simulate`, `npm run playtest` and `?auto=1`. Reason: today's balance numbers stay comparable.
+- **The whole deck is shuffled when the stake is placed**, and guesses only turn cards. Reason: TAV-6.
+- **Whole-number draws use a new `randInt`** (`web/engine/rng.js`), which throws back the few raw draws that would make some results likelier. Reason: the shown odds equal the real odds exactly (TAV-5), up to the generator itself.
+- **Pots switch to BigInt when stake × factors would pass 2^53.** Reason: HT-5's exact maths at any amount of gold.
+- **The wheel always stops on the middle of its slice**, and with reduced motion it doesn't turn at all. Reason: TAV-6 (no near-misses). `wheel.spinSec` 3 and `wheel.spinTurns` 4 are new prototype values for Skua to confirm.
+- **Tavern play buttons ignore taps for `levelUp.inputLockSec` (0.4 s) after each change**, and a held key doesn't repeat; Leave and Back always work. Reason: a double tap must not stake or guess twice.
+- **A Shipwright offer shows the level it would give now.** Reason: a Wheel upgrade can raise an item already on offer.
+- **PORT-3's test and the browser check no longer expect "coming later"**; they check that the tavern is open. Reason: it is built.
+
 ## 2026-12-22 (Corvin, Content phase)
 - **The Content phase starts, and Corvin works through it item by item without asking at each step.** Owner: "start the content phase and keep going". The plan is Phase 3 in `docs/ROADMAP.md`. Questions only the owner can settle still go to the owner.
 - **The tavern comes first, then the Shipyard.** Reason: their rules are already written and agreed, so Tern can build while Skua writes the rules for the rest.

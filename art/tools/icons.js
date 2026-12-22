@@ -369,6 +369,102 @@ export function castOff() { // a ship's wheel, drawn from shapes
   return rows(outline(g, 'O'));
 }
 
+// ---------- the tavern (Tern's plain set for the first version; Heron may redraw them) ----------
+export const highTide = () => icon('highTide', [ // two cards, the front one with the tide on it
+  '................',
+  '......ccssss....',
+  '......cSSSSs....',
+  '..sssssssSSs....',
+  '..sEEoEESsSs....',
+  '..sEoooESsSs....',
+  '..soooooSsSs....',
+  '..sEEEEESsSs....',
+  '..sEEEEESsSs....',
+  '..sLEELESsSs....',
+  '..sALLALAsSs....',
+  '..saAAaAAsss....',
+  '..saaaaaas......',
+  '..sBaaBaas......',
+  '..ssssssss......',
+  '................',
+]);
+
+export const windWheel = () => icon('windWheel', [ // the Wheel of the Four Winds, with its pointer
+  '....uuYYYYy.....',
+  '.....uYYYy......',
+  '....hhuYyww.....',
+  '...hhLLYRRhw....',
+  '..hLLLLYRRRRw...',
+  '..hLLLLYRRRRw...',
+  '.hLLLLLYRRRRRw..',
+  '.hLLLLYuYRRRRw..',
+  '.WYYYYuuuYYYYw..',
+  '.hVVVVYuYPPPPw..',
+  '.hVVVVVYPPPPPw..',
+  '..hVVVVYPPPPw...',
+  '..hVVVVYPPPPw...',
+  '...hwVVYPPww....',
+  '.....wwwwd......',
+  '................',
+]);
+
+export const fairWind = () => icon('fairWind', [ // a full sail
+  '................',
+  '......h.........',
+  '......wSEE......',
+  '......wSSEEE....',
+  '......wsSSSEE...',
+  '......wsSSSSE...',
+  '......wsSSSSE...',
+  '......wsSSSSE...',
+  '......wcsSSSS...',
+  '......wcssSS....',
+  '......wccss.....',
+  '......w.........',
+  '..hhhhwhhhhhhh..',
+  '..WWWWWWWWWWw...',
+  '...wwwwwwwww....',
+  '................',
+]);
+
+export const freeUpgrade = () => icon('freeUpgrade', [ // an arrow up
+  '................',
+  '.......VV.......',
+  '......VVvv......',
+  '.....VVvvvv.....',
+  '....VVvvvvvv....',
+  '...VVvvvvvvvG...',
+  '..VVvvvvvvvvGG..',
+  '..GGGVvvvvGGGG..',
+  '.....VvvvvG.....',
+  '.....VvvvvG.....',
+  '.....VvvvvG.....',
+  '.....VvvvvG.....',
+  '.....VvvvvG.....',
+  '.....GGGGGG.....',
+  '................',
+  '................',
+]);
+
+export const becalmed = () => icon('becalmed', [ // a bare mast on flat water
+  '................',
+  '.......h........',
+  '.......w........',
+  '.......w........',
+  '....hhhwhhh.....',
+  '.......w........',
+  '.......w........',
+  '.......w........',
+  '.......w........',
+  '...hhhhwhhhhh...',
+  '...WWWWWWWWw....',
+  '....wwwwwww.....',
+  '.LLLAAAALLLAAL..',
+  '.AAAaaaAAAaaaA..',
+  '................',
+  '................',
+]);
+
 // ---------- the HUD and the banners ----------
 // 10 x 10, drawn at 2× (20 CSS px).
 export const hudHull = () => icon('hudHull', [ // a life ring, red and white quarters
@@ -524,6 +620,11 @@ export const ICONS = [
   ['shipwright', shipwright, 'The Shipwright button'],
   ['tavern', tavern, 'The Tavern button'],
   ['castOff', castOff, 'The Cast Off button: a ship\'s wheel'],
+  ['highTide', highTide, 'High Tide: two cards'],
+  ['windWheel', windWheel, 'The Wheel of the Four Winds'],
+  ['fairWind', fairWind, 'Wheel slice Fair Wind: a full sail'],
+  ['freeUpgrade', freeUpgrade, 'Wheel slice Free Upgrade: an arrow up'],
+  ['becalmed', becalmed, 'Wheel slice Becalmed: a bare mast on flat water'],
   ['hudHull', hudHull, 'HUD: hull (a life ring), 10 x 10'],
   ['hudXp', hudXp, 'HUD: XP (a gem), 10 x 10'],
   ['hudClock', hudClock, 'HUD: the leg timer (an hourglass), 10 x 10'],

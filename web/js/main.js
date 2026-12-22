@@ -1,7 +1,7 @@
 // Wires the pure simulation to the browser: the fixed-timestep loop, input,
 // the renderer, the HUD and the screens (title, pause, the level-up picker,
 // the chest reveal, the Storm Front and Fort Barnacle banners, the port and
-// the Shipwright, turn your phone, the results), and the save (save.js).
+// the Shipwright, the tavern (tavern-ui.js), turn your phone, the results), and the save (save.js).
 //
 // URL options (for testing):
 //   ?seed=7       which run to play (otherwise a fresh seed each run)
@@ -19,6 +19,7 @@ import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, loadSave } from './save.js';
 import { finishRun, resultText, isTestRun } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
+import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
@@ -58,6 +59,8 @@ const input = createInput(DATA.pad, {
     const k = keyCard(e.code);
     if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
+    else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
+    else if (e.repeat && TAVERN_MODES.includes(flow.mode) && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays twice
   },
 });
 
@@ -178,11 +181,14 @@ function renderPort() {
     `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}).`,
     `Hull ${Math.round(p.hull)}/${Math.round(p.maxHull)} · ${p.gold} gold`,
     `Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`,
+    ...(tavernUI.note() ? [tavernUI.note()] : []), // what leaving the tavern paid
   ].map(t => { const el = document.createElement('span'); el.textContent = t; return el; }));
+  $('tavernlabel').textContent = sim.tavern && sim.tavern.picker ? 'Tavern (pick waiting)' : 'Tavern';
 }
 function renderShop() {
   const p = sim.ship;
-  $('shoptext').textContent = `${p.gold} gold · ${hullText(p)}`;
+  const waiting = sim.tavern && sim.tavern.picker; // the Free Upgrade comes first
+  $('shoptext').textContent = `${p.gold} gold · ${hullText(p)}${waiting ? ' · Pick your Free Upgrade in the Tavern before you buy' : ''}`;
   offerEls.forEach((el, k) => {
     const o = offerInfo(sim, k);
     el.classList.toggle('sold', !o);
@@ -216,10 +222,15 @@ function backToPort() { if (flowEvent(flow, 'shopBack') === 'port') { renderPort
 function castOff() {
   if (flow.mode !== 'port' && flow.mode !== 'shop') return;
   if (command(sim, 'castOff').error) return;
+  tavernUI.clearNote();
   flowEvent(flow, 'castOff');
   input.reset();
   clock.acc = 0;
 }
+// The tavern's screens (TAV, HT and WHL rules).
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const tavernUI = createTavernUI({ data: DATA, getSim: () => sim, flow, focusFirst, reducedMotion: () => calm.matches });
+$('tavern').addEventListener('click', () => tavernUI.open());
 $('shipwright').addEventListener('click', openShop);
 $('castoff').addEventListener('click', castOff);
 $('shopback').addEventListener('click', backToPort);
@@ -265,7 +276,8 @@ showBank();
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {
-  const b = [...$(id).querySelectorAll('button')].find(x => !x.disabled && !x.hidden);
+  const all = [...$(id).querySelectorAll('button')].filter(x => !x.disabled && x.offsetParent);
+  const b = all.find(x => !x.closest('header')) || all[0]; // a header holds Back and Leave: last choice
   if (b) b.focus({ preventScroll: true });
 }
 
@@ -273,6 +285,7 @@ function start(leg) {
   if (flow.mode !== 'play') {
     sim = newRun(leg);
     noticeFor = ''; noticeLeft = 0; syncNotice();
+    tavernUI.clearNote();
     clock.acc = 0;
     input.reset();
     flowEvent(flow, 'start');
@@ -292,16 +305,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate';
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play';
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
+  else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
   else if (flow.mode === 'over') focusFirst('over');
 }
 
@@ -352,6 +366,7 @@ function frame(now) {
   // The autopilot picks for itself and uses the port (the same seeded rules as `npm run simulate`).
   if (opts.auto && flow.mode === 'levelUp' && sim.mode === 'levelUp') { const b = botPick(sim); command(sim, b.cmd, b.arg); afterPicker(); }
   if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
+  tavernUI.frame(dt);
   const t1 = performance.now();
   stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0);
   drawPad($('pad'), input.pad);

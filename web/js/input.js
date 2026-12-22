@@ -23,6 +23,7 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
 
   addEventListener('keydown', e => {
     if (isPauseKey(e.code)) { if (!e.repeat) onPauseKey(); e.preventDefault(); return; }
+    if (e.target.matches && e.target.matches('input[type=range]') && e.code.startsWith('Arrow')) return; // the arrows move the stake slider
     if (KEY_DIRS[e.code]) { held.add(e.code); e.preventDefault(); return; }
     onKey && onKey(e);
   });

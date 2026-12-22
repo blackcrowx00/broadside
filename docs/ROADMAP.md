@@ -73,7 +73,8 @@ The owner's slice: one full sea leg with real art, a port and the boss. Leg 1 ge
 ## Phase 3: Content (owner started it 2026-12-22: "start the content phase and keep going")
 Legs 2 and 3 finished like leg 1, the full weapon and crew lists, the tavern games, the Shipyard, and the hull classes. Each item is one branch and one pull request; Jack checks each one; Corvin merges when the tests pass. In this order:
 - [ ] Tern: the tavern. High Tide and the Wheel as `docs/RULES.md` section 7 says (TAV-1 to TAV-13, HT-1 to HT-7, WHL-1 to WHL-5), with screens in the slice's style.
-- [ ] Skua: content rules. Spec only: own wave tables for legs 2 and 3 (WAVE-8), which deferred weapons, crew and evolutions come in, the hull classes, in-run looks and free paint. Rules, IDs and starting values, ready for Tern.
+- [x] Skua: content rules. Spec only: own wave tables for legs 2 and 3 (WAVE-8), the deferred weapons, crew and evolutions, the hull classes, in-run looks and free paint. Rules, IDs and starting values, ready for Tern.
+  - 2026-12-22 (branch `agent/skua/content-rules`): `docs/RULES.md` section 10. All 6 deferred weapons and 4 deferred crew are in, with 7 evolutions; legs 2 and 3 have their own tables and one swarm each; three hulls; looks and paint. Tried on a scratch copy (120 seeds, waves only): the bot wins 43% (0.2.0: 56%), 0 stuck. The new weapons, evolutions and hulls are not measured yet. Two questions for the owner are in Open items.
 - [ ] Tern: the Shipyard (META-3 to META-5, and the ranks in META-6's save), opened from the title and results screens.
 - [ ] Tern and Heron: legs 2 and 3. Their own waves, and their own looks from the palettes already drawn (`moonlit` and `dusk`).
 - [ ] Tern and Heron: the new weapons, crew and evolutions, with sprites and icons.

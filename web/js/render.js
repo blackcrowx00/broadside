@@ -5,7 +5,7 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind } from '../engine/sim.js';
+import { EV, MOVE, isDiving, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
@@ -22,7 +22,7 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14 };
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
 const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
@@ -30,6 +30,7 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   // a boarder's leap (seconds, height), and a flare's arc.
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
 const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
+const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
 const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
@@ -43,8 +44,10 @@ export function createRenderer(canvas, data) {
   const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
-  const SHOT = { swivel: ARMS.swivelBall, grapeshot: ARMS.grapePellet, chain: ARMS.chain8 }; // the rest fire cannonballs
-  const shotSprites = dmgIdsOf(data).map(id => SHOT[weaponKind(data, id)] || PICKUPS.cannonball); // by a shot's source (src)
+  // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
+  const chainR = id => { const e = data.evo.recipes.find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
+  const SHOT = { swivel: () => ARMS.swivelBall, grapeshot: () => ARMS.grapePellet, chain: id => nearestR(CHAINS, chainR(id)) }; // the rest fire cannonballs
+  const shotSprites = dmgIdsOf(data).map(id => { const pick = SHOT[weaponKind(data, id)]; return pick ? pick(id) : PICKUPS.cannonball; });
   const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
   const probe = document.createElement('div');
@@ -94,7 +97,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.swivelBall, ARMS.grapePellet, ARMS.chain8, EFFECTS.slowed, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   const seas = createSeas(makeSea, jobs, () => performance.now());
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
@@ -149,6 +152,9 @@ export function createRenderer(canvas, data) {
       else if (t === EV.HARPOON) pushFx(FX.HOOK, ev.x[i], ev.y[i], ev.k[i]);
       else if (t === EV.BOARDER_HOME) pushFx(FX.HOME, ev.x[i], ev.y[i]);
       else if (t === EV.FLARE_OUT) pushFx(FX.PATCH_OUT, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.BOLT) pushFx(FX.BOLT, ev.x[i], ev.y[i]);
+      else if (t === EV.WHIP) pushFx(FX.WHIP, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.STAR) pushFx(FX.STAR, ev.x[i], ev.y[i], ev.v[i]);
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
     ev.n = 0;
@@ -258,7 +264,8 @@ export function createRenderer(canvas, data) {
       const i = sorted[k];
       if (!shipDrawn && f.y[i] > p.y) drawShip();
       const spr = foeSprites[f.type[i]];
-      const t = time + (f.uid[i] % 7) * 0.13;
+      const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
+      const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
       const white = f.flash[i] > 0;
       let mx = f.mvx[i], my = f.mvy[i];
       if (Math.abs(mx) < 0.05 && Math.abs(my) < 0.05) { mx = p.x - f.x[i]; my = p.y - f.y[i]; }
@@ -336,11 +343,19 @@ export function createRenderer(canvas, data) {
 
     drawShots(s.shots, true); // chains go over the hit sparks, or a crowd's sparks would hide them
 
-    // Slowed foes (GUN-14): a marker just over each one's drawing. Not on a diving mermaid.
+    // The evolutions' one-shots, over the crowd: Tide-Taker's whip, Starfall's landing, Storm Parrot's bolt (its foot on the foe).
+    for (let i = 0; i < fx.n; i++) {
+      const k = fx.kind[i];
+      if (k !== FX.WHIP && k !== FX.STAR && k !== FX.BOLT) continue;
+      const spr = k === FX.WHIP ? ARMS.whipBlast28 : k === FX.STAR ? nearestR(STARS, fx.v[i]) : EFFECTS.stormBolt, fr = Math.floor(fx.age[i] * spr.fps);
+      if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
+    }
+
+    // Slowed foes (GUN-14), or stopped ones (EVO-10): a marker just over each one's drawing. Not on a diving mermaid.
     for (let k = 0; k < n; k++) {
       const i = sorted[k];
       if (f.slowLeft[i] <= 0 || f.hp[i] <= 0 || isDiving(s, i)) continue;
-      const spr = EFFECTS.slowed;
+      const spr = f.slowPct[i] >= 100 ? EFFECTS.stopped : EFFECTS.slowed;
       bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.37)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] - 1);
     }
 
@@ -367,7 +382,7 @@ export function createRenderer(canvas, data) {
   function drawShots(sh, chains) {
     for (let i = 0; i < sh.n; i++) {
       const spr = shotSprites[sh.src[i]];
-      if ((spr === SHOT.chain) !== chains) continue;
+      if (CHAINS.includes(spr) !== chains) continue;
       bank.draw(b, spr, spr.frames[spr.frames.length > 1 ? bank.frameAt(spr, time, i * 0.7) : 0], sh.x[i], sh.y[i] - 3);
     }
   }

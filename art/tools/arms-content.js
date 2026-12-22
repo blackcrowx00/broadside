@@ -72,7 +72,7 @@ export function harpoon() {
   return { frames, eye };
 }
 // Rope: three 3 x 3 stamps. 0 = the dark edge, 1 and 2 = a light and a mid strand (see art/README.md).
-export const rope = () => [['OOO', 'OOO', 'OOO'], ['...', '.i.', '...'], ['...', '.T.', '...']];
+export const rope = () => [['OOO', 'OOO', 'OOO'], ['...', '.D.', '...'], ['...', '.C.', '...']];
 
 // ---------- Boarder, 14 x 13, faces right: 4 fighting frames, and 2 leaping ----------
 const B = {
@@ -279,7 +279,7 @@ export function whipBlast(r = WHIP_R) {
         const u = k / N, a = head - u * [1.4, 2.6, 3.4, 3.6][f], q = r * (0.93 - 0.72 * u ** 1.25) * [0.75, 1, 1, 1][f];
         const x = Math.round(c + Math.cos(a) * q), y = Math.round(c + Math.sin(a) * q);
         if (!pass) { for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) set(g, x + i, y + j, 'O'); }
-        else set(g, x, y, (k >> 2) % 2 ? 'i' : 'T');
+        else set(g, x, y, (k >> 2) % 2 ? 'D' : 'C');
       }
     }
     if (f >= 1 && f < 5) for (let k = 0; k < 8; k++) { // drops flung off

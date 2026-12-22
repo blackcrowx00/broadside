@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.3.3 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.4.0 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.3.3');
+  assert.equal(pkg.version, '0.4.0');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -126,7 +126,7 @@ test('data: web/data matches the RULES.md "Starting values" for every simple key
   assert.ok(checked >= 60, `checked ${checked} keys`);
   // The foe table (section 4), every number in it.
   const foes = tableUnder('| Foe | HP |');
-  const names = { 'Rowboat Raider': 'raider', Shark: 'shark', 'Fire Ship': 'fireShip', 'Sea Horse': 'seaHorse', Crab: 'crab', Tuna: 'tuna', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale', 'Sea Serpent': 'seaSerpent' };
+  const names = { 'Rowboat Raider': 'raider', Shark: 'shark', 'Fire Ship': 'fireShip', 'Sea Horse': 'seaHorse', Crab: 'crab', Tuna: 'tuna', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', 'Ghost Ship': 'ghostShip', 'Thieving Gull': 'gull', 'Moon Jelly': 'moonJelly', 'Little Jelly': 'littleJelly', Whale: 'whale', 'Sea Serpent': 'seaSerpent' };
   const seen = [];
   for (const [name, hp, speed, touch, r, cover, gem, coin, first] of foes) {
     const plain = name.replace(/ \(.*/, ''), num = x => Number(/^\d+/.exec(x)[0]);
@@ -236,7 +236,7 @@ test('WAVE-10 data check: every leg has a complete table (a rate and weights add
     assert.ok(DATA.foes[W.elite].elite);
   }
   const md = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8');
-  const ids = { Raider: 'raider', Shark: 'shark', 'Sea Horse': 'seaHorse', Crab: 'crab', 'Fire Ship': 'fireShip', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale' };
+  const ids = { Raider: 'raider', Shark: 'shark', 'Sea Horse': 'seaHorse', Crab: 'crab', 'Fire Ship': 'fireShip', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale', 'Moon Jelly': 'moonJelly', 'Ghost Ship': 'ghostShip' };
   for (const leg of [2, 3]) {
     const W = DATA.waves[`leg${leg}`];
     const lines = md.slice(md.indexOf(`**Leg ${leg}, the `)).split('\n').filter(l => l.startsWith('|')).slice(0, 2 + minutes).map(l => l.split('|').slice(1, -1).map(c => c.trim()));

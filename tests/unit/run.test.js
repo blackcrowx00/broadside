@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
 import {
   createRun, step, command, running, spawnFoe, dropGem, dropCoin, dropChest, applyUpgrade, upgradePool,
-  behindWall, bossIndex, shopPrice, shopRerollsLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
+  behindWall, bossIndex, shopPrice, shopRerollsLeft, shopBuysLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
 } from '../../web/engine/sim.js';
 import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
@@ -17,7 +17,7 @@ import { finishRun } from '../../web/js/results.js';
 import { buoyArrow } from '../../web/js/hud.js';
 import * as PORT from '../../web/art/sprites/port.js';
 import { gameInfo } from '../../web/engine/tavern.js';
-import { run, ticks, foeIndex, countEvents, IDLE, near } from './helpers.js';
+import { run, ticks, foeIndex, countEvents, IDLE, near, sailToPort } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
 const WEB = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -230,7 +230,7 @@ test('STORM-1 at leg.durationSec on any leg but the last the Storm Front begins 
 });
 
 test('STORM-2 at storm start every gem, coin and health pack on the sea flies to the ship and is collected', () => {
-  const s = run(d => { short(d); d.foes.tuna.everySec = 0; });
+  const s = run(d => { short(d); d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; });
   noGuns(s);
   dropGem(s, 900, 300, 3); dropGem(s, -700, -40, 2);
   dropCoin(s, 600, -500, 4);
@@ -531,6 +531,27 @@ test('SHOP-5 Reroll redraws every unlocked offer for shop.rerollBase gold, shop.
   assert.deepEqual(command(s, 'shopReroll'), { ok: true });
 });
 
+test('SHOP-7 at most shop.buysPerPort upgrades can be bought at a port, rerolled offers included; repairs still work, and the count resets at the next port', () => {
+  assert.equal(DATA.shop.buysPerPort, 4);
+  const s = inPort(); s.ship.gold = 5000;
+  const buyAny = () => { for (let k = 0; k < DATA.shop.offers; k++) { const o = offerInfo(s, k); if (o && command(s, 'buy', k).ok) return true; } return false; };
+  assert.ok(buyAny() && buyAny());
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+  assert.ok(buyAny() && buyAny());
+  assert.equal(shopBuysLeft(s), 0);
+  const gold = s.ship.gold, k = s.shop.offers.findIndex(Boolean);
+  assert.ok(k >= 0, 'offers are left');
+  assert.equal(offerInfo(s, k).canBuy, false);
+  assert.deepEqual(command(s, 'buy', k), { error: 'no buys left at this port' });
+  s.shop.rerolls = 0;
+  assert.deepEqual(command(s, 'shopReroll'), { error: 'no buys left at this port' });
+  assert.equal(s.ship.gold, gold);
+  s.ship.hull = 10;
+  assert.deepEqual(command(s, 'repair'), { ok: true });
+  command(s, 'castOff'); sailToPort(s);
+  assert.equal(s.mode, 'port'); assert.equal(shopBuysLeft(s), DATA.shop.buysPerPort);
+});
+
 test('SHOP-6 Repair gives shop.repairHull hull for shop.repairPrice gold, as often as liked, never above max hull', () => {
   const s = inPort();
   s.ship.hull = s.ship.maxHull - 25; s.ship.gold = 100;
@@ -589,7 +610,7 @@ test('GOLD-3 gold never goes below 0, and nothing can be bought for more gold th
 // --- The boss -----------------------------------------------------------------------
 
 test('BOSS-1 on the last leg at leg.durationSec Fort Barnacle spawns on the ring instead of a storm; waves stop and escorts come at boss.escortRatePerSec from the last minute\'s mix, under the caps', () => {
-  const s = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.wave.lullsEnabled = false; d.foes.tuna.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
+  const s = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.wave.lullsEnabled = false; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
   noGuns(s);
   toLegEnd(s);
   assert.equal(s.phase, 'boss');
@@ -606,7 +627,7 @@ test('BOSS-1 on the last leg at leg.durationSec Fort Barnacle spawns on the ring
   const last = DATA.waves.leg1.mixPerMin.at(-1);
   for (const t of Object.keys(s.count.byType)) if (t !== DATA.boss.id) assert.ok(last[t] > 0, `${t} is in the last minute's mix`);
   // Under the caps.
-  const c = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.caps.maxAlive = [5, 5, 5]; d.foes.tuna.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
+  const c = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.caps.maxAlive = [5, 5, 5]; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
   noGuns(c);
   toLegEnd(c);
   ticks(c, 20 * HZ);

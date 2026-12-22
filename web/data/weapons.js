@@ -50,8 +50,8 @@ export const weapons = {
   swivelGun: {
     name: 'Swivel Gun', kind: 'swivel',
     weight: 1,
-    damage: 4, cooldownSec: 0.3, rangePx: 130, arcDeg: 20, shots: 1, gapPx: 5, shotSpeedPxPerSec: 260, pierce: 1, shotRadiusPx: 2,
-    levels: [{ damage: 1 }, { cooldownSecPct: -15 }, { shots: 1 }, { damage: 1 }, { pierce: 1 }, { cooldownSecPct: -15 }, { shots: 1 }],
+    damage: 8, cooldownSec: 0.3, rangePx: 130, arcDeg: 20, shots: 1, gapPx: 5, shotSpeedPxPerSec: 260, pierce: 1, shotRadiusPx: 2,
+    levels: [{ damage: 2 }, { cooldownSecPct: -15 }, { shots: 1 }, { damage: 2 }, { pierce: 1 }, { cooldownSecPct: -15 }, { shots: 1 }],
   },
   grapeshot: {
     name: 'Grapeshot', kind: 'grapeshot',

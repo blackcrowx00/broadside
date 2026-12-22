@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, spawnFoe, fingerprint, command, EV } from '../../web/engine/sim.js';
+import { createRun, step, spawnFoe, fingerprint, command, EV, MOVE, isDiving } from '../../web/engine/sim.js';
 import { terrainAt, refreshTerrain, solidAt, clearAway } from '../../web/engine/terrain.js';
 import { botInput } from '../../web/engine/bot.js';
 import { hullBase } from '../../web/engine/hulls.js';
@@ -86,7 +86,7 @@ test('TERR-3 seaweed slows the ship by terrain.seaweed.slowPct while its middle 
 });
 
 test('TERR-3 seaweed slows every kind of foe and the boss the same way, on top of a slow from a weapon', () => {
-  for (const type of [...Object.keys(DATA.foes), DATA.boss.id]) {
+  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull'), DATA.boss.id]) { // a gull flies: FOE-19
     const go = list => { const s = sea(list, null, { leg: 3 }), u = spawnFoe(s, type, 200, 0); step(s, IDLE); return 200 - s.foes.x[foeIndex(s, u)]; };
     const free = go([]), slow = go([['seaweed', 200, 0, 44]]);
     assert.ok(Math.abs(free) > 0.01 && near(slow, free * KEEP, 1e-9), `${type}: ${free} -> ${slow}`);
@@ -122,8 +122,8 @@ test('TERR-4 rocks and islands stop the ship dead ahead, hurt nothing, and let i
 });
 
 test('TERR-4 TERR-5 no foe is ever inside a rock or island or hurt by one; each goes round it and reaches the ship, and tuna swim past', () => {
-  for (const type of [...Object.keys(DATA.foes), DATA.boss.id]) for (const y of [0, 7, -25]) {
-    const s = sea([['island', 120, 0, 40]], d => { d.boss.shotDamage = 0; }, { leg: 3, god: true }), u = spawnFoe(s, type, 220, y), b = s.terrain.all[0];
+  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull'), DATA.boss.id]) for (const y of [0, 7, -25]) {
+    const s = sea([['island', 120, 0, 40]], d => { d.boss.shotDamage = 0; d.foes.ghostShip.solidSec = 1e9; }, { leg: 3, god: true }), u = spawnFoe(s, type, 220, y), b = s.terrain.all[0];
     const hp = s.foes.hp[foeIndex(s, u)], r = s.foes.r[foeIndex(s, u)];
     let nearest = Infinity;
     for (let k = 0; k < 40 * HZ; k++) {
@@ -193,7 +193,7 @@ test('TERR-4 a whole sea of bot sailing: the ship and foes are never inside a ro
     for (let k = 0; k < 60 * HZ; k++) {
       step(s, botInput(s)); s.ev.n = 0;
       assert.ok(!solidAt(s, s.ship.x, s.ship.y, R2 - 1e-6), `ship, tick ${k}`);
-      if (s.mode === 'sea') for (let i = 0; i < s.foes.n; i++) assert.ok(!solidAt(s, s.foes.x[i], s.foes.y[i], s.foes.r[i] - 1e-6), `foe ${i}, tick ${k}`);
+      if (s.mode === 'sea') for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] !== MOVE.thief && !isDiving(s, i)) assert.ok(!solidAt(s, s.foes.x[i], s.foes.y[i], s.foes.r[i] - 1e-6), `foe ${i}, tick ${k}`);
     }
   }
 });
@@ -214,4 +214,18 @@ test('TERR-7 what is drawn fills the circle that counts: sand and rocks end at t
     const [lo, hi] = kind === 'island' ? [3, 1.5] : kind === 'rocks' ? [6, 3] : [9, 5];
     for (const d of dirs) assert.ok(d >= r - lo && d <= r + hi, `${kind} ${r}: ${dirs.map(v => v.toFixed(0))}`);
   }
+});
+
+test('MOVE-11 TERR-4 pressed against an island the ship gets no carried speed: steering nearly head-on, it slides off as slowly as MOVE-9 alone allows', () => {
+  const s = sea([['island', 120, 2, 40]]), top = s.stats.speedPxPerSec;
+  let touched = 0;
+  for (let k = 0; k < 10 * HZ && s.ship.x < 120; k++) {
+    step(s, { mx: 1, my: 0 });
+    if (!s.ship.against) continue;
+    touched++;
+    // Along the shore it can go no faster than the part of its steering that points that way.
+    const nx = s.ship.x - 120, ny = s.ship.y - 2, along = Math.abs(ny) / Math.hypot(nx, ny);
+    assert.ok(Math.hypot(s.ship.vx, s.ship.vy) <= top * along + top * 0.1, `tick ${k}: ${Math.hypot(s.ship.vx, s.ship.vy)} of ${top * along}`);
+  }
+  assert.ok(touched > 2 * HZ, `it was held for ${touched} ticks`);
 });

@@ -35,7 +35,7 @@ import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarder
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), with
 // the definition each uses. The renderer draws from the same list.
@@ -145,7 +145,7 @@ export function createRun(data, opts = {}) {
     rng: makeStreams(seed),
     types, defs, typeIndex,
     ship: {
-      x: 0, y: 0, vx: 0, vy: 0, heading: 0,
+      x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
       hull: base.hull, maxHull: base.hull,
       level: 1, xp: 0, xpNext: xpToNext(data, 1), gold: 0, sunk: 0,
     },
@@ -644,6 +644,7 @@ export function wrapAngle(a) {
 function stopShip(s) {
   const p = s.ship, o = pushOut(s, p.x, p.y, hullBase(s.data, s.hull).radiusPx);
   if (!o) return;
+  p.against = 1; // MOVE-11: no carrying speed round while pressed against a rock
   p.x = o.x; p.y = o.y;
   const into = p.vx * o.nx + p.vy * o.ny;
   if (into < 0) { p.vx -= into * o.nx; p.vy -= into * o.ny; }
@@ -655,7 +656,21 @@ function moveShip(s, input) {
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
   const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y); // TERR-3
-  const tvx = mx * top, tvy = my * top;
+  let tvx = mx * top, tvy = my * top;
+  // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
+  if (!p.against && Math.hypot(p.vx, p.vy) > EPS && Math.hypot(tvx, tvy) > EPS) {
+    const diff = wrapAngle(Math.atan2(tvy, tvx) - Math.atan2(p.vy, p.vx)), most = d.ship.steerDegPerSec * Math.PI / 180 * dt;
+    if (Math.abs(diff) > EPS) {
+      const a = Math.abs(diff) <= most ? diff : Math.sign(diff) * most, c = Math.cos(a), n = Math.sin(a), vx = p.vx, vy = p.vy;
+      p.vx = vx * c - vy * n; p.vy = vx * n + vy * c;
+      if (Math.abs(diff) > most) { // still swinging: only the speed changes, toward the target's
+        const v = Math.hypot(p.vx, p.vy), want = Math.hypot(tvx, tvy), dv = Math.max(-d.ship.accelPxPerSec2 * dt, Math.min(d.ship.accelPxPerSec2 * dt, want - v));
+        p.vx *= (v + dv) / v; p.vy *= (v + dv) / v;
+        tvx = p.vx; tvy = p.vy;
+      }
+    }
+  }
+  p.against = 0;
   const dvx = tvx - p.vx, dvy = tvy - p.vy, dl = Math.hypot(dvx, dvy), maxDv = d.ship.accelPxPerSec2 * dt;
   if (dl <= maxDv) { p.vx = tvx; p.vy = tvy; }
   else { p.vx += dvx / dl * maxDv; p.vy += dvy / dl * maxDv; }
@@ -679,11 +694,12 @@ const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// FOE-11: is foe i under water right now?
+// Out of reach: a diving mermaid (FOE-11) or a faded Ghost Ship (FOE-18).
 export function isDiving(s, i) {
-  return s.foes.mv[i] === MOVE.dive && s.foes.act[i] === 1;
+  const mv = s.foes.mv[i];
+  return (mv === MOVE.dive || mv === MOVE.fade) && s.foes.act[i] === 1;
 }
-// GUN-11: afloat, with hit points left, and not a diving mermaid.
+// GUN-11: afloat, with hit points left, and not diving or faded.
 export const targetable = (s, i) => s.foes.hp[i] > 0 && !s.foes.gone[i] && !isDiving(s, i);
 
 // Crowd spacing (from the Lab prototype): every foe works out its push from
@@ -747,6 +763,30 @@ function bossVolley(s, x, y, ux, uy, def, mult, kind) {
   emit(s, EV.VOLLEY, x, y);
 }
 
+// FOE-19: which way a gull flies. act: 0 looking for gems, 1 making off. aux: the XP it
+// carries; wob: how many gems that is.
+function thiefWay(s, i, def, dist) {
+  const f = s.foes, g = s.gems, p = s.ship, x = f.x[i], y = f.y[i];
+  if (!f.act[i]) {
+    let best = -1, bd = def.seekPx * def.seekPx;
+    for (let k = 0; k < g.n; k++) {
+      if (g.pull[k]) continue; // already on its way to the ship
+      const dx = g.x[k] - x, dy = g.y[k] - y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = k; }
+    }
+    if (best >= 0 && bd <= f.r[i] * f.r[i]) {
+      f.aux[i] += g.val[best]; f.wob[i]++;
+      removeAt(g, best);
+      best = -1;
+    }
+    if (f.wob[i] >= def.carryMax || f.timer[i] >= def.huntSec - EPS) f.act[i] = 1;
+    else if (best >= 0) { const d = Math.sqrt(bd) || 1; return [(g.x[best] - x) / d, (g.y[best] - y) / d]; }
+    else return dist > def.shyPx ? [(p.x - x) / dist, (p.y - y) / dist] : [0, 0];
+  }
+  if (dist > def.escapePx) f.gone[i] = 1; // it got away with them
+  return [(x - p.x) / dist, (y - p.y) / dist];
+}
+
 function updateFoes(s) {
   const d = s.data, f = s.foes, p = s.ship, dt = 1 / tickHz(s);
   const R = hullBase(d, s.hull).radiusPx, slack = d.crowd.touchSlackPx, recycle = d.foe.recycleDistPx;
@@ -764,13 +804,15 @@ function updateFoes(s) {
     let own = 1;
     if (f.slowLeft[i] > EPS) { own = Math.max(0, 1 - f.slowPct[i] / 100); f.slowLeft[i] -= dt; }
     const x = f.x[i], y = f.y[i];
-    own *= weedMult(s, x, y); // TERR-3
+    // A gull flies and a faded ghost isn't there: seaweed, rocks and islands are nothing to them (FOE-18, FOE-19).
+    let free = mv === MOVE.thief || (mv === MOVE.fade && f.act[i] === 1);
+    if (!free) own *= weedMult(s, x, y); // TERR-3
     let dx = p.x - x, dy = p.y - y;
     const dist = Math.hypot(dx, dy) || EPS;
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
-      if (mv === MOVE.swimPast) { f.gone[i] = 1; continue; }
+      if (mv === MOVE.swimPast || mv === MOVE.thief) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
@@ -823,6 +865,19 @@ function updateFoes(s) {
         vx = f.hx[i] * f.spd[i]; vy = f.hy[i] * f.spd[i];
         harmless = true; clamp = false;
         break;
+      case MOVE.fade: { // FOE-18: solid, then faded, turn about; it never turns solid inside a rock or island
+        if (!f.act[i] && t >= def.solidSec - EPS) { f.act[i] = 1; f.timer[i] = 0; free = true; }
+        else if (f.act[i] && t >= def.fadeSec - EPS && !solidAt(s, x, y, f.r[i])) { f.act[i] = 0; f.timer[i] = 0; free = false; }
+        if (f.act[i]) { harmless = true; clamp = false; }
+        vx = ux * f.spd[i]; vy = uy * f.spd[i];
+        break;
+      }
+      case MOVE.thief: { // FOE-19
+        harmless = true; clamp = false;
+        const [hx, hy] = thiefWay(s, i, def, dist);
+        vx = hx * f.spd[i]; vy = hy * f.spd[i];
+        break;
+      }
       case MOVE.boss: { // BOSS-2 to BOSS-4: chase, a ring of shots every volleySec, angry from enrageAfterSec
         const angry = bossAngry(d, bossAge(s)), hit = angry ? def.enrageDamageMult : 1;
         f.spd[i] = def.speedPxPerSec * (angry ? def.enrageSpeedMult : 1); f.dmg[i] = def.touchDamage * hit;
@@ -840,7 +895,7 @@ function updateFoes(s) {
       if (isDiving(s, i)) f.pull[i] = 0;
       else { vx = ux * f.pull[i]; vy = uy * f.pull[i]; extraX = 0; extraY = 0; own = 1; }
     }
-    const round = goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
+    const round = free ? null : goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
     if (round) [vx, vy] = round;
     // Its own move, stopping at the ship's edge (it never steers onto the ship).
     let ox = x + (vx * dt + extraX) * own, oy = y + (vy * dt + extraY) * own;
@@ -854,7 +909,7 @@ function updateFoes(s) {
     }
     // Then this tick's crowd push.
     let nx = ox + s.pushX[i], ny = oy + s.pushY[i];
-    const out = pushOut(s, nx, ny, f.r[i]); // TERR-4
+    const out = free ? null : pushOut(s, nx, ny, f.r[i]); // TERR-4
     if (out) { nx = out.x; ny = out.y; }
     f.mvx[i] = nx - x; f.mvy[i] = ny - y;
     f.x[i] = nx; f.y[i] = ny;
@@ -1222,6 +1277,14 @@ function openChest(s) {
   }
 }
 
+// FOE-20: the little ones, evenly round where the big one sank, the first toward +x.
+function split(s, def, x, y) {
+  for (let k = 0; k < def.splitCount; k++) {
+    const a = k * 2 * Math.PI / def.splitCount;
+    spawnFoe(s, def.splitsInto, x + Math.cos(a) * def.splitPx, y + Math.sin(a) * def.splitPx);
+  }
+}
+
 function removeSunk(s) {
   const f = s.foes, d = s.data;
   for (let i = f.n - 1; i >= 0; i--) {
@@ -1233,6 +1296,7 @@ function removeSunk(s) {
     emit(s, EV.SINK, x, y, 0, f.type[i]);
     if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
+    if (f.mv[i] === MOVE.thief && f.aux[i] > 0) dropGem(s, x, y, f.aux[i]); // FOE-19: what it stole, back in one gem
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
     if (def.elite) dropChest(s, x, y); // FOE-5
@@ -1240,6 +1304,7 @@ function removeSunk(s) {
     if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
     s.ship.sunk++;
     removeAt(f, i);
+    if (def.splitsInto) split(s, def, x, y); // FOE-20: they join at the end of the pool, so this pass doesn't meet them
   }
 }
 
@@ -1397,7 +1462,7 @@ function enterPort(s) {
     const o = old.offers[k];
     if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = pool[cardKey(o)]; locked[k] = true; }
   }
-  s.shop = { offers, locked, rerolls: 0 };
+  s.shop = { offers, locked, rerolls: 0, buys: 0 };
   s.tavern = newTavern(); // TAV-3: plays are counted per port
   fillOffers(s);
 }
@@ -1425,6 +1490,8 @@ export function shopPrice(s, item) {
   return Math.floor(d.price[item.kind] * mult);
 }
 
+// SHOP-7: how many more upgrades can be bought at this port.
+export const shopBuysLeft = s => Math.max(0, s.data.shop.buysPerPort - (s.shop ? s.shop.buys : 0));
 // SHOP-5: how many rerolls are left at this port.
 export const shopRerollsLeft = s => Math.max(0, s.data.shop.rerollsPerPort - (s.shop ? s.shop.rerolls : 0));
 
@@ -1436,7 +1503,7 @@ export function offerInfo(s, k) {
   // A Free Upgrade from the Wheel can raise an item that is on offer here: show the level it would give now.
   const now = poolByKey(s)[cardKey(offer)], item = now || offer, price = shopPrice(s, item);
   const waiting = !!(s.tavern && s.tavern.picker); // the Free Upgrade is picked first, so its cards stay true
-  return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && price <= s.ship.gold };
+  return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && shopBuysLeft(s) > 0 && price <= s.ship.gold };
 }
 
 // PORT-3: Cast Off starts the next leg: timer at 0, the ship centred on a clear
@@ -1465,12 +1532,14 @@ function portCommand(s, cmd, arg) {
     case 'buy': { // SHOP-3, LVL-10, GOLD-3
       const o = k >= 0 ? offerInfo(s, k) : null;
       if (!o) return { error: 'no such offer' };
+      if (shopBuysLeft(s) <= 0) return { error: 'no buys left at this port' };
       if (o.waiting) return { error: 'pick the Free Upgrade first' };
       if (!o.inPool) return { error: 'not in the pool any more' };
       if (o.price > p.gold) return { error: 'not enough gold' };
       const r = applyUpgrade(s, o.item);
       if (r.error) return r;
       p.gold -= o.price;
+      sh.buys++;
       sh.offers[k] = null; sh.locked[k] = false;
       return { ok: true };
     }
@@ -1480,6 +1549,7 @@ function portCommand(s, cmd, arg) {
       return { ok: true };
     case 'shopReroll': { // SHOP-5
       const price = d.shop.rerollBase;
+      if (shopBuysLeft(s) <= 0) return { error: 'no buys left at this port' };
       if (shopRerollsLeft(s) <= 0) return { error: 'no reroll left at this port' };
       if (price > p.gold) return { error: 'not enough gold' };
       p.gold -= price;

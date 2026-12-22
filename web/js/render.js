@@ -281,9 +281,7 @@ export function createRenderer(canvas, data) {
       const fr = Math.hypot(p.vx, p.vy) > 1 ? bank.frameAt(ship, time) : 0;
       drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
-    for (let k = 0; k < n; k++) {
-      const i = sorted[k];
-      if (!shipDrawn && f.y[i] > p.y) drawShip();
+    const drawFoe = i => {
       const spr = foeSprites[f.type[i]];
       const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
       const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
@@ -300,8 +298,14 @@ export function createRenderer(canvas, data) {
         bank.draw(b, spr, spr.frames[bank.frameAt(spr, t)], f.x[i], f.y[i], flip, white);
       }
       if (diving) b.globalAlpha = 1;
+    };
+    for (let k = 0; k < n; k++) {
+      const i = sorted[k];
+      if (!shipDrawn && f.y[i] > p.y) drawShip();
+      if (f.mv[i] !== MOVE.thief) drawFoe(i);
     }
     if (!shipDrawn) drawShip();
+    for (let k = 0; k < n; k++) if (f.mv[sorted[k]] === MOVE.thief) drawFoe(sorted[k]); // FOE-19: gulls fly over everything afloat
 
     drawBoarders(s);
 

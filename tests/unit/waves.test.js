@@ -13,7 +13,7 @@ const noGuns = s => { s.guns[0].timer = 1e12; };
 // A wave run: the ship can't sink, level up or shoot, so foes pile up as spawned.
 // No elites, swarms or tuna on any leg unless `patch` puts them back.
 function waveRun(patch, opts = {}) {
-  const s = run(d => { for (const k of ['leg1', 'leg2', 'leg3']) { d.waves[k].elitesAtSec = []; if (d.waves[k].swarm) d.waves[k].swarm.atSec = []; } d.xp.first = 1e9; d.foes.tuna.everySec = 1e9; if (patch) patch(d); }, { waves: true, god: true, ...opts });
+  const s = run(d => { for (const k of ['leg1', 'leg2', 'leg3']) { d.waves[k].elitesAtSec = []; if (d.waves[k].swarm) d.waves[k].swarm.atSec = []; } d.xp.first = 1e9; d.foes.tuna.everySec = 1e9; d.foes.gull.everySec = 1e9; if (patch) patch(d); }, { waves: true, god: true, ...opts });
   noGuns(s);
   return s;
 }

@@ -6,9 +6,9 @@ export const waves = {
     mixPerMin: [
       { raider: 100 },
       { raider: 70, shark: 20, seaHorse: 10 },
-      { raider: 50, shark: 25, seaHorse: 15, fireShip: 10 },
-      { raider: 40, shark: 20, seaHorse: 10, crab: 10, fireShip: 20 },
-      { raider: 30, shark: 25, seaHorse: 10, crab: 10, fireShip: 25 },
+      { raider: 45, shark: 25, seaHorse: 15, fireShip: 10, moonJelly: 5 },
+      { raider: 34, shark: 20, seaHorse: 10, crab: 10, fireShip: 20, moonJelly: 6 },
+      { raider: 24, shark: 25, seaHorse: 10, crab: 10, fireShip: 25, moonJelly: 6 },
     ],
     elitesAtSec: [130, 190],
     elite: 'seaSerpent',
@@ -18,10 +18,10 @@ export const waves = {
     ratePerMin: [1.5, 2.2, 3.0, 3.8, 4.5],
     mixPerMin: [
       { raider: 50, shark: 15, seaHorse: 25, squid: 10 },
-      { raider: 40, shark: 15, seaHorse: 20, crab: 5, squid: 12, mermaid: 8 },
-      { raider: 32, shark: 15, seaHorse: 20, crab: 8, squid: 13, mermaid: 10, sloop: 2 },
-      { raider: 27, shark: 15, seaHorse: 18, crab: 12, squid: 14, mermaid: 11, sloop: 3 },
-      { raider: 24, shark: 14, seaHorse: 16, crab: 14, squid: 15, mermaid: 13, sloop: 4 },
+      { raider: 32, shark: 15, seaHorse: 20, crab: 5, squid: 12, mermaid: 8, moonJelly: 5, ghostShip: 3 },
+      { raider: 22, shark: 15, seaHorse: 20, crab: 8, squid: 13, mermaid: 10, sloop: 2, moonJelly: 5, ghostShip: 5 },
+      { raider: 16, shark: 15, seaHorse: 18, crab: 12, squid: 14, mermaid: 11, sloop: 3, moonJelly: 5, ghostShip: 6 },
+      { raider: 12, shark: 14, seaHorse: 16, crab: 14, squid: 15, mermaid: 13, sloop: 4, moonJelly: 5, ghostShip: 7 },
     ],
     elitesAtSec: [120, 200],
     elite: 'seaSerpent',
@@ -32,10 +32,10 @@ export const waves = {
     ratePerMin: [1.7, 2.4, 3.2, 4.0, 4.7],
     mixPerMin: [
       { raider: 55, shark: 15, crab: 10, fireShip: 10, sloop: 10 },
-      { raider: 42, shark: 17, crab: 10, fireShip: 15, squid: 4, sloop: 12 },
-      { raider: 36, shark: 17, crab: 8, fireShip: 20, squid: 2, mermaid: 4, sloop: 12, whale: 1 },
-      { raider: 31, shark: 17, crab: 8, fireShip: 22, squid: 3, mermaid: 5, sloop: 13, whale: 1 },
-      { raider: 26, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1 }, // and the boss's escorts (BOSS-1)
+      { raider: 39, shark: 17, crab: 10, fireShip: 15, squid: 4, sloop: 12, ghostShip: 3 },
+      { raider: 33, shark: 17, crab: 8, fireShip: 20, squid: 2, mermaid: 4, sloop: 12, whale: 1, ghostShip: 3 },
+      { raider: 28, shark: 17, crab: 8, fireShip: 22, squid: 3, mermaid: 5, sloop: 13, whale: 1, ghostShip: 3 },
+      { raider: 23, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1, ghostShip: 3 }, // and the boss's escorts (BOSS-1)
     ],
     elitesAtSec: [70, 200],
     elite: 'seaSerpent',

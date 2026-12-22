@@ -16,7 +16,7 @@
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull or ?boss is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
-import { createRun, command, offerInfo, shopRerollsLeft, bossIndex, bossAge } from '../engine/sim.js';
+import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
@@ -202,13 +202,14 @@ function renderPort() {
 function renderShop() {
   const p = sim.ship;
   const waiting = sim.tavern && sim.tavern.picker; // the Free Upgrade comes first
-  $('shoptext').textContent = `${p.gold} gold · ${hullText(p)}${waiting ? ' · Pick your Free Upgrade in the Tavern before you buy' : ''}`;
+  const buys = shopBuysLeft(sim); // SHOP-7
+  $('shoptext').textContent = `${p.gold} gold · ${hullText(p)} · ${buys ? `${buys} of ${DATA.shop.buysPerPort} buys left` : 'No buys left at this port'}${waiting ? ' · Pick your Free Upgrade in the Tavern before you buy' : ''}`;
   const left = shopRerollsLeft(sim), rp = DATA.shop.rerollBase; // SHOP-5
   offerEls.forEach((el, k) => {
     const o = offerInfo(sim, k);
     el.classList.toggle('sold', !o);
     el.classList.toggle('locked', !!(o && o.locked));
-    const t = o ? cardText(DATA, o.item) : { title: 'Sold', tag: '', body: left ? 'Reroll for a new offer.' : 'No more here at this port.' };
+    const t = o ? cardText(DATA, o.item) : { title: 'Sold', tag: '', body: left && buys ? 'Reroll for a new offer.' : 'No more here at this port.' };
     el.querySelector('b').textContent = t.title;
     el.querySelector('i').textContent = t.tag;
     el.querySelector('.what').textContent = t.body;
@@ -222,7 +223,7 @@ function renderShop() {
     lock.classList.toggle('on', !!(o && o.locked));
   });
   $('shopreroll').textContent = left ? `Reroll (${rp} gold)` : 'Reroll used';
-  $('shopreroll').disabled = !left || rp > p.gold;
+  $('shopreroll').disabled = !left || !buys || rp > p.gold;
   $('repair').textContent = `Repair +${DATA.shop.repairHull} hull (${DATA.shop.repairPrice} gold)`;
   $('repair').disabled = p.hull >= p.maxHull || DATA.shop.repairPrice > p.gold;
 }

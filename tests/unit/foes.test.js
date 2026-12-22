@@ -285,7 +285,7 @@ test('FOE-14 a Tuna is harmless, swims straight at where the ship was when it sp
 });
 
 test('FOE-15 one Tuna spawns on the ring at each whole multiple of foes.tuna.everySec, ignoring the caps', () => {
-  const s = run(d => { d.caps.maxAlive = [0, 0, 0]; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
+  const s = run(d => { d.caps.maxAlive = [0, 0, 0]; d.waves.leg1.elitesAtSec = []; d.foes.gull.everySec = 0; }, { waves: true, god: true });
   noGuns(s);
   const every = F.tuna.everySec * HZ;
   ticks(s, every - 1);

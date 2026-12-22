@@ -2,6 +2,21 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: three new foes, smoother turning, 4 buys a port, a stronger Swivel Gun (0.4.0)
+
+By Corvin, the plain bot, `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`. Each column adds to the one before it, except the ghosts column, which was undone.
+
+| Ship | 0.3.3 | + the foes | + turning and 4 buys | + weaker ghosts | **0.4.0**: first ghosts, stronger Swivel Gun | Target | Doubloons a run | Stuck runs |
+|---|---|---|---|---|---|---|---|---|
+| Sloop | 43% | 43% | 52% | 67% | **62%** (74 of 120) | 35% to 55% | 76 | 0 |
+| Brigantine | 58% | 40% | 44% | 47% | **59%** (71) | 55% to 60% | 77 | 0 |
+| Frigate | 64% | 60% | 68% | not run | **68%** (82) | 60% to 65% | 89 | 0 |
+
+- **The Sloop and the Frigate are over their targets**, and the Sloop wins as often as the Brigantine. Left as it is for now: 120 runs can be off by about 9 points either way, and the new boss fight (0.4.2) changes every number here. To be put right in the balance pass, or sooner if people find it too easy. The owner, on 0.3.3, sank on leg 2.
+- The Swivel Gun's share of the damage on the Brigantine went from 3.1% to 5.3%. The bot never aims the bow.
+- With the ghosts at 35 hit points, 10 damage and fewer of them, the stronger gun gave 66%, 59% and 68%.
+- Not checked: the swipe from an iPhone's edge (MOVE-12), and how turning feels under a thumb.
+
 ## 2026-12-22: seaweed, rocks and islands (0.3.3)
 
 The bot (`npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`), which steers round rocks and islands and mildly away from seaweed. Nothing was tuned: every ship is inside its target.

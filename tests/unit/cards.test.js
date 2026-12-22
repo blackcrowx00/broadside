@@ -41,7 +41,7 @@ test('CREW-1 every crew member has an icon and plain words with its number', () 
 
 test('GUN-12 GUN-13 GUN-14 what each level adds, in words', () => {
   const all = id => W[id].levels.map((_, k) => cardText(DATA, { kind: 'weaponLevel', id, level: k + 2 }).body);
-  assert.deepEqual(all('swivelGun'), ['+1 damage', '−15% cooldown', '+1 shot', '+1 damage', '+1 pierce', '−15% cooldown', '+1 shot']);
+  assert.deepEqual(all('swivelGun'), ['+2 damage', '−15% cooldown', '+1 shot', '+2 damage', '+1 pierce', '−15% cooldown', '+1 shot']);
   assert.deepEqual(all('grapeshot'), ['+1 pellet', '+2 damage', '+15 range', '−15% cooldown', '+2 pellets', '+2 damage', '+1 pierce']);
   assert.deepEqual(all('chainShot'), ['+4 damage', '+2 pierce', '−15% cooldown', '+1 chain', '+2 pierce', '+6 damage', '+1 chain']);
 });

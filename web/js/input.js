@@ -16,6 +16,11 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
     if (onButton || !canStartPad()) return;
     if (padDown(pad, e.pointerId, e.clientX, e.clientY, false)) e.preventDefault();
   }, { passive: false });
+  // An iPhone can take a swipe that starts at the screen's edge for "go back" and cancel the
+  // touch, which stops the ship. Claiming the touch here is meant to prevent that (MOVE-12).
+  addEventListener('touchstart', e => {
+    if (e.cancelable && canStartPad() && !(e.target.closest && e.target.closest('button, input, a'))) e.preventDefault();
+  }, { passive: false });
   addEventListener('pointermove', e => { if (e.pointerId === pad.id) { padMove(pad, e.pointerId, e.clientX, e.clientY); e.preventDefault(); } }, { passive: false });
   const lift = e => padUp(pad, e.pointerId);
   addEventListener('pointerup', lift);

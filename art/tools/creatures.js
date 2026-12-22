@@ -209,3 +209,41 @@ export function tuna() {
     return rows(foamAt(g, WL, f, extra));
   });
 }
+
+// ---------- moon jelly, 18 x 20, 4 frames, and the little one, 10 x 11 (FOE-20): a pale bell that pulses ----------
+const PALE = ['3', 's', 'E'];
+export function jelly(big) {
+  const w = big ? 18 : 10, h = big ? 20 : 11, cx = w / 2, R = big ? 7.4 : 4;
+  return [0, 1, 2, 3].map(f => {
+    const open = [0, 0.7, 0, -0.7][f] * (big ? 1 : 0.6), P = [], top = big ? 7.5 : 4.4;
+    const arms = big ? [-4.6, -1.6, 1.6, 4.6] : [-1.8, 1.8];
+    arms.forEach((dx, k) => {
+      const sway = S(f * PI / 2 + k * 1.3) * (big ? 1.2 : 0.7), y0 = top + (big ? 2.5 : 1.4), y1 = h - 2 - (k % 2) * (big ? 1.6 : 0);
+      P.push(...chain('arm' + k, [[cx + dx, y0, 1], [cx + dx + sway, (y0 + y1) / 2, 1], [cx + dx - sway * 0.6, y1, 1]], big ? 0.95 : 0.7, 0.5, VIOLET));
+    });
+    P.push(ell('bell', [cx, top, 5], [R + open, (big ? 5 : 3) - open * 0.5, 4], PALE));
+    const g = finish(sculpt(w, h, P, { water: h }), { gap: 1.2 });
+    const ey = Math.round(top + (big ? 0.6 : 0)), ex = big ? [cx - 3, cx + 2] : [cx - 2, cx + 1];
+    for (const x of ex) { set(g, Math.floor(x), ey, 'O'); if (big) set(g, Math.floor(x), ey - 1, 'O'); }
+    if (big) { set(g, cx - 4, ey + 1, 'q'); set(g, cx + 3, ey + 1, 'q'); }
+    return rows(g);
+  });
+}
+
+// ---------- thieving gull, 22 x 16, 4 frames: wings up, level, down, level; a sack in its feet (FOE-19) ----------
+const GULL = ['n', 'S', 'E'];
+export function gull() {
+  return [0, 1, 2, 3].map(f => {
+    const up = [-5.5, -1, 4, -1][f], P = [];
+    P.push(flat('far', [[9, 7], [6.5, 7 + up * 0.8], [3.5, 6.6 + up * 0.9], [7, 8.4]], 1, [-0.2, -0.4, 1], ['M', 'n', 'N']));
+    P.push(flat('tail', [[6, 7.4], [1.4, 6.6], [1.8, 9.4], [6, 9.2]], 2, [-0.2, -0.3, 1], GULL));
+    P.push(ell('body', [10.4, 8.4, 4], [5.4, 2.6, 3], GULL));
+    P.push(ell('head', [16, 6.8, 5], [2.6, 2.4, 2.6], GULL));
+    P.push(flat('wing', [[8, 7], [9.6, 7 + up], [13, 6.6 + up * 0.95], [13, 8]], 8, [-0.3, -0.5, 1], ['M', 'n', 'N']));
+    const g = finish(sculpt(22, 16, P, { water: 16 }), { gap: 1.2 });
+    for (const [x, y, c] of [[17, 6, 'O'], [19, 7, 'f'], [20, 7, 'f'], [19, 8, 'y'], [16, 5, 'R'], [15, 5, 'R'], [14, 5, 'r']]) set(g, x, y, c); // an eye, a beak and a red bandana
+    const sack = ['.OO.', 'OtTO', 'OTTO', '.OO.'];
+    sack.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') set(g, 9 + i, 11 + j, c); }));
+    return rows(g);
+  });
+}

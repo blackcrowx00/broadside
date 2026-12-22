@@ -14,7 +14,7 @@ const HZ = DATA.sim.tickHz, B = DATA.boss;
 const T = sec => Math.round(sec * HZ);
 // A run at the boss, which has been alive `age` ticks; no waves, no guns, no crates, and the boss far off and out of the way.
 function atBoss(age, patch, opts = {}) {
-  const s = run(d => { d.flotsam.everySec = 0; d.foes.tuna.everySec = 0; if (patch) patch(d); }, { bossAge: age / HZ, ...opts });
+  const s = run(d => { d.flotsam.everySec = 0; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; if (patch) patch(d); }, { bossAge: age / HZ, ...opts });
   for (const g of s.guns) g.timer = 1e12;
   const i = bossIndex(s);
   s.foes.x[i] = s.ship.x + 1e6; s.foes.y[i] = s.ship.y;

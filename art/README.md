@@ -122,6 +122,10 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `whale` | 48×32 | 4 (tail up, spout) |
 | | `tuna` | 24×16 | 4 (a happy hop); harmless |
 | | `moonJelly`, `littleJelly` | 18×20, 10×11 | 4 (the bell pulses); the big one splits into three little ones |
+| | `warDrummer` | 24×24 | 4 (sticks up and down) |
+| | `bombBarge` | 32×24 | 3 (a lit fuse) |
+| | `snapper`, `snapperShut` | 26×18 | 4 (swims), 2 (the shut shell rocks); one anchor |
+| | `crabNest` | 30×24 | 4 (a claw snaps, eyes blink); sits on an island |
 | | `gull` | 22×16 | 4 (flaps); it steals gems and is drawn over everything afloat |
 | `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left) |
 | `pickups.js` | `gemSmall` / `gemMedium` / `gemLarge` | 8 / 12 / 16 | 3 each (sparkle) |

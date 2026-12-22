@@ -86,7 +86,7 @@ test('TERR-3 seaweed slows the ship by terrain.seaweed.slowPct while its middle 
 });
 
 test('TERR-3 seaweed slows every kind of foe and the boss the same way, on top of a slow from a weapon', () => {
-  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull'), DATA.boss.id]) { // a gull flies: FOE-19
+  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull' && t !== 'crabNest'), DATA.boss.id]) { // a gull flies: FOE-19
     const go = list => { const s = sea(list, null, { leg: 3 }), u = spawnFoe(s, type, 200, 0); step(s, IDLE); return 200 - s.foes.x[foeIndex(s, u)]; };
     const free = go([]), slow = go([['seaweed', 200, 0, 44]]);
     assert.ok(Math.abs(free) > 0.01 && near(slow, free * KEEP, 1e-9), `${type}: ${free} -> ${slow}`);
@@ -122,7 +122,7 @@ test('TERR-4 rocks and islands stop the ship dead ahead, hurt nothing, and let i
 });
 
 test('TERR-4 TERR-5 no foe is ever inside a rock or island or hurt by one; each goes round it and reaches the ship, and tuna swim past', () => {
-  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull'), DATA.boss.id]) for (const y of [0, 7, -25]) {
+  for (const type of [...Object.keys(DATA.foes).filter(t => t !== 'gull' && t !== 'crabNest'), DATA.boss.id]) for (const y of [0, 7, -25]) {
     const s = sea([['island', 120, 0, 40]], d => { d.boss.shotDamage = 0; d.foes.ghostShip.solidSec = 1e9; }, { leg: 3, god: true }), u = spawnFoe(s, type, 220, y), b = s.terrain.all[0];
     const hp = s.foes.hp[foeIndex(s, u)], r = s.foes.r[foeIndex(s, u)];
     let nearest = Infinity;
@@ -136,7 +136,7 @@ test('TERR-4 TERR-5 no foe is ever inside a rock or island or hurt by one; each 
     }
     const def = DATA.foes[type];
     if (!def || !['swimPast', 'keepDistance'].includes(def.move)) assert.ok(nearest <= r + R + DATA.crowd.touchSlackPx + 1e-6 || type === 'fireShip' && nearest < 40, `${type} from y ${y}: got to ${nearest.toFixed(1)}`);
-    else assert.ok(nearest < 120, `${type} from y ${y}: got past (${nearest.toFixed(1)})`);
+    else assert.ok(nearest < (def.holdRangePx || 119) + 1, `${type} from y ${y}: got past (${nearest.toFixed(1)})`);
   }
 });
 

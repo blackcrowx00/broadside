@@ -282,3 +282,20 @@ export function shark() {
 }
 
 // Fort Barnacle moved to boss.js in art pass 2 (the pass 1 drawing is kept for the review page in art/review/boss-pass1.js).
+
+// ---------- war drummer, 24 x 24, 4 frames (FOE-21): a rowboat with a big drum, sticks up, down, up, down ----------
+export function drummer() {
+  return [0, 1, 2, 3].map(f => {
+    const g = fromRows(BOAT), hit = f % 2;
+    paste(g, fromRows(RAIDER), 3, 3);
+    const drum = ['..OOOOOO..', '.OSSSSSSO.', 'OSSEEEESsO', 'OcSSSSSScO', 'OYccccccYO', 'ORYRRRRYRO', 'ORRYRRYRrO', 'ORRRYYRRrO', '.OrrrrrrO.', '..OOOOOO..'];
+    drum.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') set(g, 11 + x, 5 + y + (hit ? 1 : 0), c); }));
+    paste(g, fromRows(BOAT.slice(13, 19)), 0, 13);
+    // two sticks with pale knobs
+    const sticks = hit ? [[10, 6], [11, 6], [12, 6], [13, 7]] : [[10, 6], [11, 4], [12, 3], [13, 1]];
+    sticks.forEach(([x, y], k) => { set(g, x, y, k === 3 ? 'E' : 'h'); if (k === 3) { set(g, x + 1, y, 'E'); set(g, x, y - 1, 'O'); set(g, x + 1, y - 1, 'O'); } });
+    if (hit) for (const [x, y] of [[21, 4], [23, 6], [9, 2]]) set(g, x, y, 'u'); // the boom
+    for (const [x, y] of [[[19, 18], [20, 17], [0, 17], [1, 18]], [[20, 18], [21, 17], [0, 18], [2, 19]]][hit]) if (get(g, x, y) === '.') set(g, x, y, 'L');
+    return rows(g);
+  });
+}

@@ -153,6 +153,11 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
   ['moonJelly', { w: 18, h: 20, anchor: [9, 13], fps: 4, frames: C.jelly(true) }, 'Moon Jelly, 18 x 20: a pale bell that pulses; it splits into three when sunk (FOE-20).'],
   ['littleJelly', { w: 10, h: 11, anchor: [5, 7], fps: 5, frames: C.jelly(false) }, 'Little Jelly, 10 x 11: what a Moon Jelly splits into.'],
   ['gull', { w: 22, h: 16, anchor: [10, 15], fps: 8, frames: C.gull() }, 'Thieving Gull, 22 x 16: flies with a red bandana and a sack for the gems it steals (FOE-19).'],
+  ['warDrummer', { w: 24, h: 24, anchor: [12, 18], fps: 5, frames: E.drummer() }, 'War Drummer, 24 x 24: a rowboat with a big drum; the sticks go up and down (FOE-21).'],
+  ['bombBarge', { w: 32, h: 24, anchor: [16, 19], fps: 5, frames: C.barge() }, 'Bomb Barge, 32 x 24: a flat barge with a fat mortar and a lit bomb (FOE-22).'],
+  ['snapper', { w: 26, h: 18, anchor: [12, 14], fps: 5, frames: C.snapper(false) }, 'Snapper Turtle, 26 x 18: swimming (FOE-23).'],
+  ['snapperShut', { w: 26, h: 18, anchor: [12, 14], fps: 3, frames: C.snapper(true) }, 'Snapper Turtle with its shell shut, 26 x 18, same anchor.'],
+  ['crabNest', { w: 30, h: 24, anchor: [15, 17], fps: 3, frames: C.crabNest() }, 'Crab Nest, 30 x 24: a heap on an island with eyes in the dark (FOE-24).'],
 ]);
 
 writeFile('boss.js', 'Bosses.', [

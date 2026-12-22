@@ -8,6 +8,10 @@ Newest first. Each entry: date, decision, reason.
 - **Fort Barnacle stays the last boss and the Kraken becomes the first whirlpool boss.** (Corvin's reading; the owner then said yes.) Until now the Kraken was planned as a random last boss (0.4.3). Reason: the owner put Fort Barnacle at level 3 and the other bosses in whirlpools.
 - **A whirlpool fight lasts 75 seconds at most** (WHIRL-12). Reason: the owner: "75 is fine let's see how it goes". Look at it again after they play it.
 - **The owner's other ideas are on the Lab wall in crows-nest-hq and are not started:** more bosses, rogue wave, tornado, breakable spiky rocks, caves on foot, a start island and more Shipyard upgrades.
+## 2026-12-22 (Corvin: four more foes, 0.4.1)
+- **Starting numbers for the War Drummer, Bomb Barge, Snapper Turtle and Crab Nest** (FOE-21 to FOE-24). In the wave tables they take the place of some Raiders and Crabs, so the wave rates stay the same; nests and their crabs come on top.
+- **Bombs show a ring for their whole flight, and any ship can sail out of it, even from a standstill in seaweed** (a data check). Reason: the owner wants attacks that light up first; the new boss will use the same bombs and rings.
+- **The WAVE-10 test counts two seeds together.** Reason: with the new table, seed 1 alone landed 4.4 standard deviations out on one count; over 12 seeds the shares were right (1 miss in 1,116 checks). The limit itself is unchanged.
 
 ## 2026-12-22 (the owner and Corvin: the big fleet, 0.4.0)
 - **All 6 ships, 4 kinds of upgrade, 8 foes and 2 bosses from the Lab's idea page get built.** Reason: the owner ticked every one. Prices and numbers there are first guesses, to be tuned.

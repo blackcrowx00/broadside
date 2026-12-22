@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Tern, the Shipyard)
+- **Readings of section 8, for Skua to confirm** (no rule text was changed):
+  - **Refund All pays at today's prices** (META-4). The save holds ranks, not what was paid (META-6), so this is exactly what was spent only while the costs stay the same. If the balance pass changes a cost, ranks bought before it refund at the new price; decide then whether the save should also hold what was spent.
+  - **A rank over the max counts as the max**, in a run and in a refund (META-3). Lowering a `maxRanks` later would lose the doubloons spent above it.
+  - **An upgrade this version doesn't know has no effect, isn't refunded, and stays in the save** (META-6). Reason: it comes from a newer version.
+  - **A replay needs the ranks as well as the seed and inputs** (DET-7, RUN-9). `results()` now carries `ranks`; the results screen shows only the seed.
+  - **The Shipyard works on pages opened with test options.** It spends real doubloons there; only the test run's own doubloons aren't banked (RUN-8).
+- **The bot sails with 0 ranks**, in `npm run simulate`, `npm run playtest` and `?auto=1` (even if the phone's save has ranks). Reason: balance numbers stay comparable. `--ranks` turns them on for a playtest.
+- **A change is written, read back and only then shown.** If that fails, nothing is bought or refunded. A run's doubloons that can't be saved read "not saved", and the bank shown is what the phone holds. Reason: the screen must never promise doubloons a reload would lose.
+- **Shipyard buttons ignore taps for `levelUp.inputLockSec` (0.4 s) after each change**, as in the tavern; Back always works. Reason: a double tap must not buy twice.
+- **`web/data/meta.js` still has a comment saying every rank is 0 until this screen exists.** It is Skua's file, so it is left for Skua to update.
+
 ## 2026-12-22 (Tern, the tavern)
 - **Readings of section 7, for Skua to confirm** (no rule text was changed):
   - **Leave during a High Tide play cashes out** (TAV-10, HT-6): the same Cash Out, with the same fair rounding; the button then reads "Cash out and leave", and the port screen says what was paid. Cast Off and Quit do the same. Reason: PORT-4 says nothing is lost by leaving.

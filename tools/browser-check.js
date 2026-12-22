@@ -8,8 +8,8 @@
 // chest reveal (no ticks, one tap ends it, it ends by itself, turning the phone
 // upright doesn't close it), the whole run (the Storm Front banner and the Port
 // Buoy, the port with the Shipwright, the Tavern and Cast Off, the tavern by
-// keyboard and with reduced motion, the boss, Victory, the sunk screen, the results and the banked doubloons), and
-// the game loads and plays offline. It also measures frames per second with a
+// keyboard and with reduced motion, the boss, Victory, the sunk screen, the results and the banked doubloons), the Shipyard
+// (by keyboard, a double tap, the confirm step, a refund), and the game loads and plays offline. It also measures frames per second with a
 // few hundred foes (a rough guide: headless Chromium draws in software).
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -379,12 +379,49 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 1 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
   ok(await inside(page, 'over'), 'the results fit an iPhone SE');
   const ob = await buttonsOf(page, 'over');
-  ok(ob.length === 1 && ob[0].w >= 44 && ob[0].h >= 44, 'results: Sail again, 44 px');
+  ok(ob.map(b => b.text).join() === 'Sail again,Shipyard' && ob.every(b => b.w >= 44 && b.h >= 44), 'results: Sail again and Shipyard, 44 px');
   await page.tap('#over [data-again]');
   ok((await page.textContent('#bank')).includes('15 doubloons'), 'the title screen shows the bank');
   await page.reload();
   ok((await page.textContent('#bank')).includes('15 doubloons'), 'and it is still there after a reload');
   ok(page.errors.length === 0, `boss and Victory: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  await context.close();
+}
+{
+  // The Shipyard from the title, by keyboard and by touch (META-3 to META-6).
+  const { context, page } = await newPage(2, { width: 667, height: 375 });
+  await page.goto(base);
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 250, ranks: { spareCharts: 99, bogus: -2 } })));
+  await page.reload();
+  const LOCK = 450, saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
+  ok((await page.textContent('#bank')) === '250 doubloons banked', 'the title shows the bank');
+  await page.focus('#title [data-yard]');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#shipyard:not([hidden])');
+  const b = await buttonsOf(page, 'shipyard');
+  ok(b.length === 7 && b.every(x => x.w >= 44 && x.h >= 44) && await inside(page, 'shipyard'), `the Shipyard fits an iPhone SE, ${b.length} buttons all 44 px`);
+  ok(b.some(x => x.disabled && x.text === 'Max rank'), 'a rank over the max in the save counts as the max');
+  ok(await page.evaluate(() => document.activeElement.classList.contains('buy')), 'the keyboard starts on a Buy button');
+  await page.keyboard.press('Enter');
+  ok((await saved()).doubloons === 250, 'taps in the first 0.4 s buy nothing');
+  await sleep(LOCK);
+  await page.keyboard.press('Enter');
+  ok((await saved()).doubloons === 210 && (await saved()).ranks.hullPlanks === 1, 'Enter buys Hull Planks and it is saved at once');
+  await sleep(LOCK);
+  await page.dispatchEvent('#yardcards .upgrade:nth-child(1) .buy', 'click'); await page.dispatchEvent('#yardcards .upgrade:nth-child(1) .buy', 'click');
+  ok((await saved()).ranks.hullPlanks === 2, 'a double tap buys only once');
+  await page.setViewportSize({ width: 375, height: 667 }); await sleep(200);
+  await page.setViewportSize({ width: 667, height: 375 }); await sleep(LOCK);
+  ok(await page.isVisible('#shipyard'), 'turning the phone comes back to the Shipyard');
+  await page.tap('#yardrefund');
+  await sleep(LOCK);
+  ok((await saved()).ranks.hullPlanks === 2 && await page.evaluate(() => document.activeElement.id === 'yardno'), 'Refund All asks first, with "Keep my ranks" in focus');
+  await page.tap('#yardyes');
+  ok((await saved()).doubloons === 150 + 40 + 60 + 270, 'the refund gives every doubloon back');
+  await page.tap('#yardback');
+  await page.waitForSelector('#title:not([hidden])', { timeout: 2000 }).catch(() => {});
+  ok(await page.isVisible('#title') && (await page.textContent('#bank')) === '520 doubloons banked', 'Back to the title, with the new bank');
+  ok(page.errors.length === 0, `Shipyard: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }
 {

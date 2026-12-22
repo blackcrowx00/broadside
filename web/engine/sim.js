@@ -17,10 +17,11 @@
 // rules), evolutions (EVO rules), and the whole run: the Storm Front and the
 // Port Buoy (STORM rules), the port and the Shipwright (PORT, SHOP rules),
 // Fort Barnacle (BOSS rules), and the run's end and results (RUN rules,
-// META-1). The tavern games live in tavern.js. The Shipyard comes later in the
-// Content phase.
+// META-1). The tavern games live in tavern.js. The Shipyard's
+// ranks and costs live in shipyard.js.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
+import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
@@ -102,17 +103,6 @@ export function weaponKind(data, id) {
 // The run is still being played: at sea, in the level-up picker, in a chest reveal or in port.
 export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'port';
 
-// META-5, RUN-2: the bonuses Shipyard ranks give ({ upgradeId: rank }), as crew-style effect keys.
-export function shipyardBonus(data, ranks = {}) {
-  const out = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, rerolls: 0 };
-  const yard = (data.meta && data.meta.shipyard) || {};
-  for (const id in yard) {
-    const r = Math.max(0, Math.min(yard[id].maxRanks, ranks[id] | 0));
-    for (const k in out) if (typeof yard[id][k] === 'number') out[k] += yard[id][k] * r;
-  }
-  return out;
-}
-
 // opts: seed, leg (1-based, default 1; a later leg is for testing), waves (default
 // true; false = tests place their own foes), god (the ship can't be hurt; for bots
 // and stress tests), stressTarget (keep this many foes alive, ignoring waves and
@@ -148,8 +138,8 @@ export function createRun(data, opts = {}) {
     },
     // The ship's stats from crew and Shipyard (CREW-2 to CREW-4); recomputeStats fills them.
     stats: {},
-    // Shipyard bonuses (META-5) from the save's ranks. The Shipyard screen comes in a later phase, so the ranks are 0 for now.
-    shipyard: shipyardBonus(data, opts.ranks),
+    // The Shipyard ranks this run began with (a copy: a later buy can't change it) and their bonuses (META-5).
+    ranks: cleanRanks(data, opts.ranks), shipyard: shipyardBonus(data, opts.ranks),
     weaponIds, crewIds: idsOf(data.crew),
     // Damage per weapon for the results (RUN-9): total dealt and ticks owned, by dmgIds index.
     dmgIds, dmgTotal: new F64(dmgIds.length), dmgTicks: new F64(dmgIds.length),
@@ -1386,7 +1376,7 @@ export function results(s) {
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     doubloons: doubloonsFor(d, s.goldEarned, win),
-    seed: s.seed, damage,
+    seed: s.seed, ranks: { ...s.ranks }, damage, // DET-7: a replay needs the seed, the inputs and the ranks
   };
 }
 

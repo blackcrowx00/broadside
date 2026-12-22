@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.2.2: the Shipyard (2026-12-22)
+- Spend doubloons between runs, from the title or the results screen: Hull Planks, Gun Crew, Sail Cloth, Long Glass and Spare Charts. Ranks last for good and help every new run.
+- Refund All gives every doubloon back, so no choice is a mistake.
+- If the phone can't save (storage full or blocked), the game says so.
+
 ### 0.2.1: the tavern (2026-12-22)
 - The Tavern is open in port: High Tide (guess higher or lower) and the Wheel of the Four Winds. In-run gold only, the odds always on screen, 3 plays a port.
 

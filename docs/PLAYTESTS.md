@@ -2,6 +2,74 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: The seven new evolutions (0.2.7)
+
+**The main finding: the bot almost never sees an evolution. It evolved something in 1 of 120 runs, and only 7 of the 120 ended with a weapon at level 8.** An evolution needs a level 8 weapon, its crew member and a chest on leg 2 or 3, all at once. Two things stop it:
+
+1. **Hardly any chests are opened after leg 1.** Sixty of the same seeds, counted closely:
+
+   | Leg | Elites that came | Sunk by the ship | Chests opened |
+   |---|---|---|---|
+   | 1 (too early to evolve) | 120 | 96 | 38 |
+   | 2 | 111 | 48 | 12 |
+   | 3 | 68 | 54 | 33 |
+
+   On leg 2 more than half the elites are never sunk (400 hit points × 2.4), and three in four of the chests they do drop are never picked up. The bot only goes for a pickup within 160 px, and the Storm Front pulls in gems, coins and packs but not chests (STORM-2). Over all 120 runs, 62 never opened a chest on leg 2 or 3.
+2. **The upgrades are spread too thin.** A run ends at level 27 on average, so it gets about 26 cards and 5 or 6 buys in port. The bot fills almost every slot (5.9 weapons, 5.9 crew) and ends with 18.8 weapon levels in all, about 3 a weapon. One weapon at level 8 takes 7 picks of the same card. The best weapon aboard was level 4.4 on average when a leg 2 chest opened, and 5.3 for a leg 3 chest.
+
+**Is it only the bot's picking? Partly.** A side test on the same 120 seeds used a bot that always raises one recipe weapon and takes its crew member (few other weapons). A full recipe was ready in 26 runs, and **12 of 120 evolved**. It won about as often (29). In 11 of the 26 the recipe was first ready in a storm, just after the leg's last elite. Most of the runs that aim for an evolution still miss it.
+
+**`evo.minLeg` (2) is not what holds it back.** Neither bot opened a leg 1 chest with a full recipe ready. The elite times matter more: leg 2's come at 120 and 200 s, so a recipe finished late in leg 2 waits for leg 3, whose elites come at 70 and 200 s.
+
+For the balance pass, the levers this points at: chests that come to the ship (or in with the storm), elite hit points on legs 2 and 3, when elites come, and how strongly cards favour what is aboard (`levelUp.ownedWeightMult`). Nothing was tuned.
+
+### Whole runs
+
+By Tern, with the build. `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a play pass and an unsinkable cover pass (240 runs), 0 Shipyard ranks, no tavern.
+
+| Play pass, 120 seeds | Wins | Sunk on leg 1 / 2 / 3 | Level, end of leg 2 / at the boss | Worst coverage, leg 1 / 2 / 3 | Doubloons | Stuck |
+|---|---|---|---|---|---|---|
+| 0.2.6 | 29 (24%) | 0 / 47 / 44 | 21.1 / 26.9 | 27.1% / 30.7% / 35.8% | 58 | 0 |
+| **0.2.7** | **28 (23%)** | **0 / 47 / 45** | **21.1 / 26.8** | **27.1% / 30.7% / 35.8%** | **57** | **0** |
+
+- **Almost the same runs as 0.2.6**, as expected when only one run evolves. Wins stay under the 35% to 55% target.
+- **Unsinkable pass:** worst coverage 25.8%, 32.3% and 40.6% by leg. Lull misses (CAP-7): 210, as before.
+- **Boss fight:** 239 s on average, 205 s in wins.
+
+### Boss time, started already evolved
+
+`npm run playtest -- --seeds 24 --setups caps --evolved all`: 24 seeds for each evolution, whole runs from leg 1, 432 runs, 0 stuck. The ship starts with the evolution, its crew member at level 1 and the usual Deck Cannons at level 1 (Thunder Battery takes their place). **Such a ship is evolved two legs earlier than a real one can be, so the win rates are far too high. Only compare them with each other.** The share is the evolution's part of an unsinkable run's damage.
+
+| Started with | Wins of 24 | Boss fight in wins: mean (range) | Unsinkable: mean (range) | Share |
+|---|---|---|---|---|
+| Thunder Battery (old) | 22 | 63 s (35 to 96) | 62 s (33 to 104) | 63% |
+| **Starfall** | 21 | **66 s (39 to 111)** | 72 s (42 to 108) | 66% |
+| Tide-Taker Line | 20 | 104 s (55 to 187) | 115 s (49 to 199) | 58% |
+| Blackpowder Wake (old) | 15 | 108 s (62 to 170) | 126 s (64 to 182) | 28% |
+| Mast Breaker | 15 | 115 s (50 to 210) | 140 s (47 to 214) | 41% |
+| Storm Parrot | 16 | 125 s (67 to 217) | 125 s (56 to 247) | 23% |
+| Scrap Storm | 21 | 141 s (43 to 252) | 165 s (66 to 322) | 33% |
+| Boarding Party | 19 | 163 s (40 to 285) | 168 s (70 to 294) | 28% |
+| Ram Battery | 19 | 202 s (82 to 329) | 225 s (91 to 344) | 8% |
+| Nothing evolved (same 24 seeds) | 8 | 188 s | 298 s (133 to 445) | |
+
+- **Starfall is the only new one as fast as Thunder Battery** (54 to 90 s in the 0.1.9 report, 35 to 96 s here). Whatever is done to one should be weighed for the other.
+- **Ram Battery does little for the bot**, which keeps away from foes and never aims the bow. Judge it with people, like the Swivel Gun.
+- With 24 seeds each, gaps of 20 s or so in the boss time can be luck.
+
+### Sim time a frame
+
+Leg 3's foes held at a fixed number, unsinkable bot, 60 s each, on this computer (other work was running, so these are on the high side). A frame has 16.7 ms.
+
+| Weapons | 240 foes: mean, slowest 1% | 600 foes: mean, slowest 1% |
+|---|---|---|
+| Deck Cannons level 8 | 0.34, 0.56 ms | 0.57, 0.81 ms |
+| All six new weapons, level 8 | 0.31, 0.58 ms | 0.61, 1.06 ms |
+| Starfall, Mast Breaker, Scrap Storm, Tide-Taker, Boarding Party, Storm Parrot | 0.37, 0.66 ms | 0.68, 1.10 ms |
+| Starfall, Mast Breaker, Scrap Storm, Tide-Taker, Thunder Battery, Blackpowder Wake | 0.36, 0.51 ms | 0.65, 1.17 ms |
+
+In the browser, six evolved weapons ran at 60 fps with 240 and 600 foes. This is a computer, not a phone.
+
 ## 2026-12-22: The six new weapons and four new crew (0.2.6)
 
 By Tern, with the build. Ran `npm run playtest -- --seeds 120 --setups caps`: 120 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 240 runs, 0 Shipyard ranks, no tavern. Nothing was tuned.

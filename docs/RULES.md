@@ -7,7 +7,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - Every rule has an ID. Tern writes one test per ID, with the ID in the test name. Petrel tests against the same IDs.
 - Numbers are data keys, written like `leg.durationSec` (270): the key, then its starting value. Every key is listed in [Starting values](#starting-values) with the `web/data/` file it lives in. Code never holds the number.
 - Cannons firing all around the ship, the surges and lulls, and the screen limits are the owner's decisions (2026-12-20). Lulls and caps still sit behind data switches (WAVE-7, CAP-6) so Petrel can play with and without. The side-cannon rules are kept as an unused alternate ([GUN-S](#unused-alternate-side-cannons)).
-- Sections 1 to 9 are the game as built or being built. Section 10 holds the rest of the Content phase, with its own table of the numbers not built yet; legs 2 and 3 (0.2.4), the four new crew and the first three new weapons (0.2.5), and the other three (0.2.6) there are built.
+- Sections 1 to 9 are the game as built or being built. Section 10 holds the rest of the Content phase, with its own table of the numbers not built yet; legs 2 and 3 (0.2.4), the four new crew and the first three new weapons (0.2.5), the other three (0.2.6), and the seven new evolutions (0.2.7) there are built.
 - **Words:** *world px* are the game's own pixels (art is drawn at whole-number zoom on top). A *tick* is one fixed simulation step. *Foes* are enemies. The *reference view* is the fixed-size patch of sea around the ship that the simulation treats as "the screen" (DET-6).
 
 ## 1. The run
@@ -354,9 +354,9 @@ Shipyard v1 (`web/data/meta.js`):
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
 - **DET-7** The run seed is part of the results (RUN-9), so any run can be replayed from its seed and input log.
 
-## 10. Content rules (not built yet)
+## 10. Content rules (hulls, looks and paint not built yet)
 
-Written 2026-12-22 for the rest of Phase 3. Nothing in this section is in the game until Tern builds it. Built so far: "Legs 2 and 3" (0.2.4), the four new crew with GUN-11 to GUN-14 (0.2.5), and GUN-15 to GUN-17 (0.2.6).
+Written 2026-12-22 for the rest of Phase 3. Built: "Legs 2 and 3" (0.2.4), the four new crew with GUN-11 to GUN-14 (0.2.5), GUN-15 to GUN-17 (0.2.6), and "Seven new evolutions", EVO-8 to EVO-14 (0.2.7). "Hull classes" and "Looks and paint" are not in the game until Tern builds them.
 
 **Tern, when you build a rule here:** move each of its rows from [Content numbers](#content-numbers-not-built-yet) into the main [Starting values](#starting-values) table in the same pull request, so the data test checks it. (That test reads only the main table; these rows would fail there today, because their files exist and their keys don't.) The rules keep their IDs and can stay in this section; when it's all built, drop "(not built yet)". New data goes after the old in each file; new weapons and crew change the seeded card draws, so a seed plays differently from 0.2.0.
 
@@ -503,14 +503,6 @@ Not changed now. Skua and Petrel look at these once all the content is in:
 
 | Key | Starting value | File |
 |---|---|---|
-| `evo.recipes` (added after the two old ones) | [parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall] | `web/data/weapons.js` |
-| `evo.stormParrot.boltSec`, `evo.stormParrot.boltDamage`, `evo.stormParrot.gatherSec` | 2, 70, 45 | `web/data/weapons.js` |
-| `evo.tideTakerLine.extraHooks`, `evo.tideTakerLine.whipDamage`, `evo.tideTakerLine.whipPx` | 1, 40, 28 | `web/data/weapons.js` |
-| `evo.mastBreaker.radiusMult`, `evo.mastBreaker.slowPct`, `evo.mastBreaker.holdSec` | 1.5, 100, 1.0 | `web/data/weapons.js` |
-| `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
-| `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
-| `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
-| `evo.starfall.extraFlares`, `evo.starfall.starDamage` | 2, 35 | `web/data/weapons.js` |
 | `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
 | `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 120, 180 | `web/data/hulls.js` |
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
@@ -604,12 +596,19 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `weapons.signalFlares` | damage 5, cooldownSec 2.0, flares 1, distPx [35, 50, 65, 80], flightSec 0.5, burnSec 3, burnTickSec 0.5, patchPx 18, levels as in the table | `web/data/weapons.js` |
 | `weapons.*.weight` | 1 | `web/data/weapons.js` |
 | `evo.minLeg` | 2 | `web/data/weapons.js` |
-| `evo.recipes` | [deckCannons + masterGunner = thunderBattery, powderKegs + powderMonkey = blackpowderWake] | `web/data/weapons.js` |
+| `evo.recipes` | [deckCannons + masterGunner = thunderBattery, powderKegs + powderMonkey = blackpowderWake, parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall] | `web/data/weapons.js` |
 | `evo.thunderBattery.extraShots` | 2 | `web/data/weapons.js` |
 | `evo.thunderBattery.ringEvery` | 4 | `web/data/weapons.js` |
 | `evo.thunderBattery.ringShots` | 12 | `web/data/weapons.js` |
 | `evo.blackpowderWake.cooldownMult` | 0.5 | `web/data/weapons.js` |
 | `evo.blackpowderWake.chainPx` | 40 | `web/data/weapons.js` |
+| `evo.stormParrot.boltSec`, `evo.stormParrot.boltDamage`, `evo.stormParrot.gatherSec` | 2, 70, 45 | `web/data/weapons.js` |
+| `evo.tideTakerLine.extraHooks`, `evo.tideTakerLine.whipDamage`, `evo.tideTakerLine.whipPx` | 1, 40, 28 | `web/data/weapons.js` |
+| `evo.mastBreaker.radiusMult`, `evo.mastBreaker.slowPct`, `evo.mastBreaker.holdSec` | 1.5, 100, 1.0 | `web/data/weapons.js` |
+| `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
+| `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
+| `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
+| `evo.starfall.extraFlares`, `evo.starfall.starDamage` | 2, 35 | `web/data/weapons.js` |
 | `slots.crew` | 6 | `web/data/crew.js` |
 | `crew.maxLevel` | 5 | `web/data/crew.js` |
 | `crew.masterGunner.damagePct` | 10 | `web/data/crew.js` |

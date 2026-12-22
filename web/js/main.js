@@ -9,7 +9,8 @@
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
-//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works)
+//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
+//                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target or ?weapon is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';

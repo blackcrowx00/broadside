@@ -90,8 +90,22 @@ export const evo = {
   recipes: [
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
+    { weapon: 'parrot', crew: 'lookout', becomes: 'stormParrot' },
+    { weapon: 'harpoonLine', crew: 'sailmaker', becomes: 'tideTakerLine' },
+    { weapon: 'chainShot', crew: 'spyglass', becomes: 'mastBreaker' },
+    { weapon: 'swivelGun', crew: 'ironFigurehead', becomes: 'ramBattery' },
+    { weapon: 'boardingCrew', crew: 'shipsCook', becomes: 'boardingParty' },
+    { weapon: 'grapeshot', crew: 'salvager', becomes: 'scrapStorm' },
+    { weapon: 'signalFlares', crew: 'luckyDoubloon', becomes: 'starfall' },
   ],
-  // EVO-5, EVO-6. An evolved weapon keeps its base weapon's kind and level-8 stats.
+  // EVO-5, EVO-6, EVO-8 to EVO-14. An evolved weapon keeps its base weapon's kind and level-8 stats.
   thunderBattery: { name: 'Thunder Battery', extraShots: 2, ringEvery: 4, ringShots: 12 },
   blackpowderWake: { name: 'Blackpowder Wake', cooldownMult: 0.5, chainPx: 40 },
+  stormParrot: { name: 'Storm Parrot', boltSec: 2, boltDamage: 70, gatherSec: 45 },
+  tideTakerLine: { name: 'Tide-Taker Line', extraHooks: 1, whipDamage: 40, whipPx: 28 },
+  mastBreaker: { name: 'Mast Breaker', radiusMult: 1.5, slowPct: 100, holdSec: 1.0 },
+  ramBattery: { name: 'Ram Battery', ramDamage: 40, ramShots: 8, ramSpreadDeg: 120, ramEverySec: 0.5 },
+  boardingParty: { name: 'Boarding Party', extraBoarders: 2 },
+  scrapStorm: { name: 'Scrap Storm', cones: 3 },
+  starfall: { name: 'Starfall', extraFlares: 2, starDamage: 35 },
 };

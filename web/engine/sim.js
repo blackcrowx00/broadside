@@ -18,17 +18,18 @@
 // Port Buoy (STORM rules), the port and the Shipwright (PORT, SHOP rules),
 // Fort Barnacle (BOSS rules), and the run's end and results (RUN rules,
 // META-1). The Swivel Gun, Grapeshot and Chain Shot live in arms.js; the
-// Harpoon Line, Boarding Crew and Signal Flares in gear.js. The tavern games live in tavern.js. The Shipyard's
+// Harpoon Line, Boarding Crew, Signal Flares and Storm Parrot's lightning in
+// gear.js. The tavern games live in tavern.js. The Shipyard's
 // ranks and costs live in shipyard.js.
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
-import { fireSwivel, fireGrapeshot, fireChains, slowFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
-import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, shedFoe, fireFlares, updateFlares } from './gear.js';
+import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
+import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
 export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7 };
@@ -109,8 +110,9 @@ export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode =
 // opts: seed, leg (1-based, default 1; a later leg is for testing), waves (default
 // true; false = tests place their own foes), god (the ship can't be hurt; for bots
 // and stress tests), stressTarget (keep this many foes alive, ignoring waves and
-// caps; for fps checks), ranks (Shipyard ranks from the save, META-5), weapons ([{ id, level }]: start with
-// these instead of run.startWeapon; for testing).
+// caps; for fps checks), ranks (Shipyard ranks from the save, META-5), weapons ([{ id, level }], or
+// { id, from } for an evolved one: start with these instead of run.startWeapon; for
+// testing), crew ([{ id, level }], also for testing).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -119,7 +121,7 @@ export function createRun(data, opts = {}) {
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
   const dmgIds = dmgIdsOf(data);
-  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => ({ id: w.id, level: w.level })) : [{ id: data.run.startWeapon, level: 1 }];
+  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : [{ id: data.run.startWeapon, level: 1 }];
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const s = {
     data, seed, leg,
@@ -149,8 +151,9 @@ export function createRun(data, opts = {}) {
     // Damage per weapon for the results (RUN-9): total dealt and ticks owned, by dmgIds index.
     dmgIds, dmgTotal: new F64(dmgIds.length), dmgTicks: new F64(dmgIds.length),
     weapons: startWeapons,
-    crew: [],
+    crew: (opts.crew || []).map(c => ({ id: c.id, level: c.level })),
     guns: [],
+    touched: -1, // EVO-11: the first foe that did touch damage this tick (a pool index), or -1
     // Level-ups waiting, counting the one the picker shows (XP-5), and the picker (LVL rules).
     pendingLevels: 0, picker: null, pickers: 0,
     rerolls: 0, banishes: data.levelUp.banishes, banished: [],
@@ -181,9 +184,9 @@ export function createRun(data, opts = {}) {
     shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
     // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
-    harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
+    harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['whip', F64], ['whipR', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
     boarders: makePool(L.boarders, [['uid', I32], ['at', I32], ['left', I32], ['landed', I32], ['hitAt', I32], ['x', F64], ['y', F64], ['fx', F64], ['fy', F64], ['dmg', F64], ['src', U8]]),
-    flares: makePool(L.flares, [['num', I32], ['x', F64], ['y', F64], ['sx', F64], ['sy', F64], ['fired', I32], ['land', I32], ['out', I32], ['every', I32], ['r', F64], ['dmg', F64], ['src', U8]]),
+    flares: makePool(L.flares, [['num', I32], ['x', F64], ['y', F64], ['sx', F64], ['sy', F64], ['fired', I32], ['land', I32], ['out', I32], ['every', I32], ['r', F64], ['dmg', F64], ['star', F64], ['src', U8]]),
     ev: makePool(L.events, [['type', U8], ['x', F32], ['y', F32], ['v', F32], ['k', U8]]),
     grid: createGrid(data.grid.cellPx, data.grid.bits, L.foes),
     scratch: new I32(1024),
@@ -228,9 +231,10 @@ export function recomputeStats(s) {
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
   const old = new Map(s.guns.map(g => [g.id, g]));
   s.guns = s.weapons.map(w => {
-    const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0, volleys: 0 };
+    const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0, volleys: 0, ramWait: 0, gatherIn: -1 };
     if (w.from) Object.assign(g, evolvedStats(d, w.from, w.id));
     else Object.assign(g, weaponStats(d, w.id, w.level));
+    if (g.gatherSec && g.gatherIn < 0) g.gatherIn = Math.round(g.gatherSec * d.sim.tickHz); // EVO-8: counted from when it evolves
     for (const k of REACH) if (g[k]) g[k] *= st.reachMult; // CREW-6
     g.level = w.level;
     g.kind = d.weapons[w.from || w.id].kind;
@@ -242,13 +246,17 @@ export function recomputeStats(s) {
 
 // --- Evolutions (EVO rules) ---------------------------------------------------
 
-// EVO-5, EVO-6: an evolved weapon is its base weapon at max level, changed by its evo data.
+// EVO-5, EVO-6, EVO-8 to EVO-14: an evolved weapon is its base weapon at max level, changed by its evo data.
 export function evolvedStats(data, from, becomes) {
   const out = weaponStats(data, from, data.weapons.maxLevel), e = data.evo[becomes] || {};
   if (e.extraShots) out.shots += e.extraShots;
   if (e.ringEvery) { out.ringEvery = e.ringEvery; out.ringShots = e.ringShots; }
   if (e.cooldownMult) out.cooldownSec *= e.cooldownMult;
-  if (e.chainPx) out.chainPx = e.chainPx;
+  if (e.extraHooks) out.hooks += e.extraHooks; // EVO-9
+  if (e.radiusMult) { out.shotRadiusPx *= e.radiusMult; out.slowPct = e.slowPct; out.slowSec = e.holdSec; } // EVO-10
+  if (e.extraBoarders) { out.boarders += e.extraBoarders; out.aboardSec = 0; out.stay = 1; } // EVO-12: no time limit
+  if (e.extraFlares) { out.flares += e.extraFlares; out.aimed = 1; } // EVO-14
+  for (const k of ['chainPx', 'boltSec', 'boltDamage', 'gatherSec', 'whipDamage', 'whipPx', 'ramDamage', 'ramShots', 'ramSpreadDeg', 'ramEverySec', 'cones', 'starDamage']) if (e[k]) out[k] = e[k];
   return out;
 }
 
@@ -270,6 +278,7 @@ export function readyRecipe(s) {
 function evolve(s, r) {
   const i = s.weapons.findIndex(w => w.id === r.weapon);
   s.weapons[i] = { id: r.becomes, from: r.weapon };
+  if (s.data.weapons[r.weapon].kind === 'boarders') recallBoarders(s); // EVO-12: those out come home at once
   recomputeStats(s);
 }
 
@@ -711,6 +720,8 @@ function updateFoes(s) {
   const R = d.ship.radiusPx, slack = d.crowd.touchSlackPx, recycle = d.foe.recycleDistPx;
   buildGrid(s.grid, f.x, f.y, f.r, f.n);
   spreadCrowd(s);
+  const ram = s.guns.find(g => g.ramDamage); // EVO-11
+  s.touched = -1;
   let pushX = 0, pushY = 0;
   for (let i = 0; i < f.n; i++) {
     const def = s.defs[f.type[i]], mv = f.mv[i];
@@ -818,6 +829,7 @@ function updateFoes(s) {
     if (nd <= reach + slack && f.dmg[i] > 0 && f.touchCd[i] <= EPS) {
       hitShip(s, f.dmg[i], p.x, p.y);
       f.touchCd[i] = d.foe.touchCooldownSec;
+      if (ram) ramFoe(s, ram, i);
       if (def.explodes) f.hp[i] = 0;
     }
     // FOE-2: overlapping foes push the ship; STORM-7: not once the storm has begun.
@@ -992,8 +1004,9 @@ export function hitFoe(s, e, dmg, src) {
 }
 
 // A blast hurts every foe whose body reaches within `radius` of (x, y), except
-// a diving mermaid (FOE-11). Kegs (GUN-6) and Mortar shells (GUN-8).
-function blast(s, x, y, radius, dmg, src) {
+// a diving mermaid (FOE-11). Kegs (GUN-6), Mortar shells (GUN-8), Tide-Taker's whip
+// (EVO-9) and Starfall's landing (EVO-14); `ev` says which picture it gets.
+export function blast(s, x, y, radius, dmg, src, ev = EV.BLAST) {
   const f = s.foes, out = s.scratch;
   const m = queryCircle(s.grid, f.x, f.y, f.r, x, y, radius, out, out.length);
   for (let k = 0; k < m; k++) {
@@ -1001,7 +1014,7 @@ function blast(s, x, y, radius, dmg, src) {
     if (f.hp[e] <= 0 || isDiving(s, e)) continue;
     hitFoe(s, e, dmg, src);
   }
-  emit(s, EV.BLAST, x, y, radius, src); // k: whose blast (s.dmgIds index)
+  emit(s, ev, x, y, radius, src); // k: whose blast (s.dmgIds index)
 }
 
 // GUN-6: kegs arm after armSec, blow when an armed keg touches a foe or after fuseSec.
@@ -1073,6 +1086,7 @@ function updateParrots(s) {
         hitFoe(s, e, g.damage * s.stats.damageMult, g.code);
       }
     }
+    if (g.boltSec) stormBolt(s, g); // EVO-8: after the parrots' own hits
   }
 }
 
@@ -1174,7 +1188,7 @@ function openChest(s) {
 function removeSunk(s) {
   const f = s.foes, d = s.data;
   for (let i = f.n - 1; i >= 0; i--) {
-    if (f.gone[i] === 2) { emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
+    if (f.gone[i] === 2) { unhookFoe(s, i); emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }
     if (f.hp[i] > 0) continue;
     const def = s.defs[f.type[i]];
@@ -1580,6 +1594,7 @@ export function fingerprint(s) {
   for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
   for (const w of s.weapons) mix(w.from ? -1 : w.level);
+  for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) mix(c.level);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.mode.length]) mix(v);

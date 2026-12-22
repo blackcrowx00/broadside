@@ -9,12 +9,18 @@ import { bankRun, loadSave } from './save.js';
 export const isTestRun = o => !!(o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons);
 
 // ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
-// levels instead of the Deck Cannons. Unknown names, repeats and any past the slots are left out.
+// levels instead of the Deck Cannons. An evolution's name (?weapon=stormParrot) starts with
+// it already evolved. Unknown names, repeats (an evolution and its base weapon count as one)
+// and any past the slots are left out.
 export function startWeapons(text, data) {
   const out = [];
   for (const part of String(text || '').split(',')) {
     const [id, level] = part.trim().split(':');
-    if (!Object.hasOwn(data.weapons, id) || !data.weapons[id].kind || out.some(w => w.id === id) || out.length >= data.slots.weapons) continue;
+    if (out.length >= data.slots.weapons) break;
+    const r = data.evo.recipes.find(x => x.becomes === id);
+    if (out.some(w => (w.from || w.id) === (r ? r.weapon : id))) continue;
+    if (r) { out.push({ id, from: r.weapon }); continue; }
+    if (!Object.hasOwn(data.weapons, id) || !data.weapons[id].kind) continue;
     out.push({ id, level: Math.min(data.weapons.maxLevel, Math.max(1, Math.floor(Number(level)) || 1)) });
   }
   return out;

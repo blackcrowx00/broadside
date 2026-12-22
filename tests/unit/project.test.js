@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.2.6 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.2.7 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.2.6');
+  assert.equal(pkg.version, '0.2.7');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -132,6 +132,18 @@ test('GUN-2 data check: every weapon row in the Starting values table matches we
     rows++;
   }
   assert.equal(rows, Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind).length, 'every weapon has its row');
+});
+
+test('EVO-1 data check: the evo.recipes row in the Starting values table matches web/data/weapons.js, in order, and every evolution\'s numbers have their row there', () => {
+  const rows = startingValues();
+  const row = rows.find(r => r.keys[0] === 'evo.recipes');
+  const recipes = [...row.value.matchAll(/(\w+) \+ (\w+) = (\w+)/g)].map(([, weapon, crew, becomes]) => ({ weapon, crew, becomes }));
+  assert.deepEqual(DATA.evo.recipes, recipes);
+  const listed = new Set(rows.flatMap(r => r.keys));
+  for (const { weapon, crew, becomes } of recipes) {
+    assert.ok(DATA.weapons[weapon].kind && DATA.crew[crew].name && DATA.evo[becomes].name, becomes);
+    for (const k of Object.keys(DATA.evo[becomes])) if (k !== 'name') assert.ok(listed.has(`evo.${becomes}.${k}`), `${becomes}.${k}`);
+  }
 });
 
 test('GUN-5 data check: limits.shotHitMemory is at least the highest pierce a weapon can reach', () => {

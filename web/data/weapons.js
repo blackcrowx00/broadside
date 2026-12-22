@@ -87,6 +87,7 @@ export const weapons = {
 
 export const evo = {
   minLeg: 2,
+  weaponLevel: 8, // EVO-1: the level a recipe's weapon needs (neutral until Skua sets it)
   recipes: [
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },

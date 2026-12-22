@@ -26,7 +26,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 ### The Storm Front (how legs 1 and 2 end)
 
 - **STORM-1** When the leg timer reaches `leg.durationSec` on any leg except the last, the Storm Front begins and normal spawning stops.
-- **STORM-2** At storm start, every gem, coin and health pack (HEAL-1) on the sea flies to the ship and is collected.
+- **STORM-2** At storm start, every gem, coin and health pack (HEAL-1) on the sea flies to the ship and is collected. With `storm.pullsChests` (false) on, every chest does too, and opens as usual (CHEST-1); several arriving together open one after another (CHEST-4). A chest dropped after the storm began is not pulled.
 - **STORM-3** At storm start, a Port Buoy appears `storm.buoyDistPx` (400) from the ship, in a direction drawn from the loot stream. The HUD is told its direction.
 - **STORM-4** The storm wall is a straight line at right angles to the ship-to-buoy direction. It starts `storm.wallBehindPx` (200) behind the ship and moves toward the buoy at `storm.wallSpeedPxPerSec` (30), slower than the ship.
 - **STORM-5** While the ship is behind the wall it takes `storm.damagePerSec` (10) hull damage. A foe behind the wall sinks with no drops.
@@ -112,7 +112,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 
 ### Evolutions
 
-- **EVO-1** A recipe is a weapon at max level plus its paired crew member at any level. v1 recipes: Deck Cannons + Master Gunner = **Thunder Battery**; Powder Kegs + Powder Monkey = **Blackpowder Wake**.
+- **EVO-1** A recipe is a weapon plus its paired crew member. It is ready when the weapon is at level `evo.weaponLevel` (8) or higher and the crew member is aboard at any level. Whatever level it evolves at, the evolved weapon has its base weapon's level-8 stats plus its change. v1 recipes: Deck Cannons + Master Gunner = **Thunder Battery**; Powder Kegs + Powder Monkey = **Blackpowder Wake**.
 - **EVO-2** An evolution happens only when the ship opens a chest on leg `evo.minLeg` (2) or later while holding a full recipe. The chest then gives the evolution instead of its normal reward.
 - **EVO-3** The evolved weapon replaces its base weapon in the same slot. It has no levels and is never offered on cards or in the shop.
 - **EVO-4** If several recipes are ready, one chest evolves only the first one in data order.
@@ -126,6 +126,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-2** A chest's normal reward is one upgrade drawn from the level-up pool (LVL-3, LVL-4, loot stream), applied at once. If the pool is empty it gives `chest.fallbackGold` (25) gold.
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
+- **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (0: it stays) until CHEST-1 picks it up. It drifts in every phase, on play ticks only.
 
 ## 4. Foes and waves
 
@@ -545,6 +546,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `storm.wallBehindPx` | 200 | `web/data/run.js` |
 | `storm.wallSpeedPxPerSec` | 30 | `web/data/run.js` |
 | `storm.damagePerSec` | 10 | `web/data/run.js` |
+| `storm.pullsChests` | false | `web/data/run.js` |
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
 | `sim.tickHz` | 60 | `web/data/sim.js` |
 | `view.refW`, `view.refH` | 360, 165 | `web/data/sim.js` |
@@ -581,6 +583,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `weapons.signalFlares` | damage 5, cooldownSec 2.0, flares 1, distPx [35, 50, 65, 80], flightSec 0.5, burnSec 3, burnTickSec 0.5, patchPx 18, levels as in the table | `web/data/weapons.js` |
 | `weapons.*.weight` | 1 | `web/data/weapons.js` |
 | `evo.minLeg` | 2 | `web/data/weapons.js` |
+| `evo.weaponLevel` | 8 | `web/data/weapons.js` |
 | `evo.recipes` | [deckCannons + masterGunner = thunderBattery, powderKegs + powderMonkey = blackpowderWake, parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall] | `web/data/weapons.js` |
 | `evo.thunderBattery.extraShots` | 2 | `web/data/weapons.js` |
 | `evo.thunderBattery.ringEvery` | 4 | `web/data/weapons.js` |
@@ -610,6 +613,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
+| `chest.driftPxPerSec` | 0 | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
 | `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, Sea Serpent), "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |

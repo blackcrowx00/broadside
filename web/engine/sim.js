@@ -271,10 +271,10 @@ function markKnown(s) {
   }
 }
 
-// EVO-1, EVO-4: the first recipe in data order that is ready (weapon at max level, crew at any level).
+// EVO-1, EVO-4: the first recipe in data order that is ready (weapon at evo.weaponLevel or higher, crew at any level).
 export function readyRecipe(s) {
-  const max = s.data.weapons.maxLevel;
-  return s.data.evo.recipes.find(r => s.weapons.some(w => w.id === r.weapon && !w.from && w.level >= max) && s.crew.some(c => c.id === r.crew)) || null;
+  const need = s.data.evo.weaponLevel;
+  return s.data.evo.recipes.find(r => s.weapons.some(w => w.id === r.weapon && !w.from && w.level >= need) && s.crew.some(c => c.id === r.crew)) || null;
 }
 
 // EVO-3: the evolved weapon takes its base weapon's slot and has no levels.
@@ -1251,6 +1251,18 @@ function pickups(s) {
     emit(s, EV.HEAL, s.packs.x[i], s.packs.y[i], gain);
   });
   pull(s, s.chests, i => { emit(s, EV.CHEST, s.chests.x[i], s.chests.y[i]); openChest(s); }); // CHEST-1
+  driftChests(s);
+}
+
+// CHEST-5: a chest out of the pickup radius drifts straight toward the ship.
+function driftChests(s) {
+  const p = s.ship, c = s.chests, step = s.data.chest.driftPxPerSec / tickHz(s);
+  if (!(step > 0)) return;
+  for (let i = 0; i < c.n; i++) {
+    if (c.pull[i]) continue;
+    const dx = p.x - c.x[i], dy = p.y - c.y[i], k = Math.min(1, step / (Math.hypot(dx, dy) || 1));
+    c.x[i] += dx * k; c.y[i] += dy * k;
+  }
 }
 
 // XP-5, XP-6: level up with spare XP carried over, no level cap; several
@@ -1279,6 +1291,7 @@ function startStorm(s) {
   s.pendingElites = 0;
   openCrates(s, true); // HEAL-6: every crate opens first, so STORM-2 pulls its pack in
   for (const pool of [s.gems, s.coins, s.packs]) pool.pull.fill(1, 0, pool.n); // STORM-2
+  if (d.storm.pullsChests) s.chests.pull.fill(1, 0, s.chests.n);
   const a = rand(s.rng.loot) * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a);
   // STORM-4: the wall is the line { q : q · u = wall }; behind it is q · u < wall.
   s.storm = { bx: p.x + ux * d.storm.buoyDistPx, by: p.y + uy * d.storm.buoyDistPx, ux, uy, wall: p.x * ux + p.y * uy - d.storm.wallBehindPx };

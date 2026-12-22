@@ -3,11 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe, dropChest, dropGem, xpToNext, applyUpgrade, upgradePool, weaponStats, fingerprint, createRun, running, EV } from '../../web/engine/sim.js';
+import { step, command, spawnFoe, readyRecipe, dropChest, dropGem, xpToNext, applyUpgrade, upgradePool, weaponStats, fingerprint, createRun, running, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { chestText, revealOver } from '../../web/js/chest.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { run, ticks, foeIndex, countEvents, IDLE } from './helpers.js';
+import { run, ticks, foeIndex, countEvents, sailToPort, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
 const MAX = DATA.weapons.maxLevel;
@@ -179,6 +179,101 @@ test('CHEST-4 several chests queue and reveal one after another; a level-up the 
   assert.equal(s.mode, 'sea');
 });
 
+test('CHEST-5 a chest drifts straight toward the ship at chest.driftPxPerSec until CHEST-1 picks it up; at 0 (the default) it stays', () => {
+  assert.equal(DATA.chest.driftPxPerSec, 0);
+  const R = DATA.ship.pickupRadiusPx;
+  for (const v of [0, 40]) {
+    const s = run(d => { d.chest.driftPxPerSec = v; });
+    noGuns(s);
+    dropChest(s, 300, -400); // 500 px off
+    const loot = s.rng.loot.s, sea = s.rng.sea.s;
+    ticks(s, 3 * HZ);
+    const k = (500 - 3 * v) / 500;
+    assert.ok(Math.abs(s.chests.x[0] - 300 * k) < 1e-6 && Math.abs(s.chests.y[0] + 400 * k) < 1e-6, `${v} px a second, in a straight line`);
+    assert.deepEqual([s.rng.loot.s, s.rng.sea.s], [loot, sea], 'nothing drawn');
+    if (!v) continue;
+    // It turns with the ship.
+    s.ship.x = s.chests.x[0]; s.ship.y = 1000;
+    const x = s.chests.x[0], y = s.chests.y[0];
+    step(s, IDLE);
+    assert.ok(Math.abs(s.chests.x[0] - x) < 1e-6 && Math.abs(s.chests.y[0] - y - v / HZ) < 1e-6);
+    // Only play ticks count.
+    s.mode = 'levelUp'; ticks(s, 30); s.mode = 'sea';
+    assert.ok(Math.abs(s.chests.y[0] - y - v / HZ) < 1e-6, 'still in a picker');
+    // Inside the pickup radius CHEST-1 takes over, and it opens.
+    s.chests.x[0] = s.ship.x + R + 5; s.chests.y[0] = s.ship.y;
+    let n = 0;
+    while (s.mode === 'sea' && n < 5 * HZ) { step(s, IDLE); n++; }
+    assert.equal(s.mode, 'chest');
+    assert.ok(n > 5 / v * HZ - 2 && n < 5 / v * HZ + HZ / 2, `${n} ticks`);
+  }
+});
+
+test('CHEST-5 it drifts in every phase: waves, the storm and the boss fight', () => {
+  for (const phase of ['waves', 'storm', 'boss']) {
+    const s = run(d => { still(d); d.chest.driftPxPerSec = 40; d.boss.volleySec = 1e9; d.boss.speedPxPerSec = 0; }, { leg: phase === 'boss' ? 3 : 1, god: true });
+    noGuns(s);
+    if (phase !== 'waves') s.legTick = DATA.leg.durationSec * HZ - 1;
+    step(s, IDLE);
+    assert.equal(s.phase, phase);
+    if (s.storm) s.storm.wall = -1e6;
+    dropChest(s, s.ship.x + 600, s.ship.y);
+    ticks(s, HZ);
+    const d = Math.hypot(s.chests.x[0] - s.ship.x, s.chests.y[0] - s.ship.y);
+    assert.equal(s.chests.pull[0], 0);
+    assert.ok(Math.abs(d - 560) < 1e-6, `${phase}: ${d}`);
+  }
+});
+
+test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start too, and several arriving together open one after another; false (the default) leaves them', () => {
+  assert.equal(DATA.storm.pullsChests, false);
+  for (const pulls of [false, true]) {
+    const s = run(d => { still(d); d.storm.pullsChests = pulls; });
+    noGuns(s);
+    dropChest(s, 500, 0); dropChest(s, -500, 0); dropChest(s, 0, 500);
+    s.legTick = DATA.leg.durationSec * HZ - 1;
+    step(s, IDLE);
+    assert.equal(s.phase, 'storm');
+    s.storm.wall = -1e6;
+    assert.deepEqual([...s.chests.pull.subarray(0, 3)], pulls ? [1, 1, 1] : [0, 0, 0]);
+    dropChest(s, 0, -900); // dropped after the storm began: it stays (STORM-2 is only the start)
+    ticks(s, 3 * HZ);
+    if (!pulls) { assert.equal(s.chests.n, 4); assert.equal(s.mode, 'sea'); continue; }
+    assert.equal(s.chests.n, 1);
+    assert.equal(s.mode, 'chest');
+    assert.deepEqual(s.reveals.map(r => r.id), [1, 2, 3], 'three waiting');
+    const t = s.tick;
+    for (const left of [2, 1, 0]) { assert.deepEqual(command(s, 'closeChest'), { ok: true }); assert.equal(s.reveals.length, left); assert.equal(s.mode, left ? 'chest' : 'sea'); }
+    assert.equal(s.tick, t);
+  }
+  // Reaching the buoy the same tick: the reveals first, then port.
+  const s = run(d => { still(d); d.storm.pullsChests = true; });
+  noGuns(s);
+  dropChest(s, 900, 0);
+  s.legTick = DATA.leg.durationSec * HZ - 1;
+  step(s, IDLE);
+  s.ship.x = s.storm.bx; s.ship.y = s.storm.by;
+  s.chests.x[0] = s.ship.x; s.chests.y[0] = s.ship.y;
+  step(s, IDLE);
+  assert.equal(s.mode, 'chest');
+  command(s, 'closeChest');
+  assert.equal(s.mode, 'port');
+});
+
+test('EVO-1 CHEST-5 STORM-2 with 6, 40 and true, whole bot runs repeat tick for tick and never get stuck', () => {
+  let opened = 0;
+  const play = seed => {
+    const s = run(d => { d.evo.weaponLevel = 6; d.chest.driftPxPerSec = 40; d.storm.pullsChests = true; d.leg.durationSec = 60; d.boss.hp = 800; for (const l of [1, 2, 3]) d.waves[`leg${l}`].elitesAtSec = [10, 25, 55]; d.foes.seaSerpent.hp = 60; }, { seed, waves: true, god: true });
+    const prints = [];
+    for (let i = 0; i < 100000 && running(s); i++) { step(s, botInput(s)); s.ev.n = 0; prints.push(fingerprint(s)); }
+    assert.equal(s.ending, 'victory');
+    opened += s.chestsOpened;
+    return prints;
+  };
+  for (const seed of [1, 2]) assert.deepEqual(play(seed), play(seed));
+  assert.ok(opened > 0, 'with chests in them');
+});
+
 test('LVL-10 (chest part) chest upgrades follow the card rules: slots, max levels and banished items', () => {
   const slim = d => { d.slots.weapons = 1; d.slots.crew = 1; };
   const s = run(slim);
@@ -236,6 +331,41 @@ test('EVO-1 a recipe is a weapon at max level plus its paired crew member at any
   const s = cannonRecipe(2);
   openOne(s);
   assert.deepEqual(s.reveals[0], { id: 1, kind: 'evolution', from: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' });
+});
+
+test('EVO-1 evo.weaponLevel (8 by default, and 6) is the weapon level a recipe needs; crew at any level', () => {
+  assert.equal(DATA.evo.weaponLevel, 8);
+  for (const need of [DATA.evo.weaponLevel, 6]) for (const r of DATA.evo.recipes) for (let level = need - 1; level <= MAX; level++) {
+    const s = run(d => { still(d); d.evo.weaponLevel = need; }, { leg: 2, weapons: [{ id: r.weapon, level }], crew: [{ id: r.crew, level: 1 }] });
+    noGuns(s);
+    assert.deepEqual(s.known, [r.becomes], 'EVO-7: known at any level');
+    const ready = level >= need, loot = s.rng.loot.s;
+    assert.equal(readyRecipe(s)?.becomes, ready ? r.becomes : undefined, `needs ${need}, at ${level}`);
+    openOne(s);
+    assert.equal(s.reveals[0].kind, ready ? 'evolution' : 'upgrade');
+    if (!ready) continue;
+    assert.equal(s.rng.loot.s, loot, 'nothing drawn');
+    assert.match(chestText(s.data, s.reveals[0]).body, new RegExp(DATA.crew[r.crew].name));
+    // The level-8 stats plus its change, whatever level it evolved at.
+    const want = run(still, { weapons: [{ id: r.becomes, from: r.weapon }], crew: [{ id: r.crew, level: 1 }] }).guns[0];
+    for (const k of Object.keys(want).filter(k => !['timer', 'timerB', 'angle', 'gatherIn'].includes(k))) assert.deepEqual(s.guns[0][k], want[k], `${r.becomes} ${k}`);
+    // EVO-3: no level-up for it or its base weapon, on cards or in the shop.
+    assert.ok(!upgradePool(s).some(p => [r.weapon, r.becomes].includes(p.item.id)));
+    assert.ok(applyUpgrade(s, { kind: 'weaponLevel', id: r.weapon }).error);
+    assert.ok(applyUpgrade(s, { kind: 'weaponLevel', id: r.becomes }).error);
+    assert.deepEqual(s.known, [r.becomes]);
+    command(s, 'closeChest');
+    for (const g of s.guns) g.timer = 0;
+    spawnFoe(s, 'crab', 60, 0);
+    ticks(s, 3 * HZ); // and it fights on
+    assert.equal(s.mode, 'sea');
+  }
+  // One chest raises the weapon to the level needed, the next one that same tick evolves it.
+  const s = run(d => { d.evo.weaponLevel = 6; d.slots.weapons = 1; d.slots.crew = 1; }, { leg: 2, weapons: [{ id: 'deckCannons', level: 5 }], crew: [{ id: 'masterGunner', level: DATA.crew.maxLevel }] });
+  noGuns(s);
+  dropChest(s, 0, 0); dropChest(s, 1, 0);
+  step(s, IDLE);
+  assert.deepEqual(s.reveals.map(x => x.kind), ['upgrade', 'evolution']);
 });
 
 test('EVO-2 an evolution happens only from a chest on leg evo.minLeg or later, in place of the normal reward', () => {

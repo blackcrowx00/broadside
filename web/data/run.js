@@ -19,6 +19,7 @@ export const storm = {
   wallBehindPx: 200,
   wallSpeedPxPerSec: 30,
   damagePerSec: 10,
+  pullsChests: false, // STORM-2: chests fly in at storm start too (neutral until Skua sets it)
 };
 
 // The port between legs (PORT rules).

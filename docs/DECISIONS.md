@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (Skua and Corvin, balance pass 2)
+- **Evolving needs level 6, chests drift to the ship at 120 px/s and come in with the storm, and cards favour what is aboard × 3.** Reason: with 10 weapons and 12 crew the bot evolved something in 1 run of 120. 120 is faster than any ship sails; at 40, chests trailed the ship at the boss and never opened.
+- **Softer legs 2 and 3** (hit points × 2.1 and 2.7, leg 3's rate × 1.7), **a livelier middle of leg 1, and the boss enrages after 150 s.** Reason: the bigger card pool cut the bot's wins from 44% to 23%, and a run without an evolution needs a fair chance.
+- **Thunder Battery (+1 shot, ring of 10) and Starfall (+1 flare, star 25, 2 s burn) are toned down.** Reason: started evolved, they sank the boss in about 65 s, against 104 to 202 s for the others.
+- **Hulls: Brigantine 125 hull; Frigate 175 hull, radius 9.** Reason: at the first numbers the bigger ships won no more than the Sloop; with 135 and 190 the Frigate won 77%, too easy.
+- **The doubloon target is now 50 to 70 a run** (was 30 to 60), with slightly smaller coins from Fire Ships, Pirate Sloops and Sea Serpents. Reason: the old target was set before there were 500 doubloons of hulls to buy. The owner's prices and conversion are unchanged.
+- **All of Tern's 2026-12-22 readings are confirmed by Skua,** except two about the Shipyard from 0.2.2 that the 0.2.8 `paid` record replaced (refunds at today's prices; ranks above the maximum not refunded).
+- **0.2.5 to 0.2.8 were never published on their own.** They go out together as 0.3.0. Reason: the live game would have got harder until the balance pass.
+
 ## 2026-12-22 (Tern, tests for balance pass 2)
 - **A test about behaviour sets the numbers it needs or reads them from the data; only the checks against `docs/RULES.md` hold the real numbers.** Reason: 13 tests broke when Skua tuned, though nothing they check had changed.
 - **Those checks now read more of `docs/RULES.md`:** the foe table (gems and coins too), the hull table, leg 1's wave table and the on/off values. Reason: the foe numbers were copied into the test, and `storm.pullsChests` wasn't checked at all.

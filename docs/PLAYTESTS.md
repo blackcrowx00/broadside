@@ -2,6 +2,37 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-22: Balance pass 2 (0.3.0)
+
+Planned by Skua, run by Corvin with `npm run playtest`. 0 Shipyard ranks, no tavern, 0 stuck runs in every trial.
+
+**One change at a time** (Sloop, play pass, 60 seeds; a gap under 8 wins can be luck):
+
+| Trial | Wins | Sunk on leg 2 / 3 | Runs that evolved | Doubloons |
+|---|---|---|---|---|
+| 0.2.8 as built | 17 (28%) | 25 / 18 | 0 | 59 |
+| `levelUp.ownedWeightMult` 3 | 19 | 23 / 18 | 2 | 61 |
+| Softer legs 2 and 3 | 21 | 25 / 14 | 2 | 66 |
+| Sea Serpent 300 hit points | 15 | 22 / 23 | 1 | 57 |
+| All of these, evolve from level 6, chests that drift (40) and come with the storm | 27 (45%) | 17 / 16 | 24 | 78 |
+
+No single change was enough; together they were.
+
+**The final numbers** (play pass, 120 seeds; first row 60):
+
+| Ship | Wins | Sunk on leg 2 / 3 | Runs that evolved | Unevolved runs that reached the boss | Doubloons | Worst coverage, leg 3; time at or over the cap |
+|---|---|---|---|---|---|---|
+| 0.2.8 Sloop, before | 17 (28%) | 25 / 18 | 0 | not counted | 59 | 35.3%; 1.3% |
+| **Sloop** | **57 (48%)** | 22 / 41 | 42 (35%) | 25 of 38 won (66%) | 67 | 37.3%; 0.7% |
+| **Brigantine** | **69 (58%)** | 26 / 25 | 59 (49%) | 17 of 30 won (57%) | 72 | 34.0%; 1.1% |
+| **Frigate** | **82 (68%)** | 23 / 15 | 62 (52%) | 25 of 29 won (86%) | 87 | 36.2%; 0.4% |
+
+- **All the Sloop's targets are met** (35% to 55% wins, 30% to 50% evolving, 50 to 70 doubloons). The Brigantine is in its aim (55% to 60%). The Frigate is a little over its own (60% to 65%), within luck at 120 seeds.
+- **The recipe bot** (it goes for one evolution) won 44 of 60 and evolved in 43. That was one step before the final numbers (Sea Serpent 15 gold, Starfall stronger), so take it as close, not exact.
+- **Boss time in wins, started evolved** (24 seeds): Thunder Battery 58 s, Starfall 70 s, Tide-Taker Line 80 s. With the final numbers the rest of the ship is stronger too, so these don't compare with the 0.2.7 table.
+- **Evolving still helps a lot** (76% of evolved Sloop runs won), but part of that is that longer runs evolve more.
+- **Not judged:** the Swivel Gun and Ram Battery (the bot never aims the bow), and any of it on a real phone.
+
 ## 2026-12-22: The three hulls (0.2.8)
 
 By Tern, with the build. Ran `npm run playtest -- --seeds 60 --setups caps --hull <hull>` for each hull: the same 60 seeds, each a whole run twice (a play pass and an unsinkable cover pass), 360 runs in all, 0 Shipyard ranks, no tavern. The build has the six new weapons and four new crew, but not the seven new evolutions. Nothing was tuned.

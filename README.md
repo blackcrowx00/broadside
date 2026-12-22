@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.3.0: the content release (2026-12-22)
+- Everything in 0.2.5 to 0.2.8 below goes out together, balanced as one game: 6 new weapons, 4 new crew, 7 new evolutions, 3 ships and free paint.
+- Evolving is a real part of a run now. A weapon can evolve from level 6 (it was 8), the game offers more upgrades for what you already have, and treasure chests float to your ship.
+- Legs 2 and 3 are a little easier, the middle of leg 1 is livelier, and the boss gives you 30 more seconds before it gets angry.
+- Thunder Battery is a little weaker, so it isn't the only good choice. Fire Ships, Pirate Sloops and Sea Serpents drop slightly fewer coins.
+
 ### 0.2.8: three ships, and free paint (2026-12-22)
 - A Ships screen, from the title or the Shipyard. The Sloop is yours; buy the Brigantine (150 doubloons) or the Frigate (350) once and keep it for good. They are tougher and start with more guns, but are slower and easier to hit.
 - Paint is free: 7 sail colours and 6 colours for the flag and trim, on every ship.

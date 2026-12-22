@@ -526,7 +526,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 All open items were answered on 2026-12-20 (see `docs/DECISIONS.md`). Two new ones, 2026-12-22; building goes ahead on Skua's pick meanwhile:
 
-1. Are 150 doubloons for the Brigantine and 350 for the Frigate right (about 3 runs, then 5 more, at today's 73 a run)? Skua's pick: yes, start there and tune in the balance pass (HULL-1).
+1. Are 150 doubloons for the Brigantine and 350 for the Frigate right (about 3 runs, then 5 or 6 more, at 67 a run)? Skua's pick: yes, start there and tune in the balance pass (HULL-1).
 2. Should Refund All also sell back bought hulls? Skua's pick: no, a bought ship is yours for good and only ranks are refunded (HULL-5).
 
 ## Starting values

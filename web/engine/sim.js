@@ -30,20 +30,27 @@ import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway 
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
+import { planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
+import { inkMult } from './attacks.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12 };
 
-// Every foe type in pool order: the data's foes, then the boss (BOSS-1), with
+// Every foe type in pool order: the data's foes, then the boss (BOSS-1), then the whirlpool's
+// bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), with
 // the definition each uses. The renderer draws from the same list.
 export function foeTypes(data) {
   const types = Object.keys(data.foes), defs = types.map(t => data.foes[t]);
   const b = data.boss;
   types.push(b.id);
   defs.push({ ...b, gem: null, coinChance: 0, coinValue: 0, move: 'boss', boss: true, firstLeg: data.run.legs });
+  for (const [id, w] of Object.entries(data.whirlBosses)) for (const [t, x] of [[id, w], ...Object.entries(w.parts || {})]) {
+    types.push(t);
+    defs.push({ hp: 1, speedPxPerSec: 0, firstLeg: w.firstLeg, ...x, gem: null, coinChance: 0, coinValue: 0, move: 'fixed', boss: true, whirl: true, whirlHead: t === id });
+  }
   return { types, defs };
 }
 
@@ -110,13 +117,44 @@ export function weaponKind(data, id) {
 // The run is still being played: at sea, in the level-up picker, in a chest reveal or in port.
 export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'port';
 
+// Everything afloat, in pools sized once. A whirlpool's arena gets a second set (WHIRL-9).
+export const SEA_POOLS = ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'bombs', 'shells', 'parrots', 'harpoons', 'boarders', 'flares'];
+export function seaPools(data) {
+  const L = data.limits;
+  return {
+    foes: makePool(L.foes, [['x', F64], ['y', F64], ['hp', F64], ['r', F32], ['cr', F32], ['spd', F32], ['dmg', F32],
+      ['type', U8], ['mv', U8], ['uid', I32], ['flash', F32], ['touchCd', F64], ['timer', F64], ['act', U8],
+      ['hx', F64], ['hy', F64], ['mvx', F32], ['mvy', F32], ['wob', F64], ['aux', F64], ['gone', U8],
+      ['slowPct', F64], ['slowLeft', F64], // GUN-14
+      ['pull', F64], ['boarded', U8], // GUN-15: px a second toward the ship while on a hook; GUN-16: a boarder is aboard
+      ['pnext', I32, L.parrots]]),
+    shots: makePool(L.shots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F64], ['pierce', I32], ['r', F32], ['nHit', U8], ['src', U8], ['slowPct', F64], ['slowSec', F64], ['hits', I32, L.shotHitMemory]]),
+    foeShots: makePool(L.foeShots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F32], ['r', F32], ['kind', U8]]),
+    gems: makePool(data.gems.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
+    coins: makePool(data.coins.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
+    packs: makePool(L.healthPacks, [['x', F64], ['y', F64], ['pull', U8]]),
+    chests: makePool(L.chests, [['x', F64], ['y', F64], ['pull', U8]]),
+    // Flotsam crates afloat (HEAL-2 to HEAL-7); `born` orders them, oldest first (HEAL-4).
+    crates: makePool(Math.max(1, data.flotsam.maxOnSea), [['x', F64], ['y', F64], ['born', I32]]),
+    kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
+    bombs: makePool(L.bombs, [['sx', F64], ['sy', F64], ['x', F64], ['y', F64], ['age', F64], ['flight', F64], ['r', F64], ['dmg', F64]]), // FOE-22
+    shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
+    parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
+    // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
+    harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['whip', F64], ['whipR', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
+    boarders: makePool(L.boarders, [['uid', I32], ['at', I32], ['left', I32], ['landed', I32], ['hitAt', I32], ['x', F64], ['y', F64], ['fx', F64], ['fy', F64], ['dmg', F64], ['src', U8]]),
+    flares: makePool(L.flares, [['num', I32], ['x', F64], ['y', F64], ['sx', F64], ['sy', F64], ['fired', I32], ['land', I32], ['out', I32], ['every', I32], ['r', F64], ['dmg', F64], ['star', F64], ['src', U8]]),
+  };
+}
+
 // opts: seed, leg (1-based, default 1; a later leg is for testing), waves (default
 // true; false = tests place their own foes), god (the ship can't be hurt; for bots
 // and stress tests), stressTarget (keep this many foes alive, ignoring waves and
 // caps; for fps checks), ranks (Shipyard ranks from the save, META-5), weapons ([{ id, level }], or
 // { id, from } for an evolved one: start with these instead of the hull's own; for testing),
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
-// already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown).
+// already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
+// whirlSec (each leg's whirlpool opens at this second; for testing).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -143,6 +181,9 @@ export function createRun(data, opts = {}) {
     tick: 0, legTick: 0,
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
     rng: makeStreams(seed),
+    // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
+    // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
+    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null,
     types, defs, typeIndex,
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
@@ -172,28 +213,7 @@ export function createRun(data, opts = {}) {
     coverage: 0, cols, rows,
     count: { spawned: 0, skipped: 0, byType: {} },
     nextUid: 1,
-    foes: makePool(L.foes, [['x', F64], ['y', F64], ['hp', F64], ['r', F32], ['cr', F32], ['spd', F32], ['dmg', F32],
-      ['type', U8], ['mv', U8], ['uid', I32], ['flash', F32], ['touchCd', F64], ['timer', F64], ['act', U8],
-      ['hx', F64], ['hy', F64], ['mvx', F32], ['mvy', F32], ['wob', F64], ['aux', F64], ['gone', U8],
-      ['slowPct', F64], ['slowLeft', F64], // GUN-14
-      ['pull', F64], ['boarded', U8], // GUN-15: px a second toward the ship while on a hook; GUN-16: a boarder is aboard
-      ['pnext', I32, L.parrots]]),
-    shots: makePool(L.shots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F64], ['pierce', I32], ['r', F32], ['nHit', U8], ['src', U8], ['slowPct', F64], ['slowSec', F64], ['hits', I32, L.shotHitMemory]]),
-    foeShots: makePool(L.foeShots, [['x', F64], ['y', F64], ['vx', F64], ['vy', F64], ['left', F64], ['dmg', F32], ['r', F32], ['kind', U8]]),
-    gems: makePool(data.gems.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
-    coins: makePool(data.coins.max, [['x', F64], ['y', F64], ['val', F64], ['pull', U8]]),
-    packs: makePool(L.healthPacks, [['x', F64], ['y', F64], ['pull', U8]]),
-    chests: makePool(L.chests, [['x', F64], ['y', F64], ['pull', U8]]),
-    // Flotsam crates afloat (HEAL-2 to HEAL-7); `born` orders them, oldest first (HEAL-4).
-    crates: makePool(Math.max(1, data.flotsam.maxOnSea), [['x', F64], ['y', F64], ['born', I32]]),
-    kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
-    bombs: makePool(L.bombs, [['sx', F64], ['sy', F64], ['x', F64], ['y', F64], ['age', F64], ['flight', F64], ['r', F64], ['dmg', F64]]), // FOE-22
-    shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
-    parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
-    // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
-    harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['whip', F64], ['whipR', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
-    boarders: makePool(L.boarders, [['uid', I32], ['at', I32], ['left', I32], ['landed', I32], ['hitAt', I32], ['x', F64], ['y', F64], ['fx', F64], ['fy', F64], ['dmg', F64], ['src', U8]]),
-    flares: makePool(L.flares, [['num', I32], ['x', F64], ['y', F64], ['sx', F64], ['sy', F64], ['fired', I32], ['land', I32], ['out', I32], ['every', I32], ['r', F64], ['dmg', F64], ['star', F64], ['src', U8]]),
+    ...seaPools(data),
     ev: makePool(L.events, [['type', U8], ['x', F32], ['y', F32], ['v', F32], ['k', U8]]),
     grid: createGrid(data.grid.cellPx, data.grid.bits, L.foes),
     scratch: new I32(1024),
@@ -203,6 +223,7 @@ export function createRun(data, opts = {}) {
     terrain: null, // the seaweed, rocks and islands near the ship (terrain.js)
   };
   refreshTerrain(s);
+  planWhirl(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls; // RUN-2, LVL-7
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
@@ -369,7 +390,7 @@ function backToSea(s) {
 
 // GOLD-1, GOLD-2: gold gained at sea (coins, skip gold, Gold Pouch, chest gold),
 // counted for the doubloons (META-1). Tavern gold never comes through here (TAV-9, tavern.js).
-function earn(s, n) {
+export function earn(s, n) {
   s.ship.gold += n;
   s.goldEarned += n;
 }
@@ -660,7 +681,7 @@ export function wrapAngle(a) {
 }
 
 // TERR-4: a rock or island stops the ship: no damage, and it can still slide along the edge.
-function stopShip(s) {
+export function stopShip(s) {
   const p = s.ship, o = pushOut(s, p.x, p.y, hullBase(s.data, s.hull).radiusPx);
   if (!o) return;
   p.against = 1; // MOVE-11: no carrying speed round while pressed against a rock
@@ -674,7 +695,7 @@ function moveShip(s, input) {
   let mx = Number(input && input.mx) || 0, my = Number(input && input.my) || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
-  const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y); // TERR-3
+  const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y) * inkMult(s); // TERR-3, KRAK-5
   let tvx = mx * top, tvy = my * top;
   // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
   if (!p.against && Math.hypot(p.vx, p.vy) > EPS && Math.hypot(tvx, tvy) > EPS) {
@@ -699,24 +720,25 @@ function moveShip(s, input) {
   }
   p.x += p.vx * dt; p.y += p.vy * dt;
   stopShip(s);
+  if (s.arena) { holdIn(s); return; } // WHIRL-13: no repairs in there
   if (s.stats.hullRegenPerSec > 0 && p.hull > 0) p.hull = Math.min(p.maxHull, p.hull + s.stats.hullRegenPerSec * dt);
 }
 
 function hurt(s, dmg, x, y) {
-  if (s.god || dmg <= 0) return;
+  if (s.god || dmg <= 0 || s.tick < s.safeUntil) return; // WHIRL-17
   s.ship.hull -= dmg;
   emit(s, EV.HURT, x, y, dmg);
 }
 
 // CREW-7: a hit (touch damage or a shot) after the Iron Figurehead's cut. The storm's damage isn't a hit.
-const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
+export const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// Out of reach: a diving mermaid (FOE-11) or a faded Ghost Ship (FOE-18).
+// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1).
 export function isDiving(s, i) {
   const mv = s.foes.mv[i];
-  return (mv === MOVE.dive || mv === MOVE.fade) && s.foes.act[i] === 1;
+  return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed) && s.foes.act[i] === 1;
 }
 // GUN-11: afloat, with hit points left, and not diving or faded.
 export const targetable = (s, i) => s.foes.hp[i] > 0 && !s.foes.gone[i] && !isDiving(s, i);
@@ -946,6 +968,9 @@ function updateFoes(s) {
         if (f.aux[i] >= (angry ? def.enrageVolleySec : def.volleySec) - EPS) { bossVolley(s, x, y, ux, uy, def, hit, f.type[i]); f.aux[i] = 0; }
         break;
       }
+      case MOVE.fixed: // KRAK-1: it stays where it rose; under water it can't touch the ship
+        harmless = f.act[i] === 1; s.pushX[i] = 0; s.pushY[i] = 0;
+        break;
       default: // FOE-2, FOE-9: chase
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
     }
@@ -993,7 +1018,7 @@ function updateFoes(s) {
   }
   const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
   if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
-  if (pl > 0 && !inWeed(s, p.x, p.y)) { p.x += pushX; p.y += pushY; stopShip(s); } // TERR-3: no pushing in seaweed
+  if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
 }
 
 // --- Cannons (GUN-1, GUN-3) -------------------------------------------------
@@ -1306,7 +1331,7 @@ function dropInto(pool, x, y, val) {
 
 export function dropGem(s, x, y, val) { dropInto(s.gems, x, y, val); }
 export function dropCoin(s, x, y, val) { dropInto(s.coins, x, y, val); }
-function dropPack(s, x, y) {
+export function dropPack(s, x, y) {
   const p = s.packs;
   if (p.n >= p.cap) return;
   const i = p.n++;
@@ -1359,7 +1384,8 @@ function removeSunk(s) {
     const def = s.defs[f.type[i]];
     const x = f.x[i], y = f.y[i];
     emit(s, EV.SINK, x, y, 0, f.type[i]);
-    if (def.boss) s.bossSunk = true; // RUN-5
+    if (def.whirl) { if (def.whirlHead) s.arena.sunk = true; } // WHIRL-14: this doesn't win the run
+    else if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
     if (f.mv[i] === MOVE.thief && f.aux[i] > 0) dropGem(s, x, y, f.aux[i]); // FOE-19: what it stole, back in one gem
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
@@ -1451,6 +1477,7 @@ function levelUps(s) {
 // ship, and the Port Buoy appears in a direction from the loot stream.
 function startStorm(s) {
   const d = s.data, p = s.ship;
+  closeWhirl(s); // WHIRL-3
   s.phase = 'storm';
   s.pendingElites = 0;
   openCrates(s, true); // HEAL-6: every crate opens first, so STORM-2 pulls its pack in
@@ -1486,6 +1513,7 @@ function endLeg(s) {
 
 // BOSS-1: on the last leg the boss comes instead of a storm; normal waves stop (escorts follow).
 function startBoss(s) {
+  closeWhirl(s); // WHIRL-3
   s.phase = 'boss';
   s.pendingElites = 0;
   s.budget = 0;
@@ -1586,6 +1614,7 @@ function castOff(s) {
   refreshTerrain(s);
   s.coverage = 0;
   s.mode = 'sea';
+  planWhirl(s);
 }
 
 function portCommand(s, cmd, arg) {
@@ -1731,15 +1760,18 @@ export function command(s, cmd, arg) {
 export function step(s, input) {
   if (input && input.cmd) command(s, input.cmd, input.arg);
   if (s.mode !== 'sea') return; // MOVE-10, RUN-3: no ticks in the picker, a chest reveal or port
+  if (fallsIn(s)) enterArena(s); // WHIRL-7, WHIRL-9
+  const sea = !s.arena;
   s.tick++;
-  s.legTick++;
+  if (sea) s.legTick++;
   for (const g of s.guns) s.dmgTicks[g.code]++; // RUN-9: time each weapon was aboard
-  refreshTerrain(s);
+  if (sea) refreshTerrain(s);
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
-  spawner(s);
-  flotsamTick(s);
+  if (sea) { spawner(s); flotsamTick(s); }
   updateFoes(s);
+  if (s.phase === 'waves') updateWhirl(s);
+  if (!sea) updateArena(s);
   fireGuns(s);
   updateShots(s);
   updateKegs(s);
@@ -1756,6 +1788,7 @@ export function step(s, input) {
   pickups(s);
   levelUps(s);
   const d = s.data;
+  if (!sea) { const r = arenaResult(s); if (r) leaveArena(s, r); return; } // WHIRL-14, WHIRL-15: never the end of the run
   if (s.ship.hull <= 0 && !s.god) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
@@ -1797,6 +1830,7 @@ export function fingerprint(s) {
   for (const c of s.crew) mix(c.level);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.boss ? s.boss.born : 0, s.mode.length]) mix(v);
+  mixWhirl(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

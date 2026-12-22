@@ -13,8 +13,9 @@
 //                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
+//   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull or ?boss is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss or ?whirl is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
@@ -31,7 +32,8 @@ import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
-import { bossWords } from './hud.js';
+import { bossWords, arenaWords, whirlNotice } from './hud.js';
+import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { VERSION } from '../version.js';
@@ -46,6 +48,7 @@ const opts = {
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
   hull: Object.hasOwn(DATA.hulls, q.get('hull') || '') ? q.get('hull') : null,
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
+  whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
   debug: q.get('debug') === '1',
 };
 if (opts.bossAge != null) opts.leg = DATA.run.legs;
@@ -62,7 +65,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -173,6 +176,17 @@ function showNotice() {
   $('legend').classList.toggle('boss', !storm);
   setIcon($('legendicon'), storm ? 'storm' : 'boss');
   syncNotice();
+}
+// The whirlpool's banners: it opens, the boss, and how it ended (WHIRL-2, WHIRL-14, WHIRL-15).
+let whirlSaid = '';
+function whirlBanner() {
+  const n = sim.mode === 'over' || sim.phase === 'storm' || sim.phase === 'boss' ? null : whirlNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || key === whirlSaid) return;
+  whirlSaid = key;
+  noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.toggle('boss', n.boss);
+  setIcon($('legendicon'), n.icon);
 }
 
 // --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
@@ -362,8 +376,17 @@ function hud() {
   const storm = sim.phase === 'storm' && sim.mode !== 'port'; // in port the storm is over
   $('legno').textContent = storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
   $('hud').classList.toggle('storm', storm);
-  const b = bossIndex(sim);
-  $('bosshud').hidden = b < 0;
+  const b = bossIndex(sim), A = sim.arena;
+  $('bosshud').hidden = b < 0 && !A;
+  if (A) {
+    const w = arenaWords(DATA, A, arenaLeft(sim));
+    let hp = 0;
+    for (let i = 0; i < sim.foes.n; i++) if (sim.foes.uid[i] === A.uid) hp = sim.foes.hp[i];
+    $('bossname').textContent = w.text;
+    $('bosshud').dataset.kind = w.kind;
+    $('bossclaw').hidden = false; $('bossangry').hidden = true;
+    $('bossbar').style.width = `${Math.max(0, 100 * hp / A.maxHp)}%`;
+  }
   if (b >= 0) {
     const w = bossWords(DATA, bossAge(sim)); // BOSS-7
     $('bossname').textContent = w.text;
@@ -393,7 +416,8 @@ function frame(now) {
   else if (sim.mode === 'levelUp' && flow.mode === 'play') { flowEvent(flow, 'levelUp'); input.reset(); renderPicker(); }
   else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); noticeLeft = 0; }
   // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
-  if (sim.mode !== 'over' && sim.phase !== 'waves' && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
+  if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
+  whirlBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

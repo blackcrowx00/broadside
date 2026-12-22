@@ -4,7 +4,7 @@
 // A run has three streams (DET-3): sea, loot and tavern. Each stream's seed is
 // made from the run seed and the stream's name, and each keeps its own state,
 // so drawing from one never changes another (DET-4).
-export const STREAMS = ['sea', 'loot', 'tavern'];
+export const STREAMS = ['sea', 'loot', 'tavern', 'whirl'];
 
 export function makeRng(seed) {
   return { s: seed >>> 0 };

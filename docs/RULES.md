@@ -377,7 +377,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Three seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction) and **tavern** (every tavern result, including the Wheel's free upgrade cards). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Four seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards) and **whirl** (WHIRL-19). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -530,6 +530,52 @@ The owner asked for all three (2026-12-22): seaweed "slows down everything that 
 - **TERR-6** Nothing appears inside a rock or island: a foe or the Port Buoy is moved straight away from the ship until it is clear, and a flotsam crate to the nearest edge.
 - **TERR-7** The drawing fills the circle that counts, so what looks solid is solid.
 
+### The whirlpool and the Kraken (0.4.2)
+
+The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you fight one boss alone: win and you get everything it swallowed plus the boss's loot; lose and you are thrown back out, alive, with nothing. The details and numbers are Skua's and Corvin's starting choices.
+
+#### On the sea
+
+- **WHIRL-1** One whirlpool opens on each leg, at a time drawn between `whirl.fromSec` (60) and `whirl.toSec` (180) on the leg timer.
+- **WHIRL-2** It opens `whirl.distPx` (140) from the ship in a drawn direction, moved clear of rocks and islands as in TERR-6. It doesn't move. A message and an edge arrow (as for the Port Buoy, STORM-8) show where it is.
+- **WHIRL-3** It stays open `whirl.openSec` (30) play seconds, or until the ship falls in. If the Storm Front or the last boss arrives first, it closes then.
+- **WHIRL-4** Gems, coins, health packs, crates and chests within `whirl.pullPx` (120) of its middle are drawn in and swallowed. It keeps each one: this is the **hoard**. A chest it pulls does not drift to the ship (CHEST-5).
+- **WHIRL-5** Foes within `whirl.pullPx` are drawn in too. A foe that reaches the middle is swallowed: it is gone, and everything it would have dropped had it been sunk joins the hoard.
+  - That includes a tuna's health pack (FOE-16) and all the gems a Thieving Gull carries (FOE-19). A swallowed Moon Jelly doesn't split (FOE-20).
+  - Diving Mermaids and faded Ghost Ships are pulled and swallowed like any other.
+  - A swallowed foe is not a sunk foe: it doesn't count in foes sunk and gives the Salvager nothing (CREW-5).
+  - Elites are pulled but never swallowed. A Crab Nest stays put.
+- **WHIRL-6** The ship is drawn in from `whirl.pullPx` inward, from nothing at the edge up to `whirl.shipPullPxPerSec` (30) at the middle. Inside `whirl.pullPx`, foes can't push the ship (as in STORM-7). A data check keeps the pull below the slowest hull's speed in seaweed (70 × 60% = 42), so a steered ship can always sail out.
+- **WHIRL-7** The ship falls in when its middle is within `whirl.mouthPx` (18) of the whirlpool's middle.
+- **WHIRL-8** If it closes with nobody inside, the hoard bobs back up around where it was. The gem and coin limits hold (XP-3). Crates come back only while fewer than the most HEAL-4 allows are on the sea; any others come back as health packs. Nothing is lost by staying away.
+
+#### In the arena
+
+- **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
+- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 9000.)
+- **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
+- **WHIRL-13** Weapons and crew work as usual, except that nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
+
+#### Winning, losing and going back
+
+- **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and BOSS-1 to BOSS-7 are for the last boss only. The ship gets the whole hoard, which flies straight to it (a crate in it counts as opened, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold and `whirl.bossChests` (1) chest. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
+- **WHIRL-15** **Lose:** hull reaches 0 in the arena, or time runs out. The run does not end (an exception to RUN-6). The hoard is gone, and the boss gives nothing.
+- **WHIRL-16** Either way, the ship comes back up where it fell in, with the hull it had when it fell in. After a win, repairs from the loot (the hoard, the chest and any level-up) are added to that. So a loss costs only the hoard, and a win never leaves you worse off.
+- **WHIRL-17** Coming back up, the whirlpool is gone, foes within `whirl.clearPx` (80) are pushed out to that distance, and nothing can hurt the ship for `whirl.safeSec` (2). A Crab Nest stays on its island. Then the sea carries on.
+- **WHIRL-18** Quit run in the arena ends the run as usual (RUN-7).
+- **WHIRL-19** Time, place and boss come from their own random stream, **whirl**, made like the others (DET-3), so adding whirlpools doesn't change what the other streams give (DET-4).
+
+#### The first boss: the Kraken
+
+From Maggie's page: arms rise around you, each with a shadow first; sink the arms to bring up the head.
+
+- **KRAK-1** The head stays under and can't be hurt while arms are up. Arms rise in sets of 3, 4 and 5 by leg and can be hit the whole time they are up. Each set's hit points, shared evenly between its arms, are 15% of `whirl.bossHp`. Each arm shows as a red circle for 1 second before it breaks the surface and can be hit; the first set waits 2 seconds more before striking. They are extra: sinking arms takes nothing off the head, whose hit points are `whirl.bossHp`.
+- **KRAK-2** **Slam:** a long shadow shows for 1 second, then the arm comes down along it. The arm then lies still for 1.5 seconds, which is the safe time to sail close. An arm strikes only when the ship is in its reach.
+- **KRAK-3** **Sweep** (from leg 2): an arc lights up for 1.2 seconds, then an arm swings through it. Every third strike of an arm is a sweep.
+- **KRAK-4** When a set is sunk the water shows a red circle for 1 second where the head will come up, then it is up for 8 seconds and takes damage. Then the next set rises. The Kraken is sunk when the head's hit points are gone.
+- **KRAK-5** **Ink** (leg 3): while the head is up it spits 3 dark patches that slow the ship like seaweed (TERR-3).
+
 ### Balance pass 2 (2026-12-22)
 
 Done with all the content in. What was tried and measured is in `docs/PLAYTESTS.md`; the reasons are in `docs/DECISIONS.md`. Still to judge with people, not the bot: the Swivel Gun and Ram Battery (the bot never aims the bow).
@@ -596,6 +642,67 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `terrain.seaweed.slowPct` | 40 | `web/data/terrain.js` |
 | `terrain.rocks.radiiPx` | [12] | `web/data/terrain.js` |
 | `terrain.island.radiiPx` | [24, 40] | `web/data/terrain.js` |
+| `whirl.enabled` | true | `web/data/whirl.js` |
+| `whirl.fromSec` | 60 | `web/data/whirl.js` |
+| `whirl.toSec` | 180 | `web/data/whirl.js` |
+| `whirl.distPx` | 140 | `web/data/whirl.js` |
+| `whirl.openSec` | 30 | `web/data/whirl.js` |
+| `whirl.pullPx` | 120 | `web/data/whirl.js` |
+| `whirl.itemPullPxPerSec` | 60 | `web/data/whirl.js` |
+| `whirl.foePullPxPerSec` | 90 | `web/data/whirl.js` |
+| `whirl.shipPullPxPerSec` | 30 | `web/data/whirl.js` |
+| `whirl.mouthPx` | 18 | `web/data/whirl.js` |
+| `whirl.bossHp` | [1000, 2400, 3800] | `web/data/whirl.js` |
+| `whirl.fightSec` | 75 | `web/data/whirl.js` |
+| `whirl.bossGems` | 5 | `web/data/whirl.js` |
+| `whirl.bossGold` | 30 | `web/data/whirl.js` |
+| `whirl.bossChests` | 1 | `web/data/whirl.js` |
+| `whirl.clearPx` | 80 | `web/data/whirl.js` |
+| `whirl.safeSec` | 2 | `web/data/whirl.js` |
+| `arena.radiusPx` | 130 | `web/data/whirl.js` |
+| `arena.startPx` | 95 | `web/data/whirl.js` |
+| `whirlBosses.kraken.name` | "The Kraken" | `web/data/whirl.js` |
+| `whirlBosses.kraken.firstLeg` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.touchDamage` | 10 | `web/data/whirl.js` |
+| `whirlBosses.kraken.radiusPx` | 22 | `web/data/whirl.js` |
+| `whirlBosses.kraken.coverRadiusPx` | 24 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sprite` | "krakenHead" | `web/data/whirl.js` |
+| `whirlBosses.kraken.parts.krakenArm.name` | "Kraken Arm" | `web/data/whirl.js` |
+| `whirlBosses.kraken.parts.krakenArm.touchDamage` | 8 | `web/data/whirl.js` |
+| `whirlBosses.kraken.parts.krakenArm.radiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.kraken.parts.krakenArm.coverRadiusPx` | 11 | `web/data/whirl.js` |
+| `whirlBosses.kraken.parts.krakenArm.sprite` | "krakenArm" | `web/data/whirl.js` |
+| `whirlBosses.kraken.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.kraken.arms` | [3, 4, 5] | `web/data/whirl.js` |
+| `whirlBosses.kraken.armShare` | 0.15 | `web/data/whirl.js` |
+| `whirlBosses.kraken.armRingPx` | 62 | `web/data/whirl.js` |
+| `whirlBosses.kraken.riseSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.riseDamage` | 10 | `web/data/whirl.js` |
+| `whirlBosses.kraken.risePx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.kraken.introSec` | 2 | `web/data/whirl.js` |
+| `whirlBosses.kraken.firstSec` | 0.6 | `web/data/whirl.js` |
+| `whirlBosses.kraken.gapSec` | 0.7 | `web/data/whirl.js` |
+| `whirlBosses.kraken.restSec` | 2.6 | `web/data/whirl.js` |
+| `whirlBosses.kraken.reachPx` | 105 | `web/data/whirl.js` |
+| `whirlBosses.kraken.slamWarnSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.slamWidePx` | 16 | `web/data/whirl.js` |
+| `whirlBosses.kraken.slamDamage` | 14 | `web/data/whirl.js` |
+| `whirlBosses.kraken.downSec` | 1.5 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepLeg` | 2 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepEvery` | 3 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepPx` | 80 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepDeg` | 80 | `web/data/whirl.js` |
+| `whirlBosses.kraken.sweepDamage` | 12 | `web/data/whirl.js` |
+| `whirlBosses.kraken.headUpSec` | 8 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkLeg` | 3 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkAtSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkCount` | 3 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkWarnSec` | 0.8 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkPx` | 26 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkSpreadPx` | 48 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkSlowPct` | 40 | `web/data/whirl.js` |
+| `whirlBosses.kraken.inkSec` | 5 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

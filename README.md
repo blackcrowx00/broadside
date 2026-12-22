@@ -16,6 +16,17 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - Your ship changes as you get stronger in a run: more guns, armour, a figurehead and patterned sails.
 - Your doubloons and Shipyard ranks carry over. Refund All now always gives back what you really paid, even if prices change later. It doesn't sell ships back.
 
+### 0.2.7: seven new evolutions (2026-12-22)
+- Raise a weapon to level 8, have the right crew member aboard, and open a treasure chest on leg 2 or 3:
+  - Parrot Familiar + Lookout = Storm Parrot: lightning strikes the toughest foe, and now and then every gem flies to you.
+  - Harpoon Line + Sailmaker = Tide-Taker Line: one more hook, and each drag ends in a whip crack.
+  - Chain Shot + Spyglass = Mast Breaker: huge chains that stop foes dead for a second.
+  - Swivel Gun + Iron Figurehead = Ram Battery: foes that bump you get hurt and set off a fan of shots.
+  - Boarding Crew + Ship's Cook = Boarding Party: six boarders who fight on until no foe is in reach.
+  - Grapeshot + Salvager = Scrap Storm: every blast fires three ways.
+  - Signal Flares + Lucky Doubloon = Starfall: five flares, aimed at the toughest foes, that land with a blast.
+- The harpoon's rope is easier to see on the night sea.
+
 ### 0.2.6: three more weapons (2026-12-22)
 - Harpoon Line: hooks the toughest foe in range and drags it to you, through everything in its way.
 - Boarding Crew: your crew leap onto nearby foes, fight there, and move on when a foe sinks.

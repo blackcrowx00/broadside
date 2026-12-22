@@ -9,7 +9,8 @@
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
-//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works)
+//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
+//                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon or ?hull is a test run: its doubloons are not banked.
@@ -273,6 +274,7 @@ function endOfRun() {
     tr.firstChild.prepend(ic);
     return tr;
   }));
+  $('overdmg').classList.toggle('many', r.damage.length > 9); // up to 12 rows once every weapon has evolved
   $('over').classList.toggle('win', r.ending === 'victory');
   const win = r.ending === 'victory';
   $('overicon').dataset.scale = win ? '2' : '4'; // a treasure chest, or a skull

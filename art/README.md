@@ -53,7 +53,7 @@ export const rowboat = {
 
 ## Palette slots
 
-There are 55 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
+There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one colour per slot, in the same order, so a level can swap the whole look without new drawing. Ramps run from dark to light, and the light comes from the top left.
 
 | # | Code | Slot | # | Code | Slot |
 |---|---|---|---|---|---|
@@ -89,6 +89,8 @@ There are 55 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | | | 52 | `7` | foe shot rim (Content): ink in sunny, hot red on the dark seas |
 | | | | 53 | `8` | tarred hull (Content): line in sunny, lighter on the dark seas |
 | | | | 54 | `9` | pirate sloop edge (Content): ink in sunny, dull red on the dark seas |
+| | | | 55 | `C` | rope (0.2.7): the sand colour in sunny and dusk, lighter on moonlit |
+| | | | 56 | `D` | rope light (0.2.7): the light sand colour in sunny and dusk, lighter on moonlit |
 
 **Colour guidance:** the player's trim starts blue (`p P l`: flag, sail band, rail), which helps find the ship in a crowd. Any other colour can go on any sprite: the pass 1 rule that red was only for enemies is gone (owner, pass 2 review). The pass 2 violet goes on the squid and as a sail and trim colour; the slate goes on the whale and the tuna's back.
 
@@ -203,7 +205,7 @@ To see the screens, run `node art/tools/shots.js art/review/shots after-` (iPhon
 
 ## Content phase art (drawn 22 December 2026)
 
-In play: the brigantine and frigate, the upgrade parts and the sail and trim colours (since 0.2.8; `web/js/ship-sprites.js` draws them), the five Shipyard icons (since 0.2.3), the moonlit and dusk seas (since 0.2.4), the four crew icons, the Swivel Gun, Grapeshot, Chain Shot and the `slowed` marker (since 0.2.5), and the harpoon and rope, the boarders, the flares and their patches (since 0.2.6). The rest is for the seven evolutions and waits for them to be built.
+In play: the brigantine and frigate, the upgrade parts and the sail and trim colours (since 0.2.8; `web/js/ship-sprites.js` draws them), the five Shipyard icons (since 0.2.3), the moonlit and dusk seas (since 0.2.4), the four crew icons, the Swivel Gun, Grapeshot, Chain Shot and the `slowed` marker (since 0.2.5), the harpoon and rope, the boarders, the flares and their patches (since 0.2.6), and everything for the seven evolutions (since 0.2.7). All of it is now in play.
 
 Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built into the existing sprite files, so `web/sw.js` needs no new entries. The review page's Content section (`art/review/content.js`) plays all of it on the three seas; its `scene()` and `layRope()` are working examples. `node art/tools/shots-content.js` retakes `art/review/shots/content-*.png`.
 
@@ -256,6 +258,8 @@ Every foe, shot and pickup was checked on moonlit and dusk against the deep wate
 - **Your cannonballs, the mortar shell and other iron:** the stone ramp (`m M n N`) is lighter on both, and lighter again on moonlit since 0.2.4 (your cannonball was still the faintest thing there; sharks and keg blasts gain a little too).
 - **Crab and other reds:** `r R` are lighter on both.
 - **Wooden hulls:** `d w W h` lighter on moonlit, `d` on dusk. **Whale:** `4 5` lighter on dusk. **Crate and rope:** `T i` lighter on moonlit.
+
+- **The harpoon's rope** (and the rope in `whipBlast28`): its own slots `C` and `D`, lighter on moonlit since 0.2.7, where it was faint. The crate, chest and sand keep `T i`.
 
 Gems, coins, health packs, the boss's shots and the other foes already read well. The water colours did not change.
 

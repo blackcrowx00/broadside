@@ -576,6 +576,19 @@ for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
     await page.tap('#chestgo');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
   }
+  // The chest screen for every evolution (EVO-5 to EVO-14): the longest words of all.
+  const recipes = await sim(page, () => window.__game.sim.data.evo.recipes);
+  let evos = 0;
+  for (const r of recipes) {
+    await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'evolution', from: x.weapon, crew: x.crew, becomes: x.becomes }); s.mode = 'chest'; }, r);
+    await page.waitForSelector('#chest:not([hidden])');
+    const f = await cardsFit('#chest .prize');
+    if (f.length === 1 && f[0] && await inside(page, 'chest') && (await page.textContent('#chesthead')) === 'Evolution!') evos++; else console.log(`     chest: ${r.becomes} ${JSON.stringify(f)}`);
+    if (r.becomes === 'boardingParty') await pic('evolution');
+    await page.tap('#chestgo');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  }
+  ok(evos === recipes.length, `the chest shows all ${recipes.length} evolutions with their words and icons, and they fit at ${size.width} × ${size.height}`);
   await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
   await page.waitForSelector('#port:not([hidden])');
   for (let k = 0; k < items.length; k += 4) {
@@ -598,32 +611,33 @@ for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
   await context.close();
 }
 
-// --- The results with a full ship: 6 weapons and 2 evolutions' rows, on the smallest phone ---
-{
+// --- The results with a full ship: 6 weapons and 2 evolutions' rows, and the most there can be (6 that all evolved, 12 rows), on the smallest phone ---
+for (const want of [8, 12]) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
-  await page.goto(`${base}?god=1&weapon=deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun`);
+  await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:8,powderKegs:8,harpoonLine:8,chainShot:8,boardingCrew:8,signalFlares:8'}`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
-  await page.evaluate(async () => {
+  await page.evaluate(async n => {
     const { recomputeStats } = await import('./engine/sim.js');
     const s = window.__game.sim;
-    s.weapons[0] = { id: 'thunderBattery', from: 'deckCannons' }; s.weapons[1] = { id: 'blackpowderWake', from: 'powderKegs' };
+    s.weapons = s.weapons.map((w, k) => (k < n ? { id: s.data.evo.recipes.find(r => r.weapon === w.id).becomes, from: w.id } : w));
     recomputeStats(s);
     s.dmgTotal.fill(123456);
-  });
+  }, want - 6);
   await sleep(300);
   await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; });
   await page.waitForSelector('#over:not([hidden])');
   const rows = await page.$$eval('#overdmg tbody tr', r => r.length);
-  ok(rows === 8 && await inside(page, 'over'), `the results fit an iPhone SE with ${rows} weapon rows`);
-  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'results-full.png') });
+  ok(rows === want && await inside(page, 'over'), `the results fit an iPhone SE with ${rows} weapon rows`);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, `results-full-${want}.png`) });
   await context.close();
 }
 
 // --- Frames per second with a crowd -------------------------------------
-// The last two rows carry all six new weapons at level 8 (GUN-12 to GUN-17).
+// The later rows carry all six new weapons at level 8 (GUN-12 to GUN-17), then six evolved ones.
 const SIX = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'].map(id => `${id}:8`).join();
-for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk'], [240, 3, 'dusk', SIX], [600, 3, 'dusk', SIX]]) {
+const EVOLVED = 'starfall,mastBreaker,scrapStorm,tideTakerLine,boardingParty,stormParrot';
+for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk'], [240, 3, 'dusk', SIX], [600, 3, 'dusk', SIX], [240, 3, 'dusk', EVOLVED], [600, 3, 'dusk', EVOLVED]]) {
   const { context, page } = await newPage(3);
   await page.goto(`${base}?target=${target}&leg=${leg}&god=1&auto=1&debug=1${weapons ? `&weapon=${weapons}` : ''}`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
@@ -631,7 +645,7 @@ for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'],
   const samples = [];
   for (let k = 0; k < 6; k++) { await sleep(1000); samples.push(await sim(page, () => ({ ...window.__game.stats, foes: window.__game.sim.foes.n }))); }
   const avg = key => samples.reduce((a, s) => a + s[key], 0) / samples.length;
-  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), ${sea} sea${weapons ? ', all six new weapons at level 8' : ''}, iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
+  console.log(`fps  ${target} foes (alive ${Math.round(avg('foes'))}), ${sea} sea${weapons === SIX ? ', all six new weapons at level 8' : weapons ? ', six evolved weapons' : ''}, iPhone size at 3x: ${avg('fps').toFixed(1)} fps average, lowest ${Math.min(...samples.map(s => s.fps))}; sim ${avg('simMs').toFixed(2)} ms, draw ${avg('drawMs').toFixed(2)} ms a frame`);
   ok(await sim(page, () => window.__game.renderer.info.palette) === sea && page.errors.length === 0, `${target} foes on the ${sea} sea: no page errors`);
   await context.close();
 }

@@ -215,7 +215,7 @@ function cannonRecipe(leg, patch) {
 }
 
 test('EVO-1 a recipe is a weapon at max level plus its paired crew member at any level', () => {
-  assert.deepEqual(DATA.evo.recipes, [
+  assert.deepEqual(DATA.evo.recipes.slice(0, 2), [ // the seven after them: evos.test.js
     { weapon: 'deckCannons', crew: 'masterGunner', becomes: 'thunderBattery' },
     { weapon: 'powderKegs', crew: 'powderMonkey', becomes: 'blackpowderWake' },
   ]);

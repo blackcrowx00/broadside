@@ -8,6 +8,7 @@ import { DATA } from '../../web/data/index.js';
 import { createRun, step, command, running, results, fingerprint, applyUpgrade, dropGem, dropPack, dropCrate } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { rankOf, cleanRanks, rankCost, spentOn, buyRank, refundAll, yardView, shipyardBonus } from '../../web/engine/shipyard.js';
+import { topXp } from '../../web/engine/captain.js';
 import { loadSave, bankDoubloons, changeShipyard, unreadableKeys } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 import { effectWords, buyWords, costWords, yardMessage, coins } from '../../web/js/shipyard.js';
@@ -18,9 +19,9 @@ import { data, run, near, ticks } from './helpers.js';
 
 const YARD = DATA.meta.shipyard, IDS = Object.keys(YARD), KEY = DATA.save.key;
 const MAX = Object.fromEntries(IDS.map(id => [id, YARD[id].maxRanks]));
-// A whole version 2 save (META-7) with these ranks, each paid for at the costs in the table.
+// A whole save (META-7) of a captain at the top level (the locks: CPT-4) with these ranks, each paid for at the costs in the table.
 const bankOf = (doubloons, ranks = {}) => ({
-  version: DATA.save.version, doubloons, ranks, hulls: ['sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' },
+  version: DATA.save.version, doubloons, ranks, captainXp: topXp(DATA), hulls: ['junkyardRaft', 'sloop'], hull: 'junkyardRaft', paint: { sail: 'canvas', trim: 'blue' },
   paid: { ranks: Object.fromEntries(Object.entries(ranks).filter(([id]) => YARD[id]).map(([id, n]) => [id, Array.from({ length: Math.min(n, YARD[id].maxRanks) }, (_, k) => YARD[id].costBase + YARD[id].costStep * k)])), hulls: {} },
 });
 function store(init = {}) {
@@ -174,7 +175,7 @@ test('META-6 bad ranks in a save (over the max, negative, unknown, not numbers) 
     [null, {}], [7, {}], ['x', {}], [[1, 2], {}],
   ];
   for (const [ranks, want] of cases) {
-    const st = store({ [KEY]: JSON.stringify({ version: 1, doubloons: 321, ranks }) });
+    const st = store({ [KEY]: JSON.stringify({ version: 3, doubloons: 321, ranks }) });
     const s = loadSave(st, DATA), what = JSON.stringify(ranks);
     assert.equal(s.doubloons, 321, `${what}: doubloons kept`);
     assert.deepEqual(s.ranks, want, what);
@@ -189,16 +190,16 @@ test('META-6 bad ranks in a save (over the max, negative, unknown, not numbers) 
 });
 
 test('META-6 a rank this version doesn\'t know (a newer save) has no effect and is kept through a buy and a refund', () => {
-  const st = store({ [KEY]: JSON.stringify({ ...bankOf(100, { newThing: 2 }), version: 3, later: ['kept'] }) });
+  const st = store({ [KEY]: JSON.stringify({ ...bankOf(100, { newThing: 2 }), version: 4, later: ['kept'] }) });
   assert.equal(spentOn(DATA, { ranks: cleanRanks(DATA, { newThing: 2 }) }), 0);
   changeShipyard(st, DATA, 'buy', 'hullPlanks');
-  assert.deepEqual(saved(st), { ...bankOf(60, { newThing: 2, hullPlanks: 1 }), version: 3, later: ['kept'] });
+  assert.deepEqual(saved(st), { ...bankOf(60, { newThing: 2, hullPlanks: 1 }), version: 4, later: ['kept'] });
   changeShipyard(st, DATA, 'refund');
-  assert.deepEqual(saved(st), { ...bankOf(100, { newThing: 2 }), version: 3, later: ['kept'] });
+  assert.deepEqual(saved(st), { ...bankOf(100, { newThing: 2 }), version: 4, later: ['kept'] });
 });
 
 test('META-6 every Shipyard change is written at once, and a reload reads the same bank', () => {
-  const st = store();
+  const st = store({ [KEY]: JSON.stringify(bankOf(0)) });
   bankDoubloons(st, DATA, 100);
   const b = changeShipyard(st, DATA, 'buy', 'hullPlanks');
   assert.deepEqual(saved(st), bankOf(60, { hullPlanks: 1 }));
@@ -259,7 +260,7 @@ test('RUN-8 test runs (?god, ?auto, ?leg, ?target) bank nothing and leave the ra
 test('META-3 (screen) each upgrade shows its rank, effect now and next, cost, and why it can\'t be bought', () => {
   const v = Object.fromEntries(yardView(DATA, bankOf(45, { hullPlanks: 1, longGlass: 3 })).map(x => [x.id, x]));
   assert.deepEqual(Object.keys(v), IDS);
-  assert.deepEqual(v.hullPlanks, { id: 'hullPlanks', name: 'Hull Planks', rank: 1, max: 5, cost: 60, canBuy: false, why: 'short', short: 15 });
+  assert.deepEqual(v.hullPlanks, { id: 'hullPlanks', name: 'Hull Planks', rank: 1, max: 5, cost: 60, opens: 1, canBuy: false, why: 'short', short: 15 });
   assert.equal(effectWords(DATA, 'hullPlanks', 1), '+10 max hull');
   assert.equal(effectWords(DATA, 'hullPlanks', 2), '+20 max hull');
   assert.equal(effectWords(DATA, 'gunCrew', 0), 'no bonus yet');

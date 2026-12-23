@@ -34,7 +34,7 @@ export function createFittingsUI({ data, storage, flow, getSave, setSave }) {
       c.card.classList.toggle('on', v.on);
       c.state.textContent = fitState(v);
       c.btn.textContent = fitButton(v);
-      c.btn.disabled = v.owned ? !v.on && v.full : !v.canBuy;
+      c.btn.disabled = v.locked || (v.owned ? !v.on && v.full : !v.canBuy);
       c.btn.setAttribute('aria-label', `${v.name}: ${fitButton(v)}`);
     });
     $('partsmsg').textContent = message || `${slotWords(data, view)}. The same parts go on whichever ship you sail.`;

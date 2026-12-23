@@ -33,16 +33,23 @@
     <button data-ships>Ships</button>
     <button data-yard>Shipyard</button>
   </div>
-  <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p>
-  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
+  <div class="row"><button id="rankbtn"><span id="titlerank"></span><span class="bar xp"><span id="titlexp"></span></span></button>
+  <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
+  <p class="small" id="titleline">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
   <p id="testnote" hidden></p>
   <button id="version" aria-label="Playtest options"></button>
+</section>
+
+<section id="voyage" class="screen" hidden>
+  <header><button id="voyageback">Back</button><h2>Voyage log</h2><span></span></header>
+  <div class="standing"><b id="voyagerank"></b><div class="bar xp"><div id="voyagebar"></div></div><span id="voyagenext"></span></div>
+  <ol id="voyagelog" tabindex="0" aria-label="The 20 levels"></ol>
 </section>
 
 <section id="playtest" class="screen" hidden>
   <header><button id="testback">Back</button><h2>Playtest</h2></header>
   <p>For trying things out. While any of these is on, the game uses a copy of your save, so your real doubloons and ships stay as they are.</p>
-  <div class="row"><button id="testgod"></button><button id="testrich"></button></div>
+  <div class="row"><button id="testgod"></button><button id="testrich"></button><button id="testopen"></button></div>
   <div class="row" id="teststarts" role="group" aria-label="Start at"><b>Start at</b></div>
   <p id="testmsg" aria-live="polite"></p>
   <button id="testoff">Turn all off</button>
@@ -82,7 +89,7 @@
 <section id="over" class="screen" hidden>
   <div class="overhead"><canvas id="overicon" data-scale="2" aria-hidden="true"></canvas><h2 id="overtitle">Ship sunk</h2></div>
   <div class="results">
-    <div class="sum"><p id="overtext"></p><p id="overgold"></p><p id="overbadge"></p><p id="overcoins"></p></div>
+    <div class="sum"><p id="overtext"></p><p id="overgold"></p><p id="overbadge"></p><p id="overcoins"></p><p id="overxp"></p><p id="overup" hidden></p></div>
     <table id="overdmg"><thead><tr><th>Weapon</th><th>Damage</th><th>Per second</th></tr></thead><tbody></tbody></table>
   </div>
   <p class="small" id="overseed"></p>

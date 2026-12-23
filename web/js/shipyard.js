@@ -20,7 +20,7 @@ export function effectWords(data, id, rank) {
 }
 
 // `v` is one entry of yardView. The Buy button says why when it is off.
-export const buyWords = v => (v.canBuy ? 'Buy' : v.why === 'max' ? 'Max rank' : `Need ${v.short} more`);
+export const buyWords = v => (v.canBuy ? 'Buy' : v.why === 'max' ? 'Max rank' : v.why === 'locked' ? `Opens at level ${v.opens}` : `Need ${v.short} more`);
 export const costWords = v => (v.cost == null ? 'All ranks bought' : coins(v.cost));
 
 // What just happened; `r` is what changeShipyard returned.

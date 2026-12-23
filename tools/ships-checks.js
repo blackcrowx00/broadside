@@ -28,8 +28,8 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   const shot = (page, name) => (shotsDir ? page.screenshot({ path: join(shotsDir, `ships-${name}.png`) }) : null);
   const errors = (page, what) => ok(page.errors.length === 0 && page.remote.length === 0, `${what}: no page errors, nothing leaves the server${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
 
-  { // By keyboard and by touch: a version 1 save, buying with its confirm step, picking, painting.
-    const { context, page } = await open('', { version: 1, doubloons: 200, ranks: { gunCrew: 1 } });
+  { // By keyboard and by touch: a save without a list of ships, buying with its confirm step, picking, painting.
+    const { context, page } = await open('', { version: 3, captainXp: 8830, hull: 'sloop', doubloons: 200, ranks: { gunCrew: 1 } });
     const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
     const btn = id => `.hullcard:has([data-hull="${id}"]) .buy`, text = id => page.textContent(btn(id));
     const picture = () => page.evaluate(() => document.querySelector('[data-hull="sloop"]').toDataURL());
@@ -48,18 +48,18 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await sleep(LOCK);
     await page.focus(btn('brigantine'));
     await page.keyboard.press('Enter');
-    ok(await page.isVisible('#shipsask') && !await page.isVisible('#paints') && (await saved()).version === 1 && await page.evaluate(() => document.activeElement.id === 'shipsno'), 'HULL-1 buying asks first, with "Not now" in focus');
+    ok(await page.isVisible('#shipsask') && !await page.isVisible('#paints') && (await saved()).doubloons === 200 && await page.evaluate(() => document.activeElement.id === 'shipsno'), 'HULL-1 buying asks first, with "Not now" in focus');
     await shot(page, 'confirm');
     await sleep(LOCK);
     await page.keyboard.press('Enter');
-    ok(!await page.isVisible('#shipsask') && (await saved()).version === 1, '"Not now" buys nothing');
+    ok(!await page.isVisible('#shipsask') && (await saved()).doubloons === 200, '"Not now" buys nothing');
     await sleep(LOCK);
     await page.evaluate(q => { document.querySelector(q).click(); document.getElementById('shipsyes').click(); }, btn('brigantine'));
-    ok(await page.isVisible('#shipsask') && (await saved()).version === 1, 'a double tap can\'t buy through the confirm step');
+    ok(await page.isVisible('#shipsask') && (await saved()).doubloons === 200, 'a double tap can\'t buy through the confirm step');
     await sleep(LOCK);
     await page.tap('#shipsyes');
     let s = await saved();
-    ok(s.version === 2 && s.doubloons === 50 && s.hulls.join() === 'sloop,brigantine' && s.hull === 'brigantine' && s.ranks.gunCrew === 1 && s.paid.ranks.gunCrew[0] === 50, `HULL-1 META-7 bought, picked and saved at once, the version 1 save moved up whole: ${JSON.stringify(s)}`);
+    ok(s.version === 3 && s.doubloons === 50 && s.hulls.join() === 'junkyardRaft,sloop,brigantine' && s.hull === 'brigantine' && s.ranks.gunCrew === 1 && s.paid.ranks.gunCrew[0] === 50, `HULL-1 META-7 bought, picked and saved at once, with the rest of the save whole: ${JSON.stringify(s)}`);
     await shot(page, 'bought');
     await sleep(LOCK);
     const before = await picture();
@@ -113,7 +113,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.waitForSelector('#shipyard:not([hidden])');
     await page.tap('#yardrefund'); await sleep(LOCK); await page.tap('#yardyes');
     s = await saved();
-    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 2, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
+    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 3, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
     await page.tap('#yardback');
     // The next run sails it, and the results name it.
     await page.tap('[data-leg="1"]');
@@ -134,7 +134,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   for (const [w, h, notch] of [[812, 375, 1], [852, 393, 1], [852, 343, 1], [667, 375, 0], [667, 331, 0], [568, 320, 0]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });
     if (notch) await page.addInitScript(css => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }); }, SAFE);
-    for (const [what, save] of [['none owned', { version: 2, doubloons: 9999 }], ['all owned', { version: 2, doubloons: 9999, hulls: ALL, hull: 'bombKetch', hullLevels: Object.fromEntries(ALL.map(id => [id, COSTS.slice(0, 4)])) }]]) {
+    for (const [what, save] of [['none owned', { version: 3, captainXp: 8830, doubloons: 9999 }], ['all owned', { version: 3, captainXp: 8830, doubloons: 9999, hulls: ALL, hull: 'bombKetch', hullLevels: Object.fromEntries(ALL.map(id => [id, COSTS.slice(0, 4)])) }]]) {
       await page.goto(base);
       await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, save]);
       await page.reload();
@@ -180,13 +180,13 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   }
 
   { // Playtest mode (TEST rules), by touch, as the owner will use it.
-    const save = { version: 2, doubloons: 12, hulls: ['sloop'], hull: 'sloop' };
+    const save = { version: 3, doubloons: 12, hulls: ['sloop'], hull: 'sloop' };
     const { context, page } = await open('', save);
     const real = () => page.evaluate(k => localStorage.getItem(k), KEY), before = await real();
     await shot(page, 'test-title-off');
     await page.tap('#version'); await page.waitForSelector('#playtest:not([hidden])');
-    await page.tap('#testgod'); await page.tap('#testrich');
-    ok(await page.textContent('#testmsg') === "Playtest: can't sink, unlimited money. Nothing is saved.", 'TEST-6 the screen says what is on');
+    await page.tap('#testgod'); await page.tap('#testrich'); await page.tap('#testopen');
+    ok(await page.textContent('#testmsg') === "Playtest: can't sink, unlimited money, everything open. Nothing is saved.", 'TEST-6 the screen says what is on');
     await shot(page, 'test-screen');
     await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
     ok(await page.isVisible('#testnote') && /^99999 doubloons to play with/.test(await page.textContent('#bank')), 'TEST-3 TEST-6 the title shows the money and that it is a playtest');
@@ -215,7 +215,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   }
 
   { // SHIP-1, SHIP-7: the level in the save reaches the real run and its results, and banking keeps it.
-    const save = { version: 2, doubloons: 0, hulls: ['sloop', 'brigantine'], hull: 'brigantine', hullLevels: { brigantine: COSTS, sloop: [60] } };
+    const save = { version: 3, captainXp: 8830, doubloons: 0, hulls: ['sloop', 'brigantine'], hull: 'brigantine', hullLevels: { brigantine: COSTS, sloop: [60] } };
     const { context, page } = await open('', save);
     await page.tap('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
@@ -229,7 +229,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   }
 
   for (const [hull, leg, sail, trim] of PAINTS) { // each hull at sea, its look changing as upgrades come
-    const save = { version: 2, doubloons: 0, ranks: {}, hulls: ['sloop'], hull: 'sloop', paint: { sail, trim } };
+    const save = { version: 3, doubloons: 0, ranks: {}, hulls: ['sloop'], hull: 'sloop', paint: { sail, trim } };
     const { context, page } = await open(`?god=1&seed=1000&hull=${hull}&leg=${leg}`, save);
     await page.waitForFunction(() => window.__game.renderer.info.ready);
     await page.tap('[data-leg="1"]');
@@ -275,7 +275,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await context.close();
   }
   { // BDG rules: the bars, the looks and what a tap on one not earned yet says.
-    const { context, page } = await open('', { version: 2, doubloons: 90, sailed: { sloop: 240 * 60, galleon: 43 * 60 }, hulls: ['sloop', 'galleon'], hull: 'galleon' });
+    const { context, page } = await open('', { version: 3, captainXp: 8830, doubloons: 90, sailed: { sloop: 240 * 60, galleon: 43 * 60 }, hulls: ['sloop', 'galleon'], hull: 'galleon' });
     await page.tap('#title [data-ships]'); await page.waitForSelector('#ships:not([hidden])'); await sleep(LOCK);
     ok(await page.$eval('.hullcard:has([data-hull="galleon"]) .badge', e => e.getAttribute('aria-label')) === 'Badge: 43 of 240 minutes sailed', 'BDG-6 the card shows the bar');
     const tap = async id => { await page.$eval(`[data-paint="${id}"]`, e => e.scrollIntoView({ block: 'nearest' })); await page.tap(`[data-paint="${id}"]`); await sleep(LOCK); };

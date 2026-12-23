@@ -2,6 +2,17 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: a new captain on the raft (0.4.11)
+
+By Corvin, the plain bot, 40 whole runs each, no ranks or ship levels, seeds 500 + k × 7919.
+
+| Ship | Finished leg 1 | Won | Captain XP a run | Reached level 2 (100 XP) in one run |
+|---|---|---|---|---|
+| Junkyard Raft | 37 | 10 | 307 | 37 |
+| Sloop (to compare) | 40 | 20 | 466 | 40 |
+
+So most new captains have the Sloop after their first run.
+
 ## 2026-12-23: Galleon and Flying Dutchman (0.4.10)
 
 By Corvin, the plain bot, whole runs, no Shipyard ranks, level 0, the first 24 seeds.

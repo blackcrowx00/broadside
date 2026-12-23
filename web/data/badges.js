@@ -2,14 +2,14 @@
 // earns a mast flag part of the way and a sail pattern at the end. Looks only, never power. Skua owns the numbers.
 export const badges = {
   flagMinutes: 100,  // BDG-2
-  fullMinutes: 240,  // BDG-1: about 20 runs
+  fullMinutes: 240,  // BDG-1: about 15 to 20 runs
   // What each ship earns. A flag's key is its sprite (web/art/sprites/flags.js); a pattern's is its painter (web/js/patterns.js).
   ships: {
-    sloop: { flag: 'skull', pattern: 'slashes' },
     junkyardRaft: { flag: 'patchwork', pattern: 'patches' },
+    sloop: { flag: 'skull', pattern: 'slashes' },
     brigantine: { flag: 'swords', pattern: 'hoops' },
-    frigate: { flag: 'cross', pattern: 'checks' },
     schooner: { flag: 'bars', pattern: 'waves' },
+    frigate: { flag: 'cross', pattern: 'checks' },
     bombKetch: { flag: 'fireball', pattern: 'dots' },
     turtleShip: { flag: 'scales', pattern: 'net' },
     galleon: { flag: 'crown', pattern: 'diamonds' },

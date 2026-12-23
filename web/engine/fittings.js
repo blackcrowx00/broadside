@@ -3,6 +3,7 @@
 //
 // The save's `fittings` is { paid: { partId: doubloons }, on: [partId] }: what was paid says which
 // are owned, and `on` which are fitted. It is there only once a part is bought.
+import { featureOpen, featureOpensAt } from './captain.js';
 const partsOf = data => data.fittings.parts;
 const has = (data, id) => typeof id === 'string' && Object.hasOwn(partsOf(data), id);
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -20,11 +21,14 @@ export function cleanFittings(data, v) {
   return { paid, on: cleanFitted(data, (Array.isArray(plain(v).on) ? v.on : []).filter(id => Object.hasOwn(paid, id))) };
 }
 export const ownsFitting = (data, bank, id) => has(data, id) && Object.hasOwn(cleanFittings(data, bank.fittings).paid, id);
-export const fittedOn = (data, bank) => cleanFittings(data, bank.fittings).on;
+// CPT-4: whether the captain's level has opened them; until then none can be bought, and none counts.
+const open = (data, bank) => featureOpen(data, bank.captainXp, 'fittings');
+export const fittedOn = (data, bank) => (open(data, bank) ? cleanFittings(data, bank.fittings).on : []);
 
-// FIT-1: buy a part, once; it goes on at once if a slot is free. { bank, cost, on } or { error }: 'unknown', 'owned' or 'short'.
+// FIT-1: buy a part, once; it goes on at once if a slot is free. { bank, cost, on } or { error }: 'unknown', 'locked' (CPT-4), 'owned' or 'short'.
 export function buyFitting(data, bank, id) {
   if (!has(data, id)) return { error: 'unknown' };
+  if (!open(data, bank)) return { error: 'locked' };
   if (ownsFitting(data, bank, id)) return { error: 'owned' };
   const cost = partsOf(data)[id].price;
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
@@ -61,9 +65,9 @@ export function fittingBonus(data, list) {
 
 // What the Fittings screen shows for each part.
 export function fittingsView(data, bank) {
-  const on = fittedOn(data, bank);
+  const on = fittedOn(data, bank), locked = !open(data, bank), opens = featureOpensAt(data, 'fittings');
   return Object.entries(partsOf(data)).map(([id, p]) => {
     const owned = ownsFitting(data, bank, id), short = owned ? 0 : Math.max(0, p.price - bank.doubloons);
-    return { id, name: p.name, price: p.price, owned, on: on.includes(id), full: on.length >= data.fittings.slots, canBuy: !owned && !short, short };
+    return { id, name: p.name, price: p.price, owned, on: on.includes(id), full: on.length >= data.fittings.slots, opens, locked, canBuy: !owned && !locked && !short, short };
   });
 }

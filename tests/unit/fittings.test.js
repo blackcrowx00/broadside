@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { spawnFoe, results } from '../../web/engine/sim.js';
 import { buyFitting, toggleFitting, fittingsView, fittedOn, cleanFittings, cleanFitted, fittingBonus } from '../../web/engine/fittings.js';
+import { topXp } from '../../web/engine/captain.js';
 import { refundAll, refundValue } from '../../web/engine/shipyard.js';
 import { emptySave, loadSave, migrateSave, changeFittings, changeShipyard } from '../../web/js/save.js';
 import { givesWords, costsWords, fitButton, slotWords, fittingsMessage } from '../../web/js/fittings.js';
@@ -13,7 +14,7 @@ import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { data, run, ticks, near } from './helpers.js';
 
 const F = DATA.fittings, IDS = Object.keys(F.parts), KEY = DATA.save.key;
-const bank = (doubloons, more = {}) => ({ ...emptySave(DATA), doubloons, ...more });
+const bank = (doubloons, more = {}) => ({ ...emptySave(DATA), captainXp: topXp(DATA), doubloons, ...more }); // the lock: CPT-4
 const store = v => { const m = new Map(v ? [[KEY, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
 const allOwned = () => IDS.reduce((b, id) => buyFitting(DATA, b, id).bank, bank(9999));
 
@@ -117,7 +118,7 @@ test('FIT-7 META-4 Refund All sells the parts back for what was paid', () => {
 });
 
 test('FIT-8 META-6 the save keeps the parts, is written at once, and survives damage and older games', () => {
-  assert.equal('fittings' in migrateSave({ version: 2, doubloons: 5 }, DATA), false);
+  assert.equal('fittings' in migrateSave({ version: 3, doubloons: 5 }, DATA), false);
   const st = store(bank(400));
   assert.equal(changeFittings(st, DATA, 'buy', 'ramBow').save.doubloons, 250);
   changeFittings(st, DATA, 'buy', 'extraSails'); changeFittings(st, DATA, 'fit', 'ramBow');

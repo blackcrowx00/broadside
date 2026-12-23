@@ -2,6 +2,7 @@
 // the words on the results screen (RUN-9). Pure apart from the storage passed in,
 // so Node tests it.
 import { results } from '../engine/sim.js';
+import { runXp } from '../engine/captain.js';
 import { bankRun, loadSave } from './save.js';
 import { badgeWords } from './badges.js';
 import { fittedNames } from './fittings.js';
@@ -34,7 +35,7 @@ export function finishRun(sim, storage, data, { bank = true } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
   const before = loadSave(storage, data);
-  const b = bank ? bankRun(storage, data, r.doubloons, r.win, { hull: r.hull, sec: r.timeAtSeaSec }) : { saved: true };
+  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec }) : { saved: true };
   return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? badgeWords(data, before, b.save, r.hull) : '' };
 }
 

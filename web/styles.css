@@ -66,8 +66,8 @@ canvas[hidden] { display: none !important; }
   flex: 1; height: 10px; background: var(--line); border: 2px solid var(--ink); border-radius: 2px; overflow: hidden;
   box-shadow: 0 2px 0 rgba(31, 18, 32, .55);
 }
-.bar > div { height: 100%; width: 0; background: linear-gradient(var(--hull-l) 0 3px, var(--hull) 3px 7px, var(--green-d) 7px); }
-.bar.xp > div { background: linear-gradient(var(--gem-l) 0 3px, var(--gem) 3px 7px, var(--gem-d) 7px); }
+.bar > div, .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(var(--hull-l) 0 3px, var(--hull) 3px 7px, var(--green-d) 7px); }
+.bar.xp > div, .bar.xp > span { background: linear-gradient(var(--gem-l) 0 3px, var(--gem) 3px 7px, var(--gem-d) 7px); }
 .badge {
   flex: none; min-width: 34px; padding: 1px 5px; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink); text-shadow: none;
   background: var(--gold); border: 2px solid var(--ink); border-radius: 2px; box-shadow: inset 0 2px 0 var(--gold-l), 0 2px 0 rgba(31, 18, 32, .55);
@@ -293,7 +293,7 @@ canvas[hidden] { display: none !important; }
   background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink);
 }
 #over .sum p { font-size: 14px; text-shadow: none; max-width: 330px; }
-#over .sum p:last-child { font-weight: 800; color: var(--gold-d); }
+#overcoins, #overxp { font-weight: 800; color: var(--gold-d); }
 #overdmg { flex: none; border-collapse: collapse; font-size: 13px; background: rgba(31, 18, 32, .55); border: 2px solid var(--ink); }
 #overdmg th, #overdmg td { padding: 2px 10px; text-align: right; }
 #overdmg.many th, #overdmg.many td { padding: 0 10px; } /* 10 to 12 rows fit an iPhone SE */
@@ -419,5 +419,27 @@ canvas[hidden] { display: none !important; }
 #playtest header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
 #playtest header button { justify-self: start; }
 #playtest .on { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
-#playtest #testgod, #playtest #testrich { min-width: 200px; }
+#playtest #testgod, #playtest #testrich, #playtest #testopen { min-width: 170px; padding: 0 10px; } /* three in a row, on the smallest phone too */
+@media (max-height: 340px) { #playtest { gap: 4px; } #playtest p { font-size: 12px; line-height: 1.25; } #playtest .row { gap: 4px 8px; } }
 #teststarts { align-items: center; }
+
+/* Captain levels (CPT rules): the rank on the title, the Voyage log and the results' lines. */
+#rankbtn { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; min-width: 200px; font-size: 14px; }
+#rankbtn .bar { height: 9px; box-sizing: border-box; flex: none; }
+#title .bankline { align-self: center; }
+#overup { font-weight: 800; color: var(--green-d); }
+#overup[hidden] { display: none; }
+#voyage { gap: 8px; justify-content: flex-start; }
+#voyage header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
+#voyage header button { justify-self: start; }
+#voyage .standing { display: grid; grid-template-columns: auto minmax(80px, 220px) auto; align-items: center; gap: 10px; font-size: 14px; }
+#voyage .standing .bar { height: 11px; box-sizing: border-box; }
+#voyagerank { color: var(--gold-l); }
+#voyagelog { flex: 1 1 0; min-height: 0; width: min(100%, 600px); margin: 0; padding: 0 6px; box-sizing: border-box; list-style: none; overflow: hidden auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; position: relative; }
+#voyagelog li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 5px; padding: 3px 12px 3px 6px; text-align: left; background: var(--sail); color: var(--ink); border: 2px solid var(--ink); }
+#voyagelog i { display: grid; place-items: center; height: 32px; font: 800 15px system-ui; background: var(--gold); border: 2px solid var(--ink); }
+#voyagelog b, #voyagelog li div span { display: block; font-size: 14px; line-height: 1.3; }
+#voyagelog .state { font-size: 13px; font-weight: 700; }
+#voyagelog li[data-state="locked"], #voyagelog li[data-state="next"] { background: #b9b0a4; }
+#voyagelog li[data-state="locked"] i, #voyagelog li[data-state="next"] i { background: var(--sail-s); }
+#voyagelog li.here { outline: 3px solid var(--gold-l); outline-offset: -1px; }

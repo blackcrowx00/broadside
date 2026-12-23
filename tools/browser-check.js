@@ -57,7 +57,13 @@ const problems = [];
 const ok = (cond, what) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`); if (!cond) problems.push(what); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const newPage = (dsf, viewport) => kitNewPage(browser, dsf, viewport);
+// These checks measure the Sloop's numbers, so a page with no save gets one of a captain who has it
+// (the raft everyone starts on brings a weapon at random). A new captain: walkCaptain in tests/e2e/.
+const newPage = async (dsf, viewport) => {
+  const r = await kitNewPage(browser, dsf, viewport);
+  await r.page.addInitScript(() => { try { if (!localStorage.getItem('broadside.save')) localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 100, hull: 'sloop' })); } catch { /* storage off */ } });
+  return r;
+};
 const sim = (page, fn) => page.evaluate(fn);
 // A level-up that came up on its own during a check: skip it so play goes on.
 async function clearPicker(page) {
@@ -456,7 +462,7 @@ if (part('run')) {
   await page.waitForSelector('#over:not([hidden])');
   const res = await page.evaluate(() => ({ title: document.getElementById('overtitle').textContent, rows: document.querySelectorAll('#overdmg tbody tr').length, seed: document.getElementById('overseed').textContent, coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem('broadside.save')) }));
   ok(res.title === 'Victory!' && res.rows >= 1 && res.seed.includes('4242'), `Victory: the results (${res.rows} weapon rows, ${res.seed})`);
-  ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 2 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
+  ok(res.saved && res.saved.doubloons === 15 && res.saved.version === 3 && res.coins.includes('+15'), `doubloons banked and saved: ${JSON.stringify(res.saved)}`);
   ok(await inside(page, 'over'), 'the results fit an iPhone SE');
   const ob = await buttonsOf(page, 'over');
   ok(ob.map(b => b.text).join() === 'Sail again,Shipyard' && ob.every(b => b.w >= 44 && b.h >= 44), 'results: Sail again and Shipyard, 44 px');
@@ -471,7 +477,7 @@ if (part('run')) {
   // The Shipyard from the title, by keyboard and by touch (META-3 to META-6).
   const { context, page } = await newPage(2, { width: 667, height: 375 });
   await page.goto(base);
-  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 250, ranks: { spareCharts: 99, bogus: -2 } })));
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, doubloons: 250, ranks: { spareCharts: 99, bogus: -2 } })));
   await page.reload();
   const LOCK = 450, saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
   ok((await page.textContent('#bank')) === '250 doubloons banked', 'the title shows the bank');
@@ -521,7 +527,7 @@ if (part('run')) {
   // It is a test run (?auto=1&god=1): nothing is banked.
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000&auto=1&god=1`);
-  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 7, ranks: {} })));
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, doubloons: 7, ranks: {} })));
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   let ports = 0;
   for (let k = 0; k < 80 && !(await page.isVisible('#over')); k++) {

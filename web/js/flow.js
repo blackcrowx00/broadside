@@ -7,7 +7,8 @@
 // Wheel), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
-// from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title).
+// from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
+// voyage (the Voyage log, from the title).
 export function createFlow() {
   return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title' };
 }
@@ -58,6 +59,8 @@ export function flowEvent(f, ev) {
     case 'fittingsBack': if (m === 'fittings') set(f, 'ships'); break;
     case 'playtest': if (m === 'title') set(f, 'playtest'); break; // TEST-1: never during a run
     case 'playtestBack': if (m === 'playtest') set(f, 'title'); break;
+    case 'voyage': if (m === 'title') set(f, 'voyage'); break; // CPT-7
+    case 'voyageBack': if (m === 'voyage') set(f, 'title'); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

@@ -1,5 +1,5 @@
 // The save on the phone (META-6, META-7), with a version number, in localStorage:
-//   { version: 2, doubloons, ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
+//   { version: 3, doubloons, captainXp (once any is earned, CPT-1), ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
 //     bossWins: runs won (only once there is one, HULL-14),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
@@ -17,6 +17,7 @@ import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } 
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
 import { addSailed, isBadgeLook } from './badges.js';
+import { cleanXp, topXp } from '../engine/captain.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const blank = data => migrateSave({}, data);
@@ -24,11 +25,14 @@ export const emptySave = data => blank(data);
 
 const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 const cleanCosts = o => Object.fromEntries(Object.entries(plain(o)).filter(([, v]) => Number.isSafeInteger(v) && v >= 0));
-// Any older save becomes the current version, keeping its doubloons and ranks
-// (never wiped). Version 0 was a bare doubloon count or an object with no version.
+// Any older save becomes the current version. One from before the captain levels
+// (save.freshFrom) starts again with its doubloons, paint and won runs (CPT-8); writeSave keeps
+// the old one aside. Version 0 was a bare doubloon count or an object with no version.
+const beforeLevels = (raw, data) => (raw.version | 0) < data.save.freshFrom;
 export function migrateSave(raw, data) {
   if (typeof raw === 'number') raw = { doubloons: raw };
   if (!raw || typeof raw !== 'object') raw = {};
+  if (beforeLevels(raw, data)) raw = { doubloons: raw.doubloons, paint: raw.paint, ...(count(raw.bossWins) ? { bossWins: count(raw.bossWins) } : {}) };
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
@@ -36,7 +40,7 @@ export function migrateSave(raw, data) {
   return {
     ...rest, ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
-    hulls, hull: pickedHull(data, { hulls, hull: raw.hull }), paint: cleanPaint(data, raw.paint), // META-7
+    hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
   };
 }
@@ -68,6 +72,12 @@ function readRaw(storage, data) {
   try { return storage ? storage.getItem(data.save.key) : null; } catch { return null; }
 }
 
+// CPT-8: is the phone's save from before the captain levels? The title says what happened to it.
+export function isOldSave(storage, data) {
+  const raw = readRaw(storage, data), p = raw == null ? { ok: false } : parse(raw);
+  return p.ok && beforeLevels(typeof p.v === 'number' ? {} : p.v, data);
+}
+
 // The save as it is now; an empty one if there is none or it can't be read.
 export function loadSave(storage, data) {
   const raw = readRaw(storage, data);
@@ -82,6 +92,10 @@ function writeSave(storage, data, save) {
   const text = JSON.stringify(save), raw = readRaw(storage, data);
   try {
     if (raw != null && !parse(raw).ok) keepAside(storage, data, raw);
+    else if (isOldSave(storage, data) && storage.getItem(data.save.asideKey) == null) { // CPT-8: only over an old save that is really kept
+      storage.setItem(data.save.asideKey, raw);
+      if (storage.getItem(data.save.asideKey) !== raw) return false;
+    }
     storage.setItem(data.save.key, text);
     return storage.getItem(data.save.key) === text;
   } catch { return false; } // storage is off (private browsing) or full
@@ -89,12 +103,13 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons, win = false, sailed = null) {
+export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = null, sec = 0 } = {}) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
+  if (xp > 0) save.captainXp = cleanXp(cleanXp(save.captainXp) + xp); // CPT-1, with the doubloons in one write
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
-  if (sailed) save.sailed = addSailed(save, sailed.hull, sailed.sec); // BDG-1
+  if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
@@ -136,10 +151,13 @@ export function playtestStorage(real, data) {
   return {
     getItem: k => (copy ? copy.get(k) ?? null : real.getItem(k)),
     setItem: (k, v) => { if (copy) copy.set(k, String(v)); else real.setItem(k, v); },
-    // A fresh copy of the real save, with playtest.doubloons in it if `rich` (TEST-3).
-    useCopy(rich) {
+    // A fresh copy of the real save, with playtest.doubloons in it if `rich` (TEST-3) and at the top level if `open` (TEST-7).
+    useCopy(rich, open) {
       const s = loadSave(real, data);
-      if (rich) { s.doubloons = Math.max(s.doubloons, data.playtest.doubloons); s.bossWins = Math.max(1, count(s.bossWins)); s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); } // HULL-14: every ship can be tried
+      if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
+      if (rich || open) s.bossWins = Math.max(1, count(s.bossWins)); // HULL-14
+      if (rich || open) s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); // BDG-3: every look can be tried
+      if (open) s.captainXp = Math.max(cleanXp(s.captainXp), topXp(data));
       copy = new Map([[data.save.key, JSON.stringify(s)]]);
     },
     useReal() { copy = null; },

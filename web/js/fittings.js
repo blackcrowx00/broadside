@@ -16,7 +16,7 @@ export const givesWords = (data, id) => words(partOf(data, id).gives);
 export const costsWords = (data, id) => words(partOf(data, id).costs);
 
 // `v` is one entry of fittingsView. The button says why when it is off.
-export const fitButton = v => (!v.owned ? (v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`) : v.on ? 'Take off' : v.full ? 'Slots full' : 'Fit it');
+export const fitButton = v => (v.locked ? `Opens at level ${v.opens}` : !v.owned ? (v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`) : v.on ? 'Take off' : v.full ? 'Slots full' : 'Fit it');
 export const fitState = v => (!v.owned ? coins(v.price) : v.on ? 'Fitted' : 'In the hold');
 export const slotWords = (data, view) => `${view.filter(v => v.on).length} of ${data.fittings.slots} slots used`;
 export const fittedNames = (data, ids) => ids.map(id => partOf(data, id).name).join(' and ');

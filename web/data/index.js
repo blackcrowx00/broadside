@@ -21,6 +21,7 @@ import { fittings } from './fittings.js';
 import { shop } from './shop.js';
 import { tavern, highTide, wheel } from './tavern.js';
 import { meta, save, playtest } from './meta.js';
+import { captain } from './captain.js';
 
 export const DATA = {
   run, leg, storm, port,
@@ -33,5 +34,5 @@ export const DATA = {
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
   whirl, arena, whirlBosses, bounty, fittings,
-  shop, tavern, highTide, wheel, meta, save, playtest,
+  shop, tavern, highTide, wheel, meta, save, playtest, captain,
 };

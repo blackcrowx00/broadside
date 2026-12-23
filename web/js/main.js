@@ -14,6 +14,7 @@
 //   ?hull=frigate  sail this hull, owned or not
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
+//   &whirlboss=ghostAdmiral   and this boss is in it
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss or ?whirl is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
@@ -48,6 +49,7 @@ const opts = {
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
   hull: Object.hasOwn(DATA.hulls, q.get('hull') || '') ? q.get('hull') : null,
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
+  whirlBoss: q.get('whirlboss'),
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
   debug: q.get('debug') === '1',
 };
@@ -65,7 +67,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {

@@ -1,7 +1,7 @@
 // Browser checks for Fort Barnacle's words and warnings (BOSS-7, BOSS-14 to BOSS-21), at iPhone SE and iPhone 15 size
 // (with its notch and home bar), started with ?boss=<seconds alive>. `npm run
 // check:browser` runs it with the rest; on its own, for the pictures (boss-<message>-<phone>.png):
-//   node tools/boss-checks.js [--shots <folder>] [--legs 1,2,3]
+//   node tools/boss-checks.js [--shots <folder>] [--legs 1,2,3]   (--admiral: the Ghost Admiral's instead)
 // --legs draws the same moments in those legs' colours too (the boss itself only comes on the last).
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -106,10 +106,57 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
   await context.close();
 }
 
+// The Ghost Admiral (ADM rules): each moment of its fight, met through a real whirlpool.
+const MOMENTS = [
+  { key: 'broadside', text: 'Hit the ghost!', shapes: ['lane', 'lane', 'lane'], set: m => { m.strikes = 0; m.next = m.ticks + 1; } },
+  { key: 'shells', text: 'Hit the ghost!', shapes: ['circle'], set: m => { m.strikes = 1; m.next = m.ticks + 1; } },
+  { key: 'return', text: 'It fades!', shapes: ['circle', 'bubbles', 'bubbles', 'bubbles'], set: m => { m.phase = 'fade'; m.ticks = 59; } },
+  { key: 'ram', text: 'It fades!', shapes: ['lane', 'bubbles', 'bubbles', 'bubbles'], set: m => { m.sets = 1; m.phase = 'fade'; m.ticks = 59; } },
+  { key: 'dazed', text: 'Hit it now!', shapes: [], set: m => { m.phase = 'daze'; m.ticks = -1e6; } },
+];
+export async function checkAdmiral({ browser, base, ok, shotsDir }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  for (const phone of PHONES) {
+    const [l, r, t, b] = phone.safe;
+    const { context, page } = await newPage(browser, 2, { width: phone.width, height: phone.height });
+    await page.goto(`${base}?seed=1000&leg=3&hull=frigate&god=1&whirl=0&whirlboss=ghostAdmiral`);
+    await page.addStyleTag({ content: `:root { --safe-l: ${l}px; --safe-r: ${r}px; --safe-t: ${t}px; --safe-b: ${b}px; }` });
+    await page.click('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.sim.whirl && window.__game.sim.whirl.open);
+    await page.evaluate(() => { const s = window.__game.sim; for (const g of s.guns) g.timer = 1e9; s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; });
+    await page.waitForFunction(() => window.__game.sim.arena && document.getElementById('legendtitle').textContent === 'The Ghost Admiral!');
+    ok(await page.isVisible('#legend'), `Ghost Admiral, ${phone.name}: the banner names it`);
+    await page.waitForFunction(() => document.getElementById('legend').hidden, null, { timeout: 8000 });
+    for (const m of MOMENTS) {
+      await page.evaluate(({ set }) => {
+        const s = window.__game.sim, A = s.arena; // the same place each time: the ship left of the middle, the ghost right of it, alone
+        for (let i = s.foes.n - 1; i >= 0; i--) if (s.foes.uid[i] !== A.uid) s.foes.hp[i] = 0; else { s.foes.x[i] = A.x + 50; s.foes.y[i] = A.y + 10; s.foes.act[i] = 0; }
+        s.warns = []; A.ticks = 0; s.ship.x = A.x - 45; s.ship.y = A.y; s.ship.vx = s.ship.vy = 0;
+        Object.assign(A.mind, { phase: 'solid', ticks: 0, left: 0, sets: 0 });
+        new Function('m', `(${set})(m)`)(A.mind);
+        for (let i = 0; i < s.foes.n; i++) if (s.foes.uid[i] === A.uid && A.mind.phase === 'fade') s.foes.act[i] = 1;
+      }, { set: m.set.toString() });
+      await page.waitForTimeout(400);
+      const see = await page.evaluate(() => {
+        const box = id => { const q = document.getElementById(id).getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
+        return { text: document.getElementById('bossname').textContent, warns: window.__game.sim.warns.map(w => w.shape), hud: box('bosshud'), name: box('bossname'), pause: box('pausebtn') };
+      });
+      const at = `Ghost Admiral, ${phone.name}, ${m.key}`;
+      ok(see.text.startsWith(m.text), `${at}: the words are up ("${see.text}")`);
+      ok(see.warns.join() === m.shapes.join(), `${at}: what shows on the water (${see.warns})`);
+      ok(see.name.l >= l && see.name.r <= Math.min(phone.width - r, see.pause.l) && see.hud.t >= t, `${at}: clear of the notch and the pause button`);
+      if (shotsDir) await page.screenshot({ path: join(shotsDir, `admiral-${m.key}-${phone.name}.png`) });
+    }
+    ok(page.errors.length === 0, `Ghost Admiral, ${phone.name}: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+    await context.close();
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), arg = n => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
   const server = await startServer(0), browser = await chromium.launch();
   let bad = 0;
+  if (args.includes('--admiral')) { await checkAdmiral({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: arg('shots'), ok: (c, what) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); if (!c) bad++; } }); await browser.close(); server.close(); process.exit(bad ? 1 : 0); }
   await checkBoss({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: arg('shots'), legs: arg('legs') ? arg('legs').split(',').map(Number) : undefined,
     ok: (c, what) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); if (!c) bad++; } });
   await browser.close(); server.close();

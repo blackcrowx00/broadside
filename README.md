@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.4: the Ghost Admiral (2026-12-23)
+- A second boss lives in the whirlpools, from leg 2 on: the **Ghost Admiral**, a great ghost ship.
+- It fires **three lanes** at once (sail between them) and drops **shells** where you are (keep moving).
+- It **fades out**, then comes back somewhere else with ghost boats. A red circle shows where. On leg 3 it sometimes comes back **ramming**; afterwards it is dazed, so hit it then.
+
 ### 0.4.3: Fort Barnacle's new fight (2026-12-23)
 - At the end of leg 3 the sea sweeps you into a **round arena**, alone with Fort Barnacle. Everything still floating is yours first.
 - **Every attack shows on the water before it lands**: a red lane for its charge, red circles for its claws, a ring of shots with a gold gap to sail through, a turning spiral, and bubbles where crabs come up.

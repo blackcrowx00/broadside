@@ -10,6 +10,7 @@ import * as E from './enemies.js';
 import * as C from './creatures.js';
 import { boss } from './boss.js';
 import * as K from './kraken.js';
+import * as AD from './admiral.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
 import * as I3 from './icons.js';
@@ -167,6 +168,8 @@ writeFile('boss.js', 'Bosses.', [
   ['fortBarnacle2', { w: 56, h: 56, anchor: [28, 52], fps: 3, frames: boss(2) }, 'The same, broken open: the watchtower gone and fire in the cracks (the last stage).'],
   ['whirlpool', { w: 88, h: 88, anchor: [44, 44], fps: 9, frames: K.whirlpool() }, 'The whirlpool, 88 x 88 (WHIRL-2).'],
   ['krakenHead', { w: 64, h: 56, anchor: [32, 42], fps: 4, frames: K.krakenHead() }, "The Kraken's head, 64 x 56 (KRAK-4)."],
+  ['ghostAdmiral', { w: 72, h: 68, anchor: [36, 58], fps: 4, frames: AD.ghostAdmiral() }, 'The Ghost Admiral, 72 x 68: a great ghost ship (ADM-1).'],
+  ['ghostBoat', { w: 24, h: 24, anchor: [11, 17], fps: 4, frames: AD.ghostBoat() }, 'A ghost boat, 24 x 24 (ADM-6).'],
   ['krakenArm', { w: 30, h: 46, anchor: [14, 38], fps: 5, frames: K.krakenArm() }, "A Kraken arm standing up, 30 x 46 (KRAK-1)."],
   ...[6, 4.5, 3, 2].map((r, i) => { const { n, frames } = K.armPiece(r); return [`armPiece${i}`, { w: n, h: n, anchor: [n >> 1, n >> 1], fps: 1, frames }, `A piece of an arm lying on the water, ${i ? 'thinner' : 'the thickest'} (KRAK-2).`]; }),
 ]);

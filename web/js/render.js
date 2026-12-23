@@ -429,6 +429,8 @@ export function createRenderer(canvas, data) {
     const bi = bossIndex(s);
     if (bi >= 0 && s.boss.phase === 'daze') bank.draw(b, EFFECTS.dazed, EFFECTS.dazed.frames[bank.frameAt(EFFECTS.dazed, time)], f.x[bi], f.y[bi] - foeSprites[f.type[bi]].anchor[1] + 6);
 
+    if (s.arena && s.arena.mind.phase === 'daze') for (let i = 0; i < f.n; i++) if (f.uid[i] === s.arena.uid) bank.draw(b, EFFECTS.dazed, EFFECTS.dazed.frames[bank.frameAt(EFFECTS.dazed, time)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] + 8); // ADM-7
+
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
     // The same arrow points to an open whirlpool (WHIRL-2).
     const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : null;

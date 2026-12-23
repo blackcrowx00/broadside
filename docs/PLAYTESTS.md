@@ -2,6 +2,28 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: The Ghost Admiral (0.4.4)
+
+By Corvin, the plain bot. Whole runs, `npm run playtest -- --setups caps --seeds 60 --passes play --hull <hull>`:
+
+| Ship | 0.4.3 (120 runs) | **0.4.4** (60 runs) | Target | Doubloons a run | Stuck runs |
+|---|---|---|---|---|---|
+| Sloop | 54% | **40%** (24 of 60) | 35% to 55% | 82 | 0 |
+| Brigantine | 53% | **60%** (36) | 55% to 60% | 98 | 0 |
+| Frigate | 69% | **67%** (40) | 60% to 65% | 134 | 0 |
+
+60 runs can be off by about 13 points either way, so none of these changes is certain.
+
+The Ghost Admiral's own fights, in whole runs where every whirlpool held it (28 runs with the Sloop, 14 with each other ship). The aim is about half for the Sloop on leg 2:
+
+| Its health | Sloop, leg 2 | Sloop, leg 3 | Brigantine, legs 2 and 3 | Frigate, legs 2 and 3 |
+|---|---|---|---|---|
+| 1.5 times | 7 of 26 | 7 of 19 | 6 of 14, 5 of 13 | 11 of 14, 9 of 11 |
+| **1.2 times (kept)** | **14 of 26** | 6 of 19 | 9 of 14, 6 of 12 | 14 of 14, 9 of 10 |
+
+- Leg 3 is hard for the Sloop, and leg 2 easy for the Frigate. To look at in the balance pass, with the Kraken.
+- The bot dodges as soon as a warning shows, so a person may find the fight harder.
+
 ## 2026-12-23: Fort Barnacle's new fight (0.4.3)
 
 By Corvin, the plain bot, which now dodges what shows on the water; `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>` with the numbers of 0.4.3. These are also the first runs with the whirlpool (0.4.2) in.

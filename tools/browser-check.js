@@ -23,7 +23,7 @@ import { startServer } from './serve.js';
 import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
-import { checkBoss } from './boss-checks.js';
+import { checkBoss, checkAdmiral } from './boss-checks.js';
 
 const args = process.argv.slice(2);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -612,6 +612,7 @@ for (const leg of [1, 2, 3]) {
 await checkWeapons({ browser, base, ok, shotsDir });
 await checkShips({ browser, base, ok, shotsDir });
 await checkBoss({ browser, base, ok, shotsDir });
+await checkAdmiral({ browser, base, ok, shotsDir });
 
 // Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
 if (shotsDir) {

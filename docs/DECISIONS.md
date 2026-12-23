@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner and Corvin: the Ghost Admiral, 0.4.4)
+- **The second whirlpool boss is the Ghost Admiral, and keeps that name for now** (the owner: "Build ghost ship and let's keep it that for now"). Davy Jones stays an idea for a boss of his own.
+- **It has a second strike, the shells, that the draft didn't have.** Reason: with one strike it only ever did the same thing while solid; lanes ask you to sit still between them, shells ask you to keep moving.
+- **Where it comes back shows as a red circle, not the draft's pale ring.** Reason: being there costs a hit, and red water always means that.
+- **Its health is 1.2 times the whirlpool's number,** set so the bot's Sloop wins about half its leg 2 fights. Reason: it can be hit most of the time, unlike the Kraken's head.
+- **Ship updates move one number along** (Schooner and Bomb Ketch are now 0.4.5). Reason: this boss took 0.4.4.
+- **The storm ring holds Fort Barnacle in fully,** and a ship pushed by a boss can't be pushed past it. Reason: Jack saw the fort poke 3 px out in 0.4.3.
+
 ## 2026-12-23 (Corvin: building Fort Barnacle's new fight, 0.4.3)
 - **The quiet moment at the start is 3 seconds, not the draft's 2, and the banner is gone when it ends.** Reason: 2 seconds is too short to read it, and at 5 it covered the first warnings.
 - **Its attacks have their own file, `web/engine/fort.js`,** and use the whirlpool's arena and warnings. The angry face and its icon are gone; the shell now shows how far the fight is: whole, cracked, broken open with fire inside.

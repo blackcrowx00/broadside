@@ -128,6 +128,7 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `crabNest` | 30×24 | 4 (a claw snaps, eyes blink); sits on an island |
 | | `gull` | 22×16 | 4 (flaps); it steals gems and is drawn over everything afloat |
 | `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left). `fortBarnacle1` and `fortBarnacle2` are the same crab with its shell cracked, then broken open with fire inside: the later stages of its fight (BOSS-19, 0.4.3) |
+| | `ghostAdmiral` | 72×68 | 4 (loop: its edge glows) | bottom middle. The Ghost Admiral (ADM rules, 0.4.4, by Tern in Heron's style): the Ghost Ship's colours, three torn masts, a skull on the main sail. The game draws it see-through while it is faded. `ghostBoat` (24×24, 3 frames) is the raiders' rowboat in the same colours. |
 | `pickups.js` | `gemSmall` / `gemMedium` / `gemLarge` | 8 / 12 / 16 | 3 each (sparkle) |
 | | `doubloon` | 12×12 | 4 (spin) |
 | | `cannonball` | 8×8 | 1 |

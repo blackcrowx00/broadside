@@ -18,8 +18,8 @@ export function bossWords(data, age, sinceStage = Infinity) {
 // WHIRL-12, KRAK-4: the words above a whirlpool boss's bar: what to do, and the time left. `mind`
 // is the boss's state; while the head is down its bar can't move, so the words say why.
 export function arenaWords(data, arena, left) {
-  const down = arena.mind.phase !== 'head';
-  return { text: `${down ? 'Sink the arms!' : 'Hit the head!'} ${Math.ceil(left)}s`, kind: left <= 15 ? 'angry' : '' };
+  const says = data.whirlBosses[arena.boss].says;
+  return { text: `${says[arena.mind.phase] || says.other} ${Math.ceil(left)}s`, kind: left <= 15 ? 'angry' : '' };
 }
 
 // The banner for where the whirlpool stands, or null. `key` changes when there is something new to say.

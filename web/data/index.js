@@ -17,7 +17,7 @@ import { waves, wave, swarm, caps, coverage } from './waves.js';
 import { whirl, arena, whirlBosses } from './whirl.js';
 import { shop } from './shop.js';
 import { tavern, highTide, wheel } from './tavern.js';
-import { meta, save } from './meta.js';
+import { meta, save, playtest } from './meta.js';
 
 export const DATA = {
   run, leg, storm, port,
@@ -30,5 +30,5 @@ export const DATA = {
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
   whirl, arena, whirlBosses,
-  shop, tavern, highTide, wheel, meta, save,
+  shop, tavern, highTide, wheel, meta, save, playtest,
 };

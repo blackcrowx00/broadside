@@ -114,6 +114,23 @@ export function changeShips(storage, data, cmd, id) {
   return { ...r, save: r.bank };
 }
 
+// TEST-4: the storage the game uses, which playtest mode can swap for a copy in memory. While the copy is
+// in use nothing at all is written to the phone, and it is gone when the mode is off or the game is closed.
+export function playtestStorage(real, data) {
+  let copy = null;
+  return {
+    getItem: k => (copy ? copy.get(k) ?? null : real.getItem(k)),
+    setItem: (k, v) => { if (copy) copy.set(k, String(v)); else real.setItem(k, v); },
+    // A fresh copy of the real save, with playtest.doubloons in it if `rich` (TEST-3).
+    useCopy(rich) {
+      const s = loadSave(real, data);
+      if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
+      copy = new Map([[data.save.key, JSON.stringify(s)]]);
+    },
+    useReal() { copy = null; },
+  };
+}
+
 // The browser's storage, or null if it is switched off.
 export function browserStorage() {
   try { return globalThis.localStorage || null; } catch { return null; }

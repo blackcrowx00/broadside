@@ -16,6 +16,9 @@ export const meta = {
   },
 };
 
+// Playtest mode's "unlimited money" (TEST-3): far more than everything costs.
+export const playtest = { doubloons: 99999, gold: 9999 };
+
 // The save on the phone (META-6): where it lives and its format's version.
 // Bump `version` only with a migration in web/js/save.js.
 export const save = {

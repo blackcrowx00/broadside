@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.6: playtest mode (2026-12-23)
+- For testing: tap the **version number** in the corner of the title. Turn on "Can't sink" or "Unlimited money", or start at any leg or at Fort Barnacle.
+- It plays on a copy of your save. Your real doubloons and ships don't change, and nothing you do is kept.
+
 ### 0.4.5: two new ships, and ship levels (2026-12-23)
 - The **Schooner** (250 doubloons): the fastest ship. It picks up loot from 30% further away and starts with a strong Harpoon Line, but it has only 80 hull.
 - The **Bomb Ketch** (400): explosions are 25% bigger, and it starts with the Mortar and Powder Kegs. It is slow, with nothing for close range at the start.

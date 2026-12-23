@@ -23,7 +23,8 @@ import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
-import { browserStorage, loadSave } from './save.js';
+import { browserStorage, playtestStorage, loadSave } from './save.js';
+import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
@@ -43,7 +44,7 @@ import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
 const [hullName, hullLevel] = (q.get('hull') || '').split(':');
-const opts = {
+const urlOpts = {
   seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : null,
   leg: Number(q.get('leg') || 1),
   auto: q.get('auto') === '1',
@@ -56,21 +57,22 @@ const opts = {
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
   debug: q.get('debug') === '1',
 };
-if (opts.bossAge != null) opts.leg = DATA.run.legs;
+if (urlOpts.bossAge != null) urlOpts.leg = DATA.run.legs;
+let opts = urlOpts; // playtest mode adds to them (playtest.js)
 
 const $ = id => document.getElementById(id);
 const HZ = DATA.sim.tickHz;
 const flow = createFlow();
 const clock = createClock(HZ);
 const renderer = createRenderer($('game'), DATA);
-const storage = browserStorage();
+const storage = playtestStorage(browserStorage(), DATA); // the phone's, or a copy in memory (TEST-4)
 let save = loadSave(storage, DATA);
 let sim = newRun(opts.leg);
 
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -309,7 +311,7 @@ function endOfRun() {
   showBank();
 }
 const showBank = () => {
-  $('bank').textContent = `${coins(save.doubloons)} banked`;
+  $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
 };
 showBank();
@@ -320,6 +322,17 @@ for (const btn of document.querySelectorAll('[data-yard]')) btn.addEventListener
 // The Ships screen (HULL and LOOK rules), from the title and the Shipyard, the same way.
 const shipsUI = createShipsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListener('click', () => shipsUI.open());
+
+// Playtest mode (TEST rules), from the version number on the title.
+createPlaytestUI({ flow, apply(p, was) {
+  opts = playtestOpts(DATA, urlOpts, p);
+  if (!playtestOn(p)) storage.useReal();
+  else if (!playtestOn(was) || p.rich !== was.rich) storage.useCopy(p.rich); // a fresh copy of the real save
+  save = loadSave(storage, DATA);
+  $('testnote').textContent = playtestWords(p);
+  $('testnote').hidden = !playtestOn(p);
+  showBank();
+} });
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {
@@ -353,19 +366,20 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', playtest: 'playtest' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'playtest' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play';
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
   else if (flow.mode === 'shipyard') { shipyardUI.render(); focusFirst('shipyard'); }
   else if (flow.mode === 'ships') { shipsUI.render(); focusFirst('ships'); }
+  else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
 }
 
@@ -400,7 +414,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'shipyard']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'shipyard', 'playtest']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;

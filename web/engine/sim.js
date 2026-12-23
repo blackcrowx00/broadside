@@ -182,6 +182,7 @@ export function createRun(data, opts = {}) {
     coinBonus: 0, // CREW-8: the part of a gold piece the Quartermaster is still owed
     goldEarned: 0, tavernNet: 0, // GOLD-2, RUN-9: gold earned at sea; tavern gold is counted apart (tavern.js)
     tick: 0, legTick: 0,
+    portGold: Math.max(0, Number(opts.portGold) || 0), // TEST-3: every port opens with at least this much gold
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
     rng: makeStreams(seed),
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
@@ -1553,6 +1554,7 @@ function enterPort(s) {
   const before = p.hull;
   p.hull = Math.min(p.maxHull, p.hull + d.port.freeRepairShare * p.maxHull);
   s.portRepaired = p.hull - before; // for the port screen
+  p.gold = Math.max(p.gold, s.portGold); // TEST-3 (0 outside playtest mode)
   const n = d.shop.offers, old = s.shop, pool = poolByKey(s);
   const offers = new Array(n).fill(null), locked = new Array(n).fill(false);
   if (old) for (let k = 0; k < n; k++) {

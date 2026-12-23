@@ -179,6 +179,41 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await context.close();
   }
 
+  { // Playtest mode (TEST rules), by touch, as the owner will use it.
+    const save = { version: 2, doubloons: 12, hulls: ['sloop'], hull: 'sloop' };
+    const { context, page } = await open('', save);
+    const real = () => page.evaluate(k => localStorage.getItem(k), KEY), before = await real();
+    await shot(page, 'test-title-off');
+    await page.tap('#version'); await page.waitForSelector('#playtest:not([hidden])');
+    await page.tap('#testgod'); await page.tap('#testrich');
+    ok(await page.textContent('#testmsg') === "Playtest: can't sink, unlimited money. Nothing is saved.", 'TEST-6 the screen says what is on');
+    await shot(page, 'test-screen');
+    await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
+    ok(await page.isVisible('#testnote') && /^99999 doubloons to play with/.test(await page.textContent('#bank')), 'TEST-3 TEST-6 the title shows the money and that it is a playtest');
+    await shot(page, 'test-title');
+    await page.tap('#title [data-ships]'); await sleep(LOCK);
+    await page.tap('.hullcard:has([data-hull="schooner"]) .buy'); await sleep(LOCK); await page.tap('#shipsyes'); await sleep(LOCK);
+    await page.tap('.hullcard:has([data-hull="schooner"]) .level'); await sleep(LOCK);
+    await page.tap('#shipsback');
+    await page.tap('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hull, sim.hullLevel, sim.god, sim.portGold, sim.leg].join(); });
+    ok(r === 'schooner,1,true,9999,1', `TEST-2 TEST-3 the run has it all (${r})`);
+    await page.tap('#pausebtn'); await page.tap('#quit');
+    await page.waitForSelector('#over:not([hidden])');
+    ok((await page.textContent('#overcoins')).includes('test run, not banked') && await real() === before, 'TEST-4 TEST-6 nothing is banked and the real save is untouched');
+    await page.tap('#over [data-again]'); await page.waitForSelector('#title:not([hidden])');
+    await page.tap('#version'); await page.tap('[data-start="fort"]'); await page.tap('#testback');
+    await page.tap('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.boss);
+    ok(true, 'TEST-5 a run can start at Fort Barnacle');
+    await page.tap('#pausebtn'); await page.tap('#quit'); await page.tap('#over [data-again]');
+    await page.tap('#version'); await page.tap('#testoff'); await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
+    ok(!await page.isVisible('#testnote') && await page.textContent('#bank') === '12 doubloons banked' && await real() === before, 'TEST-4 turned off, the real save is back');
+    errors(page, 'playtest mode');
+    await context.close();
+  }
+
   { // SHIP-1, SHIP-7: the level in the save reaches the real run and its results, and banking keeps it.
     const save = { version: 2, doubloons: 0, hulls: ['sloop', 'brigantine'], hull: 'brigantine', hullLevels: { brigantine: COSTS, sloop: [60] } };
     const { context, page } = await open('', save);

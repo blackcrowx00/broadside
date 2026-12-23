@@ -1,5 +1,5 @@
 // The stall test: how long can a ship that only stalls put off the end (BOSS-6)?
-// A Frigate with every Shipyard rank, Carpenter and Salvager at level 5, meets the
+// A Frigate at its top level with every Shipyard rank, Carpenter and Salvager at level 5, meets the
 // boss at full hull, never fires, always flees, and mends with whatever it can reach.
 //   node tools/stall.js [--seeds 20]
 // Every run must sink within 10 minutes of the boss coming, or the tool fails.
@@ -30,7 +30,7 @@ function flee(s) {
 
 export function runStall(data, { seed = 1000, untouched = false } = {}) {
   const lv = data.crew.maxLevel;
-  const s = createRun(data, { seed, bossAge: 0, hull: 'frigate',
+  const s = createRun(data, { seed, bossAge: 0, hull: 'frigate', hullLevel: data.hullLevels.costs.length,
     ranks: Object.fromEntries(Object.entries(data.meta.shipyard).map(([id, u]) => [id, u.maxRanks])),
     crew: [{ id: 'carpenter', level: lv }, { id: 'salvager', level: lv }] });
   s.weapons = []; s.guns = []; // it never fires

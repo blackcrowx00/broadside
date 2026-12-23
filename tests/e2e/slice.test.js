@@ -374,8 +374,8 @@ async function walkShips(page, lookAt) {
   await sleep(LOCK);
   await page.tap('[data-paint="trim:violet"]');
   assert.deepEqual(await saved(), { ...want, paint: { sail: 'sunflower', trim: 'violet' } });
+  await sleep(LOCK); // the tapped button is drawn 2 px lower until the press ends
   await look('Ships, painted', ['#ships']);
-  await sleep(LOCK);
   await page.tap(btn('sloop'));
   assert.equal((await saved()).hull, 'sloop');
   await look('Ships after a pick', ['#ships']);

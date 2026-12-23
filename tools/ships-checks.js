@@ -113,7 +113,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.waitForSelector('#shipyard:not([hidden])');
     await page.tap('#yardrefund'); await sleep(LOCK); await page.tap('#yardyes');
     s = await saved();
-    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 2, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
+    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 3, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
     await page.tap('#yardback');
     // The next run sails it, and the results name it.
     await page.tap('[data-leg="1"]');

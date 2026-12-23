@@ -1,12 +1,13 @@
 // Plays the cave by itself, for tests, `npm run simulate` and ?auto=1. It fights what comes near, opens the
 // chest, smashes things until the way down shows, and climbs out once it has the treasure. Pure.
-import { caveNear, caveCommand } from './cave.js';
+import { caveNear, caveCommand, bossOf } from './cave.js';
 import { steps, downhill, tileAt, middle } from './walk.js';
 import { WALL } from './cavegen.js';
 
 export function caveBot(s) {
   const m = s.me, near = caveNear(s);
-  const goal = s.treasure ? s.up : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.way ? s.way.t : -1;
+  const boss = bossOf(s);
+  const goal = s.treasure ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.way ? s.way.t : -1;
   if (s.treasure && near === 'up') { caveCommand(s, 'leave'); return { mx: 0, my: 0 }; }
   if (s.chest.open && (near === 'down' || near === 'hole')) { caveCommand(s, 'down'); return { mx: 0, my: 0 }; }
   let foe = null, fd = Infinity;
@@ -14,13 +15,19 @@ export function caveBot(s) {
   const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);
   // Out of the way of a strike or a flying bone.
   for (const b of s.balls) if (!b.mine && Math.hypot(b.x - m.x, b.y - m.y) < 45) { const v = Math.hypot(b.vx, b.vy); return { mx: -b.vy / v, my: b.vx / v, fire }; }
+  // The boss: out of its slam, across its charge and its bones.
+  if (boss && boss.awake) {
+    const dx = m.x - boss.x, dy = m.y - boss.y, d = Math.hypot(dx, dy) || 1, S = s.data.cave.foes[boss.kind].slam, side = dx * boss.dy - dy * boss.dx < 0 ? 1 : -1;
+    if (boss.phase === 'warn' && boss.move === 'slam' && d < S.radiusPx + 14) return { mx: dx / d, my: dy / d, fire };
+    if ((boss.phase === 'warn' && boss.move !== 'slam' && d < 170) || boss.phase === 'charge') return { mx: -boss.dy * side, my: boss.dx * side, fire };
+  }
   // Out of a ring, or off a fire.
   const B = foe && s.data.cave.foes[foe.kind].burst, away = o => { const d = Math.hypot(m.x - o.x, m.y - o.y) || 1; return { mx: (m.x - o.x) / d, my: (m.y - o.y) / d, fire }; };
   if (B && foe.phase === 'warn' && fd < B.radiusPx + 12) return away(foe);
   const hot = s.flames.find(o => Math.hypot(o.x - m.x, o.y - m.y) < o.r + 10);
   if (hot) return away(hot);
   if (foe && !B && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
-  if (foe && fd < 16) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
+  if (foe && fd < (foe.kind === s.data.cave.boss ? 26 : 16)) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
   // The nearest thing to smash, or a sleeping foe, if there is nowhere to go yet. Things in the way are smashed.
   const open = t => s.map.block[t] !== WALL;
   let to = goal;

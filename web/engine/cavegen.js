@@ -51,6 +51,12 @@ function rock(w, h) {
   return { g, w, h, open, shut, path };
 }
 const LAYOUTS = {
+  // CAVE-19: the boss's hall, one great oval with no corner to be caught in. Never dealt out; only the bottom level has it.
+  lair(C, r, w, h) {
+    const { g, open } = rock(w, h), cx = (w - 1) / 2, cy = h / 2;
+    for (let y = 2; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (((x - cx) / (cx - 1)) ** 2 + ((y - cy) / (cy - 2)) ** 2 <= 1.12) open(x, y);
+    return g;
+  },
   // Random walls, smoothed into caves.
   cavern(C, r, w, h) {
     const { g, open } = rock(w, h);
@@ -160,7 +166,7 @@ function dig(C, r, w, h, layout) {
 }
 
 export function makeLevel(data, seed, level) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), is = levelNumbers(C, level), layout = layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), lair = level === C.levels, is = { ...levelNumbers(C, level), ...(lair && C.lair) }, layout = lair ? 'lair' : layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
   const w = between(r, ...C.size.w) + more, h = between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
   // Nearly always right the first time; an open hall if 40 tries were all too small.
@@ -194,6 +200,10 @@ export function makeLevel(data, seed, level) {
     if (t < 0) break;
     const [x, y] = middle(map, t);
     foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
+  }
+  if (lair) { // the boss sleeps by its treasure, nearer the middle than the chest is
+    const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y);
+    foes.push({ kind: C.boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 });
   }
   return { map, layout, special, up, chest, things, foes };
 }

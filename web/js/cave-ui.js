@@ -1,6 +1,6 @@
 // The cave's screens and buttons (CAVE rules): choose a gun, walk, climb out, how it went.
 // The rules are in web/engine/cave.js and the words in cave.js.
-import { createCave, caveStep, caveNear, caveCommand, caveResults } from '../engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, bossOf } from '../engine/cave.js';
 import { caveBot } from '../engine/cavebot.js';
 import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
@@ -74,6 +74,9 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     text('cavegold', `${s.gold}`);
     text('cavesword', data.cave.swords[s.sword - 1].name);
     text('caveshots', `${s.shots} left`);
+    const boss = bossOf(s), up = !!boss && boss.awake; // CAVE-19
+    $('caveboss').hidden = !up;
+    if (up) { text('cavebossname', data.cave.foes[boss.kind].name); $('cavebosshp').style.width = `${Math.max(0, 100 * boss.hp / boss.most)}%`; }
     $('cavefire').classList.toggle('empty', s.shots <= 0);
     $('cavedo').hidden = !near;
     if (near) text('cavedo', nearWords[near]);

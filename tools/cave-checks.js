@@ -154,8 +154,31 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     errors(page, `${w} x ${h}`);
     await context.close();
   }
+  // The boss (CAVE-19): its name and health show clear of everything else, small phones too; it goes when it is beaten.
+  for (const [w, h, side] of [[568, 320, 0], [932, 430, 59]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    await page.goto(`${base}?cave=25&seed=5&god=1`);
+    await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; }` });
+    await page.waitForFunction(() => window.__game.cave);
+    ok(await page.isHidden('#caveboss'), `${w} x ${h}: no bar while the boss sleeps`);
+    await page.evaluate(() => { const c = window.__game.cave; c.gold = 12345; c.sword = 3; c.foes = c.foes.filter(f => f.kind === 'cinderbones'); const b = c.foes[0]; b.awake = true; b.x = c.me.x + 60; b.y = c.me.y + 40; c.ev.push({ k: 'locked', x: 0, y: 0 }); });
+    await page.waitForSelector('#caveboss:not([hidden])'); await page.waitForSelector('#cavesay:not([hidden])');
+    const over = await page.evaluate(side => {
+      const box = e => e.getBoundingClientRect(), b = box(document.getElementById('caveboss')), out = [];
+      if (b.left < side || b.right > innerWidth - side || b.top < 0) out.push('outside');
+      for (const e of [...document.querySelectorAll('#cavehud .chip, #cavehud .bars, #cavesay'), document.getElementById('pausebtn')]) { const r = box(e); if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) out.push(e.id || e.className); }
+      return out;
+    }, side);
+    ok(await page.textContent('#cavebossname') === 'Cinderbones' && !over.length, `${w} x ${h}: the boss's bar is clear of everything ${over.join(', ')}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `cave-boss-${w}.png`) });
+    await page.evaluate(() => { const c = window.__game.cave, b = c.foes[0]; b.hp = 1; b.x = c.me.x + 20; b.y = c.me.y; });
+    await page.waitForFunction(() => window.__game.cave.bossBeaten); await page.waitForSelector('#caveboss', { state: 'hidden' });
+    ok(true, `${w} x ${h}: beaten, its bar goes`);
+    errors(page, `the boss at ${w} x ${h}`);
+    await context.close();
+  }
   // The bot plays it in the page, on every look.
-  for (const level of [1, 6, 11, 16, 21, 'dark']) {
+  for (const level of [1, 6, 11, 16, 21, 25, 'dark']) {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
     await page.goto(`${base}?cave=${level === 'dark' ? 3 : level}&seed=${level === 'dark' ? 3 : level}&auto=1&god=1&debug=1`);
     await page.waitForFunction(() => window.__game.cave);

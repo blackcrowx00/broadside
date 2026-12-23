@@ -456,7 +456,10 @@ canvas[hidden] { display: none !important; }
 #cavehud .bars { max-width: 260px; }
 #cavehud .readout { display: flex; gap: 6px; margin-top: 6px; }
 #cavesay { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 64px); margin: 0; padding: 6px 14px; max-width: 46vw; text-align: center; font-size: 15px; font-weight: 800; color: var(--ink); background: var(--sail); border: 3px solid var(--ink); border-radius: 4px; }
-#cavesay[hidden] { display: none; }
+#cavesay[hidden], #caveboss[hidden] { display: none; }
+#caveboss { position: fixed; right: calc(var(--safe-r) + 72px); top: calc(var(--safe-t) + 8px); width: min(210px, 30vw); font-size: 13px; color: var(--sand); text-align: right; text-shadow: 0 2px 0 var(--ink); }
+#caveboss .bar { height: 12px; box-sizing: border-box; }
+#cavebosshp { height: 100%; background: var(--red-l); }
 button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; color: var(--ink); border: 3px solid var(--ink); touch-action: none; }
 #cavefire { left: calc(var(--safe-l) + 18px); bottom: calc(var(--safe-b) + 18px); width: 84px; height: 84px; border-radius: 50%; background: var(--red-l); box-shadow: inset 0 -5px 0 var(--red), 0 3px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 18px; opacity: .92; }
 #cavefire span { font-size: 12px; font-weight: 700; }

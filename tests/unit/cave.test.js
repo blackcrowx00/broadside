@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost } from '../../web/engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, WALL, THING } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
@@ -78,16 +78,17 @@ test('CAVE-2 walking: full speed at full strength, half at half, and never into 
 
 test('CAVE-3 every level: the ladder, the chest, the foes and every thing to smash can be reached, and foes start well away', () => {
   for (let seed = 1; seed <= 60; seed++) for (let level = 1; level <= C.levels; level++) {
-    const L = makeLevel(DATA, seed, level), is = levelNumbers(C, level), what = `seed ${seed} level ${level} (${L.layout})`, { w, h, block } = L.map;
+    const L = makeLevel(DATA, seed, level), is = { ...levelNumbers(C, level), ...(level === C.levels && C.lair) }, what = `seed ${seed} level ${level} (${L.layout})`, { w, h, block } = L.map;
     const more = Math.floor(C.size.each * (level - 1));
     assert.ok(w >= C.size.w[0] + more && w <= C.size.w[1] + more && h >= C.size.h[0] + (more >> 1) && h <= C.size.h[1] + (more >> 1), `${what}: ${w} x ${h}`);
     const d = steps(L.map, L.up, t => block[t] !== WALL);
     for (let t = 0; t < block.length; t++) { assert.equal(d[t] >= 0, block[t] !== WALL, what); if (t % w === 0 || t % w === w - 1 || t < 2 * w || t >= w * (h - 1)) assert.equal(block[t], WALL, `${what}: closed all round`); }
     const P = C.special[L.special] || { foeTimes: 1, smashTimes: 1 }; // CAVE-17
     assert.equal(L.things.length, Math.floor(is.smash * P.smashTimes), what);
-    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes), what);
+    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +(level === C.levels), what);
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
-    for (const f of L.foes) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
+    const boss = L.foes.filter(f => C.foes[f.kind].boss); assert.equal(boss.length, +(level === C.levels), `${what}: a boss at the bottom only`);
+    for (const f of L.foes) if (!boss.includes(f)) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
     const spots = [L.up, L.chest, ...L.things.map(o => o.t)];
     assert.equal(new Set(spots).size, spots.length, `${what}: one thing a tile`);
     for (const o of L.things) assert.equal(block[o.t], THING);
@@ -416,4 +417,39 @@ test('CAVE-18 each place has a foe of its own: bats fly over rocks, ghosts drift
   const g = hall(); g.haze = { ...g.map, block: new Uint8Array(400) }; const a = foe(g, 'ghost', 22.5, 100, { awake: false }), b = foe(g, 'ghost', 24, 100, { awake: false }); go(g, 60);
   for (const o of [a, b]) assert.ok(!blocked(g.map, o.x, o.y));
   for (const k of ['bat', 'puffcap', 'ghost', 'golem', 'fireSlime', 'flame']) assert.ok(FOOT[k].frames.length >= 2, k);
+});
+
+test('CAVE-19 Cinderbones guards the treasure: a round hall, a locked chest, three moves that show first, help at two marks, and the chest when it is beaten', () => {
+  const F = C.foes[C.boss], wide = r => ({ x: 0, y: 0, r });
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = createCave(DATA, { seed, level: C.levels }), b = bossOf(s), [cx, cy] = middle(s.map, s.chest.t);
+    assert.equal(s.layout, 'lair'); assert.ok(b && !b.awake && Math.hypot(b.x - cx, b.y - cy) < 40, 'asleep by the chest');
+    const o = { ...wide(F.radiusPx), x: b.x, y: b.y }; assert.ok(moveBody(s.air, o, 1, 0) || moveBody(s.air, o, -1, 0), 'with room to move');
+  }
+  assert.ok(!C.layouts.includes('lair')); assert.equal(bossOf(createCave(DATA, { level: C.levels - 1 })), null);
+  const arena = more => { const s = hall({ level: C.levels }); s.air = { ...s.map, block: s.map.block.slice() }; s.god = true; s.me.swingAt = 1e9; const b = foe(s, C.boss, 220, 160, { hp: 1000, most: 1000, called: 9, move: '', again: false, left: 1, ...more }); return [s, b]; };
+  // The chest stays shut.
+  const [k, kb] = arena({ awake: false, x: 40, y: 40 }); k.field = null; [k.me.x, k.me.y] = middle(k.map, k.chest.t); go(k, 1);
+  assert.ok(!k.chest.open && k.ev.some(e => e.k === 'locked')); assert.match(caveSays(DATA, k, { k: 'locked' }), /Beat Cinderbones first/);
+  // Its moves, each shown first, never one three times running.
+  const [s, b] = arena(), seen = [];
+  for (let i = 0, was = ''; i < 60 * 200; i++) { go(s, 1); if (b.phase === 'warn' && was !== 'warn') seen.push(b.move); if (b.phase === 'charge' || (was === 'warn' && b.phase === 'go')) assert.ok(was === 'warn' || was === 'charge'); was = b.phase; s.drops = []; }
+  assert.deepEqual([...new Set(seen)].sort(), ['charge', 'slam', 'throws']);
+  for (let i = 2; i < seen.length; i++) assert.ok(!(seen[i] === seen[i - 1] && seen[i] === seen[i - 2]), 'three times running');
+  // The slam: out of the ring is safe; the charge: to its side is safe, and it is dazed after; the bones: more when angry.
+  const strike = (move, x, y, more) => { const [q, f] = arena({ phase: 'warn', move, left: 1, dx: -1, dy: 0, ...more }); q.god = false; [q.me.x, q.me.y] = [x, y]; f.ready = 1e9; go(q, 1); return [q, f]; };
+  assert.ok(strike('slam', 200, 160)[0].me.hp < C.health); const [safe] = strike('slam', 220 - F.slam.radiusPx - 8, 160); assert.equal(safe.me.hp, C.health); assert.ok(safe.flames.length > 0, 'fire on the floor');
+  const [c, cf] = strike('charge', 160, 160); let dazed = 0; for (let i = 0; i < 200; i++) { go(c, 1); dazed += cf.phase === 'dazed'; } assert.ok(c.me.hp < C.health && dazed >= F.charge.dazedSec * HZ - 2, `${dazed}`);
+  const [d] = strike('charge', 160, 200); go(d, Math.round(F.charge.sec * HZ)); assert.equal(d.me.hp, C.health, 'step aside');
+  assert.equal(strike('throws', 160, 160)[0].balls.length, F.throws.count); assert.equal(strike('throws', 160, 160, { hp: 100 })[0].balls.length, F.throws.angryCount);
+  // It crushes what is in its way, takes half from a gun, and calls for help at two marks.
+  const [h, hf] = arena({ called: 0, left: 9999 }); thing(h, 'rock', 200, 160); go(h, 60); assert.equal(h.things.length, 0);
+  hf.hp = 660; go(h, 1); assert.equal(h.foes.filter(f => f.called === true).length, F.calls.count); hf.hp = 320; go(h, 1); go(h, 5); assert.equal(h.foes.filter(f => f.called === true).length, F.calls.count * 2);
+  const [g, gf] = arena({ left: 9999 }); g.me.face = 0; caveStep(g, { mx: 0, my: 0, fire: true }); go(g, 30); assert.equal(gf.hp, 1000 - Math.round(Math.round(C.guns.swivel.damage * g.is.foeHp) * F.gunPct / 100));
+  // Beaten: its help goes, the chest opens, and the results say so.
+  h.me.swingAt = -99; hf.hp = 1; hf.x = h.me.x + 20; hf.y = h.me.y; h.foes = [hf, ...h.foes.filter(f => f !== hf).map(f => ({ ...f, x: 40, y: 40 }))]; go(h, 1);
+  assert.ok(h.bossBeaten && !bossOf(h) && !h.foes.some(f => f.called)); [h.me.x, h.me.y] = middle(h.map, h.chest.t); go(h, 1); assert.ok(h.treasure);
+  assert.match(caveResultWords(DATA, { ...caveResults(h), ending: 'out' }).count, /Cinderbones beaten/);
+  for (const k of ['boss', 'calls', 'bossBeaten']) assert.match(caveSays(DATA, h, { k }), /Cinderbones/);
+  assert.equal(FOOT.cinderbones.frames.length, 6);
 });

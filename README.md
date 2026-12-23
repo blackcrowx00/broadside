@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.5: Cinderbones (2026-12-23)
+
+- **A boss guards the treasure on level 25.** Cinderbones sleeps beside the chest, which stays locked until you beat it. It charges, slams and throws bones, and calls bats when it is hurt. Watch the red marks on the floor: they show where it will strike.
+- After a charge it is dazed. That is your chance.
+
 ### 0.7.4: special levels and new foes (2026-12-23)
 
 - **Infested levels:** beat every foe to go on. **Dark levels:** you only have your lantern, but the gold is doubled. **Treasure rooms:** rare, no foes, and plenty to smash.

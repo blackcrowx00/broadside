@@ -11,7 +11,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
   const errors = (page, what) => ok(page.errors.length === 0 && page.remote.length === 0, `${what}: no page errors, nothing leaves the server${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
-    await page.goto(`${base}?seed=6`);
+    await page.goto(`${base}?seed=15`);
     await page.waitForFunction(() => window.__game);
     ok(await page.isHidden('#cavefire') && await page.isHidden('#cavedo') && await page.isHidden('#cavehud'), 'the title shows none of the cave\'s buttons');
     const save = await page.evaluate(() => JSON.stringify(localStorage));
@@ -22,6 +22,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await toCave(); await page.tap('[data-gun="grape"]');
     await page.waitForSelector('#cavefire:not([hidden])');
     ok(await page.evaluate(() => window.__game.cave.gun === 'grape' && window.__game.cave.level === 1), 'down on level 1 with the grapeshot');
+    ok(await page.evaluate(() => { const r = document.getElementById('cavefire').getBoundingClientRect(); return r.right < innerWidth / 4 && r.top > innerHeight / 2; }), 'Fire is at the bottom left');
     // One thumb walks while the other fires.
     const cdp = await context.newCDPSession(page), box = await page.locator('#cavefire').boundingBox();
     const fire = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }, touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -48,7 +49,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await sleep(450);
     ok(await mode(page) === 'caveAsk', 'and does nothing more');
     await page.tap('#cavestay'); await page.waitForSelector('#caveask', { state: 'hidden' });
-    await page.mouse.move(fire.x, fire.y); await page.mouse.down(); await sleep(60); await page.mouse.move(fire.x - 200, fire.y - 100); await page.mouse.up(); await sleep(60);
+    await page.mouse.move(fire.x, fire.y); await page.mouse.down(); await sleep(60); await page.mouse.move(fire.x + 300, fire.y - 100); await page.mouse.up(); await sleep(60);
     still[2] = await page.evaluate(() => window.__game.cave.shots); await sleep(600);
     ok(await page.evaluate(() => window.__game.cave.shots) === still[2], 'a mouse that slides off Fire stops firing');
     await page.evaluate(() => { const c = window.__game.cave; c.shots = 6; });
@@ -115,7 +116,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await context.close();
   }
   // The bot plays it in the page, on every look.
-  for (const level of [1, 3, 5]) {
+  for (const level of [1, 6, 11, 16, 21]) {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
     await page.goto(`${base}?cave=${level}&seed=${level}&auto=1&god=1&debug=1`);
     await page.waitForFunction(() => window.__game.cave && window.__game.cave.tick > 240);

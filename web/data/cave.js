@@ -1,4 +1,4 @@
-// The test cave, on foot (CAVE rules, 0.7.0). Skua owns these numbers (docs/RULES.md, "Starting values").
+// The cave, on foot (CAVE rules, 0.7.0; 25 levels since 0.7.2). Skua owns these numbers (docs/RULES.md, "Starting values").
 export const foot = {
   viewWPx: 300, viewHPx: 138, // the patch of land that always fits on the screen
   tilePx: 16,
@@ -8,20 +8,30 @@ export const foot = {
 };
 
 export const cave = {
-  levels: 5,
-  // CAVE-3, by level: the size in tiles, how many things to smash and foes, and the look.
-  size: [[28, 18], [32, 20], [34, 22], [38, 24], [40, 26]],
-  smash: [20, 22, 24, 26, 26],
-  foeCount: [7, 10, 13, 15, 18],
-  look: ['sand', 'sand', 'crypt', 'crypt', 'crystal'],
-  foeMix: [{ caveCrab: 60, slime: 40 }, { caveCrab: 40, slime: 40, snake: 20 }, { slime: 20, snake: 40, skeleton: 40 }, { caveCrab: 10, slime: 20, snake: 30, skeleton: 40 }, { slime: 25, snake: 30, skeleton: 45 }],
-  foeHpMult: [1, 1.15, 1.3, 1.45, 1.6],
-  wallPct: 43, smoothTimes: 4, minFloorPct: 38, // how the rooms are dug
+  levels: 25,
+  bandLevels: 5, // CAVE-13: a new place every so many levels
+  bands: [
+    { name: 'the Sandy Caves', look: 'sand', foeMix: { caveCrab: 50, slime: 35, snake: 15 } },
+    { name: 'the Mossy Grotto', look: 'moss', foeMix: { caveCrab: 20, slime: 40, snake: 40 } },
+    { name: 'the Crypt', look: 'crypt', foeMix: { slime: 20, snake: 30, skeleton: 50 } },
+    { name: 'the Crystal Halls', look: 'crystal', foeMix: { caveCrab: 30, slime: 25, snake: 25, skeleton: 20 } },
+    { name: 'the Fire Deep', look: 'ember', foeMix: { slime: 20, snake: 35, skeleton: 45 } },
+  ],
+  // Level 1, and what each level below it adds.
+  smash: { first: 20, each: 0.3 },
+  foeCount: { first: 7, each: 0.55 },
+  foeHp: { first: 1, each: 0.12 },   // times a foe's hp; the gun's damage grows with it (CAVE-8)
+  foeHurt: { first: 1, each: 0.06 }, // times what a foe's touch or bone takes
+  goldEach: { first: 2, each: 0.3 },
+  size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
+  // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
+  layouts: ['cavern', 'rooms', 'tunnels', 'pillars', 'ring', 'cells', 'river', 'cross'],
+  wallPct: 43, smoothTimes: 4, minFloorPct: 32, // how the rooms are dug
   foeGapTiles: 7,  // no foe starts nearer than this many steps
   wakeTiles: 8,    // a foe this many steps away notices you
   way: { least: 5, pct: 5, pctEach: 4, holePct: 20, holeFalls: [2, 3], fallDamage: 5 }, // CAVE-6, CAVE-7
   health: 60, safeSec: 0.8, // CAVE-4
-  sword: { damage: [9, 12, 16, 20, 25], reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 }, // CAVE-5
+  sword: { damage: [9, 12, 16, 20, 25, 30, 36, 42, 49, 57], reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 }, // CAVE-5
   smashHp: { rock: 18, crate: 9, pot: 1 },
   smashMix: { rock: 45, crate: 30, pot: 25 },
   shotsStart: 6, shotsMax: 10, fireGapSec: 0.45, // CAVE-8
@@ -37,8 +47,8 @@ export const cave = {
     snake: { name: 'Snake', hp: 18, touch: 9, speedPxPerSec: 30, radiusPx: 5, goSec: 1, restSec: 0, strike: { rangePx: 66, warnSec: 0.55, speedPxPerSec: 170, sec: 0.38, everySec: 2.2 } },
     skeleton: { name: 'Skeleton', hp: 30, touch: 8, speedPxPerSec: 26, radiusPx: 5, goSec: 1, restSec: 0, throws: { rangePx: 100, warnSec: 0.6, speedPxPerSec: 85, damage: 9, radiusPx: 3, everySec: 2.6 } },
   },
-  drops: { smash: { gold: 30, heart: 6, powder: 10 }, foe: { gold: 55, heart: 12, powder: 18 } }, // CAVE-10, in percent
-  goldEach: [2, 3, 4, 5, 6], heartHeals: 12, powderShots: 2, pickupPx: 24,
+  drops: { smash: { gold: 30, pack: 6, powder: 10 }, foe: { gold: 48, pack: 14, powder: 18 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
+  heals: { pack: 20, meat: 12 }, powderShots: 2, pickupPx: 24,
   chest: { mix: { sword: 55, health: 25, powder: 20 }, maxHealth: 15 }, // CAVE-11
-  treasureGold: 150,
+  treasureGold: 500,
 };

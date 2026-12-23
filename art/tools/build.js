@@ -325,7 +325,7 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ['hole', one(18, 16, [9, 8], FT.hole()), 'The way down: a hole.'],
   ['caveChest', one(16, 14, [8, 9], FT.caveChest()), 'A chest, shut and open.'],
   ['coins', one(9, 8, [4, 5], FT.coins()), 'Gold on the floor.'],
-  ['heart', one(9, 8, [4, 5], FT.heart()), 'A heart: health.'],
+  ['meat', one(11, 9, [5, 5], FT.meat()), 'Snake meat on a bone: health.'],
   ['powder', one(9, 9, [4, 5], FT.powder()), 'Powder: shots for the gun.'],
   ['torch', one(8, 12, [4, 6], FT.torch(), 7), 'A torch on a wall.'],
   ['yardHut', one(54, 50, [27, 44], FT.yardHut()), "The Shipyard's hut on the start island, 54 x 50 (ISLE-3)."],

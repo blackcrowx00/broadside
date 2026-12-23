@@ -4,21 +4,135 @@ import { steps, middle } from './walk.js';
 
 export const WALL = 1, THING = 2;
 
-// The rooms: random walls, smoothed into caves; only the biggest is kept, so every floor tile can be reached.
-function dig(C, r, w, h) {
-  let g = new Uint8Array(w * h);
-  const edge = (x, y) => x < 1 || y < 2 || x >= w - 1 || y >= h - 1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g[y * w + x] = edge(x, y) || rand(r) * 100 < C.wallPct ? WALL : 0;
-  for (let i = 0; i < C.smoothTimes; i++) {
-    const n = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+// CAVE-3, CAVE-13: what level `level` is like: its place, how many foes and things, and how strong the foes are.
+export function levelNumbers(C, level) {
+  const at = ({ first, each }) => first + each * (level - 1), band = C.bands[Math.min(C.bands.length, Math.ceil(level / C.bandLevels)) - 1];
+  return { band, smash: Math.floor(at(C.smash)), foeCount: Math.floor(at(C.foeCount)), foeHp: at(C.foeHp), foeHurt: at(C.foeHurt), goldEach: Math.floor(at(C.goldEach)) };
+}
+
+// CAVE-14: the layout of a level, from the trip's seed: a shuffled round of all of them, then another,
+// and never the same one on two levels running.
+export function layoutOf(C, seed, level) {
+  const r = makeRng(streamSeed(seed, 'cave layouts'));
+  let last = '';
+  for (let from = 1; ; from += C.layouts.length) {
+    const round = [...C.layouts];
+    for (let i = round.length - 1; i > 0; i--) { const j = randInt(r, i + 1); [round[i], round[j]] = [round[j], round[i]]; }
+    if (round[0] === last) round.push(round.shift());
+    if (level < from + round.length) return round[level - from];
+    last = round.at(-1);
+  }
+}
+
+// Digging. Each layout starts from solid rock and opens floor; `open` never touches the edge.
+const between = (r, a, b) => a + randInt(r, b - a + 1);
+function rock(w, h) {
+  const g = new Uint8Array(w * h).fill(WALL), inside = (x, y) => x >= 1 && y >= 2 && x < w - 1 && y < h - 1;
+  const open = (x, y, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) g[j * w + i] = 0; };
+  const shut = (x, y, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) g[j * w + i] = WALL; };
+  // A passage two tiles wide with one bend.
+  const path = (r, [x0, y0], [x1, y1]) => {
+    const across = rand(r) < 0.5, bx = across ? x1 : x0, by = across ? y0 : y1;
+    open(Math.min(x0, x1), by, Math.abs(x1 - x0) + 2, 2); open(bx, Math.min(y0, y1), 2, Math.abs(y1 - y0) + 2);
+  };
+  return { g, w, h, open, shut, path };
+}
+const LAYOUTS = {
+  // Random walls, smoothed into caves.
+  cavern(C, r, w, h) {
+    const { g, open } = rock(w, h);
+    for (let y = 2; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (rand(r) * 100 >= C.wallPct) open(x, y);
+    return smooth(g, w, h, C.smoothTimes);
+  },
+  // Square rooms, each joined to the one before it, and one short cut.
+  rooms(C, r, w, h) {
+    const { g, open, path } = rock(w, h), mid = [];
+    for (let i = 0; i < 60 && mid.length < 8; i++) {
+      const a = between(r, 5, 9), b = between(r, 4, 6), x = between(r, 1, w - 1 - a), y = between(r, 2, h - 1 - b);
+      if (mid.some(m => Math.abs(m[0] - x - a / 2) < (a + m[2]) / 2 + 1 && Math.abs(m[1] - y - b / 2) < (b + m[3]) / 2 + 1)) continue;
+      open(x, y, a, b); mid.push([x + (a >> 1), y + (b >> 1), a, b]);
+    }
+    for (let i = 1; i < mid.length; i++) path(r, mid[i - 1], mid[i]);
+    if (mid.length > 3) path(r, mid[0], mid[mid.length - 1]);
+    return g;
+  },
+  // A mole's tunnels, two tiles wide, that wander and cross.
+  tunnels(C, r, w, h) {
+    const { g, open } = rock(w, h), want = w * h * between(r, 40, 48) / 100;
+    let x = w >> 1, y = h >> 1, dir = 0, n = 0;
+    for (let i = 0; i < 4000 && n < want; i++) {
+      if (rand(r) < 0.28) dir = randInt(r, 4);
+      const nx = x + [1, 0, -1, 0][dir], ny = y + [0, 1, 0, -1][dir];
+      if (nx < 1 || ny < 2 || nx > w - 3 || ny > h - 3) { dir = randInt(r, 4); continue; }
+      x = nx; y = ny; open(x, y, 2, 2);
+      if (i % 8 === 0) { n = 0; for (const v of g) if (!v) n++; }
+    }
+    return g;
+  },
+  // One great hall held up by pillars.
+  pillars(C, r, w, h) {
+    const { g, open, shut } = rock(w, h), sx = between(r, 5, 7), sy = between(r, 4, 6), ox = between(r, 3, 5), oy = between(r, 4, 5);
+    open(1, 2, w - 2, h - 3);
+    for (let y = oy; y < h - 3; y += sy) for (let x = ox; x < w - 3; x += sx) if (rand(r) < 0.85) shut(x, y, between(r, 1, 3), between(r, 1, 2));
+    for (const [x, y] of [[1, 2], [w - 4, 2], [1, h - 4], [w - 4, h - 4]]) if (rand(r) < 0.6) shut(x, y, 3, 3);
+    return g;
+  },
+  // A round passage about a chamber, with doors between them.
+  ring(C, r, w, h) {
+    const { g, open } = rock(w, h), cx = (w - 1) / 2, cy = h / 2, wide = between(r, 3, 4);
+    const inside = (x, y, less) => ((x - cx) / (cx - 1 - less)) ** 2 + ((y - cy) / (cy - 2 - less)) ** 2 <= 1;
+    for (let y = 2; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if ((inside(x, y, 0) && !inside(x, y, wide)) || inside(x, y, wide + 1.6)) open(x, y);
+    const turn = randInt(r, 4), doors = between(r, 2, 4), mx = Math.floor(cx), my = Math.floor(cy);
+    for (let i = 0; i < doors; i++) [() => open(mx, 3, 2, my - 3), () => open(mx, my, w - 3 - mx, 2), () => open(mx, my, 2, h - 3 - my), () => open(3, my, mx - 3, 2)][(turn + i * (doors === 2 ? 2 : 1)) % 4]();
+    return g;
+  },
+  // A block of cells: a door leads into every one, and a few more doors make loops.
+  cells(C, r, w, h) {
+    const { g, open } = rock(w, h), nx = between(r, 3, 5), ny = 3, a = Math.floor((w - 1) / nx), b = Math.floor((h - 2) / ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) open(1 + i * a, 2 + j * b, a - 1, b - 1);
+    const seen = new Set([randInt(r, nx * ny)]), door = (c, d) => {
+      const i = c % nx, j = Math.floor(c / nx), x = 1 + i * a, y = 2 + j * b;
+      if (d === 0) open(x + a - 1, y + randInt(r, Math.max(1, b - 2)), 1, 2); else open(x + randInt(r, Math.max(1, a - 2)), y + b - 1, 2, 1);
+    };
+    const next = c => [[c % nx < nx - 1, c + 1, c, 0], [c % nx > 0, c - 1, c - 1, 0], [c + nx < nx * ny, c + nx, c, 1], [c >= nx, c - nx, c - nx, 1]].filter(n => n[0]);
+    while (seen.size < nx * ny) {
+      const ways = [...seen].flatMap(next).filter(n => !seen.has(n[1])), [, to, from, d] = ways[randInt(r, ways.length)];
+      door(from, d); seen.add(to);
+    }
+    for (let i = 0; i < 3; i++) { const ways = next(randInt(r, nx * ny)), [, , from, d] = ways[randInt(r, ways.length)]; door(from, d); }
+    return g;
+  },
+  // An old river bed that winds from side to side, with a pool or two off it.
+  river(C, r, w, h) {
+    const { g, open } = rock(w, h), wide = between(r, 5, 7), swing = (h - wide - 4) / 2, turns = 1 + rand(r) * 1.2, from = rand(r) * 6.28;
+    for (let x = 1; x < w - 1; x++) open(x, Math.round(2 + swing + Math.sin(from + x / w * turns * 6.28) * swing), 1, wide + randInt(r, 2));
+    for (let i = 0; i < 3; i++) { const a = between(r, 5, 8), x = between(r, 1, w - 1 - a), y = rand(r) < 0.5 ? 2 : h - 7; open(x, y, a, 6); open(x + (a >> 1), 4, 2, h - 8); }
+    return g;
+  },
+  // Four arms of different widths from a great room, with a small room in some corners.
+  cross(C, r, w, h) {
+    const { g, open } = rock(w, h), a = between(r, 9, 13), b = between(r, 7, 9), cx = between(r, 9, w - 10 - a + 1), cy = between(r, 4, h - 4 - b);
+    open(cx, cy, a, b);
+    open(1, cy + randInt(r, 3), w - 2, between(r, 3, 4)); open(cx + randInt(r, a - 4), 2, between(r, 3, 5), h - 3);
+    for (const [x, y] of [[1, 2], [w - 8, 2], [1, h - 6], [w - 8, h - 6]]) if (rand(r) < 0.75) { open(x, y, 7, 5); open(x + 3, Math.min(y, cy + 1), 2, Math.abs(y - cy) + 3); }
+    return g;
+  },
+};
+function smooth(g, w, h, times) {
+  for (let i = 0; i < times; i++) {
+    const n = new Uint8Array(w * h).fill(WALL);
+    for (let y = 2; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       let walls = 0;
-      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) walls += x + a < 0 || y + b < 0 || x + a >= w || y + b >= h ? 1 : g[(y + b) * w + x + a];
-      n[y * w + x] = edge(x, y) || walls >= 5 ? WALL : 0;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) walls += g[(y + b) * w + x + a];
+      n[y * w + x] = walls >= 5 ? WALL : 0;
     }
     g = n;
   }
-  const map = { w, h, block: g };
+  return g;
+}
+// Only the biggest open part is kept, so every floor tile can be reached.
+function dig(C, r, w, h, layout) {
+  const g = LAYOUTS[layout](C, r, w, h), map = { w, h, block: g };
   let best = null, most = 0;
   const seen = new Uint8Array(w * h);
   for (let t = 0; t < g.length; t++) {
@@ -33,10 +147,11 @@ function dig(C, r, w, h) {
 }
 
 export function makeLevel(data, seed, level) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), [w, h] = C.size[level - 1];
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), is = levelNumbers(C, level), layout = layoutOf(C, seed, level), more = Math.floor(C.size.each * (level - 1));
+  const w = between(r, ...C.size.w) + more, h = between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
   // Nearly always right the first time; an open hall if 40 tries were all too small.
-  for (let i = 0; i < 40; i++) { dug = dig(C, r, w, h); if (dug.floor >= w * h * C.minFloorPct / 100) break; }
+  for (let i = 0; i < 40; i++) { dug = dig(C, r, w, h, layout); if (dug.floor >= w * h * C.minFloorPct / 100) break; }
   if (dug.floor < w * h * C.minFloorPct / 100) dug = { block: Uint8Array.from({ length: w * h }, (_, t) => (t % w < 1 || t % w >= w - 1 || t < 2 * w || t >= (h - 1) * w ? WALL : 0)) };
   const map = { w, h, px: data.foot.tilePx, block: dug.block };
   const floor = [...map.block.keys()].filter(t => !map.block[t]);
@@ -54,18 +169,18 @@ export function makeLevel(data, seed, level) {
   const deepest = Math.max(...floor.map(t => dist[t]));
   const chest = take(Math.floor(deepest * 0.7));
   const things = [], foes = [];
-  for (let i = 0; i < C.smash[level - 1]; i++) {
+  for (let i = 0; i < is.smash; i++) {
     const t = take(2);
     if (t < 0) break;
     const kind = pickWeighted(r, C.smashMix);
     things.push({ t, kind, hp: C.smashHp[kind], hitAt: -99 });
     map.block[t] = THING;
   }
-  for (let i = 0; i < C.foeCount[level - 1]; i++) {
+  for (let i = 0; i < is.foeCount; i++) {
     const t = take(Math.min(C.foeGapTiles, Math.floor(deepest / 2)));
     if (t < 0) break;
     const [x, y] = middle(map, t);
-    foes.push({ kind: pickWeighted(r, C.foeMix[level - 1]), x, y });
+    foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
   }
-  return { map, up, chest, things, foes };
+  return { map, layout, up, chest, things, foes };
 }

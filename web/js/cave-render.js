@@ -2,6 +2,7 @@
 import * as FOOT from '../art/sprites/foot.js';
 import { hit, smoke } from '../art/sprites/effects.js';
 import { kegBlast34, powderKeg, swivelBall, grapePellet } from '../art/sprites/weapons.js';
+import { healthPack } from '../art/sprites/pickups.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
@@ -9,7 +10,7 @@ import { middle } from '../engine/walk.js';
 import { WALL } from '../engine/cavegen.js';
 
 const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2] }; // and which shard
-const DROPS = { gold: FOOT.coins, heart: FOOT.heart, powder: FOOT.powder };
+const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder };
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
 export function createCaveRenderer(view, data) {
@@ -35,7 +36,7 @@ export function createCaveRenderer(view, data) {
   return function draw(s, dt) {
     time += dt;
     events(s);
-    const { map, me } = s, look = data.cave.look[s.level - 1], px = map.px;
+    const { map, me } = s, look = s.is.band.look, px = map.px;
     const [cx, cy] = view.camera(map, me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];

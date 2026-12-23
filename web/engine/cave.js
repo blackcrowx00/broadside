@@ -1,8 +1,8 @@
-// The test cave, on foot (CAVE rules): a trip down five levels with a sword and one gun.
+// The cave, on foot (CAVE rules): a trip down 25 levels with a sword and one gun.
 // Pure and seeded like the sea: caveStep(s, input) moves it on by one tick, and the same seed and inputs
 // give the same trip. input: { mx, my, fire }.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
-import { makeLevel } from './cavegen.js';
+import { makeLevel, levelNumbers } from './cavegen.js';
 import { moveBody, tileAt, middle, steps, downhill, clearLine, blocked } from './walk.js';
 
 const TAU = Math.PI * 2;
@@ -24,8 +24,8 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
 }
 
 function arrive(s, level) {
-  const C = s.data.cave, L = makeLevel(s.data, s.seed, level);
-  Object.assign(s, { level, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], way: null, tried: 0, levelAt: s.tick });
+  const L = makeLevel(s.data, s.seed, level);
+  Object.assign(s, { level, is: levelNumbers(s.data.cave, level), layout: L.layout, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], way: null, tried: 0, levelAt: s.tick });
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
@@ -36,7 +36,7 @@ function arrive(s, level) {
 }
 
 function addFoe(s, kind, x, y) {
-  const f = s.data.cave.foes[kind], hp = Math.round(f.hp * s.data.cave.foeHpMult[s.level - 1]);
+  const f = s.data.cave.foes[kind], hp = Math.round(f.hp * s.is.foeHp);
   s.foes.push({ id: ++s.uid, kind, x, y, r: f.radiusPx, hp, awake: false, phase: 'go', left: ticks(s, f.goSec * (0.5 + rand(s.mind))), ready: s.tick + ticks(s, 0.8), dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0 });
 }
 
@@ -129,7 +129,7 @@ function fire(s) {
   m.face = face;
   for (let i = 0; i < G.count; i++) {
     const a = face + (G.count > 1 ? (i / (G.count - 1) - 0.5) * G.spreadDeg * Math.PI / 180 : 0);
-    s.balls.push({ mine: true, x: m.x, y: m.y, vx: Math.cos(a) * G.speedPxPerSec / s.hz, vy: Math.sin(a) * G.speedPxPerSec / s.hz, r: G.radiusPx, damage: G.damage, left: Math.max(1, Math.round((G.blastPx && hit ? hit : G.rangePx) / G.speedPxPerSec * s.hz)), pierce: G.pierce, blast: G.blastPx || 0, hits: [] });
+    s.balls.push({ mine: true, x: m.x, y: m.y, vx: Math.cos(a) * G.speedPxPerSec / s.hz, vy: Math.sin(a) * G.speedPxPerSec / s.hz, r: G.radiusPx, damage: Math.round(G.damage * s.is.foeHp), left: Math.max(1, Math.round((G.blastPx && hit ? hit : G.rangePx) / G.speedPxPerSec * s.hz)), pierce: G.pierce, blast: G.blastPx || 0, hits: [] });
   }
   say(s, 'fire', m.x + Math.cos(face) * 8, m.y + Math.sin(face) * 8, { face });
 }
@@ -172,7 +172,7 @@ function hurtFoe(s, f, damage, angle, push) {
   s.foes = s.foes.filter(x => x !== f);
   s.beaten++;
   say(s, 'beaten', f.x, f.y, { kind: f.kind });
-  const F = s.data.cave.foes[f.kind];
+  const C = s.data.cave, F = C.foes[f.kind];
   for (let i = 0; i < (F.splits || 0); i++) {
     const o = { x: f.x, y: f.y, r: s.data.cave.foes[F.into].radiusPx };
     moveBody(s.map, o, i % 2 ? 7 : -7, 0);
@@ -180,7 +180,7 @@ function hurtFoe(s, f, damage, angle, push) {
     Object.assign(s.foes[s.foes.length - 1], { awake: true, phase: 'rest', left: ticks(s, 0.5) });
   }
   if (f.kind === 'slimelet' && (s.things.length || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
-  if (f.kind !== 'slimelet') drop(s, 'foe', f.x, f.y);
+  if (f.kind !== 'slimelet') drop(s, C.drops[f.kind] ? f.kind : 'foe', f.x, f.y);
   lookForWay(s, tileAt(s.map, f.x, f.y));
 }
 function hitThing(s, o, damage) {
@@ -198,9 +198,9 @@ function hitThing(s, o, damage) {
 function drop(s, from, x, y) {
   const C = s.data.cave;
   let roll = rand(s.loot) * 100;
-  for (const kind of ['gold', 'heart', 'powder']) {
-    roll -= C.drops[from][kind];
-    if (roll < 0) { s.drops.push({ kind, x, y, n: kind === 'gold' ? C.goldEach[s.level - 1] : 0, at: s.tick }); return; }
+  for (const [kind, pct] of Object.entries(C.drops[from])) {
+    roll -= pct;
+    if (roll < 0) { s.drops.push({ kind, x, y, n: kind === 'gold' ? s.is.goldEach : 0, at: s.tick }); return; }
   }
 }
 
@@ -246,7 +246,7 @@ function moveFoe(s, f) {
     if (f.left > 0) return;
     if (F.throws) {
       const T = F.throws;
-      s.balls.push({ mine: false, x: f.x, y: f.y - 4, vx: f.dx * T.speedPxPerSec / s.hz, vy: f.dy * T.speedPxPerSec / s.hz, r: T.radiusPx, damage: T.damage, left: Math.round(T.rangePx * 1.5 / T.speedPxPerSec * s.hz) });
+      s.balls.push({ mine: false, x: f.x, y: f.y - 4, vx: f.dx * T.speedPxPerSec / s.hz, vy: f.dy * T.speedPxPerSec / s.hz, r: T.radiusPx, damage: Math.round(T.damage * s.is.foeHurt), left: Math.round(T.rangePx * 1.5 / T.speedPxPerSec * s.hz) });
       f.phase = 'go'; f.left = ticks(s, F.goSec);
     } else { f.phase = 'strike'; f.left = ticks(s, F.strike.sec); }
     return;
@@ -284,7 +284,7 @@ function spread(s) {
   }
 }
 function touch(s) {
-  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r) hurtMe(s, s.data.cave.foes[f.kind].touch);
+  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r) hurtMe(s, Math.round(s.data.cave.foes[f.kind].touch * s.is.foeHurt));
 }
 
 function pickUp(s) {
@@ -292,11 +292,11 @@ function pickUp(s) {
   for (const o of s.drops) {
     const d = Math.hypot(m.x - o.x, m.y - o.y);
     if (s.tick - o.at < ticks(s, 0.25) || d > C.pickupPx) continue;
-    if ((o.kind === 'heart' && m.hp >= m.maxHp) || (o.kind === 'powder' && s.shots >= C.shotsMax)) continue; // it waits for you
+    if ((C.heals[o.kind] && m.hp >= m.maxHp) || (o.kind === 'powder' && s.shots >= C.shotsMax)) continue; // it waits for you
     if (d > 6) { o.x += (m.x - o.x) / d * 2.4; o.y += (m.y - o.y) / d * 2.4; continue; }
     o.got = true;
     if (o.kind === 'gold') s.gold += o.n;
-    else if (o.kind === 'heart') m.hp = Math.min(m.maxHp, m.hp + C.heartHeals);
+    else if (C.heals[o.kind]) m.hp = Math.min(m.maxHp, m.hp + C.heals[o.kind]);
     else s.shots = Math.min(C.shotsMax, s.shots + C.powderShots);
     say(s, 'got', m.x, m.y, { kind: o.kind });
   }

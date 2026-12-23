@@ -243,15 +243,17 @@ const chestArt = open => pad(open ? G(`
   yYYYYYYYYYYYYy`), 16, 14, 1, open ? 2 : 3);
 export const caveChest = () => [rows(outline(chestArt(false))), rows(outline(chestArt(true)))];
 export const coins = () => [rows(outline(pad(G('..uY..\n.YuYy.\nuYyuYY\nYYyYYy\n.yy.yy'), 9, 8, 1, 1)))];
-export const heart = () => [rows(outline(pad(G('.qq.RR.\nqEqRRRR\nqqRRRRr\n.RRRRr.\n..RRr..\n...r...'), 9, 8, 1, 1)))];
+export const meat = () => [rows(outline(pad(G('..qRR....\n.qERRr...\n.RRRRr...\n.RRRrrE..\n..rrr.EEE\n......EE.\n......E..'), 11, 9, 1, 1)))];
 export const powder = () => [rows(outline(pad(G('..WW..\n.dyyd.\nhWWWWw\nhWOOWw\nhWWWWw\n.wwww.'), 9, 9, 1, 1)))];
 export const torch = () => [0, 1, 2].map(f => rows(outline(pad(G(['..F..\n.fFf.\n.FEF.\nfFEFf\n.fFf.', '...F.\n..Ff.\n.fFF.\n.FEFf\n.fFf.', '.F...\n.fF..\n.FFf.\nfFEF.\n.fFf.'][f] + '\n.WWW.\n..W..\n..W..\n..w..'), 8, 12, 1, 1))));
 
 // ---- tiles, 16 x 16, by look: 4 floors, a wall's face (seen when there is floor below it) and its top
 const LOOKS = {
   sand: { floor: ['t', 'T', 'i'], wall: ['d', 'w', 'W', 'h'], top: ['d', 'w'] },
+  moss: { floor: ['g', 'z', 'G'], wall: ['O', 'm', 'M', 'n'], top: ['O', 'g'] },
   crypt: { floor: ['M', 'n', 'N'], wall: ['O', 'm', 'M', 'n'], top: ['O', 'm'] },
   crystal: { floor: ['4', '5', '6'], wall: ['O', '1', '2', '3'], top: ['O', '1'] },
+  ember: { floor: ['O', 'd', 'w'], wall: ['O', 'r', 'd', 'w'], top: ['O', 'r'] },
 };
 const noise = seed => { let s = seed; return () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) / 16777216; }; };
 export function caveTiles(look) {
@@ -263,6 +265,13 @@ export function caveTiles(look) {
       for (let i = 0; i < 16; i++) { g[15][i] = lo; g[7][i] = lo; if (i < 7) g[i][(k * 5) % 13 + 1] = lo; else if (i > 7) g[i][(k * 5 + 7) % 13 + 1] = lo; }
       for (let i = 0; i < 4; i++) g[r() * 15 | 0][r() * 16 | 0] = hi;
       if (k === 4) for (const [x, y] of [[3, 2], [4, 3], [4, 4], [5, 5]]) g[y][x] = 'm';
+    } else if (look === 'moss') { // damp stone with tufts
+      for (let i = 0; i < 5 + k; i++) { const x = r() * 14 | 0, y = r() * 15 | 0; g[y][x] = r() < 0.5 ? lo : hi; g[y][x + 1] = g[y][x]; }
+      if (k > 2) paste(g, G('.v...\nv.v.v\nGvGvG\n.GGG.'), k === 3 ? 2 : 7, k === 3 ? 9 : 4);
+      if (k === 4) paste(g, G('.R.\nRSR\n.s.'), 2, 10);
+    } else if (look === 'ember') { // black rock, with fire in its cracks
+      for (let i = 0; i < 5; i++) { const x = r() * 14 | 0, y = r() * 15 | 0; g[y][x] = i % 2 ? lo : hi; g[y][x + 1] = g[y][x]; }
+      if (k > 2) paste(g, G(k === 3 ? 'r......\n.rq....\n...qr..\n....r..' : '.r....r.\n..rq.qr.\n...fFq..\n..rq.r..\n.r......'), 4, 6);
     } else { for (let i = 0; i < 6; i++) { const x = r() * 15 | 0, y = r() * 15 | 0; g[y][x] = lo; g[y][x + 1] = lo; g[y + 1][x] = lo; } if (k === 4) paste(g, G('..3..\n.232.\n12321\n.121.'), 5, 6); if (k === 2) g[4][11] = hi; }
     return rows(g);
   });
@@ -272,6 +281,8 @@ export function caveTiles(look) {
       const x0 = n * 8 + (row + k) % 2 * 4, y0 = row * 4;
       for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) if (x0 + x >= 0 && x0 + x < 16) g[y0 + y][x0 + x] = W[row === 3 ? (y ? 1 : 2) : y === 0 ? 3 : 2];
     }
+    if (look === 'moss' && k === 2) paste(g, G('GvG.vGvG\nvG.G.Gv.\nG....G..\n.....v..'), 4, 0);
+    if (look === 'ember' && k === 2) paste(g, G('.q...\n.fq..\n..Fq.\n..fq.\n...q.'), 6, 4);
     if (look === 'crystal' && k === 2) paste(g, G('..E..\n.EL3.\n.L33.\nEL332\nL3332\n.332.'), 5, 5);
     for (let x = 0; x < 16; x++) g[15][x] = W[0];
     return rows(g);

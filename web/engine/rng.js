@@ -1,7 +1,7 @@
 // Seeded random numbers (mulberry32, from the Lab prototype). The only
 // randomness the engine may use, so the same seed and inputs give the same run.
 //
-// A run has eight streams (DET-3): sea, loot, tavern, whirl, boss, start, bounty and wild. Each stream's seed is
+// A run has nine streams (DET-3): sea, loot, tavern, whirl, boss, start, bounty, wild and crit. Each stream's seed is
 // made from the run seed and the stream's name, and each keeps its own state,
 // so drawing from one never changes another (DET-4).
 export const STREAMS = ['sea', 'loot', 'tavern', 'whirl', 'boss', 'start', 'bounty', 'wild', 'crit'];

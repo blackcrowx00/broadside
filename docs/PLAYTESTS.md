@@ -9,8 +9,8 @@ By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, wil
 | Ranks | Wins | Sunk by leg | Doubloons |
 |---|---|---|---|
 | None | 47% (28) | 0 / 16 / 16 | 96 |
-| Some of the first eight (2 Hull Planks, 2 Gun Crew, 1 each of three others) | 57% (34) | 0 / 12 / 14 | 111 |
-| Those, and as many of the new ones | 78% (47) | 0 / 7 / 6 | 148 |
+| Some of the first eight (2 Hull Planks, 2 Gun Crew, 1 each of Sail Cloth, Long Glass and Spare Charts) | 57% (34) | 0 / 12 / 14 | 111 |
+| Those, and some of the new ones (2 each of Iron Plating, Caulking, Dry Powder and Keen Eye, 1 each of Sea Stories, Deep Pockets and Heavy Shot) | 78% (47) | 0 / 7 / 6 | 148 |
 | Every one of the first eight | 92% (55) | 0 / 0 / 5 | 150 |
 | Every one of the new eight | 78% (47) | 0 / 7 / 6 | 158 |
 | All sixteen | 97% (58) | 0 / 2 / 0 | 198 |

@@ -307,12 +307,15 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok(await page.$$eval('#paints button', (b, max) => b.length > 20 && b.every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= max; }), height - bottom), `${name}: scrolled to the end, all the paint is on screen above the home bar`);
     await sleep(LOCK); await page.tap('#shipsback'); await page.tap('#title [data-leg]'); await page.waitForSelector('#legend:not([hidden])');
     ok(await page.$eval('#legend', (e, H) => { const r = e.getBoundingClientRect(); return r.top > H / 2 + 40 && r.bottom <= H - 6; }, height), `${name}: the banner leaves the ship in view`);
+    await page.evaluate(async () => { const { bountyIndex } = await import('./engine/bounty.js'); const s = window.__game.sim, i = bountyIndex(s); if (i >= 0) { s.foes.x[i] = s.ship.x; s.foes.y[i] = s.ship.y + 400; } });
+    await sleep(80);
+    ok(await page.evaluate(() => { const a = window.__game.renderer.info.arrow, e = document.getElementById('legend'); return a && !e.hidden && a.y < e.getBoundingClientRect().top && a.y > innerHeight / 2; }), `${name}: STORM-8 the arrow to a pirate in the south stays above the banner`);
     const gap = await page.evaluate(() => {
       const $ = id => document.getElementById(id), box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-      window.__game.flow.mode = 'held'; $('sunk').textContent = '2998'; $('gold').textContent = '1104'; $('clock').textContent = '4:30'; $('chesthead').textContent = 'Evolution!';
+      window.__game.flow.mode = 'held'; $('sunk').textContent = '2998'; $('gold').textContent = '1104'; $('clock').textContent = '4:30'; $('chesthead').textContent = 'Treasure chest!';
       return ['shop', 'chest'].map(id => { $(id).hidden = false; const x = box($(id).querySelector('h2')).left - $('sunk').parentElement.getBoundingClientRect().right; $(id).hidden = true; return Math.round(x); });
     });
-    ok(gap.every(x => x >= 4), `${name}: "Shipwright" and "Evolution!" clear a four-digit kill count (${gap} px)`);
+    ok(gap.every(x => x >= 4), `${name}: "Shipwright" and "Treasure chest!" clear a four-digit kill count (${gap} px)`);
     errors(page, name);
     await context.close();
   }

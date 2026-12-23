@@ -209,7 +209,9 @@ canvas[hidden] { display: none !important; }
 
 /* The Shipwright (SHOP rules). */
 #shop { gap: 8px; }
-@media (max-width: 760px) { #shop h2, #chest h2 { margin-left: 190px; } } /* an iPhone SE: the title clears the HUD's counts, four digits and all */
+/* The titles clear the HUD's counts, four digits and all: "Shipwright" on an iPhone SE, the longer "Treasure chest!" on a mini and a 15 too. */
+@media (max-width: 760px) { #shop h2 { margin-left: 190px; } }
+@media (max-width: 900px) { #chest h2 { margin-left: 190px; } }
 #shop .offers { flex-wrap: nowrap; gap: 8px; align-self: stretch; } /* the row is the safe width; the cards share it */
 #shop .offer {
   display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; max-width: 172px; min-height: 120px;

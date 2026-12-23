@@ -3,8 +3,8 @@
 Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-23 (Corvin: balance pass 3, 0.5.0)
-- **Frigate: 150 hull (was 175), and crowds push it 30% less (was 50%).** Reason: with softer pushes the bot won 83% of 60 runs, against a target of 60% to 65%. Either change alone left it at 69% or more; both give 65% of 120.
-- **Flying Dutchman: 80 hull (was 60).** Reason: the bot won 23%, the least of any ship, in the one that costs the most. Now 45% of 120, still a small, fragile ship.
+- **Frigate: 150 hull (was 175), and crowds push it 30% less (was 50%).** Reason: with softer pushes the bot won 83% of the first 60 runs, against a target of 60% to 65%, and either change alone left it at 69% or more. On 180 fresh seeds it is a small change: 69% before, 65% after.
+- **The Flying Dutchman keeps 60 hull.** Reason: the owner agreed to "the lightest hull of all (60)". At 80 the bot wins about 40% in place of about 31%, but it would no longer be the lightest, so that is a question for the owner.
 - **The doubloon target is 80 to 110 a run in the Sloop (was 50 to 70); no price or reward changed.** Reason: the whirlpool hoards and the Bounty Captain pay more, and there is far more to buy now than when the old target was set. The owner's prices and conversion stay.
 - **Banners sit at the bottom on a phone.** Reason: at the top they covered the ship on every screen under 460 px tall, and play goes on under them.
 

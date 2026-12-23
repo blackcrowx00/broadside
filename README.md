@@ -12,8 +12,8 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.5.0: balance and small screens (2026-12-23)
 
-- **The Frigate is a little softer** (150 hull, and crowds push it a bit more); it was winning far too often for its price. **The Flying Dutchman is a little tougher** (80 hull).
-- **On a phone, banners now show under the ship,** not over its sails. On an iPhone SE, "Shipwright" and "Evolution!" no longer run into a big kill count.
+- **The Frigate is a little softer** (150 hull, and crowds push it a bit more); with the softer crowd pushes of 0.4.10 it won a bit too often.
+- **On a phone, banners now show under the ship,** not over its sails. On an iPhone SE, the "Shipwright" and chest titles no longer run into a big kill count.
 
 ### 0.4.12: Sailing badges (2026-12-23)
 
@@ -28,7 +28,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 ### 0.4.10: the Galleon and the Flying Dutchman (2026-12-23)
 
 - The **Galleon** (1,000 doubloons): 225 hull and room for a seventh weapon. It turns the slowest of all.
-- The **Flying Dutchman** (1,200, after you beat the boss once): sails straight through rocks, islands and seaweed, with only 60 hull (80 since 0.5.0). Wins count from this version on.
+- The **Flying Dutchman** (1,200, after you beat the boss once): sails straight through rocks, islands and seaweed, with only 60 hull. Wins count from this version on.
 - **Crowds push big ships less:** the Bomb Ketch, Frigate, Turtle Ship and Galleon.
 
 ### 0.4.9: the Bounty Captain and Fittings (2026-12-23)

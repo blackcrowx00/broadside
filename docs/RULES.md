@@ -32,7 +32,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **STORM-5** While the ship is behind the wall it takes `storm.damagePerSec` (10) hull damage. A foe behind the wall sinks with no drops.
 - **STORM-6** When the ship comes within `storm.buoyRadiusPx` (24) of the buoy, the leg ends: remaining foes are cleared and the run goes to port.
 - **STORM-7** From storm start, foes no longer push the ship (FOE-2), so a crowd can't pin it behind the wall. They still deal touch damage.
-- **STORM-8** While the Port Buoy is off the drawn screen, a small arrow sits `hud.buoyArrowInsetPx` (16 CSS px) inside the screen edge (and inside the safe areas), on the line from the screen centre to the buoy, pointing at it. It hides once the buoy is on screen. Drawing only; the simulation is not involved. (Heron draws the arrow.)
+- **STORM-8** While the Port Buoy is off the drawn screen, a small arrow sits `hud.buoyArrowInsetPx` (16 CSS px) inside the screen edge (and inside the safe areas), on the line from the screen centre to the buoy, pointing at it. It hides once the buoy is on screen. While a banner shows at the bottom of a phone's screen, the arrow stays above it. Drawing only; the simulation is not involved. (Heron draws the arrow.)
 
 ### The boss (how the last leg ends)
 
@@ -543,10 +543,10 @@ The Junkyard Raft and the Sloop are free. The Brigantine and Frigate are tougher
 | Bomb Ketch (`bombKetch`) | 400 | 160 | 72 | 300°/s | 9 | Mortar and Powder Kegs, both level 1 |
 | Turtle Ship (`turtleShip`) | 600 | 170 | 70 | 200°/s | 9 | Deck Cannons level 1 |
 | Galleon (`galleon`) | 1000 | 225 | 70 | 150°/s | 9 | Deck Cannons level 1 |
-| Flying Dutchman (`flyingDutchman`) | 1200 | 80 | 84 | 360°/s | 8 | Deck Cannons and Boarding Crew, both level 1 |
+| Flying Dutchman (`flyingDutchman`) | 1200 | 60 | 84 | 360°/s | 8 | Deck Cannons and Boarding Crew, both level 1 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
-Changed in balance pass 3 (2026-12-23): the Frigate's hull (was 175) and push cut (was 50), and the Flying Dutchman's hull (was 60).
+Changed in balance pass 3 (2026-12-23): the Frigate's hull (was 175) and push cut (was 50).
 
 - **HULL-1** Everyone starts with the Junkyard Raft (the owner, 2026-12-23), and the Sloop is a gift at captain level 2. The others are bought once, for good, with doubloons, in any order once their level opens them (CPT-4; the Flying Dutchman also needs a won run, HULL-14). The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
 - **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked; one not open yet says at which level it opens, or that the boss must be beaten first.
@@ -1139,7 +1139,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.junkyardRaft.special.goldPct`, `hulls.turtleShip.special.spikeDamage` | 30, 60 | `web/data/hulls.js` |
 | `hulls.junkyardRaft.top.goldPct`, `hulls.turtleShip.top.spikeDamage` | 20, 30 | `web/data/hulls.js` |
 | `hulls.galleon.price`, `hulls.flyingDutchman.price`, `hulls.flyingDutchman.needsWins` | 1000, 1200, 1 | `web/data/hulls.js` |
-| `hulls.galleon.hull`, `hulls.flyingDutchman.hull` | 225, 80 (balance pass 3, 2026-12-23; the Dutchman was 60) | `web/data/hulls.js` |
+| `hulls.galleon.hull`, `hulls.flyingDutchman.hull` | 225, 60 | `web/data/hulls.js` |
 | `hulls.galleon.speedPxPerSec`, `hulls.flyingDutchman.speedPxPerSec` | 70, 84 | `web/data/hulls.js` |
 | `hulls.galleon.turnDegPerSec`, `hulls.flyingDutchman.turnDegPerSec` | 150, 360 | `web/data/hulls.js` |
 | `hulls.galleon.radiusPx`, `hulls.flyingDutchman.radiusPx` | 9, 8 | `web/data/hulls.js` |

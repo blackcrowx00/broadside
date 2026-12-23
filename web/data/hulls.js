@@ -51,7 +51,7 @@ export const hulls = {
     special: { weaponSlots: 1 }, top: { weapon: 'deckCannons' }, // HULL-11
   },
   flyingDutchman: {
-    name: 'Flying Dutchman', price: 1200, needsWins: 1, hull: 80, speedPxPerSec: 84, turnDegPerSec: 360, radiusPx: 8,
+    name: 'Flying Dutchman', price: 1200, needsWins: 1, hull: 60, speedPxPerSec: 84, turnDegPerSec: 360, radiusPx: 8,
     startWeapons: [{ id: 'deckCannons', level: 1 }, { id: 'boardingCrew', level: 1 }],
     special: { ghostHull: 1 }, top: { hullPerSink: 0.1 }, // HULL-12
   },

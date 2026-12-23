@@ -270,6 +270,12 @@ test('HULL-10 FOE-4 a foe that touches the Turtle Ship is hurt by its spikes, on
   const line = results(s).damage.find(x => x.id === 'ironSpikes');
   assert.deepEqual([line.name, line.total], ['Iron Spikes', 60]);
   assert.equal(results(ram('sloop')[1]).damage.some(x => x.id === 'ironSpikes'), false);
+  // Fort Barnacle too, when it touches the ship (BOSS-8: not in its first seconds, while nobody moves).
+  const b = run(d => { d.weapons.deckCannons.rangePx = 0; }, { hull: 'turtleShip', god: true, bossAge: 0 }), at = () => b.foes.uid.indexOf(b.boss.uid);
+  ticks(b, DATA.boss.introSec * DATA.sim.tickHz + 5);
+  const hp0 = b.foes.hp[at()];
+  b.ship.x = b.foes.x[at()] - b.foes.r[at()] - 9; b.ship.y = b.foes.y[at()]; ticks(b, 1);
+  assert.equal(hp0 - b.foes.hp[at()], 60, 'bosses that touch the ship too');
   // One that never touches is never hurt.
   const far = run(d => { d.foes.raider.speedPxPerSec = 0; d.weapons.deckCannons.rangePx = 0; }, { hull: 'turtleShip' });
   spawnFoe(far, 'raider', 60, 0); const hp = far.foes.hp[0]; ticks(far, 60); assert.equal(far.foes.hp[0], hp);

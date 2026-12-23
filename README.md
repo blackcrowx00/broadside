@@ -10,7 +10,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 0.4.11: Sailing badges (2026-12-23)
+### 0.4.12: Sailing badges (2026-12-23)
 
 - **Every ship has a bar that fills as you sail it.** After 100 minutes it earns a mast flag, after 240 a sail pattern: 9 of each. They go on any of your ships, on the Ships screen under the paint. Looks only.
 

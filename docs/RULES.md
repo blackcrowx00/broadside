@@ -602,11 +602,11 @@ All drawing only: the simulation never reads them and the body radius never chan
 - **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
 - **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once. Flags and sail patterns come from Sailing badges (below); none of this paint ever needs one.
 
-### Sailing badges (0.4.11)
+### Sailing badges (0.4.12)
 
 Looks only, never power (the owner, 2026-12-23).
 
-- **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to `badges.fullMinutes` (240, about 20 runs). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.11 was not kept.
+- **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to `badges.fullMinutes` (240, about 20 runs). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.12 was not kept.
 - **BDG-2** At `badges.flagMinutes` (100) the ship earns its mast flag, and at the full bar its sail pattern: one of each for every ship, `badges.ships`.
 - **BDG-3** An earned flag or pattern goes on any ship, like paint, and is free. The Ships screen shows them all under the paint; one not earned yet says how many minutes are left, and a tap says in which ship. It can't be put on.
 - **BDG-4** The mast flag flies from the masthead toward the stern, in its own colours, in place of the drawn pennant. A sail pattern is woven in the trim colour on every sail; the LOOK-1 stripes and emblem still show over it.

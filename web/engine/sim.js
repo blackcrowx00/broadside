@@ -262,7 +262,7 @@ export function createRun(data, opts = {}) {
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
   const d = s.data, base = hullBase(d, s.hull); // HULL-3
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0, weaponSlots: 0, ghostHull: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
@@ -283,7 +283,8 @@ export function recomputeStats(s) {
   st.blastMult = 1 + sum.blastPct / 100; // HULL-7
   st.packMult = 1 + sum.packPct / 100; // META-8
   st.spikeDamage = sum.spikeDamage; // HULL-10
-  st.bowDamage = sum.bowDamage; st.weedProof = sum.weedProof > 0; // FIT-5, FIT-6
+  st.bowDamage = sum.bowDamage; st.ghost = sum.ghostHull > 0; st.weedProof = sum.weedProof > 0 || st.ghost; // FIT-5, FIT-6, HULL-12
+  st.weaponSlots = d.slots.weapons + sum.weaponSlots; // HULL-11
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
@@ -358,7 +359,7 @@ export function upgradePool(s) {
       else if (owned.length < slots) out.push({ item: { kind: newKind, id, level: 1 }, weight: defs[id].weight });
     }
   };
-  add(s.weaponIds, d.weapons, s.weapons, d.slots.weapons, d.weapons.maxLevel, 'newWeapon', 'weaponLevel');
+  add(s.weaponIds, d.weapons, s.weapons, s.stats.weaponSlots, d.weapons.maxLevel, 'newWeapon', 'weaponLevel');
   add(s.crewIds, d.crew, s.crew, d.slots.crew, d.crew.maxLevel, 'newCrew', 'crewLevel');
   return out;
 }
@@ -424,7 +425,7 @@ export function applyUpgrade(s, item) {
     case 'newWeapon':
       if (!s.weaponIds.includes(id)) return { error: 'no such weapon' };
       if (s.weapons.some(w => w.id === id || w.from === id)) return { error: 'already owned' };
-      if (s.weapons.length >= d.slots.weapons) return { error: 'no free weapon slot' }; // GUN-2
+      if (s.weapons.length >= s.stats.weaponSlots) return { error: 'no free weapon slot' }; // GUN-2, HULL-11
       s.weapons.push({ id, level: 1 });
       break;
     case 'weaponLevel': {
@@ -701,6 +702,7 @@ export function wrapAngle(a) {
 
 // TERR-4: a rock or island stops the ship: no damage, and it can still slide along the edge.
 export function stopShip(s) {
+  if (s.stats.ghost) return; // HULL-12
   const p = s.ship, o = pushOut(s, p.x, p.y, hullBase(s.data, s.hull).radiusPx);
   if (!o) return;
   p.against = 1; // MOVE-11: no carrying speed round while pressed against a rock
@@ -708,6 +710,11 @@ export function stopShip(s) {
   const into = p.vx * o.nx + p.vy * o.ny;
   if (into < 0) { p.vx -= into * o.nx; p.vy -= into * o.ny; }
 }
+
+// HULL-12: the rock or island a ghost ship is over now, or null. It is no shelter: foes and their shots
+// come through it too, and a foe left inside when the ship has gone sails on out.
+const hauntedBy = s => (s.stats.ghost ? solidAt(s, s.ship.x, s.ship.y, hullBase(s.data, s.hull).radiusPx) : null);
+const passes = (s, haunted, x, y, r) => (!!haunted && solidAt(s, x, y, r + 2) === haunted) || !!solidAt(s, x, y, r - 2);
 
 function moveShip(s, input) {
   const d = s.data, p = s.ship, dt = 1 / tickHz(s);
@@ -869,7 +876,7 @@ function updateFoes(s) {
   s.touched = -1;
   let pushX = 0, pushY = 0;
   // FOE-21: where the drums are, before anything moves. FOE-24: crabs that come out this tick, once every foe has moved.
-  const drums = [], brood = [];
+  const drums = [], brood = [], haunted = hauntedBy(s); // HULL-12
   for (let i = 0; i < f.n; i++) if (s.defs[f.type[i]].auraPx && f.hp[i] > 0) drums.push(f.x[i], f.y[i], s.defs[f.type[i]]);
   for (let i = 0; i < f.n; i++) {
     const def = s.defs[f.type[i]], mv = f.mv[i];
@@ -996,6 +1003,7 @@ function updateFoes(s) {
       if (isDiving(s, i)) f.pull[i] = 0;
       else { vx = ux * f.pull[i]; vy = uy * f.pull[i]; extraX = 0; extraY = 0; own = 1; }
     }
+    if (!free && s.stats.ghost && mv !== MOVE.nest) free = passes(s, haunted, x, y, f.r[i]); // HULL-12
     const round = free ? null : goRound(s, x, y, f.r[i], vx, vy, f.uid[i] % 2 ? 1 : -1); // TERR-5
     if (round) [vx, vy] = round;
     // Its own move, stopping at the ship's edge (it never steers onto the ship).
@@ -1035,8 +1043,8 @@ function updateFoes(s) {
     const [def, x, y, ux, uy] = brood.slice(k, k + 5), b = solidAt(s, x, y, 0), out = (b ? b.r : def.radiusPx) + d.foes[def.broods].radiusPx + 1;
     if (!capped(s)) spawnFoe(s, def.broods, x + ux * out, y + uy * out);
   }
-  const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
-  if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
+  const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx, most = Math.min(1, cap / (pl || 1)) * (1 - (hullBase(d, s.hull).pushCutPct || 0) / 100); // HULL-13
+  pushX *= most; pushY *= most;
   if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); if (s.boss || s.arena) holdIn(s, s.arena || s.boss.arena); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
 }
 
@@ -1319,6 +1327,7 @@ function updateShots(s) {
 
 // FOE-12: Pirate Sloop balls hit only the ship.
 function updateFoeShots(s) {
+  const haunted = hauntedBy(s); // HULL-12
   const fs = s.foeShots, p = s.ship, dt = 1 / tickHz(s), R = hullBase(s.data, s.hull).radiusPx;
   for (let i = fs.n - 1; i >= 0; i--) {
     const sx = fs.vx[i] * dt, sy = fs.vy[i] * dt;
@@ -1327,7 +1336,8 @@ function updateFoeShots(s) {
     const reach = fs.r[i] + R;
     const dx = fs.x[i] - p.x, dy = fs.y[i] - p.y;
     if (dx * dx + dy * dy <= reach * reach) { (s.boss && s.defs[fs.kind[i]].move === 'boss' ? hitByBoss : hitShip)(s, fs.dmg[i], fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
-    if (fs.left[i] <= EPS || solidAt(s, fs.x[i], fs.y[i], 0) || outsideArena(s, fs.x[i], fs.y[i])) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
+    const land = fs.left[i] > EPS && solidAt(s, fs.x[i], fs.y[i], 0);
+    if (fs.left[i] <= EPS || (land && land !== haunted) || outsideArena(s, fs.x[i], fs.y[i])) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
   }
 }
 

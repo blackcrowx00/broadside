@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.4.10 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.4.11 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.4.10');
+  assert.equal(pkg.version, '0.4.11');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -189,10 +189,11 @@ test('FOE-2 data check: crowd.maxPushPx × sim.tickHz stays below ship.speedPxPe
 });
 
 test('HULL-4 data check: for every hull the push limit stays below its speed (FOE-2) and its radius plus a crate\'s stays below flotsam.minDistPx (HEAL-3)', () => {
-  assert.equal(Object.keys(DATA.hulls).length, 7);
+  assert.equal(Object.keys(DATA.hulls).length, 9);
   for (const [id, h] of Object.entries(DATA.hulls)) {
     assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < h.speedPxPerSec, `${id}: speed ${h.speedPxPerSec}`);
     assert.ok(h.radiusPx + DATA.flotsam.radiusPx < DATA.flotsam.minDistPx, `${id}: radius ${h.radiusPx}`);
+    assert.ok((h.pushCutPct || 0) >= 0 && (h.pushCutPct || 0) < 100, `${id}: HULL-13`);
     assert.ok(h.speedPxPerSec >= 70 && h.radiusPx <= 9, `${id}: slow or wide enough that a boss attack has no way out`);
   }
 });

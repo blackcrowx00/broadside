@@ -8,7 +8,7 @@ import { fitButton } from '../../web/js/fittings.js';
 import { featureOpen, cleanXp, costOf, runXp, standing, levelAt, opensAt, isOpen, voyageLog, gained, topRank } from '../../web/engine/captain.js';
 import { rankWords, nextWords, barShare, stateWords, xpText } from '../../web/js/voyage.js';
 import { finishRun } from '../../web/js/results.js';
-import { loadSave, emptySave } from '../../web/js/save.js';
+import { loadSave, emptySave, playtestStorage } from '../../web/js/save.js';
 import { buyHull, pickHull, buyLevel, pickedHull, shipsView } from '../../web/engine/hulls.js';
 import { buyRank, yardView } from '../../web/engine/shipyard.js';
 import { buttonWords, priceWords } from '../../web/js/ships.js';
@@ -117,7 +117,7 @@ test('CPT-4 HULL-1 a new captain sails the raft; a ship can\'t be bought, sailed
     assert.equal(pickedHull(DATA, early), 'junkyardRaft', 'whatever the save says');
     const v = shipsView(DATA, at(L - 1)).find(x => x.id === id);
     assert.deepEqual([v.locked, v.canBuy, v.why, buttonWords(v)], [true, false, 'locked', `Opens at level ${L}`]);
-    if (DATA.hulls[id].price) assert.equal(buyHull(DATA, at(L), id).bank.hull, id); else assert.equal(pickHull(DATA, at(L), id).bank.hull, id);
+    if (DATA.hulls[id].price) assert.equal(buyHull(DATA, at(L, { bossWins: 1 }), id).bank.hull, id); else assert.equal(pickHull(DATA, at(L), id).bank.hull, id);
   }
   assert.equal(priceWords(shipsView(DATA, at(1))[1]), 'A gift'); assert.equal(at(2).doubloons, 99999);
 });
@@ -142,4 +142,16 @@ test('CPT-4 BNTY-1 the Bounty Captain comes from level 8; a run without one is o
   assert.equal(w.bounty.state, 'waiting'); assert.equal(n.bounty, null);
   assert.deepEqual([results(w).noBounty, results(n).noBounty], [false, true]);
   for (const k in w.rng) if (k !== 'bounty') assert.equal(w.rng[k].s, n.rng[k].s, k);
+});
+
+test('CPT-4 HULL-14 TEST-7 the Flying Dutchman needs its level and a won run, and says which; "Everything open" gives both', () => {
+  const id = 'flyingDutchman', at = (L, more) => ({ ...emptySave(DATA), doubloons: 9999, captainXp: totalTo(L), ...more });
+  for (const [b, why, words] of [[at(17), 'locked', 'Opens at level 18'], [at(17, { bossWins: 1 }), 'locked', 'Opens at level 18'], [at(18), 'needsWin', 'Beat the boss first'], [at(18, { bossWins: 1 }), null, 'Buy for 1200']]) {
+    const v = shipsView(DATA, b).find(x => x.id === id);
+    assert.deepEqual([v.why, v.canBuy, buttonWords(v), buyHull(DATA, b, id).error], [why, !why, words, why || undefined]);
+  }
+  const real = new Map(), st = playtestStorage({ getItem: k => real.get(k) ?? null, setItem: (k, x) => real.set(k, x) }, DATA);
+  st.useCopy(false, true); const v = shipsView(DATA, loadSave(st, DATA));
+  assert.ok(v.every(x => x.owned || x.why === 'short'), 'only doubloons stand in the way');
+  assert.deepEqual([14, 18].map(L => voyageLog(DATA, totalTo(20))[L - 1].state), ['open', 'open']);
 });

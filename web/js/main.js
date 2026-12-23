@@ -16,8 +16,10 @@
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   &whirlboss=ghostAdmiral   and this boss is in it
+//   ?bounty=5      the Bounty Captain comes this many seconds in
+//   ?fit=ramBow,extraSails  with these fittings on (FIT-1)
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl or ?whirlboss is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty or ?fit is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';
@@ -55,7 +57,7 @@ const urlOpts = {
   auto: q.get('auto') === '1',
   god: q.get('god') === '1',
   target: Number(q.get('target') || 0),
-  weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
+  weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA, DATA.slots.weapons + (((DATA.hulls[(q.get('hull') || '').split(':')[0]] || {}).special || {}).weaponSlots || 0)) : null,
   hull: Object.hasOwn(DATA.hulls, hullName) ? hullName : null, hullLevel: hullLevel || 0,
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
   whirlBoss: q.get('whirlboss'),
@@ -206,7 +208,7 @@ function whirlBanner() {
 // The Bounty Captain's banners: they come, and how it ended (BNTY-6).
 let bountySaid = '';
 function bountyBanner() {
-  const n = sim.mode === 'over' || sim.mode === 'port' || sim.arena ? null : bountyNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
+  const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase === 'storm' || sim.arena ? null : bountyNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
   if (!n || key === bountySaid) return;
   bountySaid = key;
   noticeLeft = DATA.hud.noticeSec;

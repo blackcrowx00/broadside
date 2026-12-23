@@ -2,11 +2,20 @@
 
 Newest first. Each entry: date, decision, reason.
 
-## 2026-12-23 (the owner and Corvin: captain levels, 0.4.10)
+## 2026-12-23 (the owner and Corvin: captain levels, 0.4.11)
 - **Captain levels, 20 ranks, and ships that open by level** (CPT rules). The owner's idea; they approved the plan in crows-nest-hq `lab/pitches/broadside-captain-level/`. Levels open things and never make a ship stronger.
 - **Everyone starts on the Junkyard Raft, free, and the Sloop is a gift at level 2** (the owner: "you have to upgrade your way through it"). The bot finishes leg 1 on the raft in 37 of 40 runs, and each of those earns the Sloop at once.
-- **A fresh start for everyone** (the owner: "Family members don't need to keep anything they bought so far"). Bought ships, ship levels, ranks and fittings go, with nothing paid back. Corvin's reading: unspent doubloons and paint stay, as they weren't bought. The old save is kept aside on the phone, so a mistake can be put right.
+- **A fresh start for everyone** (the owner: "Family members don't need to keep anything they bought so far"). Bought ships, ship levels, ranks and fittings go, with nothing paid back. Corvin's reading: unspent doubloons, paint and won runs stay, as they weren't bought. (A win counts towards the Flying Dutchman.) The old save is kept aside on the phone, so a mistake can be put right.
 - **The ship a run reads its numbers from by default is still the Sloop** (`ship.hullId`), so the bots, `npm run simulate` and older replays are unchanged.
+
+## 2026-12-23 (Corvin: Galleon, Flying Dutchman and crowd pushes, 0.4.10)
+- **Sailing badges move to 0.4.11.** Reason: two ships and a crowd rule are enough for one review.
+- **How much less a crowd pushes:** Bomb Ketch 30%, Frigate 50%, Turtle Ship 60%, Galleon 75%. Reason: bigger ship, smaller push. It helps the Frigate, which the 0.5.0 balance pass has to take into account.
+- **The Galleon is the slowest to turn, not to sail** (70, like the Frigate and Turtle Ship). Reason: HULL-4, under 70 some boss attacks can't be dodged.
+- **An island doesn't shelter the Flying Dutchman:** foes and shots come through the one it is on. Reason: otherwise it could wait inside an island where nothing reaches it.
+- **It also starts with a Boarding Crew, and its last level mends 0.1 hull a sink.** Reason: with 60 hull it needs help, and both fit a ghost crew.
+- **Wins are counted from 0.4.10 on.** The save never recorded a win before, so someone who beat the boss earlier has to do it once more before buying it.
+- **From Jack's notes on 0.4.9:** a fleeing Bounty Captain is now always faster than the ship, so a very fast ship can't follow one into the storm; and their banner no longer covers the storm's.
 
 ## 2026-12-23 (Corvin: Bounty Captain and Fittings, 0.4.9)
 - **The owner agreed to both ideas as pitched; the numbers are Skua's.** The captain comes on leg 1 or 2 only. Reason: leg 3 is already the hardest, and it ends in the boss.

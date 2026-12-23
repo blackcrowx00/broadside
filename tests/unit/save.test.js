@@ -27,7 +27,7 @@ test('CPT-8 a save from before the captain levels keeps its doubloons and paint;
   const fresh = (doubloons, paint = NEW.paint) => ({ ...emptySave(DATA), doubloons, paint });
   assert.deepEqual(fresh(0), { version: 3, doubloons: 0, ranks: {}, ...NEW, paid: { ranks: {}, hulls: {} } });
   const v2 = { version: 2, doubloons: 700, ranks: { gunCrew: 5, seaChest: 1 }, hulls: ['sloop', 'frigate'], hull: 'frigate', hullLevels: { frigate: [60, 120] }, fittings: { paid: { ramBow: 150 }, on: ['ramBow'] }, paint: { sail: 'royal', trim: 'gold' }, paid: { ranks: { gunCrew: [50] }, hulls: { frigate: 350 } } };
-  for (const [old, want] of [[v2, fresh(700, v2.paint)], [{ version: 1, doubloons: 55, ranks: { hullPlanks: 5 } }, fresh(55)], [{ doubloons: 30 }, fresh(30)], [9, fresh(9)]]) {
+  for (const [old, want] of [[v2, fresh(700, v2.paint)], [{ version: 1, doubloons: 55, ranks: { hullPlanks: 5 } }, fresh(55)], [{ doubloons: 30 }, fresh(30)], [9, fresh(9)], [{ version: 2, doubloons: 8, bossWins: 2 }, { ...fresh(8), bossWins: 2 }], [{ version: 2, doubloons: 8, bossWins: 'x' }, fresh(8)]]) {
     const st = store(old), raw = st.getItem(KEY);
     assert.equal(isOldSave(st, DATA), true);
     assert.deepEqual(loadSave(st, DATA), want);
@@ -58,13 +58,13 @@ test('META-7 an unknown or unowned picked hull becomes the raft, an unknown colo
   const base = { ...emptySave(DATA), captainXp: topXp(DATA), doubloons: 77, ranks: { gunCrew: 1 }, paid: { ranks: { gunCrew: [50] }, hulls: { brigantine: 150 } }, hulls: ['junkyardRaft', 'sloop', 'brigantine'], hull: 'brigantine', paint: { sail: 'royal', trim: 'gold' } };
   assert.deepEqual(migrateSave(base, DATA), base, 'a sound save is left as it is');
   const cases = [
-    [{ hull: 'galleon' }, { hull: 'junkyardRaft' }], [{ hull: 'frigate' }, { hull: 'junkyardRaft' }], [{ hull: 'constructor' }, { hull: 'junkyardRaft' }],
+    [{ hull: 'longboat' }, { hull: 'junkyardRaft' }], [{ hull: 'frigate' }, { hull: 'junkyardRaft' }], [{ hull: 'constructor' }, { hull: 'junkyardRaft' }],
     [{ hull: null }, { hull: 'junkyardRaft' }], [{ hull: ['brigantine'] }, { hull: 'junkyardRaft' }], [{ hull: undefined }, { hull: 'junkyardRaft' }],
     [{ paint: { sail: 'plaid', trim: 'gold' } }, { paint: { sail: 'canvas', trim: 'gold' } }], [{ paint: { sail: 'royal', trim: 7 } }, { paint: { sail: 'royal', trim: 'blue' } }],
     [{ paint: { sail: 'toString', trim: '__proto__' } }, { paint: { sail: 'canvas', trim: 'blue' } }],
     [{ paint: null }, { paint: { sail: 'canvas', trim: 'blue' } }], [{ paint: 'red' }, { paint: { sail: 'canvas', trim: 'blue' } }], [{ paint: [] }, { paint: { sail: 'canvas', trim: 'blue' } }],
     // A newer game's hull stays owned, and can't be picked here.
-    [{ hulls: ['junkyardRaft', 'sloop', 'brigantine', 'galleon'], hull: 'galleon', version: 4 }, { hull: 'junkyardRaft', version: 4, hulls: ['junkyardRaft', 'sloop', 'brigantine', 'galleon'] }],
+    [{ hulls: ['junkyardRaft', 'sloop', 'brigantine', 'longboat'], hull: 'longboat', version: 4 }, { hull: 'junkyardRaft', version: 4, hulls: ['junkyardRaft', 'sloop', 'brigantine', 'longboat'] }],
     [{ hulls: ['brigantine', 'brigantine', 4, null, ''] }, { hulls: ['junkyardRaft', 'sloop', 'brigantine'] }],
     // A list that is gone comes back from what was paid.
     [{ hulls: null }, { hulls: ['junkyardRaft', 'sloop', 'brigantine'] }], [{ hulls: { brigantine: true } }, { hulls: ['junkyardRaft', 'sloop', 'brigantine'] }],

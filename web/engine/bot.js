@@ -66,6 +66,7 @@ export function botInput(s) {
 function steer(s) {
   const out = steerFreely(s), p = s.ship, R = hullBase(s.data, s.hull).radiusPx;
   let { mx, my } = out;
+  if (s.stats.ghost) return out; // HULL-12
   for (const w of s.terrain.all) {
     if (w.kind !== 'seaweed') continue;
     const dx = w.x - p.x, dy = w.y - p.y, d = Math.hypot(dx, dy) || 1;

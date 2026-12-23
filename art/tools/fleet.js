@@ -1,5 +1,5 @@
 // The ships as flat faces (see poly3d.js): the player's three hulls
-// (sloop, brigantine, frigate, schooner, bomb ketch, junkyard raft, turtle ship) and the enemy pirate sloop, from any heading.
+// (sloop, brigantine, frigate, schooner, bomb ketch, junkyard raft, turtle ship, galleon, flying dutchman) and the enemy pirate sloop, from any heading.
 //
 // One parametric model draws every class. The upgrade parts (figurehead,
 // armour plating, extra cannons, sail patterns) are switches on the model, so
@@ -100,6 +100,49 @@ export const CLASSES = {
     jibs: [], // the mortar needs a clear sky
     swivels: [[10.6, 1], [-10.8, 1]],
   },
+  // the biggest: high castles fore and aft, two gun decks, three tall masts
+  galleon: {
+    size: 60, anchor: [30, 37],
+    xs: -19, xb: 18, beam: 8.8, fb: 8.0, sheer: 2.2,
+    guns: [-12, -8, -4, 0, 4, 8], gunZ: 4.9, gunRow2: [-10, -6, -2, 2, 6, 10], gunZ2: 2.3,
+    cabin: { x0: -18.4, x1: -10.4, w: 6.0, h: 3.6 }, castles: [[-18.4, -14.4, 5.2, 2.6], [10.2, 14.2, 3.4, 1.8]],
+    hatches: [[1.0, 3.6], [-6.4, -4.0]],
+    bowsprit: [[14.4, 9.4], [25.0, 13.4]],
+    masts: [
+      { x: 9.4, top: 33.0, sails: [
+        { type: 'square', zB: 12.4, zT: 21.4, hw: 8.6, foot: 9.4, bulge: 3.8 },
+        { type: 'square', zB: 22.2, zT: 30.0, hw: 6.6, foot: 7.8, bulge: 2.8 },
+      ], brace: 0.42 },
+      { x: -1.4, top: 38.0, sails: [
+        { type: 'square', zB: 12.4, zT: 23.0, hw: 9.8, foot: 10.6, bulge: 4.0 },
+        { type: 'square', zB: 23.8, zT: 34.0, hw: 7.4, foot: 8.8, bulge: 3.0 },
+      ], flag: true, brace: 0.42 },
+      { x: -12.4, top: 31.0, sails: [{ type: 'gaff', zB: 14.4, zT: 27.0, len: 7.4, peak: 2.2 }] },
+    ],
+    jibs: [{ from: 'tip', to: 0, zTop: 30.0, foot: 11.0 }],
+    swivels: [[12.4, 1], [-14.0, 1]],
+  },
+  // a drowned ship: rotten green-grey timbers, lit from inside, its sails in rags
+  flyingDutchman: {
+    size: 48, anchor: [24, 29], torn: true,
+    xs: -15.5, xb: 15.5, beam: 5.8, fb: 6.4, sheer: 1.9,
+    guns: [-8.0, -4.0, 0.0, 4.0, 8.0], gunZ: 3.6,
+    cabin: { x0: -14.8, x1: -9.8, w: 3.8, h: 2.0 },
+    hatches: [[1.6, 4.0], [-6.4, -4.4]],
+    bowsprit: [[12.4, 7.4], [21.2, 10.8]],
+    masts: [
+      { x: 6.4, top: 29.0, sails: [
+        { type: 'square', zB: 9.6, zT: 18.0, hw: 7.0, foot: 7.8, bulge: 2.8 },
+        { type: 'square', zB: 18.8, zT: 26.0, hw: 5.4, foot: 6.4, bulge: 2.2 },
+      ], brace: 0.45 },
+      { x: -3.6, top: 32.0, sails: [
+        { type: 'square', zB: 10.0, zT: 19.4, hw: 7.6, foot: 8.4, bulge: 3.0 },
+        { type: 'square', zB: 20.2, zT: 28.8, hw: 5.8, foot: 7.0, bulge: 2.4 },
+      ], flag: true, brace: 0.45 },
+    ],
+    jibs: [{ from: 'tip', to: 0, zTop: 25.6, foot: 8.6 }],
+    swivels: [[9.8, 1], [-10.8, 1]],
+  },
   // whatever floated: logs and barrels, a crate for a cabin and a bedsheet for a sail (its own model, raftFaces)
   junkyardRaft: {
     size: 36, anchor: [18, 22], raft: true,
@@ -131,6 +174,11 @@ export const PLAYER_LOOK = {
   emblem: 'Y', emblemDark: 'y',
 };
 // the enemy pirate sloop: tarred black hull, black sails, red trim, a white skull mark
+// the Flying Dutchman: drowned timbers and a ghostly light; its sails and trim still take the paint
+export const DUTCH_LOOK = {
+  ...PLAYER_LOOK,
+  wood: ['4', 'z', 'Z', 'Z'], tar: ['4', '4', 'z'], deck: ['z', 'Z', 'e'], rope: '4', glow: 'e', gold: ['z', 'Z', 'e'], line: '4',
+};
 export const PIRATE_LOOK = {
   ...PLAYER_LOOK,
   wood: ['O', '8', '8', 'd'], tar: ['O', 'O', '8'], deck: ['8', 'd', 'w'], // 8 = line in sunny, lighter on the dark seas
@@ -250,6 +298,12 @@ export function shipFaces(K, opt = {}) {
   F.push({ pts: [[C.x0, C.w, cb], [C.x0, -C.w, cb], [C.x0, -C.w, cz], [C.x0, C.w, cz]], tone: WOOD, group: 'cabin', hint: [-1, 0, 0] });
   F.push({ pts: [[C.x0, -C.w, cb], [C.x1, -C.w, cb], [C.x1, -C.w, cz], [C.x0, -C.w, cz]], tone: WOOD, group: 'cabin', hint: [0, -1, 0] });
   F.push({ pts: [[C.x1, C.w, cb], [C.x0, C.w, cb], [C.x0, C.w, cz], [C.x1, C.w, cz]], tone: WOOD, group: 'cabin', hint: [0, 1, 0] });
+  // a galleon's castles: more decks stacked on the stern and the bow, with a gold rail
+  for (const [a, b, w, h] of K.castles || []) {
+    const z0 = a < 0 ? cz : RAIL(a) - 0.4, mid = [(a + b) / 2, 0, z0 + h / 2];
+    F.push(...box(mid, (b - a) / 2, w, h / 2, WOOD, 'cabin', { bias: 0.2 }), ...box([mid[0], 0, z0 + h - 0.5], (b - a) / 2 + 0.3, w + 0.3, 0.35, TRIM, 'cabin', { bias: 0.3 }),
+      { pts: [[a, -w, z0 + h], [b, -w, z0 + h], [b, w, z0 + h], [a, w, z0 + h]], code: look.wood[3], group: 'cabin', hint: [0, 0, 1], bias: 0.9 });
+  }
   // cabin door and stern windows glow
   F.push({ pts: [[C.x1 + 0.05, -0.6, cb + 0.2], [C.x1 + 0.05, 0.6, cb + 0.2], [C.x1 + 0.05, 0.6, cz - 0.2], [C.x1 + 0.05, -0.6, cz - 0.2]], code: look.wood[0], group: 'cabin', hint: [1, 0, 0], bias: 0.2, grow: 0.1 });
   for (const wy of [-C.w * 0.55, C.w * 0.55]) {
@@ -329,6 +383,7 @@ export function shipFaces(K, opt = {}) {
         };
         const lowest = si === 0;
         for (let iv = 0; iv < NV; iv++) for (let iu = 0; iu < NU; iu++) {
+          if (K.torn && TORN[mi + si].includes(iv * NU + iu)) continue;
           const isTrim = trimRow(iv, si, square.length);
           const tn = isTrim ? TRIM : iv === NV - 1 ? CLOTH_LOW : (iv === 0 && sl.zT > 24 ? CLOTH : CLOTH);
           F.push({ pts: [V(iu, iv), V(iu + 1, iv), V(iu + 1, iv + 1), V(iu, iv + 1)], tone: tn, group: 'sail' + mi + si, twoSided: true });
@@ -489,8 +544,11 @@ function raftFaces(K, opt) {
   return { faces: F, ropes, W };
 }
 
+// the holes in a torn sail (row × 4 + column), by mast and sail
+const TORN = [[7, 20, 22, 9], [4, 21, 23], [6, 20, 23]];
+
 const LINE = { spike: null, dragon: 'o', hull: 'o', cabin: 'o', spar: 'd', guns: 'm', guns2: 'm', mortar: 'o', flag: null, win: null, fig: 'y', armour: 'm', jib: 'c' };
-const lineFor = (g, look) => g.startsWith('sail') ? look.sail[0] : g.startsWith('emblem') ? null : (g in LINE ? LINE[g] : 'o');
+const lineFor = (g, look) => look.line && (g === 'spar' || g === 'hull' || g === 'cabin') ? look.line : g.startsWith('sail') ? look.sail[0] : g.startsWith('emblem') ? null : (g in LINE ? LINE[g] : 'o');
 
 // Draw one ship. Returns rows of codes: the ship only, no foam.
 export function renderShip(K, { frame = 0, heading = 0, look = PLAYER_LOOK, ...opt } = {}) {

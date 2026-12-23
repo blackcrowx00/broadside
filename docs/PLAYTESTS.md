@@ -2,7 +2,7 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
-## 2026-12-23: a new captain on the raft (0.4.10)
+## 2026-12-23: a new captain on the raft (0.4.11)
 
 By Corvin, the plain bot, 40 whole runs each, no ranks or ship levels, seeds 500 + k × 7919.
 
@@ -12,6 +12,20 @@ By Corvin, the plain bot, 40 whole runs each, no ranks or ship levels, seeds 500
 | Sloop (to compare) | 40 | 20 | 466 | 40 |
 
 So most new captains have the Sloop after their first run.
+
+## 2026-12-23: Galleon and Flying Dutchman (0.4.10)
+
+By Corvin, the plain bot, whole runs, no Shipyard ranks, level 0, the first 24 seeds.
+
+| Ship | Wins | Doubloons a run |
+|---|---|---|
+| Galleon | 79% (19 of 24) | 149 |
+| Flying Dutchman | 29% (7) | 72 |
+| Frigate, crowds push it half as much | 79% (19) | 154 |
+| Turtle Ship, 60% less | 67% (16) | 121 |
+
+- 24 runs are good to about 10 points either way. The Frigate is over its 60 to 65%: for the balance pass.
+- The bot doesn't use islands with the Dutchman, so a person should do better. It is meant to be the hard one.
 
 ## 2026-12-23: Bounty Captain and Fittings (0.4.9)
 

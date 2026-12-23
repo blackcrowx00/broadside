@@ -1,5 +1,6 @@
 // The save on the phone (META-6, META-7), with a version number, in localStorage:
 //   { version: 3, doubloons, captainXp (once any is earned, CPT-1), ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
+//     bossWins: runs won (only once there is one, HULL-14),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
 //     paint: { sail, trim }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -23,13 +24,13 @@ export const emptySave = data => blank(data);
 const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 const cleanCosts = o => Object.fromEntries(Object.entries(plain(o)).filter(([, v]) => Number.isSafeInteger(v) && v >= 0));
 // Any older save becomes the current version. One from before the captain levels
-// (save.freshFrom) starts again with its doubloons and paint (CPT-8); writeSave keeps
+// (save.freshFrom) starts again with its doubloons, paint and won runs (CPT-8); writeSave keeps
 // the old one aside. Version 0 was a bare doubloon count or an object with no version.
 const beforeLevels = (raw, data) => (raw.version | 0) < data.save.freshFrom;
 export function migrateSave(raw, data) {
   if (typeof raw === 'number') raw = { doubloons: raw };
   if (!raw || typeof raw !== 'object') raw = {};
-  if (beforeLevels(raw, data)) raw = { doubloons: raw.doubloons, paint: raw.paint };
+  if (beforeLevels(raw, data)) raw = { doubloons: raw.doubloons, paint: raw.paint, ...(count(raw.bossWins) ? { bossWins: count(raw.bossWins) } : {}) };
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
@@ -100,11 +101,12 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons, xp = 0) {
+export function bankRun(storage, data, doubloons, { xp = 0, win = false } = {}) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
   if (xp > 0) save.captainXp = cleanXp(cleanXp(save.captainXp) + xp); // CPT-1, with the doubloons in one write
+  if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
@@ -150,6 +152,7 @@ export function playtestStorage(real, data) {
     useCopy(rich, open) {
       const s = loadSave(real, data);
       if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
+      if (rich || open) s.bossWins = Math.max(1, count(s.bossWins)); // HULL-14
       if (open) s.captainXp = Math.max(cleanXp(s.captainXp), topXp(data));
       copy = new Map([[data.save.key, JSON.stringify(s)]]);
     },

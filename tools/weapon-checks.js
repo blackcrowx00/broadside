@@ -49,8 +49,11 @@ export async function checkWeapons({ browser, base, ok, shotsDir, legs, only }) 
       window.requestAnimationFrame = f => raf(t => { if (last === null) now = last = t; now += Math.min(t - last, 1000 / 60); last = t; f(now); });
     });
     await page.goto(`${base}?god=1&seed=1000&leg=${leg}&weapon=${start}`);
-    await page.click('[data-leg="1"]');
-    await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+    // Held from its first moment until the crowd is there: on a slow start the sea would fill with foes first (every
+    // shot then lands close by) or a level-up open, and the moment to look at might never come.
+    const mode = await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); const m = window.__game.flow.mode; window.__game.flow.mode = 'held'; return m; });
+    ok(mode === 'play', `${id}: the run starts`);
+    await page.waitForFunction(() => window.__game.renderer.info.ready);
     const late = await page.evaluate(() => window.__game.renderer.info.painted);
     await page.waitForFunction(() => !window.__game.sim.boarders.n); // on a slow start one may be out already: the four go together once all are home
     await page.evaluate(async ([kinds, extra, far, fresh]) => {
@@ -63,6 +66,7 @@ export async function checkWeapons({ browser, base, ok, shotsDir, legs, only }) 
         spawnFoe(s, kinds[k % kinds.length], p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
       }
       if (fresh) { s.harpoons.n = 0; s.foes.pull.fill(0); s.guns[0].timer = 0; }
+      window.__game.flow.mode = 'play';
     }, [CROWD[leg], w.extra || [], w.far || 0, !!w.fresh]);
     // Play goes on in real time until the moment to look at; then the sea holds still for the picture.
     const seen = await page.evaluate(src => new Promise(done => {

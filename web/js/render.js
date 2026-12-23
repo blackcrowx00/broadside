@@ -513,6 +513,11 @@ export function createRenderer(canvas, data) {
     b.globalAlpha = 0.16; path(1); b.fill();
     b.globalAlpha = 0.34; path(u); b.fill();
     b.globalAlpha = 1; path(1); b.stroke();
+    if (w.bolt && w.ticks - w.age <= 7) for (const [col, wide] of [[sea.gold, 3], [sea.white, 1]]) { // POS-5: down it comes
+      b.strokeStyle = col; b.lineWidth = wide; b.beginPath(); b.moveTo(w.x + 14, w.y - 110);
+      for (let k = 1; k <= 7; k++) b.lineTo(w.x + (k < 7 ? (k % 2 ? -7 : 8) + 14 * (1 - k / 7) : 0), w.y - 110 * (1 - k / 7));
+      b.stroke();
+    }
   }
 
   // BONE-4: sparks run from each of the crew to the ship they mend.

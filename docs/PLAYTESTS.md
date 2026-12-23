@@ -15,7 +15,9 @@ By Corvin, the plain bot in the Sloop, no ranks: 24 whole runs for each boss in 
 | The Leviathan, 0.6.2 | (not drawn there) | 12 of 21 | 12 of 14 | 41 to 53 s |
 | The Skeleton Ship, 0.6.3 | (not drawn there) | 13 of 21 | 11 of 15 | 43 to 46 s |
 | The Giant Mermaid, 0.6.4 | 19 of 24 | 11 of 19 | 9 of 14 | 48 to 55 s |
+| Poseidon, 0.6.5 (48 runs) | (not drawn there) | (not drawn there) | 10 of 33 | 60 s |
 
+- **Whole runs with each version's bosses in the draw** (Sloop, no ranks, 480 runs each): 0.6.2 41% won, 0.6.3 41%, 0.6.4 37%, 0.6.5 35%; doubloons a run 88, 88, 82, 80. The last is at the bottom edge of both targets (35% to 55%, 80 to 110). A gap of 6 points between two samples this size is at the edge of luck, so nothing was changed for it. If the family finds the game too hard, look here first.
 - Davy Jones was first tried with 1.2 times the hit points and softer strikes: 21 of 23 and 18 of 19, too easy.
 - The bot dodges as soon as a warning shows, so a person may find any of them harder. Losing never sinks the ship (WHIRL-16).
 

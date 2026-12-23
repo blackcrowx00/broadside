@@ -660,7 +660,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are seven: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan, the Skeleton Ship and the Giant Mermaid.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are eight: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan, the Skeleton Ship, the Giant Mermaid and Poseidon.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
@@ -755,6 +755,19 @@ The owner's idea: "a giant mermaid". Her trick is her song. She takes her strike
 - **MERM-4** **Tail:** a row of splashes (3 rows from leg 2 on, 45 degrees apart) runs out from her to the ring, the middle row through where the ship was. Each shows as a red circle for 1.1 seconds.
 - **MERM-5** **Bubbles:** 2 bubbles (3 on leg 2, 4 on leg 3) come up on the far side of the arena; rings show where for 1 second. They drift after the ship and drop nothing (WHIRL-13). One that touches the ship hurts it once and pops. There are never more than 6. Each has 2.5% of her hit points.
 - **MERM-6** The ring holds her and her bubbles in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and out of all of leg 3's notes in a row; one that stays still is hit.
+
+#### The eighth boss: Poseidon (0.6.5)
+
+The owner's idea: "Poseidon", planned as the hardest. His trick is that he grows angry. He takes his strikes in turn, like Davy Jones (DAVY rules, introduction).
+
+- **POS-1** He can be drawn on leg 3 only, for every captain. His hit points are `whirl.bossHp` × 2.
+- **POS-2** Between strikes he moves round the arena, 50 px from the middle.
+- **POS-3** **Tide:** the whole arena turns red for 1.8 seconds but for one open lane right across it, 50 px wide. Its edge is always 28 px from the ship, and it is never against the ring. Then both walls of water crash down. When angry he does it twice, the second lane turned 60 to 120 degrees. After it he is spent and harmless for 1.8 seconds: the time to hit him.
+- **POS-4** **Trident:** three lanes, 28 degrees apart, the middle one through the ship, for 1.2 seconds. Close to him they run together, and more than one can hit. He throws 2 times, 3 when angry, and aims anew each time; the next shows as the last one lands.
+- **POS-5** **Storm:** 3 rounds of lightning, 4 when angry, 0.7 seconds apart: 6 red circles a round, one where the ship is, the others anywhere in the arena. Each is struck after 1.1 seconds.
+- **POS-6** **Tritons:** 3 come up on the far side of the arena; bubbles show where for 1 second. They swim straight at the ship and drop nothing (WHIRL-13). There are never more than 6. Each has 2% of his hit points.
+- **POS-7** **Anger:** once he is down to 60% of his hit points, he grows angry as soon as his strike is over: the words say so for 1.5 seconds, and from then on his strikes are longer (above) and his rests half as long (0.5 seconds).
+- **POS-8** The ring holds him and his tritons in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and out of all his angry tides, throws and lightning in a row; one that stays still is hit.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -1234,6 +1247,61 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.giantMermaid.bubbleSpreadDeg` | 35 | `web/data/whirl.js` |
 | `whirlBosses.giantMermaid.bubbleInPx` | 14 | `web/data/whirl.js` |
 | `whirlBosses.giantMermaid.bubbleSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.name` | "Poseidon" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.firstLeg` | 3 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.hpMult` | 2 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.tide` | "The sea parts! Get in the gap!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.trident` | "His trident! Dodge!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.storm` | "Lightning! Keep moving!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.tritons` | "Tritons are coming!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.wrath` | "Poseidon is angry!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.daze` | "He is spent! Hit him now!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.says.other` | "Hit Poseidon!" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.touchDamage` | 12 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.radiusPx` | 20 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.coverRadiusPx` | 27 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.sprite` | "poseidon" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.name` | "Triton" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.touchDamage` | 6 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.radiusPx` | 7 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.coverRadiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.sprite` | "triton" | `web/data/whirl.js` |
+| `whirlBosses.poseidon.parts.triton.pxPerSec` | 36 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.poseidon.order` | [["trident", "tide", "tritons", "storm", "tide"], ["trident", "tide", "tritons", "storm", "tide"], ["trident", "tide", "tritons", "storm", "tide"]] | `web/data/whirl.js` |
+| `whirlBosses.poseidon.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.restSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.dazeSec` | 1.8 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.cruisePx` | 50 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.cruisePxPerSec` | 24 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tides` | [1, 2] | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tideSec` | 1.8 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.partPx` | 50 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.partMovePx` | 28 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.partInPx` | 40 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tideDamage` | 18 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.throws` | [2, 3] | `web/data/whirl.js` |
+| `whirlBosses.poseidon.throwEverySec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.throwWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.prongDeg` | 28 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.prongPx` | 16 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.prongDamage` | 16 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.rounds` | [3, 4] | `web/data/whirl.js` |
+| `whirlBosses.poseidon.roundEverySec` | 0.7 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.boltWarnSec` | 1.1 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.bolts` | 6 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.boltPx` | 20 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.boltDamage` | 13 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritons` | 3 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritonMax` | 6 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritonShare` | 0.02 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritonSpreadDeg` | 32 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritonInPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.tritonSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.angryAt` | 0.6 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.wrathSec` | 1.5 | `web/data/whirl.js` |
+| `whirlBosses.poseidon.angryRestSec` | 0.5 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

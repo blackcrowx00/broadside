@@ -137,4 +137,19 @@ export const whirlBosses = {
     splashRows: [1, 3, 3], splashFanDeg: 45, splashPx: 21, splashStepPx: 34, splashEverySec: 0.15, splashWarnSec: 1.1, splashDamage: 14, // MERM-4
     bubbles: [2, 3, 4], bubbleMax: 6, bubbleShare: 0.025, bubbleSpreadDeg: 35, bubbleInPx: 14, bubbleSec: 1, // MERM-5
   },
+  poseidon: { // POS rules: on the last leg only, and the hardest
+    name: 'Poseidon', firstLeg: 3, hpMult: 2,
+    says: { tide: 'The sea parts! Get in the gap!', trident: 'His trident! Dodge!', storm: 'Lightning! Keep moving!', tritons: 'Tritons are coming!', wrath: 'Poseidon is angry!', daze: 'He is spent! Hit him now!', other: 'Hit Poseidon!' },
+    touchDamage: 12, radiusPx: 20, coverRadiusPx: 27, sprite: 'poseidon', moves: 'sail',
+    parts: { triton: { name: 'Triton', touchDamage: 6, radiusPx: 7, coverRadiusPx: 9, sprite: 'triton', pxPerSec: 36 } },
+    damageMult: [1, 1.2, 1.4],
+    order: [['trident', 'tide', 'tritons', 'storm', 'tide'], ['trident', 'tide', 'tritons', 'storm', 'tide'], ['trident', 'tide', 'tritons', 'storm', 'tide']],
+    introSec: 3, restSec: 1, dazeSec: 1.8,
+    cruisePx: 50, cruisePxPerSec: 24, // POS-2
+    tides: [1, 2], tideSec: 1.8, partPx: 50, partMovePx: 28, partInPx: 40, tideDamage: 18, // POS-3 (pairs like this one: calm, angry)
+    throws: [2, 3], throwEverySec: 1.2, throwWarnSec: 1.2, prongDeg: 28, prongPx: 16, prongDamage: 16, // POS-4
+    rounds: [3, 4], roundEverySec: 0.7, boltWarnSec: 1.1, bolts: 6, boltPx: 20, boltDamage: 13, // POS-5
+    tritons: 3, tritonMax: 6, tritonShare: 0.02, tritonSpreadDeg: 32, tritonInPx: 14, tritonSec: 1, // POS-6
+    angryAt: 0.6, wrathSec: 1.5, angryRestSec: 0.5, // POS-7
+  },
 };

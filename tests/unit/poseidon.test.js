@@ -98,7 +98,7 @@ test('POS-7 at angryAt of his hit points he grows angry, once, between strikes: 
 test('POS-8 data check: the slowest ship gets out of every strike from where it shows, also beside the ring; one that stays still is hit', () => {
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [50, 0], [-35, 35]];
   for (const ship of starts) for (const boss of at) for (const seed of [1, 2]) {
-    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than he comes: touching him, not a strike
+    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than he comes between strikes: touching him, not a strike
     const one = name => () => begin(ID, name, { ship, boss, seed, leg: 3, hull: SLOWEST, patch: k => { k.tides = k.throws = k.rounds = [1, 1]; } });
     for (const name of ['tide', 'trident', 'storm']) if (seed === 1 || (name !== 'trident' && seed === 2)) wayOut(`${name}, ship ${ship}, Poseidon ${boss}, seed ${seed}`, one(name), done);
   }

@@ -1,5 +1,5 @@
 // Icons for the Content phase (0.3): the six new weapons, four crew, seven
-// evolutions and the Shipyard's five upgrades. 16 x 16, ids as in docs/RULES.md.
+// evolutions and the Shipyard's upgrades. 16 x 16, ids as in docs/RULES.md.
 // Hand-drawn text grids like icons.js, or small shapes where a clean diagonal or
 // circle matters. The ink outline is added here. Light comes from the top left.
 import { fromRows, rows, outline, grid, mask, ellipse, stroke, poly, shade, paste, set } from './pix.js';

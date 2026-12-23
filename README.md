@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.5: more to buy in the Shipyard (2026-12-23)
+
+- **Eight new upgrades:** Iron Plating (hits hurt less), Caulking (slow healing), Dry Powder (faster guns), Sea Stories (more XP), Deep Pockets (more gold), Keen Eye and Heavy Shot (critical hits), and the Armoury.
+- **The Armoury lets you choose your starting gun**, and with its second rank a second one too.
+- They open at captain levels 4, 8, 10 and 12.
+
 ### 0.5.4: captain's prizes (2026-12-23)
 
 - **Captain levels now give your ship new looks:** an anchor flag (level 4), a figurehead (level 13: mermaid, serpent or swan), new sail patterns (level 15), an admiral's flag (level 17) and golden sails (level 19). If you're past the level already, they're waiting for you on the Ships screen.

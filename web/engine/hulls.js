@@ -21,6 +21,15 @@ export function startingWeapons(data, id, level = 0) {
   return list.map(w => ({ id: w.id, level: w.level + (w.id === top ? 1 : 0) }));
 }
 
+// META-11: the player's guns on a ship's starting `list`: the first takes the place of the ship's first, at its level, and
+// the second comes aboard at level 1 if a slot is free. One the ship has already changes nothing.
+export function armShip(list, [first = null, second = null] = [], slots = Infinity) {
+  const out = list.map(w => ({ ...w })), has = id => out.some(w => w.id === id);
+  if (first && out.length && !has(first)) out[0] = { ...out[0], id: first };
+  if (second && !has(second) && out.length < slots) out.push({ id: second, level: 1 });
+  return out;
+}
+
 // --- Ship levels (SHIP rules) ---
 export const topLevel = data => data.hullLevels.costs.length;
 export const cleanLevel = (data, n) => (Number.isFinite(Number(n)) ? Math.min(topLevel(data), Math.max(0, Math.floor(Number(n)))) : 0);

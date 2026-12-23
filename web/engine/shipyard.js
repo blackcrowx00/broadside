@@ -76,10 +76,26 @@ export function buyRank(data, bank, id) {
 
 // META-5, RUN-2: the bonuses these ranks give, as crew-style effect keys (CREW-2).
 export function shipyardBonus(data, ranks) {
-  const out = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, rerolls: 0, banishes: 0, packPct: 0, startGold: 0 };
+  const out = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, rerolls: 0, banishes: 0, packPct: 0, startGold: 0, hitCutPct: 0, xpPct: 0, goldPct: 0, critPct: 0, critDamagePct: 0, guns: 0 };
   const yard = yardOf(data);
   for (const id in yard) for (const k in out) if (typeof yard[id][k] === 'number') out[k] += yard[id][k] * rankOf(data, ranks, id);
   return out;
+}
+
+// META-11: the guns a player chose, [first, second] (null: the ship's own), made safe: known weapons, no more than the Armoury's ranks.
+export const gunPicks = (data, ranks) => shipyardBonus(data, ranks).guns;
+export function cleanGuns(data, ranks, guns) {
+  const list = Array.isArray(guns) ? guns : [];
+  return Array.from({ length: gunPicks(data, ranks) }, (_, k) => (typeof list[k] === 'string' && data.weapons[list[k]] && data.weapons[list[k]].kind ? list[k] : null));
+}
+// Choose starting gun `slot` (0 or 1): a weapon's id, or null for none. { bank } or { error }: 'locked', 'unknown' or 'same'.
+export function chooseGun(data, bank, slot, id) {
+  const guns = cleanGuns(data, bank.ranks, bank.guns);
+  if (!(slot in guns)) return { error: 'locked' };
+  if (id !== null && !(typeof id === 'string' && Object.hasOwn(data.weapons, id) && data.weapons[id].kind)) return { error: 'unknown' };
+  if (guns[slot] === id) return { error: 'same' };
+  guns[slot] = id;
+  return { bank: { ...bank, guns } };
 }
 
 // What the Shipyard screen shows for each upgrade. `cost` is the next rank's

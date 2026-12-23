@@ -25,7 +25,7 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
 const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
@@ -158,7 +158,7 @@ export function createRenderer(canvas, data) {
         pushFx(FX.SMOKE, mx, my + 3, 0);
       } else if (t === EV.FOE_FIRE) {
         pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
-      } else if (t === EV.HIT) pushFx(FX.HIT, ev.x[i], ev.y[i] - 4);
+      } else if (t === EV.HIT) pushFx(ev.k[i] ? FX.CRIT : FX.HIT, ev.x[i], ev.y[i] - 4); // GUN-18
       else if (t === EV.SINK || t === EV.STORM_SINK) {
         // pass 3: the foe goes under (facing the ship, as it was chasing it), with a splash
         const k = ev.k[i];
@@ -409,6 +409,12 @@ export function createRenderer(canvas, data) {
       } else if (k === FX.CRATE) {
         const spr = EFFECTS.crateOpen, fr = Math.floor(fx.age[i] * spr.fps);
         if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
+      } else if (k === FX.CRIT) { // GUN-18: a gold four-pointed star, bigger than a plain hit's spark
+        const u = fx.age[i] / 0.22, x = Math.round(fx.x[i]), y = Math.round(fx.y[i]), r = Math.round(9 - 5 * u);
+        if (u < 1) for (const [col, len, wide] of [[sea.gold, r, 3], [sea.white, r - 2, 1]]) {
+          b.fillStyle = col; const h = wide >> 1;
+          b.fillRect(x - len, y - h, 2 * len + 1, wide); b.fillRect(x - h, y - len, wide, 2 * len + 1);
+        }
       } else if (k === FX.HIT) {
         const spr = EFFECTS.hit, fr = Math.floor(fx.age[i] * spr.fps);
         if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);

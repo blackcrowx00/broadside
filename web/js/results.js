@@ -51,7 +51,7 @@ export function resultText(data, r, save, banked = true, saved = true) {
     line: `${how} · ${fmtTime(r.timeAtSeaSec)} at sea · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
     doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''}${r.bounty ? `, ${r.bounty} for the bounty` : ''} · ${!banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
-    seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}${r.hullLevel ? ` level ${r.hullLevel}` : ''}` : ''}${r.fittings.length ? ` · ${fittedNames(data, r.fittings)}` : ''}`, // HULL-6, SHIP-7, FIT-3
+    seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}${r.hullLevel ? ` level ${r.hullLevel}` : ''}` : ''}${r.fittings.length ? ` · ${fittedNames(data, r.fittings)}` : ''}${r.guns.some(Boolean) ? ` · chosen: ${r.guns.filter(Boolean).map(id => data.weapons[id].name).join(' and ')}` : ''}`, // HULL-6, SHIP-7, FIT-3
     damage: r.damage.map(x => ({ name: x.name, total: round(x.total), perSec: x.perSec.toFixed(1) })),
   };
 }

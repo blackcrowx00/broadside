@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, running, results, fingerprint, applyUpgrade, dropGem, dropPack, dropCrate } from '../../web/engine/sim.js';
+import { createRun, step, command, running, results, fingerprint, spawnFoe, hitFoe, applyUpgrade, dropGem, dropPack, dropCrate } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
-import { rankOf, cleanRanks, rankCost, cleanPaid, buyRank, yardView, shipyardBonus } from '../../web/engine/shipyard.js';
+import { rankOf, cleanRanks, rankCost, cleanPaid, buyRank, yardView, shipyardBonus, gunPicks, cleanGuns, chooseGun } from '../../web/engine/shipyard.js';
 import { topXp } from '../../web/engine/captain.js';
-import { loadSave, bankDoubloons, buyInYard, unreadableKeys } from '../../web/js/save.js';
+import { loadSave, bankDoubloons, buyInYard, changeGun, unreadableKeys } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 import { effectWords, buyWords, costWords, yardMessage, coins } from '../../web/js/shipyard.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -35,10 +35,11 @@ const blocked = { getItem() { throw new Error('SecurityError'); }, setItem() { t
 
 // --- META-3 ------------------------------------------------------------------
 
-test('META-3 the Shipyard sells the eight upgrades in the RULES.md table, at its costs and max ranks', () => {
+test('META-3 the Shipyard sells the sixteen upgrades in the RULES.md table, at its costs and max ranks', () => {
   assert.deepEqual(Object.fromEntries(IDS.map(id => [id, [YARD[id].maxRanks, YARD[id].costBase, YARD[id].costStep]])), {
     hullPlanks: [5, 40, 20], gunCrew: [5, 50, 25], sailCloth: [3, 40, 20], longGlass: [3, 30, 15], spareCharts: [3, 60, 30],
     blackSpots: [2, 50, 50], seaBiscuits: [3, 50, 50], seaChest: [3, 50, 75],
+    ironPlating: [5, 60, 40], caulking: [4, 60, 40], dryPowder: [4, 70, 40], seaStories: [3, 60, 50], deepPockets: [3, 60, 50], keenEye: [5, 60, 40], heavyShot: [4, 60, 40], armoury: [2, 200, 200],
   });
   assert.deepEqual([1, 2, 3, 4, 5].map(r => rankCost(DATA, 'hullPlanks', r)), [40, 60, 80, 100, 120], 'costBase + costStep × (r − 1)');
   assert.deepEqual([1, 2, 3].map(r => rankCost(DATA, 'spareCharts', r)), [60, 90, 120]);
@@ -80,14 +81,14 @@ test('META-4 there is no Refund All: nothing in web/ offers one, and what was pa
     assert.equal(paidIn(cleanPaid(DATA, b)), spent);
     assert.equal(b.doubloons + spent, 150 + 37 * k);
   }
-  assert.equal(paidIn(cleanPaid(DATA, { ranks: MAX })), 400 + 500 + 180 + 135 + 270 + 150 + 300 + 375, 'every rank');
+  assert.equal(paidIn(cleanPaid(DATA, { ranks: MAX })), 400 + 500 + 180 + 135 + 270 + 150 + 300 + 375 + 700 + 480 + 520 + 330 + 330 + 700 + 480 + 600, 'every rank');
 });
 
 // --- META-5, RUN-2, CREW-2 -----------------------------------------------------
 
 test('META-5 RUN-2 CREW-2 each rank changes a new run\'s starting stats and rerolls by exactly its row', () => {
   const plain = run();
-  const read = s => ({ maxHull: s.ship.maxHull, hull: s.ship.hull, damage: s.stats.damageMult, speed: s.stats.speedPxPerSec, pickup: s.stats.pickupRadiusPx, rerolls: s.rerolls, banishes: s.banishes, pack: s.stats.packMult, gold: s.ship.gold });
+  const read = s => ({ maxHull: s.ship.maxHull, hull: s.ship.hull, damage: s.stats.damageMult, speed: s.stats.speedPxPerSec, pickup: s.stats.pickupRadiusPx, rerolls: s.rerolls, banishes: s.banishes, pack: s.stats.packMult, gold: s.ship.gold, taken: s.stats.hitMult, mend: s.stats.hullRegenPerSec, load: s.stats.cooldownMult, xp: s.stats.xpPct, coins: s.stats.goldPct, crit: s.stats.critChance, critMult: s.stats.critMult, guns: gunPicks(DATA, s.ranks) });
   const base = read(plain);
   const want = {
     hullPlanks: r => ({ maxHull: base.maxHull + 10 * r, hull: base.hull + 10 * r }),
@@ -98,6 +99,8 @@ test('META-5 RUN-2 CREW-2 each rank changes a new run\'s starting stats and rero
     blackSpots: r => ({ banishes: base.banishes + r }),
     seaBiscuits: r => ({ pack: 1 + 0.2 * r }),
     seaChest: r => ({ gold: 15 * r }),
+    ironPlating: r => ({ taken: 1 - 0.02 * r }), caulking: r => ({ mend: base.mend + 0.025 * r }), dryPowder: r => ({ load: 1 - 0.02 * r }), seaStories: r => ({ xp: 3 * r }), deepPockets: r => ({ coins: 5 * r }),
+    keenEye: r => ({ crit: 0.02 * r }), heavyShot: r => ({ critMult: 1.5 + 0.2 * r }), armoury: r => ({ guns: r }),
   };
   for (const id of IDS) for (let r = 1; r <= MAX[id]; r++) {
     const got = read(run(null, { ranks: { [id]: r } })), exp = { ...base, ...want[id](r) };
@@ -296,4 +299,61 @@ test('META-9 (screen) the Shipyard\'s cards sit in one row that swipes sideways,
   const rule = sel => css.slice(css.indexOf(`\n${sel} {`)).split('}')[0];
   for (const part of [/flex-wrap: nowrap/, /overflow-x: auto/, /touch-action: pan-x/, /justify-content: flex-start/]) assert.match(rule('#yardcards'), part);
   assert.match(rule('#yardcards .upgrade'), /flex: 0 0 \d+px/, 'a card never shrinks to fit');
+});
+
+// --- META-10, META-11, GUN-18 -------------------------------------------------
+const armed = (hull, guns, more = {}) => run(null, { hull, ranks: { armoury: 2 }, guns, ...more }).weapons.map(w => [w.id, w.level]);
+
+test('GUN-18 META-10 critical hits: the share Keen Eye gives, each doing Heavy Shot\'s extra, credited to the gun, from a stream of their own', () => {
+  const s = run(null, { ranks: { keenEye: 5, heavyShot: 4 }, god: true }), w = spawnFoe(s, 'whale', 60, 0), i = s.foes.uid.indexOf(w), n = 20000;
+  let crits = 0; s.ev.n = 0;
+  for (let k = 0; k < n; k++) { s.foes.hp[i] = 1000; hitFoe(s, i, 10, 0); const lost = 1000 - s.foes.hp[i]; if (lost > 11) { crits++; assert.ok(near(lost, 23)); assert.equal(s.ev.k[s.ev.n - 1], 1); } else { assert.equal(lost, 10); assert.equal(s.ev.k[s.ev.n - 1], 0); } s.ev.n = 0; }
+  assert.ok(near(crits / n, 0.1, 0.01), `${crits / n}`); assert.ok(near(s.dmgTotal[0], 10 * n + 13 * crits, 1));
+  const plain = run(); const before = plain.rng.crit.s, x = spawnFoe(plain, 'whale', 60, 0); hitFoe(plain, plain.foes.uid.indexOf(x), 10, 0);
+  assert.equal(plain.rng.crit.s, before, 'without Keen Eye nothing is drawn, and nothing is critical');
+});
+
+test('GUN-18 the sea\'s own dangers are never critical', () => {
+  assert.doesNotMatch(readFileSync(new URL('../../web/engine/hazards.js', import.meta.url), 'utf8'), /hitFoe|crit/);
+});
+
+test('META-11 the first chosen gun takes the place of the ship\'s first, at its level; the second comes aboard at level 1', () => {
+  assert.deepEqual(armed('sloop', ['mortar', null]), [['mortar', 1]]);
+  assert.deepEqual(armed('sloop', ['mortar', 'parrot']), [['mortar', 1], ['parrot', 1]]);
+  assert.deepEqual(armed('sloop', [null, 'mortar']), [['deckCannons', 1], ['mortar', 1]]);
+  assert.deepEqual(armed('sloop', ['deckCannons', 'deckCannons']), [['deckCannons', 1]], 'never two of the same');
+  assert.deepEqual(armed('brigantine', ['swivelGun', null]), armed('brigantine', []), 'a gun the ship has already changes nothing');
+  assert.deepEqual(armed('junkyardRaft', ['mortar', null]), [['mortar', DATA.hulls.junkyardRaft.randomWeapon]]);
+  for (const hull of Object.keys(DATA.hulls)) for (const id of Object.keys(DATA.weapons).filter(k => DATA.weapons[k].kind)) {
+    const list = armed(hull, [id, 'signalFlares'], { hullLevel: 5 }); assert.equal(new Set(list.map(w => w[0])).size, list.length); assert.ok(list.length <= DATA.slots.weapons + 1);
+  }
+  assert.deepEqual(run(null, { ranks: { armoury: 1 }, guns: ['mortar', 'parrot'] }).weapons.map(w => w.id), ['mortar'], 'one rank, one gun');
+  assert.deepEqual(run(null, { guns: ['mortar', 'parrot'] }).weapons.map(w => w.id), ['deckCannons'], 'no Armoury, no choice');
+});
+
+test('META-11 a choice is saved and survives a reload; a bad one, or one without its rank, is dropped', () => {
+  const st = store({ [KEY]: JSON.stringify(bankOf(0, { armoury: 1 })) });
+  assert.equal(changeGun(st, DATA, 0, 'mortar').error, undefined); assert.deepEqual(saved(st).guns, ['mortar']); assert.deepEqual(loadSave(st, DATA).guns, ['mortar']);
+  assert.equal(changeGun(st, DATA, 0, 'mortar').error, 'same'); assert.equal(changeGun(st, DATA, 1, 'mortar').error, 'locked');
+  assert.equal(changeGun(st, DATA, 0, 'cutlass').error, 'unknown'); assert.equal(changeGun(st, DATA, 0, 'constructor').error, 'unknown');
+  assert.equal(changeGun(st, DATA, 0, null).error, undefined); assert.ok(!('guns' in loadSave(st, DATA)));
+  assert.equal(changeGun(full({ [KEY]: JSON.stringify(bankOf(0, { armoury: 1 })) }), DATA, 0, 'mortar').error, 'notSaved');
+  for (const bad of ['x', null, 7, {}, ['__proto__', 5], ['maxLevel']]) assert.deepEqual(cleanGuns(DATA, { armoury: 2 }, bad), [null, null]);
+  assert.deepEqual(cleanGuns(DATA, {}, ['mortar', 'parrot']), []); assert.equal(chooseGun(DATA, bankOf(0), 0, 'mortar').error, 'locked');
+});
+
+test('META-11 DET-7 a run with chosen guns and critical hits replays from its results, which name the guns', () => {
+  const o = { seed: 5, ranks: { armoury: 2, keenEye: 5 }, guns: ['mortar', 'parrot'], leg: 2 }, a = createRun(DATA, o), log = [];
+  for (let k = 0; k < 60 * 60; k++) { const i = botInput(a); log.push(i); step(a, i); a.ev.n = 0; }
+  const res = results(a); assert.deepEqual(res.guns, ['mortar', 'parrot']);
+  const b = createRun(DATA, { seed: res.seed, ranks: res.ranks, guns: res.guns, leg: 2 }); for (const i of log) { step(b, i); b.ev.n = 0; }
+  assert.equal(fingerprint(a), fingerprint(b)); assert.match(resultText(DATA, res).seed, /chosen: Mortar and Parrot Familiar/);
+});
+
+test('META-3 the words of every upgrade at every rank show clean numbers, never more than one decimal', () => {
+  for (const [id, u] of Object.entries(DATA.meta.shipyard)) for (let r = 1; r <= u.maxRanks; r++) {
+    const words = effectWords(DATA, id, r);
+    assert.ok(words.length > 3, `${id} ${r}`); assert.doesNotMatch(words, /\d\.\d\d|NaN|undefined/, `${id} ${r}: ${words}`);
+  }
+  assert.equal(effectWords(DATA, 'caulking', 3), '+4.5 hull a minute');
 });

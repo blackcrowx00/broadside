@@ -256,7 +256,7 @@ async function walkShipyard(page, lookAt) {
   const leave = async () => { await page.tap('#yardback'); await page.waitForSelector('#title:not([hidden])'); };
   await look('title', ['#title'], 'shipyard-title');
   await enter();
-  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), 8, 'nothing banked: each Buy says how many more');
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), Object.keys(DATA.meta.shipyard).length, 'nothing banked: each Buy says how many more');
   await look('Shipyard, nothing banked', ['#shipyard'], 'shipyard-empty');
   await leave();
   await put({ doubloons: 214, ranks: { hullPlanks: 2, longGlass: 3 } });
@@ -277,9 +277,9 @@ async function walkShipyard(page, lookAt) {
   await leave();
   assert.match(await page.textContent('#bank'), /^164 doubloons banked$/);
   // The longest words: every rank owned, and a big bank.
-  await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3, blackSpots: 2, seaBiscuits: 3, seaChest: 3 } });
+  await put({ doubloons: 98765, ranks: Object.fromEntries(Object.entries(DATA.meta.shipyard).map(([id, u]) => [id, u.maxRanks])) });
   await enter();
-  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && x.textContent === 'Max rank').length), 8);
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && x.textContent === 'Max rank').length), Object.keys(DATA.meta.shipyard).length);
   await look('Shipyard, every rank', ['#shipyard'], 'shipyard-max');
   await leave();
   await put({ doubloons: 30, ranks: { spareCharts: 1, hullPlanks: 1 } });

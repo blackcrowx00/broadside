@@ -11,6 +11,7 @@ export const gun = {
   mode: 'allAround', // owner's decision; "sides" is an unused alternate (GUN-S)
   sideSpreadDeg: 20, // unused alternate, sides only
   sideArcDeg: 45,    // unused alternate, sides only
+  critDamagePct: 50, // GUN-18: how much more a critical hit does, before Heavy Shot (META-10)
 };
 
 export const slots = {

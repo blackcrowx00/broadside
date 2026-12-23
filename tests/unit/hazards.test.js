@@ -212,8 +212,8 @@ test('WILD-9 it carries no foe into a rock or island', () => {
   const s = twisterAt(0, 0, d => { for (const f of Object.values(d.foes)) f.speedPxPerSec = 0; d.hazards.tornado.foeDamage = 0; }, { god: true });
   const rock = { kind: 'rock', x: 300, y: 0, r: 20 }, big = { leg: 0, x0: -1, y0: -1, w: 2, cellPx: 1e6, grid: Array(4).fill(rock), all: [rock] };
   Object.defineProperty(s, 'terrain', { get: () => big, set: () => {} });
-  const q = s.wild.twister, gap = rock.r + 45; q.x = rock.x - gap; q.y = rock.y; s.ship.x = q.x - 120; s.ship.y = q.y; // beside a rock
-  for (let k = 0; k < 6; k++) spawnFoe(s, 'raider', q.x + 25, q.y - 25 + 10 * k);
+  const q = s.wild.twister, gap = rock.r + 12; q.x = rock.x - gap; q.y = rock.y; s.ship.x = q.x - 120; s.ship.y = q.y; // beside a rock
+  for (let k = 0; k < 6; k++) spawnFoe(s, 'raider', q.x - 40, q.y - 25 + 10 * k);
   let touched = 0;
   for (let k = 0; k < T(5); k++) {
     q.age = T(N.formSec); step(s, { mx: 0, my: 0 });

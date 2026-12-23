@@ -30,6 +30,27 @@ export const hazards = {
     shipDamage: 8,
     foeDamage: 14,    // times the leg's leg.hpMult
   },
+  // WILD-8 to WILD-10: the tornado
+  tornado: {
+    fromSec: 75,
+    everySec: 110,
+    jitterSec: 30,
+    distPx: 130,      // how far from the ship it forms
+    formSec: 2,       // it turns on the spot and does nothing this long
+    staySec: 18,      // then it wanders
+    speedPxPerSec: 36,
+    aimDeg: 35,       // it sets off for the ship, up to this much to one side
+    turnDegPerSec: 14, // and bends at most this fast
+    reachPx: 72,      // it spins what is this near
+    corePx: 15,       // and hurts what touches this
+    foeSpinPxPerSec: 150, // at the core, less and less to nothing at reachPx
+    foePullPxPerSec: 45,
+    shipSpinPxPerSec: 40,
+    shipPullPxPerSec: 26,
+    hitSec: 0.5,
+    shipDamage: 7,
+    foeDamage: 16,    // times the leg's leg.hpMult
+  },
   spikyRock: {
     name: 'Spiky Rocks', hp: 70, speedPxPerSec: 0, touchDamage: 0, radiusPx: 11, coverRadiusPx: 13, gem: null, coinChance: 0, coinValue: 0, firstLeg: 1,
     move: 'spikes', hazard: true, sprite: 'spikyRock',

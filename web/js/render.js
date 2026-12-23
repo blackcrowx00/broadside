@@ -83,7 +83,7 @@ export function createRenderer(canvas, data) {
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
     return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
-      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], white: PALETTES[name].colors[LEGEND.E], shallows: PALETTES[name].colors[LEGEND.A], swell: PALETTES[name].colors[LEGEND.b], ink: PALETTES[name].colors[LEGEND.O],
+      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], white: PALETTES[name].colors[LEGEND.E], shallows: PALETTES[name].colors[LEGEND.A], slate: ['4', '5', '6'].map(c => PALETTES[name].colors[LEGEND[c]]), swell: PALETTES[name].colors[LEGEND.b], ink: PALETTES[name].colors[LEGEND.O],
       shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
   };
   // Every sprite a leg can draw, to paint ahead. A sprite drawn below belongs in this list
@@ -342,6 +342,7 @@ export function createRenderer(canvas, data) {
 
     drawBoarders(s);
     if (wave && wave.age >= wave.ticks) drawWave(wave);
+    if (!s.arena && s.wild && s.wild.twister) drawTornado(s.wild.twister);
 
     // The Port Buoy (STORM-3).
     if (s.storm) {
@@ -522,6 +523,32 @@ export function createRenderer(canvas, data) {
       b.fillStyle = pass ? sea.white : sea.foam;
       disc(q.x + c * (q.at + d) - n * side, q.y + n * (q.at + d) + c * side, (pass ? 2 : 4) + (k % 3 === 0 ? 1 : 0));
     }
+  }
+
+  // WILD-8, WILD-9: the tornado, a funnel of turning bands, and flecks of foam that show how far it reaches.
+  function drawTornado(q) {
+    const N = data.hazards.tornado, t = q.age / data.sim.tickHz, up = Math.min(1, t / N.formSec), left = N.formSec + N.staySec - t, all = Math.min(up, Math.max(0, left)), x = Math.round(q.x), y = Math.round(q.y);
+    b.fillStyle = sea.foam; b.globalAlpha = 0.6 * all;
+    for (let k = 0; k < 36; k++) {
+      const u = (time * 0.5 + k * 0.381966) % 1, d = N.reachPx - (N.reachPx - N.corePx) * u, a = k * 2.399963 + time * 2.2 + 3 * u;
+      b.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), u > 0.5 ? 3 : 2, 1);
+    }
+    b.globalAlpha = up < 1 ? 0.4 : 0.9; b.fillStyle = sea.red; ring(x, y, N.corePx, 1);
+    const levels = Math.round(17 * all);
+    for (let k = 0; k < levels; k++) {
+      const r = 6 + k * 1.25 + (k > 13 ? (k - 13) * 2 : 0), cx = x + Math.round(Math.sin(time * 5 + k * 0.45) * (1 + k * 0.18)), top = y - k * 3;
+      b.globalAlpha = 0.82;
+      for (let row = 0; row < 3; row++) {
+        const w = Math.round(r - (row === 0 ? 1 : 0));
+        b.fillStyle = sea.slate[1]; b.fillRect(cx - w, top - 2 + row, 2 * w, 1);
+        b.fillStyle = sea.slate[0]; b.fillRect(cx + Math.round(w * 0.35), top - 2 + row, Math.round(w * 0.65), 1);
+      }
+      b.globalAlpha = 1; // light streaks run round it, right to left across the front
+      for (let j = 0; j < 2; j++) { const v = 1 - (time * 1.9 + k * 0.21 + j * 0.5) % 1, len = Math.max(2, Math.round(r * 0.5)); b.fillStyle = j ? sea.slate[2] : sea.white; b.fillRect(cx - Math.round(r) + Math.round(v * (2 * r - len)), top - 1, len, 1); }
+    }
+    b.fillStyle = sea.white; b.globalAlpha = 0.9 * all;
+    for (let k = 0; k < 9; k++) { const a = k * 0.7 + time * 7; disc(x + Math.cos(a) * 9, y + 1 + Math.sin(a) * 4, k % 3 === 0 ? 2 : 1); }
+    b.globalAlpha = 1;
   }
 
   // WILD-4, WILD-6: the water boils where spiky rocks will rise; once up, they have a health bar.

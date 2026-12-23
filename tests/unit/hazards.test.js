@@ -1,4 +1,4 @@
-// Wild seas: the rogue wave and the spiky rocks (WILD rules).
+// Wild seas: the rogue wave, the spiky rocks and the tornado (WILD rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
@@ -18,13 +18,13 @@ const quiet = (patch, opts = {}) => run(d => {
   for (const w of [d.waves.leg1, d.waves.leg2, d.waves.leg3]) { w.elitesAtSec = []; delete w.swarm; }
   if (patch) patch(d);
 }, { waves: true, ...opts });
-const waveOnly = (patch, opts) => quiet(d => { d.hazards.rocks.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
-const rocksOnly = (patch, opts) => quiet(d => { d.hazards.wave.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
+const waveOnly = (patch, opts) => quiet(d => { d.hazards.rocks.fromSec = 1e6; d.hazards.tornado.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
+const rocksOnly = (patch, opts) => quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.tornado.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
 const totalTo = L => { let t = 0; for (let k = 2; k <= L; k++) t += costOf(DATA, k); return t; };
 const spikes = s => { const out = []; for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] === MOVE.spikes) out.push(i); return out; };
 // One rock, up and hard, with its middle at (x, y).
 const rockAt = (x, y, patch, opts) => {
-  const s = quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.rocks.fromSec = 1e6; if (patch) patch(d); }, opts), uid = spawnFoe(s, 'spikyRock', x, y);
+  const s = quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.rocks.fromSec = 1e6; d.hazards.tornado.fromSec = 1e6; if (patch) patch(d); }, opts), uid = spawnFoe(s, 'spikyRock', x, y);
   ticks(s, T(R.riseSec) - 1);
   return { s, uid };
 };
@@ -152,3 +152,63 @@ test('WILD-7 the banners: a rogue wave, then spiky rocks, and nothing on calm se
   const r = rocksOnly(); ticks(r, 1); assert.match(wildNotice(r).title, /Spiky rocks/);
   assert.equal(wildNotice(quiet(null, { noWild: true })), null);
 });
+
+// --- The tornado -------------------------------------------------------------
+const N = H.tornado;
+const twisterOnly = (patch, opts) => quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.rocks.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
+// One that has formed, standing still at (x, y).
+const twisterAt = (x, y, patch, opts) => {
+  const s = twisterOnly(d => { d.hazards.tornado.speedPxPerSec = 0; if (patch) patch(d); }, opts);
+  ticks(s, 1); Object.assign(s.wild.twister, { x, y, age: T(N.formSec) }); return s;
+};
+
+test('WILD-8 the tornado: one on leg 1 and two on the later ones, in their windows, gone before the leg ends; it forms off the ship and does nothing at first', () => {
+  for (let leg = 1; leg <= 3; leg++) for (let seed = 1; seed <= 40; seed++) {
+    const { twists } = quiet(null, { seed, leg }).wild;
+    assert.equal(twists.length, leg === 1 ? 1 : 2);
+    twists.forEach((q, k) => { const t = q.at / HZ - N.fromSec - k * N.everySec; assert.ok(t > -0.01 && t < N.jitterSec + 0.01); });
+    assert.ok(twists.at(-1).at / HZ + N.formSec + N.staySec <= legSec(DATA, leg));
+  }
+  const s = twisterOnly(); ticks(s, 1); const q = s.wild.twister, x = q.x;
+  assert.ok(near(Math.hypot(q.x, q.y), N.distPx)); assert.ok(N.distPx > N.reachPx + 9);
+  s.ship.x = q.x; s.ship.y = q.y; ticks(s, T(N.formSec) - 1);
+  assert.equal(s.ship.hull, s.ship.maxHull); assert.equal(q.x, x); ticks(s, 2); assert.ok(s.ship.hull < s.ship.maxHull);
+});
+
+test('WILD-8 it sets off for the ship\'s side of the sea, wanders, and is gone after staySec', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = twisterOnly(null, { seed, god: true }); ticks(s, 1); const q = s.wild.twister, x0 = q.x, y0 = q.y;
+    assert.ok(Math.abs(Math.atan2(Math.sin(q.a - Math.atan2(-y0, -x0)), Math.cos(q.a - Math.atan2(-y0, -x0)))) <= N.aimDeg * Math.PI / 180 + 1e-9);
+    ticks(s, T(N.formSec + 3)); assert.ok(near(Math.hypot(q.x - x0, q.y - y0), 3 * N.speedPxPerSec, 6));
+    ticks(s, T(N.staySec - 3) + 1); assert.equal(s.wild.twister, null);
+  }
+});
+
+test('WILD-9 it spins foes round it and in, more the nearer they are; not rocks, gulls or nests, nor what is out of reach', () => {
+  const s = twisterAt(200, 0, d => { for (const f of Object.values(d.foes)) f.speedPxPerSec = 0; d.hazards.tornado.foeDamage = 0; }, { god: true });
+  const near1 = spawnFoe(s, 'whale', 235, 0), far = spawnFoe(s, 'whale', 200, -N.reachPx - 5), gull = spawnFoe(s, 'gull', 190, 30), rock = spawnFoe(s, 'spikyRock', 200, -30);
+  const at = uid => { const i = foeIndex(s, uid); return [s.foes.x[i], s.foes.y[i]]; }, turn = [];
+  for (let k = 0; k < T(3); k++) { step(s, { mx: 0, my: 0 }); const [x, y] = at(near1); turn.push(Math.atan2(y, x - 200)); }
+  let round = 0; for (let k = 1; k < turn.length; k++) round += Math.atan2(Math.sin(turn[k] - turn[k - 1]), Math.cos(turn[k] - turn[k - 1]));
+  assert.ok(Math.abs(round) > 2 * Math.PI, `${round}`); const [x, y] = at(near1); assert.ok(Math.hypot(x - 200, y) < 35);
+  assert.deepEqual(at(far), [200, -N.reachPx - 5]); assert.deepEqual(at(rock), [200, -30]); assert.ok(foeIndex(s, gull) >= 0);
+});
+
+test('WILD-9 every ship can sail out of it, from its very edge', () => {
+  for (const hull of Object.keys(DATA.hulls)) {
+    const s = twisterAt(0, 0, null, { hull, god: true }); s.ship.x = N.corePx; ticks(s, T(4), { mx: 1, my: 0 });
+    assert.ok(Math.hypot(s.ship.x, s.ship.y) > N.reachPx, `${hull} ${Math.hypot(s.ship.x, s.ship.y)}`);
+  }
+});
+
+test('WILD-10 its middle hurts the ship and foes every hitSec; foes by the leg, with their drops and no credit to a weapon', () => {
+  const s = twisterAt(0, 0, d => { d.foes.whale.speedPxPerSec = 0; }, { leg: 2 }); s.ship.x = 0; s.ship.y = 0;
+  const w = spawnFoe(s, 'whale', 10, 0), hp = s.foes.hp[foeIndex(s, w)], touch = () => (s.ship.maxHull - s.ship.hull);
+  s.foes.dmg[foeIndex(s, w)] = 0;
+  for (let k = 0; k < T(2); k++) { s.ship.x = 0; s.ship.y = 0; step(s, { mx: 0, my: 0 }); } // the whale would push it out
+  assert.ok(near((hp - s.foes.hp[foeIndex(s, w)]) / (N.foeDamage * DATA.leg.hpMult[1]), 4, 1.01)); assert.ok(near(touch() / N.shipDamage, 4, 0.01), `${touch()}`);
+  assert.equal(s.dmgTotal.reduce((x, y) => x + y, 0), 0);
+  spawnFoe(s, 'raider', 5, 5); ticks(s, T(6)); assert.equal(s.count.byType.raider, 1); assert.ok(s.ship.sunk >= 1);
+});
+
+test('WILD-7 the tornado has its banner', () => { const s = twisterOnly(); ticks(s, 1); assert.match(wildNotice(s).title, /Tornado/); });

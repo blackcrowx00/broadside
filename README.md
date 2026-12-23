@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.3: tornadoes (2026-12-23)
+
+- **A tornado wanders over the water** once or twice a leg, from captain level 12. It spins your enemies round and hurts whatever touches its middle, you too. You can always sail out of it.
+
 ### 0.5.2: wild seas (2026-12-23)
 
 - **Rogue waves.** From captain level 12 a great wave rolls across the sea a few times a leg. Its path shows red for three seconds. It takes almost half your hull, but it never sinks you, and it hits your enemies just as hard.

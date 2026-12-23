@@ -31,9 +31,9 @@ const PHONES = [
   { name: 'iPhone 15 Pro Max', width: 932, height: 430, dsf: 3, safe: [59, 59, 0, 21] },
 ];
 // The busiest spell of 32 leg 3 starts at sea (not in a whirlpool's arena), looked for in Node on
-// 0.5.2's numbers: at least 240 foes for 12 s. New numbers
+// 0.5.3's numbers: at least 240 foes for 12 s. New numbers
 // change every run, so the check below fails if this screen is no longer busy: then pick a new seed.
-const BUSY = { seed: 143542, leg: 3, sec: 184, minFoes: 150 };
+const BUSY = { seed: 88109, leg: 3, sec: 128, minFoes: 150 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let server, browser, base;

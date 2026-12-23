@@ -9,7 +9,8 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
-## 2026-12-23 (Corvin: wild seas, 0.5.2)
+## 2026-12-23 (Corvin: wild seas, 0.5.2 and 0.5.3)
+- **The tornado pulls the ship more gently than it does foes, and any ship can sail out of it.** Reason: a danger you can't leave would sink you outright, which the owner ruled out for the wave; used well, it is a trap for a crowd.
 - **The rogue wave and the spiky rocks are what captain level 12, "Wild seas", opens**, not something every new player meets. Reason: that level already promised them, and it keeps the first runs simple.
 - **The wave shows its path for 3 seconds, takes 45% of the hull and never leaves less than 10%.** Reason: the owner's "massive damage, but it never sinks you outright". A tenth, not a single point, so the next cannonball isn't the wave's doing.
 - **Spiky rocks drop nothing and aren't counted as sunk foes.** Reason: captain levels never make a ship stronger, and rocks that pay would be worth waiting for.

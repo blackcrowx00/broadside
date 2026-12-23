@@ -165,7 +165,7 @@ export function seaPools(data) {
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing;
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
-// wildSec (each leg's first rogue wave and spiky rocks come at this second; for testing) and noWild (calm seas, CPT-4).
+// wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (calm seas, CPT-4).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -185,7 +185,7 @@ export function createRun(data, opts = {}) {
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
     bounty: null, // the Bounty Captain (bounty.js)
-    wild: null, // this leg's rogue waves and spiky rocks (hazards.js)
+    wild: null, // this leg's rogue waves, spiky rocks and tornadoes (hazards.js)
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,

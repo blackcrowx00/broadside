@@ -2,16 +2,17 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
-## 2026-12-23: wild seas (0.5.2)
+## 2026-12-23: wild seas (0.5.2, 0.5.3)
 
 By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, no ranks, ship level 0.
 
 | | Wins | Sunk by leg | Doubloons |
 |---|---|---|---|
 | Calm seas (below captain level 12) | 42% (25) | 0 / 20 / 15 | 77 |
-| Wild seas (rogue waves and spiky rocks) | 38% (23) | 0 / 24 / 13 | 84 |
+| Wild seas (rogue waves and spiky rocks), 0.5.2 | 38% (23) | 0 / 24 / 13 | 84 |
+| The same with the tornado, 0.5.3 | 43% (26) | 0 / 25 / 9 | 86 |
 
-- Two wins fewer in 60 is within luck. The wave sinks foes too, which pays a little more. Nothing was tuned further.
+- Two wins fewer or one more in 60 is within luck. The wave sinks foes too, which pays a little more. Nothing was tuned further.
 - `npm run simulate`: 0 stuck. Not tried on a real iPhone.
 
 ## 2026-12-23: leg 1 at 3:30 (0.5.1)

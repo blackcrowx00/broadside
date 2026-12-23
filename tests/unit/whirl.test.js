@@ -30,20 +30,30 @@ function opened(patch, opts) { const s = calm(patch, opts); while (!whirlOpen(s)
 function inside(patch, opts) { const s = opened(patch, opts); s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); assert.ok(s.arena); return s; }
 const still = s => { for (let i = 0; i < s.foes.n; i++) s.foes.wob[i] = 1e9; }; // the arms never strike
 const sinkArms = s => { const h = headIndex(s); for (let i = 0; i < s.foes.n; i++) if (i !== h) s.foes.hp[i] = 0; };
+// WHIRL-20: through the calm after a fight, opening what comes aboard, until the sea is back.
+const backToSea = s => { let n = 0; while (s.arena && n++ < 5000) step(s, s.mode === 'chest' ? { cmd: 'closeChest' } : s.mode === 'levelUp' ? { cmd: 'pick', arg: 0 } : IDLE); assert.equal(s.arena, null, 'back at sea'); };
 const winNow = s => { s.foes.hp[headIndex(s)] = 0; step(s, IDLE); };
 
 test('WHIRL-1 one whirlpool a leg opens at a drawn leg time from fromSec to toSec; the switch turns it off', () => {
-  const at = [];
-  for (let seed = 1; seed <= 60; seed++) at.push(calm(null, { seed, whirlSec: null }).whirl.at / HZ);
-  assert.ok(Math.min(...at) >= W.fromSec && Math.max(...at) <= W.toSec);
-  assert.ok(Math.max(...at) - Math.min(...at) > (W.toSec - W.fromSec) * 0.7, 'spread over the window');
+  for (const leg of [1, 2, 3]) {
+    const at = [], to = W.toSec[leg - 1];
+    for (let seed = 1; seed <= 60; seed++) at.push(calm(null, { seed, leg, whirlSec: null }).whirl.at / HZ);
+    assert.ok(Math.min(...at) >= W.fromSec && Math.max(...at) <= to);
+    assert.ok(Math.max(...at) - Math.min(...at) > (to - W.fromSec) * 0.7, 'spread over the window');
+    assert.ok(to + W.openSec <= DATA.leg.durationSec, 'it closes by the time the leg ends');
+  }
+  assert.ok(W.fromSec >= 60, 'never in the first minute (the owner, 2026-12-23)');
+  // The latest one a leg can draw: open to the leg's last second, and gone as the storm comes, its hoard back up first.
+  const z = calm(null, { seed: 3, whirlSec: W.toSec[0] }); z.legTick = W.toSec[0] * HZ - 1; step(z, IDLE); assert.ok(whirlOpen(z));
+  z.ship.x = z.whirl.x - 400; z.whirl.hoard.gems = [25];
+  ticks(z, W.openSec * HZ - 1); assert.ok(whirlOpen(z)); assert.equal(z.phase, 'waves');
+  step(z, IDLE); assert.equal(z.whirl, null); assert.equal(z.phase, 'storm'); assert.ok(z.gems.n + z.ship.xp > 0);
   const s = calm(null, { seed: 3, whirlSec: null }), t = s.whirl.at;
   while (s.legTick < t - 1) step(s, IDLE);
   assert.equal(whirlOpen(s), false);
   step(s, IDLE);
   assert.equal(whirlOpen(s), true);
   assert.equal(calm(d => { d.whirl.enabled = false; }).whirl, null);
-  assert.ok(W.toSec + W.openSec < DATA.leg.durationSec, 'it is over before the leg is');
 });
 
 test('WHIRL-2 it opens distPx from the ship, clear of rocks and islands, and does not move', () => {
@@ -118,8 +128,8 @@ test('WHIRL-14 XP-3 with the sea full of gems the reward still flies to the ship
   const s = opened(d => { d.xp.first = 1e9; });
   while (s.gems.n < s.gems.cap) dropGem(s, s.ship.x - 2000 - s.gems.n, s.ship.y, 1);
   s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); winNow(s);
-  let flying = 0; for (let i = 0; i < s.gems.n; i++) if (s.gems.pull[i]) flying += s.gems.val[i];
-  assert.ok(flying >= W.bossGems * DATA.gems.value.large);
+  const xp = s.ship.xp;
+  backToSea(s); assert.ok(s.ship.xp - xp >= W.bossGems * DATA.gems.value.large); assert.equal(s.gems.n, s.gems.cap, 'and the sea keeps all of its own');
 });
 
 test('WHIRL-13 EVO-8 the Storm Parrot\'s gem gathering waits in the arena', () => {
@@ -189,8 +199,8 @@ test('WHIRL-9 in the arena the sea waits exactly as it was, the ship meets the b
   ticks(s, 4 * HZ, { mx: -1, my: 0 });
   assert.equal(s.legTick, leg, 'the leg timer waits');
   assert.ok(Math.hypot(s.ship.x - s.arena.x, s.ship.y - s.arena.y) <= DATA.arena.radiusPx);
-  winNow(s);
-  assert.equal(s.arena, null);
+  winNow(s); assert.equal(s.legTick, leg); backToSea(s);
+  assert.equal(s.legTick, leg, 'and through the calm after it');
   for (const n of SEA_POOLS) assert.equal(s[n], sea[n]);
   assert.equal(JSON.stringify([...s.foes.x.slice(0, 2), s.gems.x[0], s.foes.timer[0]]), before);
 });
@@ -203,7 +213,7 @@ test('WHIRL-9 hooks, boarders and flares that wait outside keep the time they ha
   s.ship.x = s.whirl.x; s.ship.y = s.whirl.y;
   const left = [s.flares.out[0] - s.tick, s.boarders.hitAt[0] - s.tick];
   step(s, IDLE); still(s); ticks(s, 600); s.arena.sunk = true;
-  step(s, IDLE);
+  step(s, IDLE); backToSea(s);
   assert.deepEqual([s.flares.out[0] - s.tick, s.boarders.hitAt[0] - s.tick], left);
 });
 
@@ -213,7 +223,7 @@ test('WHIRL-10 the boss is one the leg allows, and not one already met while ano
   const seen = new Set();
   for (let seed = 1; seed <= 30; seed++) seen.add(calm(two, { seed, leg: 2, boss: 'drawn' }).whirl.boss);
   assert.equal(seen.size, 2);
-  const s = inside(two); winNow(s);
+  const s = inside(two); winNow(s); backToSea(s);
   assert.deepEqual(s.whirlsMet, ['kraken']);
   s.mode = 'port'; s.shop = { offers: [], locked: [] }; command(s, 'castOff');
   assert.equal(s.leg, 2); assert.equal(s.whirl.boss, 'other');
@@ -242,9 +252,12 @@ test('WHIRL-14 a win gives the whole hoard and the boss\'s loot, does not win th
   s.ship.x = w.x; s.ship.y = w.y; s.ship.hull = 30; step(s, IDLE);
   s.ship.hull = 0; winNow(s);
   assert.ok(running(s)); assert.equal(s.whirls[0].result, 'win'); assert.equal(s.ship.hull, 30);
-  assert.ok([...s.gems.pull.slice(0, s.gems.n)].every(Boolean));
+  assert.equal(s.foes.n, 0); assert.ok(s.gems.n && s.coins.n && s.chests.n, 'it lies where the boss sank first');
+  while (s.arena.over.wait > 0) step(s, s.mode === 'chest' ? { cmd: 'closeChest' } : IDLE);
+  assert.ok([...s.gems.pull.slice(0, s.gems.n)].every(Boolean), 'then it all flies in');
   let n = 0; // every chest opened; a reveal pauses play
   while ((s.gems.n || s.coins.n || s.packs.n || s.chests.n || s.mode !== 'sea') && n++ < 2000) step(s, s.mode === 'chest' ? { cmd: 'closeChest' } : s.mode === 'levelUp' ? { cmd: 'pick', arg: 0 } : IDLE);
+  assert.ok(!s.arena || s.arena.over.left > 0, 'all aboard before the sea is back');
   assert.equal(s.ship.xp, 100 + W.bossGems * DATA.gems.value.large);
   assert.ok(s.ship.gold - gold >= 7 + W.bossGold);
   assert.equal(s.chestsOpened, 1 + W.bossChests);
@@ -256,7 +269,7 @@ test('WHIRL-15 WHIRL-16 a loss does not end the run: back where it fell in with 
   s.ship.x = w.x + 5; s.ship.y = w.y; s.ship.hull = 55;
   const before = [s.ship.xp, s.ship.gold];
   step(s, IDLE); const at = [s.arena.sea.x, s.arena.sea.y];
-  s.ship.hull = -3; step(s, IDLE);
+  s.ship.hull = -3; step(s, IDLE); backToSea(s);
   assert.ok(running(s)); assert.equal(s.arena, null); assert.equal(s.phase, 'waves');
   assert.deepEqual([s.ship.x, s.ship.y, s.ship.hull], [...at, 55]);
   assert.deepEqual([s.ship.xp, s.ship.gold, s.gems.n, s.chests.n], [...before, 0, 0]);
@@ -265,7 +278,7 @@ test('WHIRL-15 WHIRL-16 a loss does not end the run: back where it fell in with 
 test('WHIRL-17 back up: the whirlpool is gone, foes are clearPx off, and nothing hurts the ship for safeSec', () => {
   const s = opened(); s.ship.x = s.whirl.x; s.ship.y = s.whirl.y;
   for (let k = 0; k < 6; k++) spawnFoe(s, 'seaSerpent', s.ship.x + 20 + k, s.ship.y + 20);
-  step(s, IDLE); s.arena.ticks = 1e9; step(s, IDLE);
+  step(s, IDLE); s.arena.ticks = 1e9; step(s, IDLE); backToSea(s);
   assert.equal(s.whirl, null);
   for (let i = 0; i < s.foes.n; i++) assert.ok(Math.hypot(s.foes.x[i] - s.ship.x, s.foes.y[i] - s.ship.y) >= W.clearPx - 1e-6);
   for (let i = 0; i < s.foes.n; i++) { s.foes.x[i] = s.ship.x + 15; s.foes.y[i] = s.ship.y; }
@@ -280,7 +293,7 @@ test('WHIRL-18 quitting in the arena ends the run as usual', () => {
 });
 
 test('WHIRL-19 DET-2 DET-4 its own stream: whole bot runs with fights repeat tick for tick, and the other streams start the same', () => {
-  const quick = data(d => { d.leg.durationSec = 40; d.boss.hp = 800; d.whirl.fromSec = 5; d.whirl.toSec = 8; });
+  const quick = data(d => { d.leg.durationSec = 40; d.boss.hp = 800; d.whirl.fromSec = 5; d.whirl.toSec = [8, 8, 8]; });
   const go = seed => { const s = createRun(quick, { seed }), out = []; while (running(s) && s.tick < 60000) { step(s, botInput(s)); s.ev.n = 0; out.push(fingerprint(s)); } return { out, whirls: s.whirls, over: s.mode }; };
   let fights = 0;
   for (const seed of [1, 2, 3]) { const a = go(seed), b = go(seed); assert.deepEqual(a, b); assert.equal(a.over, 'over'); fights += a.whirls.length; }
@@ -380,5 +393,39 @@ test('WHIRL-2 WHIRL-12 the words on screen: open, inside, what to do, the time l
   assert.equal(arenaWords(DATA, s.arena, 74.2).text, 'Sink the arms! 75s');
   s.arena.mind.phase = 'head'; assert.deepEqual(arenaWords(DATA, s.arena, 9), { text: 'Hit the head! 9s', kind: 'angry' });
   winNow(s); assert.equal(whirlNotice(DATA, s).title, 'The Kraken is sunk!');
+  assert.match(whirlNotice(DATA, s).text, /30 gold, a chest, 5 big gems/);
+  assert.equal(arenaWords(DATA, s.arena, 0).text, `Back to sea in ${W.winSec}`);
+  const l = inside(); l.arena.ticks = 1e9; step(l, IDLE); assert.equal(whirlNotice(DATA, l).title, 'The boss got away!');
   assert.ok(isTestRun({ whirl: 5 })); assert.ok(!isTestRun({ whirl: null }));
+});
+
+test('WHIRL-20 the calm after a fight: nothing harms the ship, the sea waits, and it goes back only when the time is up and the loot is aboard', () => {
+  for (const won of [true, false]) {
+    const s = inside(d => { d.xp.first = 1e9; }); ticks(s, 3 * HZ); s.ship.hull = 40;
+    const hull = s.arena.hull;
+    if (won) winNow(s); else { s.arena.ticks = 1e9; step(s, IDLE); }
+    assert.equal(s.whirls.at(-1).result, won ? 'win' : 'loss');
+    assert.deepEqual([s.foes.n, s.foeShots.n, s.bombs.n, s.warns.length, s.inks.length, s.ship.hull], [0, 0, 0, 0, 0, hull]);
+    if (!won) assert.deepEqual([s.gems.n, s.coins.n, s.chests.n], [0, 0, 0]);
+    const from = s.tick; let n = 0;
+    while (s.arena && n++ < 5000) { step(s, s.mode === 'chest' ? { cmd: 'closeChest' } : { mx: 1, my: 0 }); assert.ok(s.ship.hull >= hull); if (s.arena) assert.equal(s.whirls.length, 1); }
+    assert.equal(s.tick - from, (won ? W.winSec : W.loseSec) * HZ, 'the time is up on time');
+    assert.equal(s.phase, 'waves');
+  }
+  // Loot still on its way holds the sea back, however long.
+  const s = inside(d => { d.whirl.winSec = 0.1; d.xp.first = 1e9; }); s.ship.x -= 20; winNow(s); ticks(s, W.lootWaitSec * HZ - 10);
+  assert.ok(s.arena && s.arena.over.left === 0 && s.gems.n); backToSea(s);
+  assert.equal(s.chestsOpened, W.bossChests);
+  // Level-ups from the loot are picked in there too.
+  const u = inside(); winNow(u); let picked = 0, n = 0;
+  while (u.arena && n++ < 5000) { if (u.mode === 'levelUp') picked++; step(u, u.mode === 'chest' ? { cmd: 'closeChest' } : u.mode === 'levelUp' ? { cmd: 'pick', arg: 0 } : IDLE); }
+  assert.ok(picked > 0); assert.equal(u.mode, 'sea'); assert.equal(u.pendingLevels, 0);
+});
+
+test('WHIRL-14 every boss pays: a win\'s gold counts as earned at sea', () => {
+  for (const boss of ['kraken', 'ghostAdmiral']) {
+    const s = inside(d => { d.xp.first = 1e9; }, { leg: 2, whirlBoss: boss, boss: 'drawn' }); assert.equal(s.arena.boss, boss);
+    const g = s.goldEarned; s.foes.hp[headIndex(s)] = 0; step(s, IDLE); backToSea(s);
+    assert.ok(s.goldEarned - g >= W.bossGold, boss); assert.equal(s.chestsOpened, W.bossChests);
+  }
 });

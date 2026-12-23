@@ -54,8 +54,8 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
 
 test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, a full-length leg 1 on the real data)', () => {
   // The real 270 s leg 1: wave minutes 1 to 4, surges and lulls, elites and tuna.
-  // The leg timer waits during a whirlpool fight (WHIRL-9), so there is time for one on top.
-  const maxTicks = (DATA.leg.durationSec + DATA.whirl.fightSec) * DATA.sim.tickHz + 10;
+  // The leg timer waits during a whirlpool fight (WHIRL-9), so there is time for one on top, with the calm after it (WHIRL-20).
+  const maxTicks = (DATA.leg.durationSec + DATA.whirl.fightSec + DATA.whirl.winSec + 5) * DATA.sim.tickHz + 10;
   for (const seed of [1, 2, 3, 42, 9001]) {
     const a = botRun(seed, maxTicks, DATA), b = botRun(seed, maxTicks, DATA);
     assert.ok(a.mode === 'over' || a.leg > 1 || a.legTick >= DATA.leg.durationSec * DATA.sim.tickHz,

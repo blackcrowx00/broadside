@@ -18,6 +18,7 @@ export function bossWords(data, age, sinceStage = Infinity) {
 // WHIRL-12, KRAK-4: the words above a whirlpool boss's bar: what to do, and the time left. `mind`
 // is the boss's state; while the head is down its bar can't move, so the words say why.
 export function arenaWords(data, arena, left) {
+  if (arena.over) return { text: `Back to sea in ${Math.max(1, Math.ceil(arena.over.left / data.sim.tickHz))}`, kind: '' }; // WHIRL-20
   const says = data.whirlBosses[arena.boss].says, m = arena.mind;
   const phase = m.phase === 'show' && m.ramming ? 'ram' : m.phase; // ADM-6: said as soon as its lane shows
   return { text: `${says[phase] || says.other} ${Math.ceil(left)}s`, kind: left <= 15 ? 'angry' : '' };
@@ -25,7 +26,7 @@ export function arenaWords(data, arena, left) {
 
 // The banner for where the whirlpool stands, or null. `key` changes when there is something new to say.
 export function whirlNotice(data, s) {
-  if (s.arena) {
+  if (s.arena && !s.arena.over) {
     const name = data.whirlBosses[s.arena.boss].name;
     return { key: `in${s.whirls.length}`, title: `${name}!`, text: `Red water shows where it will strike. Sink it within ${data.whirl.fightSec} seconds to win the treasure.`, icon: 'boss', boss: true };
   }
@@ -34,8 +35,8 @@ export function whirlNotice(data, s) {
   if (!last || last.leg !== s.leg) return null;
   const name = data.whirlBosses[last.boss].name;
   return last.result === 'win'
-    ? { key: `end${s.whirls.length}`, title: `${name} is sunk!`, text: 'Everything the whirlpool swallowed is yours.', icon: 'boss', boss: false }
-    : { key: `end${s.whirls.length}`, title: 'Thrown back out!', text: 'The whirlpool keeps its treasure. Your hull is as it was before.', icon: 'storm', boss: false };
+    ? { key: `end${s.whirls.length}`, title: `${name} is sunk!`, text: `Your prize: ${data.whirl.bossGold} gold, ${data.whirl.bossChests === 1 ? 'a chest' : `${data.whirl.bossChests} chests`}, ${data.whirl.bossGems} big gems and all it swallowed.`, icon: 'boss', boss: false }
+    : { key: `end${s.whirls.length}`, title: 'The boss got away!', text: 'The whirlpool keeps its treasure. Your hull is as it was before.', icon: 'storm', boss: false };
 }
 
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):

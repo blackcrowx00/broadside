@@ -380,7 +380,7 @@ async function walkShips(page, lookAt) {
 }
 // If the autopilot is in a whirlpool's arena, run its clock out (WHIRL-12): back at sea with nothing gained.
 const leaveArena = async page => {
-  await page.evaluate(() => { const s = window.__game.sim; if (s.arena) s.arena.ticks = 1e9; });
+  await page.evaluate(() => { const s = window.__game.sim; if (s.arena) { if (!s.arena.over) s.arena.ticks = 1e9; } });
   await page.waitForFunction(() => !window.__game.sim.arena);
 };
 const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
@@ -448,7 +448,7 @@ for (const phone of PHONES) {
       await settle(page, ['play']);
       await leaveArena(page);
       await toLegEnd(page);
-      await page.waitForFunction(() => window.__game.sim.storm && document.querySelector('#legendtitle').textContent !== 'Thrown back out!');
+      await page.waitForFunction(() => window.__game.sim.storm && document.querySelector('#legendtitle').textContent !== 'The boss got away!');
       await page.waitForSelector('#legend:not([hidden])');
       await look(`leg ${leg} Storm Front banner and HUD`, ['#legend', ...HUD]);
       for (const side of [-1, 1]) {

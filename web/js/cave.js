@@ -17,6 +17,7 @@ export function caveSays(data, s, e) {
   if (e.k === 'arrive' && extra) return `Level ${s.level}. ${extra}`;
   if (e.k === 'fell' && extra) return `You fell to level ${s.level}. ${extra}`;
   if (e.k === 'arrive') return s.level === data.cave.levels ? `The bottom! Something guards the treasure.` : `Level ${s.level}, ${s.is.band.name}`;
+  if (e.k === 'fell' && s.level === data.cave.levels) return `You fell to the bottom! Something guards the treasure.`;
   if (e.k === 'fell') return `You fell ${e.n} levels, to level ${s.level}, ${s.is.band.name}!`;
   const boss = data.cave.foes[data.cave.boss].name; // CAVE-19
   if (e.k === 'boss') return `${boss} wakes!`;

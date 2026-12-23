@@ -4,26 +4,26 @@ Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or mo
 
 ## 2026-12-23: the caves in full (0.8.0)
 
-By Corvin, the cave bot, seeds 1 to 60 with each gun. From level 1 nothing changed: 29, 34 and 43 of 60 trips came out with the treasure (Swivel Gun, Grapeshot, Powder Keg), none stuck.
+By Corvin, the cave bot, seeds 1 to 60 with each gun. From level 1 it is as in 0.7.5: 33, 36 and 45 of 60 trips came out with the treasure (Swivel Gun, Grapeshot, Powder Keg), none stuck.
 
 Lower starts, 90 trips each (30 seeds, three guns):
 
 | Start | Out with the treasure | Gold brought up (middle) | Time (middle, min) |
 |---|---|---|---|
-| 6 | 43 | 1,278 | 5.6 |
-| 11 | 37 | 1,045 | 4.3 |
-| 16 | 45 | 711 | 3.0 |
-| 21 | 58 | 441 | 1.9 |
+| 6 | 46 | 1,233 | 5.6 |
+| 11 | 41 | 1,039 | 4.3 |
+| 16 | 43 | 718 | 3.1 |
+| 21 | 71 | 459 | 2.0 |
 
-None stuck, and none lost on its first level. Every start pays about 230 gold a minute when it works, so no start is the easy money.
+None stuck, and none lost on its first level. Every start pays about 220 to 240 gold a minute when it works. Level 21 works more often (71 of 90), so for the bot it is the best money by the minute: to watch.
 
 - **To watch:** a good trip pays about 130 to 145 doubloons, more than a run at sea (80 to 110). The bot walks fast and never looks round, so a person takes a good deal longer. Not tried on a real iPhone.
 
 ## 2026-12-23: the boss, Cinderbones (0.7.5)
 
-By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 29 came out with the treasure with the Swivel Gun, 34 with Grapeshot and 43 with the Powder Keg, in about 6:20. None got stuck. 14 trips ended on its level.
+By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 33 came out with the treasure with the Swivel Gun, 36 with Grapeshot and 45 with the Powder Keg, in about 6:20. None got stuck. 6 trips ended on its level.
 
-The fight by itself, 40 times with each gun, with the Kraken's Tooth, one coat and 105 health: the bot won 29, 34 and 34, in 46, 28 and 37 seconds. Tried first: 25% more health and stronger hits, with guns at full damage (14, 30 and 23 won). Not tried on a real iPhone.
+The fight by itself, 40 times with each gun, with the Kraken's Tooth, one coat and 105 health: the bot won 36, 39 and 35, in 39, 34 and 36 seconds. Before the slam was made fair (Jack found it couldn't be escaped with your back to a wall): 29, 34 and 34. Tried first: 25% more health and stronger hits, with guns at full damage (14, 30 and 23 won). Not tried on a real iPhone.
 
 ## 2026-12-23: special levels and new foes (0.7.4)
 

@@ -11,6 +11,7 @@ import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords }
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
 import { featureOpen, featureOpensAt, topXp, costOf } from '../../web/engine/captain.js';
+import { slamToSpare } from './slam.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
 const C = DATA.cave, HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
@@ -422,6 +423,23 @@ test('CAVE-18 each place has a foe of its own: bats fly over rocks, ghosts drift
   const g = hall(); g.haze = { ...g.map, block: new Uint8Array(400) }; const a = foe(g, 'ghost', 22.5, 100, { awake: false }), b = foe(g, 'ghost', 24, 100, { awake: false }); go(g, 60);
   for (const o of [a, b]) assert.ok(!blocked(g.map, o.x, o.y));
   for (const k of ['bat', 'puffcap', 'ghost', 'golem', 'fireSlime', 'flame']) assert.ok(FOOT[k].frames.length >= 2, k);
+});
+
+test('CAVE-19 the slam can be walked out of from anywhere in its hall, back to the wall too, with time to see it', () => {
+  for (const off of [6, 11]) { const w = slamToSpare(DATA, { every: 32, off }); assert.ok(w.spare >= 0.3, JSON.stringify(w)); }
+  // Shut in against a wall by it, you get one of the other two.
+  const slams = x => { const s = hall({ level: C.levels }), F = C.foes[C.boss]; s.god = true; s.me.swingAt = 1e9; const b = foe(s, C.boss, x + 20, 160, { hp: 1000, most: 1000, called: 9, move: '', again: false }); let n = 0;
+    for (let i = 0; i < 300; i++) { [s.me.x, s.me.y] = [x, 160]; Object.assign(b, { x: x + 20, y: 160, phase: 'go', left: 1, move: '', again: false }); go(s, 1); n += b.phase === 'warn' && b.move === 'slam'; } return n; };
+  assert.equal(slams(16 + 6), 0); assert.ok(slams(160) > 50);
+});
+
+test('CAVE-19 the boss sleeps clear of rocks and walls, and wakes as you come near', () => {
+  const F = C.foes[C.boss], seeds = [31676, 364274, 1132417, ...Array.from({ length: 400 }, (_, i) => i * 101 + 1)];
+  for (const seed of seeds) {
+    const s = createCave(DATA, { seed, level: C.levels }), b = bossOf(s), d = steps(s.map, tileAt(s.map, b.x, b.y));
+    for (const o of s.things) { const [x, y] = middle(s.map, o.t); assert.ok(Math.max(Math.abs(x - b.x), Math.abs(y - b.y)) >= F.radiusPx + 8, `seed ${seed}: clear of things`); }
+    const t = d.indexOf(C.wakeTiles - 1); assert.ok(t >= 0, `seed ${seed}`); s.god = true; [s.me.x, s.me.y] = middle(s.map, t); go(s, 30); assert.ok(b.awake, `seed ${seed}: awake`);
+  }
 });
 
 test('CAVE-19 Cinderbones guards the treasure: a round hall, a locked chest, three moves that show first, help at two marks, and the chest when it is beaten', () => {

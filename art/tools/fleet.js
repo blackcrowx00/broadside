@@ -1,5 +1,5 @@
-// The ships as flat faces (see poly3d.js): the player's three hull classes
-// (sloop, brigantine, frigate, schooner, bomb ketch) and the enemy pirate sloop, from any heading.
+// The ships as flat faces (see poly3d.js): the player's three hulls
+// (sloop, brigantine, frigate, schooner, bomb ketch, junkyard raft, turtle ship) and the enemy pirate sloop, from any heading.
 //
 // One parametric model draws every class. The upgrade parts (figurehead,
 // armour plating, extra cannons, sail patterns) are switches on the model, so
@@ -100,6 +100,26 @@ export const CLASSES = {
     jibs: [], // the mortar needs a clear sky
     swivels: [[10.6, 1], [-10.8, 1]],
   },
+  // whatever floated: logs and barrels, a crate for a cabin and a bedsheet for a sail (its own model, raftFaces)
+  junkyardRaft: {
+    size: 36, anchor: [18, 22], raft: true,
+    xs: -10, xb: 10, beam: 6.0, fb: 2.4, sheer: 0,
+  },
+  // broad and low under a green iron shell with spikes, a dragon's head at the bow
+  turtleShip: {
+    size: 52, anchor: [26, 31],
+    xs: -16, xb: 15, beam: 8.6, fb: 5.4, sheer: 0.6,
+    guns: [-9.5, -5.0, -0.5, 4.0, 8.0], gunZ: 2.9, shell: 5.6,
+    cabin: { x0: -15.4, x1: -13.4, w: 4.0, h: 0.4 },
+    hatches: [],
+    bowsprit: [[13.0, 5.6], [15.4, 6.0]],
+    masts: [
+      { x: 5.2, top: 25.0, sails: [{ type: 'square', zB: 13.0, zT: 22.4, hw: 6.4, foot: 6.8, bulge: 2.6 }], brace: 0.75 },
+      { x: -6.4, top: 27.4, sails: [{ type: 'square', zB: 13.0, zT: 24.4, hw: 7.2, foot: 7.8, bulge: 2.8 }], flag: true, brace: 0.75 },
+    ],
+    jibs: [],
+    swivels: [[10.4, 1], [-11.6, 1]],
+  },
 };
 
 // ---------- looks: which palette codes each material uses ----------
@@ -107,6 +127,7 @@ export const PLAYER_LOOK = {
   wood: ['d', 'w', 'W', 'h'], tar: ['o', 'd', 'w'], deck: ['w', 'W', 'h'],
   sail: ['c', 's', 'S', 'E'], trim: ['p', 'P', 'l'], iron: ['m', 'M', 'n'],
   gold: ['y', 'Y', 'u'], plate: ['m', 'M', 'n', 'N'], rope: 'd', glow: 'u',
+  shell: ['g', 'G', 'v'], shell2: ['g', 'G', 'G'],
   emblem: 'Y', emblemDark: 'y',
 };
 // the enemy pirate sloop: tarred black hull, black sails, red trim, a white skull mark
@@ -165,6 +186,7 @@ export const hullW = (K) => hullShape({ xs: K.xs, xb: K.xb, beam: K.beam, wide: 
 // ---------- the model ----------
 // opt: { frame, look, pattern: 'band' | 'plain' | 'stripes' | 'emblem', figurehead, armour, cannons }
 export function shipFaces(K, opt = {}) {
+  if (K.raft) return raftFaces(K, opt);
   const look = opt.look || PLAYER_LOOK;
   const frame = opt.frame || 0;
   const pattern = opt.pattern || 'band';
@@ -250,6 +272,29 @@ export function shipFaces(K, opt = {}) {
     F.push(...box([mx, 0, mz], 2.6, 2.6, 0.5, WOOD, 'mortar', { bias: 0.2 }));
     F.push(...beam([mx - 1.2, 0, mz + 0.6], [mx + 1.8, 0, mz + 4.0], 1.6, IRON, 'mortar', { bias: 0.4 }));
     F.push(...beam([mx + 1.6, 0, mz + 3.8], [mx + 1.9, 0, mz + 4.1], 1.0, () => 'o', 'mortar', { bias: 0.8 }));
+  }
+  // a turtle ship's shell: rows of green iron plates curving over the deck, rows of spikes, and a dragon's head
+  if (K.shell) {
+    const NX = 9, NY = 5, x0 = XS + 1.2, x1 = XB - 1.8;
+    const S = (i, j) => { // i along, j across from side to side
+      const u = i / NX, x = x0 + (x1 - x0) * u, a = Math.PI * j / NY, w = Math.max(0.4, W(x) - 0.2), h = K.shell * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4));
+      return [x, Math.cos(a) * w, RAIL(x) - 0.3 + Math.sin(a) * h];
+    };
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+      const a = S(i, j), b = S(i + 1, j), c = S(i + 1, j + 1), d = S(i, j + 1), mid = [0, 1, 2].map(k => (a[k] + b[k] + c[k] + d[k]) / 4), out = [0, mid[1], mid[2] - RAIL(mid[0]) + 1];
+      F.push({ pts: [a, b, c, d], tone: T((i + j) % 2 ? look.shell : look.shell2, [0.34, 0.62]), group: 'shell', hint: out, grow: 0.25 });
+      if (i % 2 && j % 2 === 0) {
+        const l = Math.hypot(...out), n = out.map(v => v / l);
+        F.push(...beam(mid, mid.map((v, k) => v + n[k] * 2.3), 0.45, T([look.plate[2], look.plate[3]], [0.4]), 'spike', { bias: 0.5 }));
+      }
+    }
+    const hx = XB - 0.6, hz = RAIL(XB);
+    F.push(...beam([hx - 1.4, 0, hz - 1.6], [hx + 1.4, 0, hz + 2.4], 1.0, T(look.shell2, [0.34, 0.62]), 'dragon', { bias: 0.4 }));
+    F.push(...box([hx + 2.4, 0, hz + 3.4], 1.7, 1.1, 0.95, T(look.shell2, [0.3, 0.6]), 'dragon', { bias: 0.6 }));
+    for (const s of [1, -1]) {
+      F.push(...beam([hx + 1.4, s * 0.8, hz + 4.2], [hx - 0.4, s * 1.3, hz + 6.0], 0.32, GOLD, 'dragon', { bias: 0.8 }));
+      F.push(...box([hx + 2.6, s * 1.15, hz + 3.8], 0.35, 0.15, 0.35, () => look.glow, 'win', { bias: 1.2, grow: 0.2 }));
+    }
   }
   // bowsprit
   const [bs0, bs1] = K.bowsprit;
@@ -390,7 +435,58 @@ export function shipFaces(K, opt = {}) {
   return { faces: F, ropes, W };
 }
 
-const LINE = { hull: 'o', cabin: 'o', spar: 'd', guns: 'm', guns2: 'm', mortar: 'o', flag: null, win: null, fig: 'y', armour: 'm', jib: 'c' };
+// ---------- the junkyard raft ----------
+// Logs lashed side by side on barrels, odd boards for a deck, a crate cabin with a tin chimney, a crooked
+// mast and a patched bedsheet. It takes the same upgrade parts as the ships.
+function raftFaces(K, opt) {
+  const look = opt.look || PLAYER_LOOK, frame = opt.frame || 0, pattern = opt.pattern || 'band';
+  const WOOD = T(look.wood, [0.25, 0.5, 0.72]), OLD = T(look.tar, [0.3, 0.6]), TRIM = T(look.trim, [0.3, 0.62]), IRON = T(look.iron, [0.4, 0.75]);
+  const GOLD = T(look.gold, [0.35, 0.7]), PLATE = T(look.plate, [0.3, 0.55, 0.78]), CLOTH = T([look.sail[2], look.sail[3]], [0.5]), CLOTH_LOW = T([look.sail[1], look.sail[2]], [0.45]);
+  const { xs: XS, xb: XB, beam: B, fb: Z } = K, F = [], W = x => (x < XS || x > XB ? -1 : B);
+  // barrels under the corners, then the logs: their ends don't line up
+  for (const x of [-6.4, 0, 6.4]) for (const s of [1, -1]) F.push(...box([x, s * (B - 0.6), 0.7], 1.9, 1.3, 0.9, OLD, 'barrel'), ...box([x, s * (B - 0.6), 0.7], 0.35, 1.4, 1.0, IRON, 'barrel', { bias: 0.1 }));
+  const ends = [[-0.6, 0.4], [0.5, -0.7], [-0.2, 0.9], [0.7, -0.2], [-0.8, 0.5]];
+  ends.forEach(([a, b], k) => F.push(...box([(a + b) / 2, (k - 2) * 2.4, Z - 0.5], (XB - XS + b - a) / 2, 1.1, 0.7, k % 2 ? OLD : WOOD, 'log' + k)));
+  for (const x of [-7.4, 1.8, 7.6]) F.push(...box([x, 0, Z + 0.35], 0.7, B - 0.3, 0.25, WOOD, 'board', { bias: 0.3 })); // boards across
+  F.push(...box([-6.0, 0.4, Z + 2.2], 2.6, 2.7, 2.0, WOOD, 'cabin')); // a crate with a door and a bent chimney
+  F.push(...box([-6.0, 0.4, Z + 4.5], 3.1, 3.2, 0.3, TRIM, 'cabin', { bias: 0.3 }));
+  F.push({ pts: [[-3.35, -0.4, Z + 0.6], [-3.35, 1.4, Z + 0.6], [-3.35, 1.4, Z + 3.0], [-3.35, -0.4, Z + 3.0]], code: look.glow, group: 'win', hint: [1, 0, 0], bias: 0.4 });
+  F.push(...beam([-7.0, 1.6, Z + 4.6], [-7.3, 1.6, Z + 7.4], 0.5, IRON, 'pipe', { bias: 0.5 }));
+  F.push(...box([4.6, -3.4, Z + 1.3], 1.1, 1.1, 1.1, OLD, 'crate')); // cargo
+  // the mast leans, and so does everything on it
+  const mx = 1.6, top = 23.5, lean = z => (z - Z) * 0.09, P = (u, v) => [mx + 0.6 + 2.4 * (1 - u * u) * Math.sin(Math.PI * (0.15 + 0.7 * v)), u * (5.8 + 0.8 * v) + lean(21 - v * 12.5) + u * v * 0.6, 21 - v * 12.5 + u * 0.9];
+  F.push(...beam([mx, 0, Z], [mx, lean(top), top], 0.42, WOOD, 'spar'));
+  const turn = p => rotZ(p, 1.0, mx), NU = 4, NV = 6;
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const at4 = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => turn(P(-1 + 2 * a / NU, b / NV)));
+    const patch = (i === 0 && j === 1) || (i === 2 && j === 4), band = pattern === 'stripes' ? j % 3 === 1 : pattern !== 'plain' && j === 3;
+    F.push({ pts: at4, tone: band ? TRIM : patch ? WOOD : j === NV - 1 ? CLOTH_LOW : CLOTH, group: 'sail00', twoSided: true });
+  }
+  F.push(...beam(turn(P(-1.08, -0.02)), turn(P(1.08, -0.02)), 0.3, WOOD, 'spar'));
+  if (pattern === 'emblem') for (const [r, code, off] of [[2.3, look.emblemDark, 0.25], [1.6, look.emblem, 0.35]]) {
+    F.push({ pts: Array.from({ length: 10 }, (_, k) => { const a = k / 5 * Math.PI, q = P(Math.cos(a) * r / 6, 0.47 - Math.sin(a) * r / 12.5); return turn([q[0] + off, q[1], q[2]]); }), code, group: 'emblem0', twoSided: true, bias: 0.6 + off, grow: 0.12 });
+  }
+  const fl = [0, 0.5, -0.5][frame], fy = lean(top);
+  F.push({ pts: [[mx - 0.2, fy, top - 1.6], [mx - 3.6, fy + fl, top - 1.2], [mx - 3.4, fy - fl, top], [mx - 0.2, fy, top + 0.1]], tone: TRIM, group: 'flag', twoSided: true, grow: 0.3 });
+  // one iron gun a side
+  for (const s of [1, -1]) F.push(...beam([2.4, s * (B - 1.8), Z + 1.0], [2.4, s * (B + 0.8), Z + 1.1], 0.5, IRON, 'guns'));
+  // ---------- upgrade parts ----------
+  if (opt.figurehead) { // a gilded duck
+    F.push(...box([XB - 0.6, 0, Z + 1.3], 1.5, 1.1, 0.8, GOLD, 'fig', { bias: 0.4 }), ...box([XB + 0.5, 0, Z + 2.9], 0.8, 0.8, 0.8, GOLD, 'fig', { bias: 0.5 }), ...beam([XB + 1.0, 0, Z + 2.7], [XB + 2.3, 0, Z + 2.6], 0.35, () => 'f', 'fig', { bias: 0.6 }));
+  }
+  if (opt.armour) for (const s of [1, -1]) for (let k = 0; k < 5; k++) { // tin sheets nailed along the sides
+    const a = XS + 1 + k * 3.7, up = k % 2 ? 0.5 : 0;
+    F.push({ pts: [[a, s * (B + 0.4), 0.3], [a + 3.3, s * (B + 0.4), 0.3], [a + 3.3, s * (B + 0.4), Z + 0.9 + up], [a, s * (B + 0.4), Z + 0.9 + up]], tone: PLATE, group: 'armour', bias: 0.9, hint: [0, s, 0] });
+  }
+  if (opt.cannons) for (const [x, s] of [[7.6, 1], [7.6, -1], [-9.0, 1], [-9.0, -1]]) {
+    const a = x > 0 ? 0.75 : 2.35, dx = Math.cos(a), dy = Math.sin(a) * s, y = s * (B - 1.4);
+    F.push(...beam([x, y, Z + 0.2], [x, y, Z + 1.4], 0.4, WOOD, 'guns2'), ...beam([x - dx, y - dy, Z + 1.6], [x + dx * 3, y + dy * 3, Z + 1.9], 0.55, IRON, 'guns2'));
+  }
+  const ropes = [[[mx, lean(top), top - 1], [XB - 0.6, 0, Z + 0.3]], [[mx, lean(top), top - 1], [-3.2, 3.0, Z + 4.6]], [[mx, lean(20), 20], [mx - 1, B, Z]], [[mx, lean(20), 20], [mx - 1, -B, Z]]];
+  return { faces: F, ropes, W };
+}
+
+const LINE = { spike: null, dragon: 'o', hull: 'o', cabin: 'o', spar: 'd', guns: 'm', guns2: 'm', mortar: 'o', flag: null, win: null, fig: 'y', armour: 'm', jib: 'c' };
 const lineFor = (g, look) => g.startsWith('sail') ? look.sail[0] : g.startsWith('emblem') ? null : (g in LINE ? LINE[g] : 'o');
 
 // Draw one ship. Returns rows of codes: the ship only, no foam.

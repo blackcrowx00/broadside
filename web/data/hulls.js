@@ -4,13 +4,18 @@
 // ship.js and run.startWeapon, which is where a run reads them (HULL-3; a test
 // checks they agree). The key is also the ship's sprite (web/art/sprites/player.js).
 // `special` (HULL-7) always counts while sailing the ship; `top` is what its last level
-// adds (SHIP-4). Both hold crew-style effect keys (crew.js), `rerolls`, or `blastPct`
-// (percent on every blastPx); `top.weapon` is a starting weapon that begins one level up.
+// adds (SHIP-4). Both hold crew-style effect keys (crew.js), `rerolls`, `blastPct`
+// (percent on every blastPx) or `spikeDamage`; `top.weapon` is a starting weapon that begins one level up.
 export const hulls = {
   sloop: {
     name: 'Sloop', price: 0, hull: 100, speedPxPerSec: 80, turnDegPerSec: 360, radiusPx: 8,
     startWeapons: [{ id: 'deckCannons', level: 1 }],
     top: { rerolls: 1 },
+  },
+  junkyardRaft: {
+    name: 'Junkyard Raft', price: 100, hull: 70, speedPxPerSec: 78, turnDegPerSec: 360, radiusPx: 8,
+    startWeapons: [], randomWeapon: 3, // HULL-9: one weapon at random, at this level
+    special: { goldPct: 30 }, top: { goldPct: 20 },
   },
   brigantine: {
     name: 'Brigantine', price: 150, hull: 150, speedPxPerSec: 76, turnDegPerSec: 360, radiusPx: 9,
@@ -31,6 +36,11 @@ export const hulls = {
     name: 'Bomb Ketch', price: 400, hull: 160, speedPxPerSec: 72, turnDegPerSec: 300, radiusPx: 9,
     startWeapons: [{ id: 'mortar', level: 1 }, { id: 'powderKegs', level: 1 }],
     special: { blastPct: 25 }, top: { blastPct: 15 },
+  },
+  turtleShip: {
+    name: 'Turtle Ship', price: 600, hull: 170, speedPxPerSec: 70, turnDegPerSec: 200, radiusPx: 9,
+    startWeapons: [{ id: 'deckCannons', level: 1 }],
+    special: { spikeDamage: 60 }, top: { spikeDamage: 30 }, // HULL-10
   },
 };
 

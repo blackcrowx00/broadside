@@ -96,7 +96,7 @@ export function refundAll(data, bank) {
 
 // META-5, RUN-2: the bonuses these ranks give, as crew-style effect keys (CREW-2).
 export function shipyardBonus(data, ranks) {
-  const out = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, rerolls: 0 };
+  const out = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, rerolls: 0, banishes: 0, packPct: 0, startGold: 0 };
   const yard = yardOf(data);
   for (const id in yard) for (const k in out) if (typeof yard[id][k] === 'number') out[k] += yard[id][k] * rankOf(data, ranks, id);
   return out;

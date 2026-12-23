@@ -1167,3 +1167,69 @@ export const spareCharts = { w: 16, h: 16, frames: [
     '................',
   ],
 ] };
+
+// Shipyard: Black Spots
+export const blackSpots = { w: 16, h: 16, frames: [
+  [
+    '...OO.OOOO.OO...',
+    '..OiiOiiiiOiiO..',
+    '.OiTTiTTTTiTTiO.',
+    '.OiTTTTTTTTTTtO.',
+    'OiTTTTooooTTTtO.',
+    'OiTTTooooooTTTtO',
+    '.OiTooomooooTTtO',
+    '.OiTooooooooTtO.',
+    'OiTTooooooooTtO.',
+    'OiTTooooooooTTtO',
+    'OiTTTooooooTTTtO',
+    '.OiTTTooooTTTtO.',
+    '.OiTTTTTTTTTTtO.',
+    '.OiTttTTttTTttO.',
+    '..OttOttttOttO..',
+    '...OO.OOOO.OO...',
+  ],
+] };
+
+// Shipyard: Sea Biscuits
+export const seaBiscuits = { w: 16, h: 16, frames: [
+  [
+    '.......OOOOO....',
+    '.....OOhhhhhOO..',
+    '....OhhiiiiihhO.',
+    '...OhiiiwiiiiWO.',
+    '..OhiiwiiiwiiiWO',
+    '..OhiiiiiiiiiiWO',
+    '.OhhhhhiiwiiiiWO',
+    'OhiiiiihiiiwiWO.',
+    'hiiwiiiihiiiiWO.',
+    'hiiiiiwiiWiWWO..',
+    'hiwiiiiiiWWWO...',
+    'hiiiiwiiWOOO....',
+    'WiiwiiiWO.......',
+    'OWiiiiiiWO......',
+    '.OWWWWWWO.......',
+    '..OOOOOO........',
+  ],
+] };
+
+// Shipyard: Sea Chest
+export const seaChest = { w: 16, h: 16, frames: [
+  [
+    '...OOOOOOOOOO...',
+    '..OhhhhhhhhhhO..',
+    '.OhWWWWWWWWWWwO.',
+    '.OWwwwwwwwwwWwO.',
+    '.OWwoooooooowWO.',
+    '.OWwoouuuooowdO.',
+    '.OWuYYuYYuuYudO.',
+    'OYuYuuYYuYYuYYyO',
+    'OhhhhhhhhhhhhhhO',
+    'OWWWWWyYYyWWWWwO',
+    'OWwwwwYooYwwwwdO',
+    'OWWWWWyooyWWWWwO',
+    'OWwwwwwyywwwwwdO',
+    'OWWWWWWWWWWWWWwO',
+    'OddddddddddddddO',
+    '.OOOOOOOOOOOOOO.',
+  ],
+] };

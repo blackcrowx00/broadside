@@ -125,12 +125,14 @@ export const SAIL_DYES = ${JSON.stringify(SAIL_DYES)};
 export const TRIM_DYES = ${JSON.stringify(TRIM_DYES)};
 `;
 
-writeFile('player.js', "The player's ships: five hull classes, 16 directions (E, ESE, SE, ... clockwise), 3 frames of bob and wake, with upgrade parts and colour swaps.", [
+writeFile('player.js', "The player's ships: seven hulls, 16 directions (E, ESE, SE, ... clockwise), 3 frames of bob and wake, with upgrade parts and colour swaps.", [
   ['sloop', buildShip(CLASSES.sloop), 'Sloop, 36 x 36: the starting ship. One mast, square sail and jib, 3 guns a side. frames[direction][frame].'],
   ['brigantine', buildShip(CLASSES.brigantine), 'Brigantine, 44 x 44: two masts (square sails forward, a gaff sail aft), 4 guns a side.'],
   ['frigate', buildShip(CLASSES.frigate), 'Frigate, 52 x 52: three masts, two rows of guns, a raised stern.'],
   ['schooner', buildShip(CLASSES.schooner), 'Schooner, 44 x 44: long and narrow, two fore-and-aft sails.'],
   ['bombKetch', buildShip(CLASSES.bombKetch), 'Bomb Ketch, 48 x 48: broad, a mortar on the foredeck, a square-rigged main mast and a small mizzen.'],
+  ['junkyardRaft', buildShip(CLASSES.junkyardRaft), 'Junkyard Raft, 36 x 36: logs on barrels, a crate for a cabin, a crooked mast with a patched sail.'],
+  ['turtleShip', buildShip(CLASSES.turtleShip), 'Turtle Ship, 52 x 52: a green iron shell with spikes, two square sails, a dragon\'s head at the bow.'],
 ], shipTail);
 
 // The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge

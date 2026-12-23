@@ -6,13 +6,17 @@ export const meta = {
   refundShare: 1.0,    // META-4
   refundHulls: false,  // HULL-5: does Refund All also sell back bought hulls? (open item 2 for the owner)
   // META-3, META-5. Bought on the Shipyard screen; ranks start at 0.
-  // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7).
+  // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7; banishes, packPct and startGold: META-8).
   shipyard: {
     hullPlanks:  { name: 'Hull Planks', maxHull: 10, maxRanks: 5, costBase: 40, costStep: 20 },
     gunCrew:     { name: 'Gun Crew', damagePct: 5, maxRanks: 5, costBase: 50, costStep: 25 },
     sailCloth:   { name: 'Sail Cloth', speedPct: 5, maxRanks: 3, costBase: 40, costStep: 20 },
     longGlass:   { name: 'Long Glass', pickupPct: 10, maxRanks: 3, costBase: 30, costStep: 15 },
     spareCharts: { name: 'Spare Charts', rerolls: 1, maxRanks: 3, costBase: 60, costStep: 30 },
+    // META-8
+    blackSpots:  { name: 'Black Spots', banishes: 1, maxRanks: 2, costBase: 50, costStep: 50 },
+    seaBiscuits: { name: 'Sea Biscuits', packPct: 20, maxRanks: 3, costBase: 50, costStep: 50 },
+    seaChest:    { name: 'Sea Chest', startGold: 15, maxRanks: 3, costBase: 50, costStep: 75 },
   },
 };
 

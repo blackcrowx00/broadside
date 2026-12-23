@@ -141,7 +141,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 |---|---|---|
 | 0.5.1 | done: leg 1 is 3:30 (the owner's pick, no comparison), the Flying Dutchman 80 hull, no Refund All, no reroll with everything locked | |
 | 0.5.2 | done: sea dangers 1, the rogue wave and spiky rocks ("Wild seas", captain level 12) | |
-| 0.5.3 | Sea dangers 2: the tornado | 0.5.2 |
+| 0.5.3 | done: sea dangers 2, the tornado (joins "Wild seas") | 0.5.2 |
 | 0.5.4 | Captain-level looks: figurehead, patterned sails, admiral's flag, golden sails | captain levels |
 | 0.5.5 | More permanent upgrades: armor, slow healing, faster guns, critical hits, more XP and coins, picking the first weapon; with its own balance check | |
 | 0.6.0 | Whirlpool boss 3: Davy Jones (level 16's prize in the captain plan) | |

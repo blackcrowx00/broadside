@@ -715,17 +715,20 @@ The owner agreed on 2026-12-23: "A named pirate with a price on their head. Sink
 - **BNTY-5** Sinking them wins `bounty.reward` (25) doubloons, added to what the run earns (META-1), not multiplied by a win, and kept if the run is lost or quit. They drop a large gem and 10 gold too.
 - **BNTY-6** A banner says who has come and what for, and how it ended. While they are here, their name, health and the seconds left show at the top, and the arrow points to them when they are off screen (unless it is pointing to the buoy or a whirlpool).
 
-### Wild seas (0.5.2)
+### Wild seas (0.5.2, 0.5.3)
 
-The owner's idea: "A rogue wave that covers part of the map and hits you or enemies: massive damage, but it never sinks you outright. [...] Spiky rocks that hurt both sides, have a health bar, last only so long and can be shot apart." The round grey rocks and the islands (TERR-4) still hurt nobody.
+The owner's idea: "A rogue wave that covers part of the map and hits you or enemies: massive damage, but it never sinks you outright. A tornado over the water that spins enemies around and damages both sides. Spiky rocks that hurt both sides, have a health bar, last only so long and can be shot apart." The round grey rocks and the islands (TERR-4) still hurt nobody.
 
-- **WILD-1** Wild seas open at captain level 12 (CPT-4). From then on every leg has its rogue waves and spiky rocks, while its waves of foes last: none in a storm, an arena or the last fight (rocks already up when a storm comes stay their time). Times, places and directions are drawn at the start of the leg from a random stream of their own, **wild** (DET-3).
+- **WILD-1** Wild seas open at captain level 12 (CPT-4). From then on every leg has its rogue waves, spiky rocks and tornadoes, while its waves of foes last: none in a storm, an arena or the last fight (rocks already up when a storm comes stay their time). Times, places and directions are drawn at the start of the leg from a random stream of their own, **wild** (DET-3).
 - **WILD-2** The rogue wave: the first shows between `hazards.wave.fromSec` (45) and `jitterSec` (25) later, and there is one more every `everySec` (70), as long as it is over before the leg is. Its path lies across the ship's place at that moment, `widePx` (120) wide and `lengthPx` (520) long, and shows in red for `warnSec` (3) before the wave rolls down it at `speedPxPerSec` (150). The slowest ship can get out in time (a data check).
 - **WILD-3** The wave hits everything in its path once. The ship loses `shipShare` (45%) of its most hull (less the Iron Figurehead's cut, CREW-7), but the wave never takes it below `keepShare` (10%) of its most hull, so it can't sink a ship. Foes lose `foeDamage` (130) times `leg.hpMult`, and one it sinks leaves its drops and counts as sunk. A Snapper Turtle's shell doesn't stop it (FOE-23 is about your weapons). It rolls over rocks and islands, and misses what is under water, faded, in the air or on land (a Crab Nest).
 - **WILD-4** Spiky rocks: `hazards.rocks.count` (1, 2, 3 by leg) at a time, the first between `fromSec` (25) and `jitterSec` (12) later, then every `everySec` (40), whatever the caps say (CAP-5). They come up spread round the ship, `minDistPx` to `maxDistPx` (75 to 130) away and clear of rocks and islands (TERR-6). The water boils there for `riseSec` (1.5) first, and nothing can hit them or be hurt by them until they are up.
 - **WILD-5** They stop every ship, the Flying Dutchman too, and every foe afloat; one that touches them is hurt every `hitSec` (0.5): the ship by `shipDamage` (8, a hit like any other), foes by `foeDamage` (14) times `leg.hpMult`. Gulls, faded ghosts and diving mermaids pass.
 - **WILD-6** They have `hazards.spikyRock.hp` (70) hit points times `leg.hpMult`, shown in a bar over them, and every weapon aims at them like at a foe, but a harpoon can't drag them and a whirlpool can't draw them in. Shot apart, or `staySec` (25) after they came up, they are gone: no drops, no XP, and they aren't a sunk foe.
-- **WILD-7** They are violet spears with red tips, so nobody takes them for the harmless rocks. A banner tells of each leg's first rogue wave and of the run's first spiky rocks.
+- **WILD-7** They are violet spears with red tips, so nobody takes them for the harmless rocks. A banner tells of each leg's first rogue wave and first tornado, and of the run's first spiky rocks.
+- **WILD-8** The tornado: the first forms between `hazards.tornado.fromSec` (75) and `jitterSec` (30) later, and one more `everySec` (110) after that if it would be gone before the leg ends: one on leg 1, two on legs 2 and 3. It forms `distPx` (130) from the ship and does nothing for `formSec` (2). Then it wanders for `staySec` (18) at `speedPxPerSec` (28), setting off toward the ship or up to `aimDeg` (35) to one side, along a bend of at most `turnDegPerSec` (14). Rocks and islands don't stop it.
+- **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (24) and `shipPullPxPerSec` (16), slowly enough that every ship gets out from its very middle within 2.5 seconds holding any one direction, whichever way the tornado goes. Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
+- **WILD-10** What touches its core is hurt every `hitSec` (0.5): the ship by `shipDamage` (7, a hit like any other), foes by `foeDamage` (16) times `leg.hpMult`, with their drops as in WILD-3.
 
 ## Playtest mode (0.4.6)
 
@@ -821,6 +824,13 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hazards.rocks.minDistPx`, `hazards.rocks.maxDistPx` | 75, 130 | `web/data/hazards.js` |
 | `hazards.rocks.riseSec`, `hazards.rocks.staySec`, `hazards.rocks.hitSec` | 1.5, 25, 0.5 | `web/data/hazards.js` |
 | `hazards.rocks.shipDamage`, `hazards.rocks.foeDamage` | 8, 14 | `web/data/hazards.js` |
+| `hazards.tornado.fromSec`, `hazards.tornado.everySec`, `hazards.tornado.jitterSec` | 75, 110, 30 | `web/data/hazards.js` |
+| `hazards.tornado.distPx`, `hazards.tornado.reachPx`, `hazards.tornado.corePx` | 130, 72, 15 | `web/data/hazards.js` |
+| `hazards.tornado.formSec`, `hazards.tornado.staySec`, `hazards.tornado.hitSec` | 2, 18, 0.5 | `web/data/hazards.js` |
+| `hazards.tornado.speedPxPerSec`, `hazards.tornado.aimDeg`, `hazards.tornado.turnDegPerSec` | 28, 35, 14 | `web/data/hazards.js` |
+| `hazards.tornado.foeSpinPxPerSec`, `hazards.tornado.foePullPxPerSec` | 150, 45 | `web/data/hazards.js` |
+| `hazards.tornado.shipSpinPxPerSec`, `hazards.tornado.shipPullPxPerSec` | 24, 16 | `web/data/hazards.js` |
+| `hazards.tornado.shipDamage`, `hazards.tornado.foeDamage` | 7, 16 | `web/data/hazards.js` |
 | `hazards.spikyRock.hp`, `hazards.spikyRock.radiusPx` | 70, 11 | `web/data/hazards.js` |
 | `fittings.slots` | 2 | `web/data/fittings.js` |
 | `fittings.bowArcDeg` | 120 | `web/data/fittings.js` |

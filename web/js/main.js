@@ -17,7 +17,7 @@
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   &whirlboss=ghostAdmiral   and this boss is in it
 //   ?bounty=5      the Bounty Captain comes this many seconds in
-//   ?wild=5        each leg's first rogue wave and spiky rocks come this many seconds in
+//   ?wild=5        each leg's first rogue wave, spiky rocks and tornado come this many seconds in
 //   ?fit=ramBow,extraSails  with these fittings on (FIT-1)
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild or ?fit is a test run: its doubloons are not banked.
@@ -219,7 +219,7 @@ function bountyBanner() {
   setIcon($('legendicon'), 'wanted');
 }
 
-// The wild seas' banners (WILD-7), each once a run (the wave's once a leg).
+// The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg).
 const wildSaid = new Set();
 function wildBanner() {
   const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase !== 'waves' ? null : wildNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';

@@ -49,10 +49,11 @@ export function bountyNotice(data, s) {
   return { key: 'bounty-away', title: 'They got away!', text: `${B.name} sailed off with the prize.` };
 }
 
-// WILD-7: the banner for a rogue wave (each leg's first), or for the run's first spiky rocks, or null.
+// WILD-7: the banner for a rogue wave (each leg's first), a tornado (each leg's first), or the run's first spiky rocks, or null.
 export function wildNotice(s) {
   if (!s.wild) return null;
   if (s.wild.wave) return { key: `wave${s.leg}`, title: 'Rogue wave!', text: 'Get out of the red path before it rolls through. It hits your enemies too.' };
+  if (s.wild.twister) return { key: `twister${s.leg}`, title: 'Tornado!', text: 'It spins your enemies round and hurts whatever it touches. Keep out of its middle.' };
   for (let i = 0; i < s.foes.n; i++) if (s.defs[s.foes.type[i]].hazard) return { key: 'rocks', title: 'Spiky rocks!', text: 'They hurt you and your enemies alike. Steer round them, or shoot them apart.' };
   return null;
 }

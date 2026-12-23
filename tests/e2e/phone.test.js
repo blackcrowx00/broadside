@@ -33,7 +33,7 @@ const PHONES = [
 // A crowded spell of leg 3 at sea, found by `node tools/busy-seed.js`: of 32 runs played in Chromium, the one
 // with the most of its screen covered for 6 s on end. New numbers change every run, so the check below
 // fails if this screen is no longer crowded: then run the tool again.
-const BUSY = { seed: 183137, leg: 3, sec: 128, minFoes: 150, minDrawn: 0.05 };
+const BUSY = { seed: 119785, leg: 3, sec: 124, minFoes: 150, minDrawn: 0.05 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let server, browser, base;

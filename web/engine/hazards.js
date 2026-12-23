@@ -1,13 +1,14 @@
-// Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike: the rogue wave
-// and the spiky rocks. All drawn from a random stream of their own, a leg at a time, so nothing else in
+// Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike: the rogue wave,
+// the spiky rocks and the tornado. All drawn from a random stream of their own, a leg at a time, so nothing else in
 // the run changes. Pure.
 //
-// s.wild: { waves: [{ at, x, y, a }], rocks: [{ at, spots: [[a, dist]] }], wave: the one on the water or null, seen }
+// s.wild: { waves: [{ at, x, y, a }], rocks: [{ at, spots: [[a, dist]] }], wave: the one on the water or null,
+//   twists: [{ at, a, aim, turn }], twister: the tornado on the water or null }
 // Spiky rocks live in the foe pool (MOVE.spikes), so every weapon can hit them; act 1 = still rising.
 import { rand } from './rng.js';
 import { hullBase } from './hulls.js';
 import { emit, EV, MOVE, spawnFoe, hitShip, legSec, isDiving, stopShip, tickHz } from './sim.js'; // used only when called
-import { pushOut } from './terrain.js';
+import { pushOut, solidAt } from './terrain.js';
 
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
 const TURN = 2 * Math.PI;
@@ -24,13 +25,14 @@ export function planWild(s) {
     if (s.wildSec != null && out.length) out[0] = s.wildSec;
     return out.map(sec => ticksOf(s, sec));
   };
-  const W = h.wave, R = h.rocks;
+  const W = h.wave, R = h.rocks, N = h.tornado;
   const waves = times(W, W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec).map(at => ({ at, a: rand(r) * TURN }));
   const rocks = times(R, R.riseSec).map(at => {
     const a = rand(r) * TURN, n = R.count[s.leg - 1];
     return { at, spots: Array.from({ length: n }, (_, k) => [a + k * TURN / n, R.minDistPx + rand(r) * (R.maxDistPx - R.minDistPx)]) };
   });
-  s.wild = { waves, rocks, wave: null };
+  const twists = times(N, N.formSec + N.staySec).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 }));
+  s.wild = { waves, rocks, twists, wave: null, twister: null };
 }
 
 // WILD-3, WILD-5: a hit by the sea itself. No weapon is credited with it.
@@ -49,7 +51,12 @@ export function updateWild(s) {
     if (w.waves.length && s.legTick >= w.waves[0].at) { const q = w.waves.shift(); if (!w.wave) startWave(s, q); }
     if (w.rocks.length && s.legTick >= w.rocks[0].at) for (const [a, d] of w.rocks.shift().spots) spawnFoe(s, 'spikyRock', s.ship.x + Math.cos(a) * d, s.ship.y + Math.sin(a) * d);
   }
+  if (w && s.phase === 'waves' && w.twists.length && s.legTick >= w.twists[0].at) {
+    const { a, aim, turn } = w.twists.shift(), N = s.data.hazards.tornado, p = s.ship; // WILD-8
+    w.twister = { x: p.x + Math.cos(a) * N.distPx, y: p.y + Math.sin(a) * N.distPx, a: a + Math.PI + aim, turn, age: 0, touchedAt: -1e9 };
+  }
   if (w && w.wave) updateWave(s, w);
+  if (w && w.twister) updateTornado(s, w);
   updateRocks(s);
 }
 
@@ -82,6 +89,36 @@ function updateWave(s, w) {
     hitBySea(s, i, W.foeDamage * mult(s));
   }
   if (q.at >= q.len + W.thickPx / 2) w.wave = null;
+}
+
+// WILD-8 to WILD-10: how strongly it takes hold at this distance, 1 at its core to 0 at the end of its reach.
+const grip = (N, d) => Math.max(0, Math.min(1, (N.reachPx - d) / (N.reachPx - N.corePx)));
+export const tornadoForming = (s, q) => q.age < ticksOf(s, s.data.hazards.tornado.formSec);
+
+function updateTornado(s, w) {
+  const N = s.data.hazards.tornado, q = w.twister, f = s.foes, p = s.ship, hz = tickHz(s), form = ticksOf(s, N.formSec), every = ticksOf(s, N.hitSec), R = hullBase(s.data, s.hull).radiusPx;
+  if (tornadoForming(s, q)) { q.age++; return; }
+  if (q.age >= form + ticksOf(s, N.staySec)) { w.twister = null; return; }
+  const beat = (q.age - form) % every === 0;
+  q.age++;
+  q.a += q.turn / hz;
+  q.x += Math.cos(q.a) * N.speedPxPerSec / hz; q.y += Math.sin(q.a) * N.speedPxPerSec / hz;
+  // Round it (clockwise on the screen) and in toward it, never past its middle.
+  const swept = (x, y, spin, pull) => {
+    const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy), g = grip(N, d);
+    if (!g || d < 1e-6) return null;
+    const go = Math.min(d, pull * g / hz), round = spin * g / hz;
+    return [x + dx / d * go + dy / d * round, y + dy / d * go - dx / d * round];
+  };
+  for (let i = 0; i < f.n; i++) {
+    if (!afloat(s, i) || f.mv[i] === MOVE.spikes) continue;
+    const to = swept(f.x[i], f.y[i], N.foeSpinPxPerSec, N.foePullPxPerSec);
+    if (to && !solidAt(s, to[0], to[1], f.r[i])) [f.x[i], f.y[i]] = to;
+    if (beat && Math.hypot(f.x[i] - q.x, f.y[i] - q.y) <= N.corePx + f.r[i]) hitBySea(s, i, N.foeDamage * mult(s));
+  }
+  const to = swept(p.x, p.y, N.shipSpinPxPerSec, N.shipPullPxPerSec);
+  if (to) { p.x = to[0]; p.y = to[1]; stopShip(s); }
+  if (s.tick - q.touchedAt >= every && Math.hypot(p.x - q.x, p.y - q.y) <= N.corePx + R) { q.touchedAt = s.tick; hitShip(s, N.shipDamage, p.x, p.y); }
 }
 
 // WILD-4 to WILD-6
@@ -124,5 +161,5 @@ function edge(x, y, reach, px, py) {
 export function mixWild(s, mix) {
   mix(s.rng.wild.s);
   const w = s.wild;
-  if (w) { mix(w.waves.length); mix(w.rocks.length); if (w.wave) for (const v of [w.wave.x, w.wave.y, w.wave.age, w.wave.at, w.wave.hit.length]) mix(v); }
+  if (w) { mix(w.waves.length); mix(w.rocks.length); mix(w.twists.length); if (w.twister) for (const v of [w.twister.x, w.twister.y, w.twister.age]) mix(v); if (w.wave) for (const v of [w.wave.x, w.wave.y, w.wave.age, w.wave.at, w.wave.hit.length]) mix(v); }
 }

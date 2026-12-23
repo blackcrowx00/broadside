@@ -34,7 +34,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, wavePush: 4, waveOffPx: 10 };
+const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, tornadoOffPx: 40, wavePush: 4, waveOffPx: 10 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -172,6 +172,11 @@ function steerFreely(s) {
   if (q) { // WILD-2: out of a rogue wave's path, by the nearer side, until it has passed
     const c = Math.cos(q.a), n = Math.sin(q.a), dx = p.x - q.x, dy = p.y - q.y, along = dx * c + dy * n, across = dy * c - dx * n;
     if (along > q.at - 20 && along < q.len + 20 && Math.abs(across) < q.wide / 2 + hullBase(s.data, s.hull).radiusPx + BOT.waveOffPx) { const side = across >= 0 ? 1 : -1; fx -= n * side * BOT.wavePush; fy += c * side * BOT.wavePush; }
+  }
+  const tw = s.wild && s.wild.twister;
+  if (tw) { // WILD-9: well clear of a tornado
+    const dx = p.x - tw.x, dy = p.y - tw.y, d = Math.hypot(dx, dy) || 1;
+    if (d < s.data.hazards.tornado.corePx + BOT.tornadoOffPx) { fx += dx / d * BOT.wavePush; fy += dy / d * BOT.wavePush; }
   }
   if (whirlOpen(s)) { // sail in with a sound hull, else stay clear of it (WHIRL-7)
     const dx = s.whirl.x - p.x, dy = s.whirl.y - p.y, d = Math.hypot(dx, dy) || 1, go = p.hull > p.maxHull * BOT.whirlHull;

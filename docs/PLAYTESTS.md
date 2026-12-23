@@ -10,9 +10,9 @@ By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, no 
 |---|---|---|---|
 | Calm seas (below captain level 12) | 42% (25) | 0 / 20 / 15 | 77 |
 | Wild seas (rogue waves and spiky rocks), 0.5.2 | 38% (23) | 0 / 24 / 13 | 84 |
-| The same with the tornado, 0.5.3 | 43% (26) | 0 / 25 / 9 | 86 |
+| The same with the tornado, 0.5.3 | 47% (28) | 0 / 16 / 16 | 96 |
 
-- Two wins fewer or one more in 60 is within luck. The wave sinks foes too, which pays a little more. Nothing was tuned further.
+- Two wins fewer or three more in 60 is within luck. The wave sinks foes too, which pays a little more. Nothing was tuned further.
 - `npm run simulate`: 0 stuck. Not tried on a real iPhone.
 
 ## 2026-12-23: leg 1 at 3:30 (0.5.1)

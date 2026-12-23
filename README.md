@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.8: the Junkyard Raft, the Turtle Ship and new Shipyard ranks (2026-12-23)
+- The **Junkyard Raft** (100 doubloons): every run starts with a surprise weapon, and it finds 30% more gold. It has only 70 hull.
+- The **Turtle Ship** (600): iron spikes hurt anything that rams you. It has 170 hull and turns slowly.
+- **Three new Shipyard ranks:** Black Spots (more banishes), Sea Biscuits (health packs mend more) and Sea Chest (some gold to begin with).
+- The Shipyard is a row of cards now, like the Ships screen: swipe along it.
+
 ### 0.4.7: boss treasure (2026-12-23)
 - **Whirlpool bosses now pay out where you can see it.** Gold, a chest and gems burst out where the boss sank, and a banner says what you won.
 - **A calm moment after the fight:** 6 seconds after a win, 3 after a loss, with a countdown before you go back to sea. Nothing can hurt you in it.

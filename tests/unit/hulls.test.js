@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, running, results, fingerprint, applyUpgrade, spawnFoe, dropGem } from '../../web/engine/sim.js';
+import { createRun, step, command, running, results, fingerprint, applyUpgrade, spawnFoe, dropGem, dropCoin } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { buyHull, pickHull, shipsView, buyLevel, levelOf, topLevel, cleanHullLevels } from '../../web/engine/hulls.js';
 import { refundAll, refundValue } from '../../web/engine/shipyard.js';
@@ -113,7 +113,7 @@ test('HULL-2 MOVE-1 the Ships screen opens from the title and the Shipyard, goes
 test('HULL-3 a run\'s hull sets max hull, speed, turn rate and starting weapons; ranks and crew add to it', () => {
   for (const id of HULLS) {
     const h = DATA.hulls[id], s = run(null, { hull: id });
-    assert.deepEqual([s.hull, s.ship.hull, s.ship.maxHull, s.stats.speedPxPerSec, s.weapons], [id, h.hull, h.hull, h.speedPxPerSec, h.startWeapons]);
+    assert.deepEqual([s.hull, s.ship.hull, s.ship.maxHull, s.stats.speedPxPerSec, s.weapons], [id, h.hull, h.hull, h.speedPxPerSec, h.randomWeapon ? [{ id: s.weapons[0].id, level: h.randomWeapon }] : h.startWeapons]);
     // Turn rate: half a second of a turn from east to west.
     s.ship.vx = -h.speedPxPerSec; s.ship.heading = 0;
     ticks(s, 6, { mx: -1, my: 0 });
@@ -202,7 +202,7 @@ test('RUN-8 META-7 a ?hull= run is a test run: it banks nothing and leaves the h
 });
 
 // --- Specials (HULL-7) and ship levels (SHIP rules) ---
-const TOP = topLevel(DATA);
+const TOP = topLevel(DATA), startOf = seed => run(null, { seed, hull: 'junkyardRaft' }).weapons;
 const levelled = (id, n, more) => { let b = bank(9999, { hulls: ['sloop', id], hull: id, ...more }); for (let k = 0; k < n; k++) b = buyLevel(DATA, b, id).bank; return b; };
 
 test('HULL-7 the Schooner picks up from further away; the Bomb Ketch\'s kegs and shells burst wider, evolved ones too', () => {
@@ -229,6 +229,58 @@ test('HULL-7 the Schooner picks up from further away; the Bomb Ketch\'s kegs and
   assert.deepEqual([burst('sloop'), burst('bombKetch')], [[true, false], [true, true]]);
 });
 
+test('HULL-9 DET-4 the Junkyard Raft starts with one weapon at random: every weapon comes up, the same seed gives the same one, and nothing else changes', () => {
+  const h = DATA.hulls.junkyardRaft, all = Object.keys(DATA.weapons).filter(k => k !== 'maxLevel'), seen = {}, N = 3000;
+  for (let seed = 1; seed <= N; seed++) {
+    const w = startOf(seed);
+    assert.deepEqual([w.length, w[0].level], [1, h.randomWeapon]);
+    seen[w[0].id] = (seen[w[0].id] || 0) + 1;
+  }
+  assert.deepEqual(Object.keys(seen).sort(), [...all].sort());
+  for (const id of all) assert.ok(Math.abs(seen[id] / N - 1 / all.length) < 0.025, `${id} ${seen[id]}`);
+  assert.deepEqual(startOf(77), startOf(77));
+  const a = run(null, { seed: 5, hull: 'junkyardRaft' }), b = run(null, { seed: 5 });
+  for (const k of ['sea', 'loot', 'tavern', 'whirl', 'boss']) assert.equal(a.rng[k].s, b.rng[k].s, k);
+  assert.deepEqual(run(null, { hull: 'junkyardRaft', weapons: [{ id: 'mortar', level: 2 }] }).weapons, [{ id: 'mortar', level: 2 }], 'a test run\'s own weapons win');
+  assert.deepEqual(h.startWeapons, [], 'the data is never changed');
+  assert.equal(statWords(DATA, 'junkyardRaft').at(-1), 'Guns: a surprise every run');
+});
+
+test('HULL-9 GOLD-2 the raft\'s coins are worth 30% more, on top of the Quartermaster\'s', () => {
+  const earned = (hull, crew) => { const s = run(null, { hull, crew }); for (let k = 0; k < 10; k++) { dropCoin(s, 0, 0, 10); ticks(s, 1); } return [s.ship.gold, s.goldEarned]; };
+  assert.deepEqual(earned('sloop'), [100, 100]);
+  assert.deepEqual(earned('junkyardRaft'), [130, 130]);
+  const q = 100 + 30 + DATA.crew.quartermaster.goldPct * 2;
+  assert.deepEqual(earned('junkyardRaft', [{ id: 'quartermaster', level: 2 }]), [q, q]);
+});
+
+test('HULL-10 FOE-4 a foe that touches the Turtle Ship is hurt by its spikes, once a touch, and the results say so', () => {
+  const ram = (hull, more = {}, level = 0) => {
+    const s = run(d => { d.foes.raider.speedPxPerSec = 0; d.weapons.deckCannons.rangePx = 0; }, { hull, hullLevel: level, ...more });
+    spawnFoe(s, 'raider', DATA.hulls[hull].radiusPx, 0); s.foes.hp[0] = 1e6;
+    ticks(s, 1); const once = 1e6 - s.foes.hp[0];
+    ticks(s, 5); assert.equal(1e6 - s.foes.hp[0], once, 'not again before the next touch');
+    return [once, s];
+  };
+  assert.equal(ram('sloop')[0], 0);
+  const [hurt, s] = ram('turtleShip');
+  assert.equal(hurt, 60);
+  assert.ok(s.ship.hull < s.ship.maxHull, 'the ship is still hurt by the touch');
+  assert.ok(near(ram('turtleShip', { ranks: { gunCrew: 2 } })[0], 66), 'the damage bonus counts');
+  const line = results(s).damage.find(x => x.id === 'ironSpikes');
+  assert.deepEqual([line.name, line.total], ['Iron Spikes', 60]);
+  assert.equal(results(ram('sloop')[1]).damage.some(x => x.id === 'ironSpikes'), false);
+  // Fort Barnacle too, when it touches the ship (BOSS-8: not in its first seconds, while nobody moves).
+  const b = run(d => { d.weapons.deckCannons.rangePx = 0; }, { hull: 'turtleShip', god: true, bossAge: 0 }), at = () => b.foes.uid.indexOf(b.boss.uid);
+  ticks(b, DATA.boss.introSec * DATA.sim.tickHz + 5);
+  const hp0 = b.foes.hp[at()];
+  b.ship.x = b.foes.x[at()] - b.foes.r[at()] - 9; b.ship.y = b.foes.y[at()]; ticks(b, 1);
+  assert.equal(hp0 - b.foes.hp[at()], 60, 'bosses that touch the ship too');
+  // One that never touches is never hurt.
+  const far = run(d => { d.foes.raider.speedPxPerSec = 0; d.weapons.deckCannons.rangePx = 0; }, { hull: 'turtleShip' });
+  spawnFoe(far, 'raider', 60, 0); const hp = far.foes.hp[0]; ticks(far, 60); assert.equal(far.foes.hp[0], hp);
+});
+
 test('SHIP-1 SHIP-2 levels are bought one at a time, for an owned ship only, up to the top', () => {
   let b = bank(1000); const copy = structuredClone(b);
   assert.equal(levelOf(DATA, b, 'sloop'), 0);
@@ -252,10 +304,11 @@ test('SHIP-3 SHIP-4 each level gives what it says, on top of the Shipyard, and a
     const seen = [0, 1, 2, 3, 4, 5].map(n => { const s = at(n); return [s.ship.hull - h.hull, s.ship.maxHull - h.hull, Math.round((s.stats.speedPxPerSec / h.speedPxPerSec - 1) * 100), Math.round((s.stats.damageMult - 1) * 100)]; });
     assert.deepEqual(seen, [[10, 10, 5, 5], [20, 20, 5, 5], [20, 20, 8, 5], [20, 20, 8, 10], [30, 30, 8, 10], [30, 30, 8, 10]], id);
     const four = at(4), five = at(5), guns = s => s.weapons.map(w => `${w.id} ${w.level}`).join();
-    assert.equal(guns(four), h.startWeapons.map(w => `${w.id} ${w.level}`).join(), 'nothing of level 5 early');
+    if (!h.randomWeapon) assert.equal(guns(four), h.startWeapons.map(w => `${w.id} ${w.level}`).join(), 'nothing of level 5 early');
     const gain = { sloop: () => five.rerolls - four.rerolls === 1, brigantine: () => guns(five) === 'deckCannons 1,swivelGun 2', frigate: () => guns(five) === 'deckCannons 3',
       schooner: () => near(four.stats.pickupRadiusPx, DATA.ship.pickupRadiusPx * 1.3) && near(five.stats.pickupRadiusPx, DATA.ship.pickupRadiusPx * 1.5),
-      bombKetch: () => near(four.stats.blastMult, 1.25) && near(five.stats.blastMult, 1.4) };
+      bombKetch: () => near(four.stats.blastMult, 1.25) && near(five.stats.blastMult, 1.4),
+      junkyardRaft: () => four.stats.goldPct === 30 && five.stats.goldPct === 50 && guns(four) === guns(five), turtleShip: () => four.stats.spikeDamage === 60 && five.stats.spikeDamage === 90 };
     assert.ok(gain[id](), id);
     assert.equal(fingerprint(run(null, { hull: id })), fingerprint(run(null, { hull: id, hullLevel: 0 })));
   }
@@ -307,8 +360,8 @@ test('SHIP-7 DET-7 a replay needs the ship\'s level, and the results show it', (
 });
 
 test('HULL-8 SHIP-1 (screen) each card says what is special, what the next level gives and costs, and why it can\'t be bought', () => {
-  assert.deepEqual(HULLS.map(id => specialWords(DATA, id)), ['', '', '', 'Picks up from 30% further', 'Explosions 25% bigger']);
-  assert.deepEqual(HULLS.map(id => levelGives(DATA, id, TOP)), ['+1 reroll a run', 'Swivel Gun level 2', 'Deck Cannons level 3', '+20% pickup reach', '+15% blast size']);
+  assert.deepEqual(HULLS.map(id => specialWords(DATA, id)), ['', 'Finds 30% more gold', '', '', 'Picks up from 30% further', 'Explosions 25% bigger', 'Spikes: 60 damage to rammers']);
+  assert.deepEqual(HULLS.map(id => levelGives(DATA, id, TOP)), ['+1 reroll a run', '+20% gold', 'Swivel Gun level 2', 'Deck Cannons level 3', '+20% pickup reach', '+15% blast size', '+30 spike damage']);
   assert.deepEqual([specialWords(DATA, 'schooner', TOP), specialWords(DATA, 'bombKetch', TOP), specialWords(DATA, 'sloop', TOP)], ['Picks up from 50% further', 'Explosions 40% bigger', '1 more reroll each run']);
   assert.deepEqual([1, 2, 3, 4].map(n => levelGives(DATA, 'sloop', n)), ['+10 hull', '+3% speed', '+5% damage', '+10 hull']);
   assert.deepEqual(statWords(DATA, 'frigate', 5).slice(0, 2).concat(statWords(DATA, 'frigate', 5).at(-1)), [`${DATA.hulls.frigate.hull + 20} hull`, 'Speed 72', 'Guns: Deck Cannons level 3']);

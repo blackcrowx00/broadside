@@ -1,5 +1,5 @@
 // Icons for the Content phase (0.3): the six new weapons, four crew, seven
-// evolutions and the Shipyard's five upgrades. 16 x 16, ids as in docs/RULES.md.
+// evolutions and the Shipyard's upgrades. 16 x 16, ids as in docs/RULES.md.
 // Hand-drawn text grids like icons.js, or small shapes where a clean diagonal or
 // circle matters. The ink outline is added here. Light comes from the top left.
 import { fromRows, rows, outline, grid, mask, ellipse, stroke, poly, shade, paste, set } from './pix.js';
@@ -421,6 +421,63 @@ export const spareCharts = () => icon('spareCharts', [ // an unrolled sea chart:
   '................',
 ]);
 
+export const blackSpots = () => icon('blackSpots', [ // a torn scrap of paper with the black spot on it
+  '................',
+  '...ii.iiii.ii...',
+  '..iTTiTTTTiTTi..',
+  '..iTTTTTTTTTTt..',
+  '.iTTTTooooTTTt..',
+  '.iTTTooooooTTTt.',
+  '..iTooomooooTTt.',
+  '..iTooooooooTt..',
+  '.iTTooooooooTt..',
+  '.iTTooooooooTTt.',
+  '.iTTTooooooTTTt.',
+  '..iTTTooooTTTt..',
+  '..iTTTTTTTTTTt..',
+  '..iTttTTttTTtt..',
+  '...tt.tttt.tt...',
+  '................',
+]);
+
+export const seaBiscuits = () => icon('seaBiscuits', [ // two hard round biscuits, pricked, one with a bite out
+  '................',
+  '.......hhhhh....',
+  '.....hhiiiiihh..',
+  '....hiiiwiiiiW..',
+  '...hiiwiiiwiiiW.',
+  '...hiiiiiiiiiiW.',
+  '..hhhhhiiwiiiiW.',
+  '.hiiiiihiiiwiW..',
+  'hiiwiiiihiiiiW..',
+  'hiiiiiwiiWiWW...',
+  'hiwiiiiiiWWW....',
+  'hiiiiwiiW.......',
+  'WiiwiiiW........',
+  '.WiiiiiiW.......',
+  '..WWWWWW........',
+  '................',
+]);
+
+export const seaChest = () => icon('seaChest', [ // a small sailor's chest, open, a little gold inside
+  '................',
+  '...hhhhhhhhhh...',
+  '..hWWWWWWWWWWw..',
+  '..WwwwwwwwwwWw..',
+  '..WwoooooooowW..',
+  '..Wwoouuuooowd..',
+  '..WuYYuYYuuYud..',
+  '.YuYuuYYuYYuYYy.',
+  '.hhhhhhhhhhhhhh.',
+  '.WWWWWyYYyWWWWw.',
+  '.WwwwwYooYwwwwd.',
+  '.WWWWWyooyWWWWw.',
+  '.Wwwwwwyywwwwwd.',
+  '.WWWWWWWWWWWWWw.',
+  '.dddddddddddddd.',
+  '................',
+]);
+
 export const CONTENT_ICONS = [
   ['swivelGun', swivelGun, 'Swivel Gun: a slim brass gun on an iron fork'],
   ['grapeshot', grapeshot, 'Grapeshot: a pile of small iron balls'],
@@ -444,4 +501,7 @@ export const CONTENT_ICONS = [
   ['sailCloth', sailCloth, 'Shipyard: Sail Cloth'],
   ['longGlass', longGlass, 'Shipyard: Long Glass'],
   ['spareCharts', spareCharts, 'Shipyard: Spare Charts'],
+  ['blackSpots', blackSpots, 'Shipyard: Black Spots'],
+  ['seaBiscuits', seaBiscuits, 'Shipyard: Sea Biscuits'],
+  ['seaChest', seaChest, 'Shipyard: Sea Chest'],
 ];

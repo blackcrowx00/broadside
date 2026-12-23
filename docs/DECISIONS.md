@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner and Corvin: raft, Turtle Ship, ranks and the version list, 0.4.8)
+- **Every idea has a planned version** (the owner: "for everything else, put a version out there so I can see the full list"). It is in `docs/ROADMAP.md`, after 0.5.0. Reason: a number shows the order; it isn't a go-ahead.
+- **The raft's surprise weapon starts at level 3.** Reason: at level 1 the bot won 15% of 40 runs, at level 2 20%, at level 3 28%. The raft becomes everyone's first ship with captain levels, so it can't be hopeless. Its 70 hull, which the owner was told, stays.
+- **The Turtle Ship is slow to turn, not slower to sail than the Frigate, and no wider.** Reason: at speed 66 and radius 10, tests showed boss attacks nobody could dodge. 70 and 9 are now the limits for every ship (HULL-4).
+- **It starts with plain Deck Cannons and 170 hull.** Reason: with Grapeshot too, the bot won 83% or more. Its spikes do 60, which sinks small foes at once, but they matter little to the bot, which avoids being touched.
+- **Names of the new ranks (Black Spots, Sea Biscuits, Sea Chest) and their numbers are Skua's.** Reason: the owner agreed to the three effects and to 50 to 200 doubloons each. Sea Chest gold makes no doubloons, or it would pay for itself.
+- **`npm run check:browser` runs its parts side by side,** then the frame rates alone. Reason: it took nearly 7 minutes, mostly waiting; no check was dropped.
+
 ## 2026-12-23 (the owner's playtest: boss treasure, 0.4.7)
 - **A won whirlpool's treasure appears in the arena, with a calm before the sea comes back** (WHIRL-14, WHIRL-20). The owner saw no reward and wanted a pause to get ready. The reward was there, but it flew in during the first moments back among the foes. The amounts are unchanged: runs already earn more doubloons than planned.
 - **Leg 1's whirlpool opens from 1:00 to 4:00, so it is over by 4:30** (was 1:00 to 3:00). The owner's window. They saw one at about 0:10; the rules never allowed that and 4,000 seeds show none before 1:00, so it isn't explained yet.

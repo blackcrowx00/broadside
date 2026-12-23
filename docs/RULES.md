@@ -13,7 +13,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 ## 1. The run
 
 - **RUN-1** A run is `run.legs` (3) sea legs in order, with a port stop after every leg except the last.
-- **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold, the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
+- **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold (or the Sea Chest's, META-8), the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
 - **RUN-3** Each leg has a timer that counts play ticks only (not while paused, in a picker, in a chest reveal or in port). A leg's sea phase lasts `leg.durationSec` (270).
 - **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.1, 2.7) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
@@ -305,7 +305,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 
 ## 6. Gold and doubloons
 
-- **GOLD-1** Gold is in-run money. It starts at 0 each run, coins add their value, and it is gone when the run ends.
+- **GOLD-1** Gold is in-run money. It starts at 0 each run (or at what the Sea Chest gives, META-8), coins add their value, and it is gone when the run ends.
 - **GOLD-2** "Gold earned at sea" is all gold the run gains outside the tavern: coins, skip gold, Gold Pouch cards from level-ups and chest gold. Gold that comes from the tavern (winnings, Wheel gold, a Gold Pouch picked from a Wheel upgrade) is tavern gold and never counts (TAV-9). Tavern losses don't lower it, and neither does spending.
 - **GOLD-3** Gold never goes below 0, and nothing can be bought for more gold than the ship has.
 - **GOLD-4** Gold can never be bought with real money or anything outside the game. The game has no purchases, no ads and no payment code (a test scans `web/` for payment APIs and store links).
@@ -399,6 +399,8 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 - **META-3** The Shipyard sells permanent ranks. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
+- **META-8** Three ranks do something new. Black Spots add banishes to the run's one (LVL-9). Sea Biscuits make every health pack mend more (`packPct`), crates' packs too. The Sea Chest puts gold (`startGold`) aboard as the run begins; it wasn't earned at sea, so it makes no doubloons (GOLD-2).
+- **META-9** The Shipyard shows its upgrades as a row of cards to swipe along, each card and button whole.
 - **META-6** The save holds doubloons and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated, never wiped.
 
 Shipyard v1 (`web/data/meta.js`):
@@ -410,12 +412,15 @@ Shipyard v1 (`web/data/meta.js`):
 | Sail Cloth | +5% ship speed | 3 | 40 | 20 |
 | Long Glass | +10% pickup radius | 3 | 30 | 15 |
 | Spare Charts | +1 level-up reroll per run | 3 | 60 | 30 |
+| Black Spots | +1 banish per run | 2 | 50 | 50 |
+| Sea Biscuits | health packs mend 20% more | 3 | 50 | 50 |
+| Sea Chest | +15 gold as the run begins | 3 | 50 | 75 |
 
 ## 9. Determinism
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Five seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19) and **boss** (BOSS-20). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Six seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20) and **start** (HULL-9). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -531,25 +536,29 @@ The Sloop is free. The Brigantine and Frigate are tougher, slower and easier to 
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
+| Junkyard Raft (`junkyardRaft`) | 100 | 70 | 78 | 360°/s | 8 | one weapon at random, level 3 |
 | Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 | Schooner (`schooner`) | 250 | 80 | 90 | 360°/s | 8 | Harpoon Line level 3 |
 | Bomb Ketch (`bombKetch`) | 400 | 160 | 72 | 300°/s | 9 | Mortar and Powder Kegs, both level 1 |
+| Turtle Ship (`turtleShip`) | 600 | 170 | 70 | 200°/s | 9 | Deck Cannons level 1 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
 
 - **HULL-1** The Sloop is owned from the start. The others are bought once, for good, with doubloons in the Shipyard, in any order. The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
 - **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked.
 - **HULL-3** A run's hull sets the base max hull, speed, turn rate and body radius (in place of `ship.hull`, `ship.speedPxPerSec`, `ship.turnDegPerSec` and `ship.radiusPx`) and the starting weapons (in place of `run.startWeapon` at level 1, RUN-2). The `ship.*` values and `run.startWeapon` stay as the Sloop's. Everything else but HULL-7's special is the same for all hulls, and Shipyard ranks and crew add to the hull's base (CREW-2). Every rule that says `ship.radiusPx` means this hull's.
-- **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 70 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3).
+- **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 70 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3). No ship is slower than 70 or wider than 9, or the bosses' attacks (ADM-8, BOSS-24) would leave it no way out.
 - **HULL-5** Refund All (META-4) does not include hulls: it refunds the doubloons spent on ranks and ship levels (SHIP-5) and resets those. Owned hulls stay owned.
 - **HULL-6** The hull, like the ranks, is part of how a run starts: a replay (DET-7) needs the seed, the inputs, the ranks and the hull. The results show the hull's name by the seed.
 - **HULL-7** A ship can have a `special`: effects that always count while sailing it, added to those of crew and Shipyard (CREW-2). The Schooner picks up from 30% further away (`pickupPct`). The Bomb Ketch's kegs and shells have a blast radius 25% bigger (`blastPct`, on every weapon's `blastPx`, evolutions too).
+- **HULL-9** The Junkyard Raft starts every run with one weapon at random, any of `web/data/weapons.js`, each as likely, at level `randomWeapon`. It comes from its own random stream, **start** (DET-3), so the same seed always gives the same weapon and nothing else in the run changes (DET-4). Its special is 30% more gold from coins (`goldPct`, paid as CREW-8 pays the Quartermaster's, and added to it).
+- **HULL-10** The Turtle Ship's special is iron spikes: a foe that does touch damage to the ship is hurt on the spot by `spikeDamage` × the ship's damage bonus, at most as often as it can touch (FOE-4). Bosses that touch the ship too. The results show the Iron Spikes' damage on their own line.
 - **HULL-8** The Ships screen shows the ships as a row of cards to swipe along, opened with the picked ship in view. Each card says what is special about its ship. On a short screen the whole screen scrolls, so every card and button stays whole.
 - **SHIP-1** Every ship, the Sloop too, has levels 0 to 5, bought one at a time with doubloons on the Ships screen. Only an owned ship's level can be bought, never for more doubloons than are banked. A level counts only while sailing that ship, from the next run on.
 - **SHIP-2** Levels 1 to 5 cost `hullLevels.costs` (60, 120, 180, 240, 300): 900 for a whole ship. There is no confirm step, as SHIP-5 gives it all back.
 - **SHIP-3** Levels 1 to 4 are the same for every ship (`hullLevels.gives`): +10 hull, +3% speed, +5% damage, +10 hull. They add to Shipyard ranks and crew.
-- **SHIP-4** Level 5 adds the ship's `top`: the Sloop one more reroll a run (LVL-7), the Brigantine's Swivel Gun and the Frigate's Deck Cannons start one level higher (2 and 3), the Schooner 20 more points of pickup reach (50% in all), the Bomb Ketch 15 more points of blast radius (40% in all).
+- **SHIP-4** Level 5 adds the ship's `top`: the Sloop one more reroll a run (LVL-7), the Brigantine's Swivel Gun and the Frigate's Deck Cannons start one level higher (2 and 3), the Schooner 20 more points of pickup reach (50% in all), the Bomb Ketch 15 more points of blast radius (40% in all), the Junkyard Raft 20 more points of gold (50% in all), the Turtle Ship's spikes 30 more damage (90 in all).
 - **SHIP-5** Refund All (META-4) gives back what was paid for ship levels too, and every ship goes back to level 0. The ships stay owned (HULL-5).
 - **SHIP-6** The save's `hullLevels` holds, for each ship with a level, the list of what was paid for each: its length is the level. It is there only once a level is bought, so `save.version` stays 2 and older saves lose nothing.
 - **SHIP-7** A replay needs the ship's level too (HULL-6). The results show it after the hull's name.
@@ -1038,7 +1047,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |
-| `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2; schooner: harpoonLine 3; bombKetch: mortar 1, powderKegs 1 | `web/data/hulls.js` |
+| `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2; schooner: harpoonLine 3; bombKetch: mortar 1, powderKegs 1; junkyardRaft: none; turtleShip: deckCannons 1 | `web/data/hulls.js` |
 | `hulls.schooner.price`, `hulls.bombKetch.price` | 250, 400 | `web/data/hulls.js` |
 | `hulls.schooner.hull`, `hulls.bombKetch.hull` | 80, 160 | `web/data/hulls.js` |
 | `hulls.schooner.speedPxPerSec`, `hulls.bombKetch.speedPxPerSec` | 90, 72 | `web/data/hulls.js` |
@@ -1046,6 +1055,14 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.schooner.radiusPx`, `hulls.bombKetch.radiusPx` | 8, 9 | `web/data/hulls.js` |
 | `hulls.schooner.special.pickupPct`, `hulls.bombKetch.special.blastPct` | 30, 25 | `web/data/hulls.js` |
 | `hulls.sloop.top.rerolls`, `hulls.schooner.top.pickupPct`, `hulls.bombKetch.top.blastPct` | 1, 20, 15 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.price`, `hulls.turtleShip.price` | 100, 600 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.hull`, `hulls.turtleShip.hull` | 70, 170 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.speedPxPerSec`, `hulls.turtleShip.speedPxPerSec` | 78, 70 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.turnDegPerSec`, `hulls.turtleShip.turnDegPerSec` | 360, 200 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.radiusPx`, `hulls.turtleShip.radiusPx` | 8, 9 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.randomWeapon` | 3 (HULL-9: its level) | `web/data/hulls.js` |
+| `hulls.junkyardRaft.special.goldPct`, `hulls.turtleShip.special.spikeDamage` | 30, 60 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.top.goldPct`, `hulls.turtleShip.top.spikeDamage` | 20, 30 | `web/data/hulls.js` |
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |

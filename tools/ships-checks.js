@@ -14,7 +14,7 @@ const IPHONE_15 = { width: 852, height: 393 }, SAFE = ':root { --safe-l: 59px; -
 const LOCK = 450; // a screen ignores taps for its first 0.4 s
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const KEY = 'broadside.save';
-const PAINTS = [['sloop', 1, 'crimson', 'gold'], ['brigantine', 2, 'sunflower', 'red'], ['frigate', 3, 'royal', 'white'], ['schooner', 1, 'emerald', 'gold'], ['bombKetch', 2, 'violet', 'white']];
+const PAINTS = [['sloop', 1, 'crimson', 'gold'], ['brigantine', 2, 'sunflower', 'red'], ['frigate', 3, 'royal', 'white'], ['schooner', 1, 'emerald', 'gold'], ['bombKetch', 2, 'violet', 'white'], ['junkyardRaft', 1, 'canvas', 'red'], ['turtleShip', 3, 'crimson', 'gold']];
 
 export async function checkShips({ browser, base, ok, shotsDir }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });

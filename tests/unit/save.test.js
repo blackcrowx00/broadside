@@ -10,7 +10,7 @@ import * as OLD from '../fixtures/save-0.2.4/js/save.js';
 import * as OLD_META from '../fixtures/save-0.2.4/data/meta.js';
 import { data } from './helpers.js';
 
-const KEY = DATA.save.key, IDS = Object.keys(DATA.meta.shipyard);
+const KEY = DATA.save.key, IDS = Object.keys(DATA.save.oldCosts); // the ranks version 1 games sold
 const NEW = { hulls: ['sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' } };
 function store(v) {
   const m = new Map(v === undefined ? [] : [[KEY, typeof v === 'string' ? v : JSON.stringify(v)]]);

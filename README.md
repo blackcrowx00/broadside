@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.2: the whirlpool (2026-12-22)
+- Once on every leg a **whirlpool** opens for 30 seconds and swallows the loot and small enemies near it. An arrow points to it.
+- Sail in to fight the **Kraken** alone. Red water shows where it will strike. Sink its arms, then hit its head.
+- Win within 75 seconds and you get everything the whirlpool swallowed, plus big gems, gold and a treasure chest. Lose and you are thrown back out with the hull you had, and nothing else.
+
 ### 0.4.1: drums, bombs, shells and nests (2026-12-22)
 - War Drummer (legs 2 and 3): foes near its drum are faster until you sink it.
 - Bomb Barge (leg 3): lobs bombs over islands. A red ring shows where each one will land, so sail out of it.

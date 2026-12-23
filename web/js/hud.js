@@ -16,6 +16,28 @@ export function bossWords(data, age) {
   return { text: b.name, kind: '', angry };
 }
 
+// WHIRL-12, KRAK-4: the words above a whirlpool boss's bar: what to do, and the time left. `mind`
+// is the boss's state; while the head is down its bar can't move, so the words say why.
+export function arenaWords(data, arena, left) {
+  const down = arena.mind.phase !== 'head';
+  return { text: `${down ? 'Sink the arms!' : 'Hit the head!'} ${Math.ceil(left)}s`, kind: left <= 15 ? 'angry' : '' };
+}
+
+// The banner for where the whirlpool stands, or null. `key` changes when there is something new to say.
+export function whirlNotice(data, s) {
+  if (s.arena) {
+    const name = data.whirlBosses[s.arena.boss].name;
+    return { key: `in${s.whirls.length}`, title: `${name}!`, text: `Red water shows where it will strike. Sink it within ${data.whirl.fightSec} seconds to win the treasure.`, icon: 'boss', boss: true };
+  }
+  if (s.whirl && s.whirl.open) return { key: `open${s.leg}`, title: 'Whirlpool!', text: 'A boss waits inside with everything it swallows. Sail in if you dare: losing there won\'t sink you.', icon: 'storm', boss: false };
+  const last = s.whirls.at(-1);
+  if (!last || last.leg !== s.leg) return null;
+  const name = data.whirlBosses[last.boss].name;
+  return last.result === 'win'
+    ? { key: `end${s.whirls.length}`, title: `${name} is sunk!`, text: 'Everything the whirlpool swallowed is yours.', icon: 'boss', boss: false }
+    : { key: `end${s.whirls.length}`, title: 'Thrown back out!', text: 'The whirlpool keeps its treasure. Your hull is as it was before.', icon: 'storm', boss: false };
+}
+
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):
 // w × h is the drawn screen, (cx, cy) the screen centre (default its middle),
 // (bx, by) the buoy on screen, safe = [left, right, top, bottom] safe-area insets,

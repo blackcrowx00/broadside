@@ -10,6 +10,8 @@
 import { queryCircle } from './grid.js';
 import { bossIndex, offerInfo } from './sim.js';
 import { hullBase } from './hulls.js';
+import { whirlOpen } from './whirl.js';
+import { under } from './attacks.js';
 import { makeRng, streamSeed, rand } from './rng.js';
 
 // How much the bot likes each kind of card (a simple rule, not game data).
@@ -31,7 +33,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5 };
+const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -79,7 +81,29 @@ function steer(s) {
   return { mx: mx / len, my: my / len };
 }
 
+// In a whirlpool's arena: get out of whatever is about to land, the shortest way; otherwise circle the
+// nearest thing that can be hit at a close cannon range, away from the storm round the edge.
+function steerArena(s) {
+  const p = s.ship, f = s.foes, A = s.arena, R = hullBase(s.data, s.hull).radiusPx + 3;
+  const bad = (x, y) => s.warns.some(w => w.dmg > 0 && under(w, x, y, R)) || Math.hypot(x - A.x, y - A.y) > A.r - R;
+  const clear = (x, y) => { for (let i = 0; i < f.n; i++) if (Math.hypot(f.x[i] - x, f.y[i] - y) < f.r[i] + R) return false; return true; };
+  if (bad(p.x, p.y) || !clear(p.x, p.y)) for (let go = 10; go <= 80; go += 10) for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8, mx = Math.cos(a), my = Math.sin(a), x = p.x + mx * go, y = p.y + my * go;
+    if (!bad(x, y) && clear(x, y)) return { mx, my };
+  }
+  let t = -1, bd = Infinity;
+  for (let i = 0; i < f.n; i++) { if (f.act[i]) continue; const d = Math.hypot(f.x[i] - p.x, f.y[i] - p.y); if (d < bd) { bd = d; t = i; } }
+  const tx = t < 0 ? A.x : f.x[t], ty = t < 0 ? A.y : f.y[t], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1;
+  const radial = Math.max(-1, Math.min(1, (d - BOT.arenaRangePx) / 20));
+  let mx = dx / d * radial - dy / d * 0.6, my = dy / d * radial + dx / d * 0.6;
+  if (bad(p.x + mx * 14, p.y + my * 14)) { mx = dx / d * radial + dy / d * 0.6; my = dy / d * radial - dx / d * 0.6; }
+  if (bad(p.x + mx * 14, p.y + my * 14)) return { mx: 0, my: 0 };
+  const len = Math.hypot(mx, my) || 1;
+  return { mx: mx / len, my: my / len };
+}
+
 function steerFreely(s) {
+  if (s.arena) return steerArena(s);
   const p = s.ship, f = s.foes, out = s.scratch;
   let fx = 0, fy = 0;
   const n = queryCircle(s.grid, f.x, f.y, f.r, p.x, p.y, 90, out, out.length);
@@ -95,6 +119,10 @@ function steerFreely(s) {
   for (let i = 0; i < s.bombs.n; i++) { // out of a bomb's ring (FOE-22)
     const b = s.bombs, dx = p.x - b.x[i], dy = p.y - b.y[i], d = Math.hypot(dx, dy) || 1;
     if (d < b.r[i] + 20) { fx += dx / d * BOT.bombPush; fy += dy / d * BOT.bombPush; }
+  }
+  if (whirlOpen(s)) { // sail in with a sound hull, else stay clear of it (WHIRL-7)
+    const dx = s.whirl.x - p.x, dy = s.whirl.y - p.y, d = Math.hypot(dx, dy) || 1, go = p.hull > p.maxHull * BOT.whirlHull;
+    if (go || d < s.data.whirl.pullPx + 10) { const k = BOT.whirlPull * (go ? 1 : -1); fx += dx / d * k; fy += dy / d * k; }
   }
   if (s.phase === 'storm' && s.storm) { // sail for the Port Buoy, ahead of the wall
     const dx = s.storm.bx - p.x, dy = s.storm.by - p.y, d = Math.hypot(dx, dy) || 1;

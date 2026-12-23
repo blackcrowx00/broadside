@@ -82,4 +82,16 @@ export const whirlBosses = {
     underSec: 1.8, riseSec: 1.3, risePx: 28, riseDamage: 14, // DAVY-5
     sailors: [2, 2, 3], sailorMax: 4, sailorShare: 0.02, sailorSpreadDeg: 40, sailorInPx: 14, // DAVY-6
   },
+  giantSquid: { // SQUID rules
+    name: 'The Giant Squid', firstLeg: 1, hpMult: 2,
+    says: { jet: 'It takes aim!', ram: 'Out of its way!', ink: 'Ink! It slows you!', daze: 'Hit it now!', other: 'Hit the squid!' },
+    touchDamage: 14, radiusPx: 19, coverRadiusPx: 23, sprite: 'giantSquid', moves: 'sail',
+    damageMult: [1, 1.2, 1.4],
+    order: [['lash', 'jet'], ['lash', 'jet', 'ink', 'jet'], ['lash', 'ink', 'jet', 'lash', 'jet', 'jet']],
+    introSec: 3, restSec: 1, dazeSec: 1.4,
+    cruisePx: 70, cruisePxPerSec: 30, // SQUID-2
+    lashes: [2, 2, 3], lashEverySec: 0.7, lashWarnSec: 1.1, lashPx: 112, lashDeg: 40, lashDamage: 15, // SQUID-3
+    inkCount: 5, inkWarnSec: 0.8, inkPx: 24, inkSpreadPx: 44, inkSlowPct: 40, inkSec: 5, // SQUID-4
+    jetWarnSec: 1.2, jetPxPerSec: 210, trailEverySec: 0.1, trailPx: 14, trailSec: 4, // SQUID-5
+  },
 };

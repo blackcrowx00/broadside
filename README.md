@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.1: the Giant Squid (2026-12-23)
+
+- **A fourth whirlpool boss, on any leg.** It lashes with two long arms, blots the water with ink that slows you, and jets right across the arena. Get out of its lane, then hit it while it catches its breath.
+
 ### 0.6.0: Davy Jones (2026-12-23)
 
 - **A third whirlpool boss**, once you reach captain level 16. He throws crossed anchor chains, opens his Locker to drag you in, and dives to come up under you with drowned sailors.

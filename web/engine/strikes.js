@@ -1,7 +1,7 @@
 // What the whirlpool bosses from Davy Jones on share: a mind that takes its strikes in turn. A boss's data
 // gives `order` (its strikes by leg, taken in turn), `introSec`, `restSec` and `dazeSec`; its own file gives
 // one function for each strike, run every tick with t = 0, 1, 2 ... until it returns false (it rests, then
-// starts the next) or 'daze' (it lies open and harmless first). s.arena.mind:
+// starts the next), 'daze' (it lies open and harmless first) or 'ram' (it rushes: one touch at most, ADM-7). s.arena.mind:
 //   phase 'solid' (between strikes) | 'daze' | the strike's name; `ticks` in it; `strikes` so far
 //   next  the tick of 'solid' the next strike starts; sets, a, spots: for the strikes' own use
 // s.arena.pull: how hard the water draws the ship to the boss (px a second), set each tick by a strike.
@@ -41,7 +41,7 @@ export function updateStriker(s, moves) {
     m.phase = list[m.strikes++ % list.length]; m.ticks = 0;
   }
   const on = m.phase === 'daze' ? m.ticks < ticksOf(s, k.dazeSec) : moves[m.phase](s, k, i, m.ticks);
-  if (on === 'daze') { m.phase = 'daze'; m.ticks = 0; } else if (!on) { m.phase = 'solid'; m.ticks = 0; m.next = ticksOf(s, k.restSec); }
+  if (typeof on === 'string') { m.phase = on; m.ticks = 0; m.touched = false; } else if (!on) { m.phase = 'solid'; m.ticks = 0; m.next = ticksOf(s, k.restSec); }
   if (A.pull) drawShip(s, i);
 }
 
@@ -93,4 +93,32 @@ export function sailTo(s, i, x, y, v) {
   const f = s.foes, dx = x - f.x[i], dy = y - f.y[i], d = Math.hypot(dx, dy), go = Math.min(v, d * tickHz(s));
   if (d < 1e-6) return;
   f.hx[i] = dx / d * go; f.hy[i] = dy / d * go;
+}
+
+// How far the boss can sail along angle a before its edge meets the ring.
+export function toRing(s, x, y, a) {
+  const A = s.arena, r = A.r - kindOf(s).radiusPx, dx = x - A.x, dy = y - A.y, c = dx * Math.cos(a) + dy * Math.sin(a);
+  return Math.max(0, -c + Math.sqrt(Math.max(0, c * c - (dx * dx + dy * dy) + r * r)));
+}
+
+// Round the arena at cruisePx from its middle.
+export function cruise(s, k, i) {
+  const A = s.arena, f = s.foes, dx = f.x[i] - A.x, dy = f.y[i] - A.y, d = Math.hypot(dx, dy), c = d > 1e-6 ? dx / d : 0, n = d > 1e-6 ? dy / d : -1;
+  const out = Math.max(-1, Math.min(1, (k.cruisePx - d) / 20)), round = Math.sqrt(1 - out * out);
+  f.hx[i] = (c * out - n * round) * k.cruisePxPerSec; f.hy[i] = (n * out + c * round) * k.cruisePxPerSec;
+}
+
+// The lane of a rush along angle a, from where the boss is to the ring (it hurts by its touch, so the lane does no damage of its own).
+export function rushLane(s, k, i, a, sec) {
+  const f = s.foes;
+  s.arena.mind.a = a;
+  strike(s, { shape: 'lane', x: f.x[i], y: f.y[i], a, len: toRing(s, f.x[i], f.y[i], a) + k.radiusPx, wide: 2 * k.radiusPx }, sec);
+}
+
+// One tick of the rush itself; false once it has reached the ring.
+export function rush(s, i, pxPerSec) {
+  const m = s.arena.mind, f = s.foes, left = toRing(s, f.x[i], f.y[i], m.a), v = Math.min(pxPerSec, left * tickHz(s));
+  if (left <= 0.01) return false;
+  f.hx[i] = Math.cos(m.a) * v; f.hy[i] = Math.sin(m.a) * v;
+  return true;
 }

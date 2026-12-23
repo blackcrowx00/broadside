@@ -11,10 +11,11 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
   const errors = (page, what) => ok(page.errors.length === 0 && page.remote.length === 0, `${what}: no page errors, nothing leaves the server${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+    await page.addInitScript(() => { if (!localStorage.getItem('broadside.save')) localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, doubloons: 7 })); }); // the cave is open (CAVE-20)
     await page.goto(`${base}?seed=15`);
     await page.waitForFunction(() => window.__game);
     ok(await page.isHidden('#cavefire') && await page.isHidden('#cavedo') && await page.isHidden('#cavehud'), 'the title shows none of the cave\'s buttons');
-    const save = await page.evaluate(() => JSON.stringify(localStorage));
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
     const toCave = async () => { await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = [18.5 * 16, 7.4 * 16]; }); await page.waitForSelector('#isledo:not([hidden])'); await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); };
     await page.tap('#ashore'); await toCave();
     ok(await page.locator('.cavegun').count() === 3, 'three guns to choose from');
@@ -79,9 +80,23 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await toLadder(); await page.waitForSelector('#cavedo:not([hidden])'); await page.tap('#cavedo'); await page.tap('#caveleave');
     await page.waitForSelector('#caveover:not([hidden])');
     ok(/42 gold/.test(await page.textContent('#cavetext')), 'the results say what came up');
-    ok(await page.evaluate(() => JSON.stringify(localStorage)) === save, 'nothing was saved');
+    { const k = await kept(); ok(k.doubloons === 11 && k.cave.best === 2 && !k.cave.trip, `banked: 4 doubloons, the deepest level, and no trip left (${JSON.stringify(k.cave)}, ${k.doubloons})`); }
     await page.tap('#caveagain'); await page.waitForSelector('#cavefire:not([hidden])');
     ok(await page.evaluate(() => window.__game.cave.level === 1 && window.__game.cave.gold === 0), 'Go again starts afresh');
+    // Stop for now, close the game, and go on (CAVE-23); then a start lower down (CAVE-22).
+    await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.gold = 60; c.way = { t: c.up + c.map.w, falls: 0 }; c.me.y = (Math.floor(c.up / c.map.w) + 1.5) * 16; c.me.x = (c.up % c.map.w + 0.5) * 16; });
+    await page.waitForFunction(() => document.getElementById('cavedo').textContent === 'Climb down'); await page.tap('#cavedo'); await page.waitForFunction(() => window.__game.cave.level === 2);
+    await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavestop'); await page.waitForSelector('#isleback:not([hidden])');
+    await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await toCave();
+    ok(/level 2 .* 60 gold/.test(await page.textContent('#cavetrip')), 'after a reload the trip is offered');
+    await page.tap('#cavetrip'); await page.waitForSelector('#cavefire:not([hidden])');
+    ok(await page.evaluate(() => window.__game.cave.level === 2 && window.__game.cave.gold === 60), 'and goes on with its gold');
+    await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavestop'); await page.waitForSelector('#isleback:not([hidden])');
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); s.cave.best = 13; localStorage.setItem('broadside.save', JSON.stringify(s)); });
+    await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await toCave();
+    ok(await page.locator('#cavefrom button').count() === 3, 'three places to start from');
+    await page.tap('[data-from="11"]'); await page.tap('[data-gun="keg"]'); await page.waitForSelector('#cavefire:not([hidden])');
+    { const k = await kept(); ok(await page.evaluate(() => window.__game.cave.level === 11 && window.__game.cave.sword === 1) && k.doubloons === 14 && k.cave.trip.level === 11, `a new trip from level 11; half the old one's gold is banked (${k.doubloons})`); }
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
     await page.tap('#cavehome'); await page.waitForSelector('#isleback:not([hidden])'); await page.tap('#isleback'); await page.waitForSelector('#title:not([hidden])');
     // The sea still works after it.
@@ -93,6 +108,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
   // Every button in reach and clear of the others, inside the safe areas.
   for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    await page.addInitScript(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, cave: { best: 25, treasures: 12, trip: { v: 1, seed: 5, gun: 'keg', level: 24, from: 1, hp: 60, maxHp: 60, shots: 3, sword: 3, gear: { boots: 3, coat: 3, pouch: 3, charm: 3 }, gold: 1234, smashed: 1, beaten: 1, deepest: 24, tick: 9, loot: 1, mind: 1, uid: 0 } } }))); // the fullest start screen
     await page.goto(`${base}?cave=3&seed=5`);
     await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
     await page.waitForFunction(() => window.__game.cave);
@@ -150,6 +166,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
       await page.waitForSelector(`#${id}:not([hidden])`);
       const cut = await page.evaluate(([id, side, low]) => [...document.querySelectorAll(`#${id} button, #${id} p, #${id} h2`)].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight - low || r.left < side || r.right > innerWidth - side); }).map(e => e.id || e.textContent.slice(0, 20)), [id, side, low]);
       ok(!cut.length, `${w} x ${h}: ${id} fits ${cut.join(', ')}`);
+      if (shotsDir && (w === 568 || w === 852)) await page.screenshot({ path: join(shotsDir, `${id}-${w}.png`) });
     }
     errors(page, `${w} x ${h}`);
     await context.close();

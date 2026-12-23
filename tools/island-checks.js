@@ -71,6 +71,9 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   await context.close();
   for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
     const { context, page } = await newPage(browser, 2, { width: w, height: h });
+    // The biggest phone has a new captain, so the cave is still shut there (CAVE-20).
+    const shut = w === 932;
+    if (!shut) await page.addInitScript(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830 })));
     await page.goto(base); await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
     await page.waitForFunction(() => window.__game);
     const cut = await page.evaluate(([side, low]) => [...document.querySelectorAll('#title button, #title p, #title h1')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight - low || r.left < side || r.right > innerWidth - side); }).map(e => e.id || e.textContent.slice(0, 20)), [side, low]);
@@ -80,7 +83,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
     for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
-      await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id);
+      await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 20' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
         const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), c = document.querySelector('#isle .chip').getBoundingClientRect();
         for (const [n, r] of [['button', a], ['Title', b], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);

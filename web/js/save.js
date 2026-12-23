@@ -4,9 +4,10 @@
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     guns: [first, second] (only once one is chosen, META-11),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
+//     cave: { best, treasures, trip } (only once a trip has begun, CAVE-22, CAVE-23),
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
-// Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10).
+// Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10), except a cave trip.
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
 // kept, and so did the games before version 2: on a phone that still has one cached,
 // a version 2 save keeps its hulls and paint through it (tests/unit/save.test.js). This is the only file that touches storage (a
@@ -18,6 +19,7 @@ import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } 
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
 import { addSailed, isBadgeLook } from './badges.js';
+import { cleanCave, goldKept, doubloonsFor } from '../engine/cavetrip.js';
 import { cleanXp, topXp } from '../engine/captain.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -37,9 +39,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, guns, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, cave, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -115,6 +117,25 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
 
+// CAVE-22, CAVE-23: the trip as it stands at the start of a level, and how deep it has been.
+export function keepTrip(storage, data, trip) {
+  const save = loadSave(storage, data), c = cleanCave(data, save.cave);
+  save.cave = { ...c, best: Math.max(c.best, trip.deepest), trip };
+  return { save, saved: writeSave(storage, data, save) };
+}
+// CAVE-21: a trip is over, however it went: its doubloons are banked and the kept trip goes, in one write.
+export function endTrip(storage, data, { gold, treasure = false, deepest = 0 }) {
+  const save = loadSave(storage, data), { trip, ...c } = cleanCave(data, save.cave);
+  save.doubloons += doubloonsFor(data, gold);
+  save.cave = { best: Math.max(c.best, deepest), treasures: c.treasures + (treasure ? 1 : 0) };
+  return { save, saved: writeSave(storage, data, save) };
+}
+// A kept trip given up for a new one.
+export function dropTrip(storage, data) {
+  const { trip } = cleanCave(data, loadSave(storage, data).cave);
+  return trip ? endTrip(storage, data, { gold: goldKept(data, trip.gold, false), deepest: trip.deepest }) : null;
+}
+
 // META-3, META-6: buy an upgrade's next rank, written at once. Returns the engine's answer plus `save`,
 // the bank as the phone now holds it. If it can't be written, nothing has
 // changed and the error is 'notSaved'.
@@ -165,6 +186,7 @@ export function playtestStorage(real, data) {
       if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
       if (rich || open) s.bossWins = Math.max(1, count(s.bossWins)); // HULL-14
       if (rich || open) s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); // BDG-3: every look can be tried
+      if (open) s.cave = { ...cleanCave(data, s.cave), best: data.cave.levels }; // CAVE-22: start anywhere
       if (open) s.captainXp = Math.max(cleanXp(s.captainXp), topXp(data));
       copy = new Map([[data.save.key, JSON.stringify(s)]]);
     },

@@ -8,6 +8,9 @@ import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords } from '../../web/js/cave.js';
+import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept } from '../../web/engine/cavetrip.js';
+import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
+import { featureOpen, featureOpensAt, topXp, costOf } from '../../web/engine/captain.js';
 import { slamToSpare } from './slam.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
@@ -303,11 +306,11 @@ test('CAVE-11 a chest opens once, as you touch it: a prize that always helps abo
     assert.ok(caveSays(DATA, s, { k: 'chest' }));
   }
   assert.deepEqual(Object.keys(got).sort(), ['boots', 'charm', 'coat', 'health', 'pouch'], 'no sword above level 10');
-  const b = hall({ level: C.levels }); [b.me.x, b.me.y] = middle(b.map, b.chest.t); go(b, 1);
+  const b = hall({ level: C.levels }); b.from = 1; [b.me.x, b.me.y] = middle(b.map, b.chest.t); go(b, 1);
   assert.deepEqual([b.chest.prize, b.gold, b.treasure], ['treasure', C.treasureGold, true]);
 });
 
-test('CAVE-12 the ladder takes you out from any level and you keep the gold; lost or given up, you don\'t', () => {
+test('CAVE-12 CAVE-21 the ladder takes you out from any level and you keep all the gold; lost or given up, half of it', () => {
   const f = createFlow(); f.mode = 'cave';
   assert.equal(flowEvent(f, 'caveAsk'), 'caveAsk'); assert.equal(flowEvent(f, 'caveStay'), 'cave');
   for (let level = 1; level <= C.levels; level++) {
@@ -317,13 +320,15 @@ test('CAVE-12 the ladder takes you out from any level and you keep the gold; los
     assert.ok(askWords(DATA, s).includes('37 gold'));
     assert.ok(caveCommand(s, 'leave'));
     assert.deepEqual([caveResults(s).ending, caveResults(s).gold, caveResults(s).deepest], ['out', 37, level]);
-    assert.match(caveResultWords(DATA, caveResults(s)).text, /37 gold.*3 doubloons.*nothing is saved/);
+    assert.match(caveResultWords(DATA, caveResults(s)).text, /37 gold: 3 doubloons\.$/);
+    assert.match(caveResultWords(DATA, caveResults(s), { banked: false }).text, /nothing is saved/);
   }
   const s = hall(); s.gold = 20;
   assert.equal(caveCommand(s, 'leave'), false, 'not from the middle of the room');
   assert.ok(caveCommand(s, 'quit'));
-  assert.equal(caveResults(s).gold, 0);
-  assert.match(caveResultWords(DATA, caveResults(s)).text, /The 20 gold you found stays down there/);
+  assert.equal(caveResults(s).gold, 20 * C.keepPct / 100);
+  assert.match(caveResultWords(DATA, caveResults(s)).text, /You kept 10 of the 20 gold you found: 1 doubloon\./);
+  assert.match(caveResultWords(DATA, caveResults(s), { saved: false }).text, /Couldn't save/);
   assert.deepEqual(Object.keys(nearWords), ['up', 'down', 'hole']);
 });
 
@@ -470,4 +475,63 @@ test('CAVE-19 Cinderbones guards the treasure: a round hall, a locked chest, thr
   assert.match(caveResultWords(DATA, { ...caveResults(h), ending: 'out' }).count, /Cinderbones beaten/);
   for (const k of ['boss', 'calls', 'bossBeaten']) assert.match(caveSays(DATA, h, { k }), /Cinderbones/);
   assert.equal(FOOT.cinderbones.frames.length, 6);
+});
+
+const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
+const held = st => JSON.parse(st.getItem(DATA.save.key));
+
+test('CAVE-20 the cave opens at captain level 20', () => {
+  assert.equal(featureOpensAt(DATA, 'caves'), 20);
+  assert.ok(featureOpen(DATA, topXp(DATA), 'caves') && !featureOpen(DATA, topXp(DATA) - costOf(DATA, 20), 'caves'));
+  assert.ok(!DATA.captain.levels[19].soon, 'built');
+});
+
+test('CAVE-21 a finished trip banks its doubloons once, all or half, with its record, and the kept trip goes', () => {
+  assert.equal(doubloonsFor(DATA, 1459), 145); assert.deepEqual([goldKept(DATA, 81, true), goldKept(DATA, 81, false)], [81, 40]);
+  const st = phone({ version: 3, doubloons: 5, captainXp: 8830, keepMe: 1 }), s = createCave(DATA, { seed: 4 });
+  s.gold = 250; keepTrip(st, DATA, tripOf(s)); assert.equal(held(st).doubloons, 5, 'nothing until it ends');
+  const r = endTrip(st, DATA, { gold: 250, treasure: true, deepest: 25 });
+  assert.ok(r.saved); assert.deepEqual([held(st).doubloons, held(st).cave, held(st).keepMe, held(st).captainXp], [30, { best: 25, treasures: 1 }, 1, 8830]);
+  const full = { getItem: st.getItem, setItem() { throw new Error('full'); } }; assert.equal(endTrip(full, DATA, { gold: 99 }).saved, false);
+  // The treasure pays for the way down this trip took.
+  const worth = from => { const h = hall({ level: C.levels }); h.from = from; [h.me.x, h.me.y] = middle(h.map, h.chest.t); go(h, 1); assert.ok(caveSays(DATA, h, { k: 'chest' }).includes(`${h.gold} gold`)); return h.gold; };
+  assert.deepEqual([1, 6, 11, 16, 21].map(worth), [500, 400, 300, 200, 100]);
+});
+
+test('CAVE-22 a trip can start at any place reached: rusty sword, a bag of prizes, and the sword for that depth close by', () => {
+  assert.deepEqual([0, 1, 5, 6, 13, 25].map(b => startLevels(DATA, b)), [[1], [1], [1], [1, 6], [1, 6, 11], [1, 6, 11, 16, 21]]);
+  for (const from of [1, 6, 11, 16, 21]) for (let seed = 1; seed <= 40; seed++) {
+    const s = createCave(DATA, { seed, level: from, start: true }), places = (from - 1) / 5;
+    assert.deepEqual([s.level, s.from, s.sword, s.me.hp], [from, from, 1, s.me.maxHp]);
+    assert.equal(Object.values(s.gear).reduce((a, b) => a + b) + (s.me.maxHp - C.health) / C.chest.maxHealth, places * C.startPrizes, 'the bag');
+    if (from < 10) continue;
+    assert.ok([2, 3, 4, 5].includes(steps(s.map, tileAt(s.map, s.me.x, s.me.y))[s.chest.t]), 'the chest is close');
+    assert.ok(s.chest.t !== s.up && s.map.block[s.chest.t] === 0); [s.me.x, s.me.y] = middle(s.map, s.chest.t); s.foes = []; go(s, 1);
+    assert.deepEqual([s.chest.prize, s.sword], ['sword', from >= 20 ? 3 : 2]);
+  }
+});
+
+test('CAVE-23 a trip is kept as each level begins, goes on just as it was, and a damaged one is dropped', () => {
+  const st = phone(), play = (s, n) => { for (let i = 0; i < n && s.mode === 'walk'; i++) { caveStep(s, caveBot(s)); s.ev.length = 0; } return s; };
+  for (const start of [1, 11]) {
+    const s = createCave(DATA, { seed: 12, gun: 'keg', level: start, start: true, god: true });
+    while (s.level < start + 2) play(s, 1);
+    s.god = false; keepTrip(st, DATA, tripOf(s));
+    const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s));
+    for (const k of ['up', 'special', 'layout', 'things', 'chest']) assert.deepEqual(back[k], s[k], k);
+    play(s, 900); play(back, 900); assert.deepEqual([back.me.hp, back.gold, back.level, back.smashed], [s.me.hp, s.gold, s.level, s.smashed], 'the same from here on');
+  }
+  const first = createCave(DATA, { seed: 3, level: 11, start: true }); assert.equal(resumeTrip(DATA, tripOf(first)).chest.t, first.chest.t, 'with the near chest too');
+  const good = tripOf(first); assert.deepEqual(cleanTrip(DATA, JSON.parse(JSON.stringify(good))), good);
+  for (const bad of [null, 7, {}, { ...good, v: 0 }, { ...good, level: 26 }, { ...good, gun: 'toString' }, { ...good, hp: 0 }, { ...good, hp: 1e6 }, { ...good, sword: 9 }, { ...good, gear: { boots: 9 } }, { ...good, gold: 'a' }, { ...good, seed: -1 }]) assert.equal(cleanTrip(DATA, bad), null);
+  assert.deepEqual(cleanCave(DATA, { best: 'x', trip: 3 }), { best: 0, treasures: 0 });
+  assert.equal(loadSave(phone({ version: 3 }), DATA).cave, undefined, 'only once a trip has begun');
+  // A new trip ends the kept one, with half its gold.
+  const st2 = phone(); first.gold = 100; keepTrip(st2, DATA, tripOf(first)); dropTrip(st2, DATA);
+  assert.deepEqual([held(st2).doubloons, held(st2).cave], [5, { best: 11, treasures: 0 }]); assert.equal(dropTrip(st2, DATA), null, 'once');
+  // Stop is on the pause screen only, and goes back where the cave was opened.
+  const f = createFlow(); f.mode = 'island'; flowEvent(f, 'cave'); flowEvent(f, 'caveGo'); assert.equal(flowEvent(f, 'caveStop'), 'cave'); flowEvent(f, 'pauseButton'); assert.equal(flowEvent(f, 'caveStop'), 'island');
+  // Playtest mode's copy can start anywhere, and never touches the phone's (TEST-4, TEST-7).
+  const real = phone({ version: 3, doubloons: 3 }), copy = playtestStorage(real, DATA); copy.useCopy(false, true);
+  assert.equal(startLevels(DATA, loadSave(copy, DATA).cave.best).length, 5); keepTrip(copy, DATA, tripOf(first)); assert.equal(held(real).cave, undefined);
 });

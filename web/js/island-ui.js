@@ -13,7 +13,7 @@ import { coins } from './shipyard.js';
 
 const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
 
-export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open }) {
+export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, label = id => data.island.places[id].button }) {
   const $ = id => document.getElementById(id), I = data.island, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
   const s = createIsland(data);
   let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null;
@@ -84,7 +84,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       advanceFoot(clock, () => { islandStep(s, input.read()); return true; }, dt);
       near = islandNear(s);
       $('isledo').hidden = !near;
-      if (near && $('isledo').textContent !== I.places[near].button) $('isledo').textContent = I.places[near].button;
+      if (near && $('isledo').textContent !== label(near)) $('isledo').textContent = label(near);
       draw(dt);
       return true;
     },

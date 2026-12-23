@@ -7,14 +7,17 @@ import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, caveSays, askWords, gearWords, levelWords, caveResultWords } from './cave.js';
+import { nearWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
 import { setIcon } from './icons.js';
+import { keepTrip, endTrip, dropTrip } from './save.js';
+import { startLevels, tripOf, resumeTrip, cleanCave } from '../engine/cavetrip.js';
 
 const SAY_SEC = 2.6;
 
-export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst }) {
+export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave }) {
   const $ = id => document.getElementById(id), clock = createClock(data.sim.tickHz);
-  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, sayLeft = 0;
+  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, sayLeft = 0, from = 1, test = false;
+  const mine = () => cleanCave(data, getSave().cave);
 
   for (const [id, g] of Object.entries(data.cave.guns)) {
     const b = document.createElement('button');
@@ -28,15 +31,45 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
 
   $('cavelevels').textContent = data.cave.levels;
 
-  function go() {
+  // CAVE-22, CAVE-23: the start screen, for what this phone has kept: a trip to go on with, and where a new one can start.
+  function startScreen() {
+    const c = mine(), levels = startLevels(data, c.best);
+    if (!levels.includes(from)) from = 1;
+    $('cavebest').textContent = bestWords(data, c);
+    $('cavehow').hidden = !!c.trip || levels.length > 1; // said once is enough, and the small phones need the room
+    $('cavetriprow').hidden = !c.trip;
+    if (c.trip) $('cavetrip').textContent = tripWords(data, c.trip);
+    $('cavefrom').hidden = levels.length < 2;
+    $('cavefrom').replaceChildren(...levels.map(l => {
+      const b = document.createElement('button');
+      b.dataset.from = l; b.textContent = `Level ${l}`; b.setAttribute('aria-pressed', String(l === from));
+      b.addEventListener('click', () => { from = l; for (const o of $('cavefrom').children) o.setAttribute('aria-pressed', String(o === b)); });
+      return b;
+    }));
+  }
+  // The trip is kept at the start of every level. True if a new place to start from opened.
+  function keep() {
+    if (test) return false;
+    const had = startLevels(data, mine().best).length;
+    setSave(keepTrip(storage, data, tripOf(s)).save);
+    return startLevels(data, mine().best).length > had;
+  }
+
+  function go(trip = null) {
     const o = getOpts();
     if (flow.mode === 'title') flowEvent(flow, 'cave');
     if (flowEvent(flow, 'caveGo') !== 'cave') return;
     if (Object.hasOwn(data.cave.guns, o.gun || '')) gun = o.gun;
-    s = createCave(data, { seed: o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || 1, god: o.god });
+    test = !!(o.cave || o.god || o.auto); // never touches the save; playtest mode has a copy of its own (TEST-4)
+    if (trip) { s = resumeTrip(data, trip); gun = trip.gun; from = 1; } // Go again takes the same gun, from the top
+    else {
+      if (!test) { const d = dropTrip(storage, data); if (d) setSave(d.save); }
+      s = createCave(data, { seed: o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || from, start: !o.cave, god: o.god });
+    }
+    keep();
     if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data); }
     view.resize();
-    clock.acc = 0; taps = 0; held = false;
+    clock.acc = 0; taps = 0; held = false; sayLeft = 0;
     input.reset();
     hud();
   }
@@ -44,10 +77,12 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     if (flow.mode !== 'cave') return;
     const near = caveNear(s);
     if (near === 'up') { $('caveasktext').textContent = askWords(data, s); flowEvent(flow, 'caveAsk'); input.reset(); } // CAVE-12: a slip of the thumb never ends the trip
-    else if (near) { caveCommand(s, 'down'); input.reset(); }
+    else if (near) { caveCommand(s, 'down'); s.opened = keep(); input.reset(); }
   }
   function end() {
-    const w = caveResultWords(data, caveResults(s));
+    const r = caveResults(s), e = test ? { saved: true } : endTrip(storage, data, { gold: r.gold, treasure: r.treasure && r.ending === 'out', deepest: r.deepest });
+    if (e.save) setSave(e.save);
+    const w = caveResultWords(data, r, { banked: !test, saved: e.saved });
     $('caveend').textContent = w.title; $('cavetext').textContent = w.text; $('cavecount').textContent = w.count; $('caveseed').textContent = w.seed;
     held = false;
     flowEvent(flow, 'caveEnd');
@@ -59,7 +94,9 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
   $('caveon').addEventListener('click', stay);
   $('caveleave').addEventListener('click', () => { if (flow.mode === 'caveAsk' && caveCommand(s, 'leave')) end(); });
   $('cavequit').addEventListener('click', () => { if (flow.mode === 'cavePaused' && caveCommand(s, 'quit')) end(); });
-  $('caveagain').addEventListener('click', go);
+  $('cavetrip').addEventListener('click', () => { const { trip } = mine(); if (trip) go(trip); });
+  $('cavestop').addEventListener('click', () => flowEvent(flow, 'caveStop')); // CAVE-23: it was kept as the level began
+  $('caveagain').addEventListener('click', () => go());
   $('cavehome').addEventListener('click', () => flowEvent(flow, 'home')); // ISLE-5
   // Fire goes off as the thumb lands, and again while it is held.
   $('cavefire').addEventListener('pointerdown', e => { held = true; taps = 1; e.preventDefault(); $('cavefire').setPointerCapture(e.pointerId); }); // held: a mouse that slides off still lets go
@@ -104,6 +141,8 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
       const walking = mode === 'cave';
       $('cavehud').hidden = !(walking || mode === 'caveAsk' || mode === 'cavePaused');
       $('cavefire').hidden = !walking;
+      if (mode === 'caveStart') startScreen();
+      if (mode === 'cavePaused') $('cavestop').hidden = $('cavestopnote').hidden = test;
       if (mode === 'cavePaused') $('cavegear').textContent = [data.cave.swords[s.sword - 1].name, gearWords(data, s.gear)].filter(Boolean).join(' · ');
       if (!walking) { $('cavedo').hidden = true; held = false; }
       if (walking && document.activeElement) document.activeElement.blur(); // so Space fires, not the last button
@@ -115,7 +154,8 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
       if (!s) return false;
       if (mode === 'cave') {
         advanceFoot(clock, tick, dt);
-        for (const e of s.ev) { const t = caveSays(data, s, e); if (t) { $('cavesay').textContent = t; sayLeft = SAY_SEC; } }
+        for (const e of s.ev) { const t = caveSays(data, s, e); if (t) { $('cavesay').textContent = s.opened && (e.k === 'arrive' || e.k === 'fell') ? `${t}. ${startHere}`.replace(/([.!])\./, '$1') : t; sayLeft = SAY_SEC; } }
+        s.opened = false;
         sayLeft -= dt;
         hud();
         if (s.mode === 'over') end();

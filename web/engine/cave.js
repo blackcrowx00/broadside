@@ -10,7 +10,7 @@ const turnBetween = (a, b) => Math.abs(((a - b) % TAU + TAU + Math.PI) % TAU - M
 const ticks = (s, sec) => Math.round(sec * s.hz);
 const say = (s, k, x, y, more) => { if (s.ev.length < 200) s.ev.push({ k, x, y, ...more }); };
 
-export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = false } = {}) {
+export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = false, start = false, trip = null } = {}) {
   const C = data.cave;
   if (!C.guns[gun]) throw new Error(`no such gun: ${gun}`);
   const s = {
@@ -19,11 +19,23 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
     me: { x: 0, y: 0, r: data.foot.radiusPx, hp: C.health, maxHp: C.health, face: Math.PI / 2, moving: false, swingAt: -99, swingFace: 0, hurtAt: -999, firedAt: -999 },
     sword: 1, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, lockedAt: -999, deepest: 0, ev: [],
   };
-  arrive(s, Math.min(Math.max(level | 0, 1), C.levels));
+  s.from = Math.min(Math.max(level | 0, 1), C.levels);
+  if (trip) { // CAVE-23: a kept trip goes on, at the start of its level
+    const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, gold, smashed, beaten, deepest, tick } = trip;
+    Object.assign(s, { from, shots, sword, gold, smashed, beaten, deepest, tick, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
+    arrive(s, trip.level);
+    Object.assign(s.me, { hp, maxHp });
+  } else {
+    if (start) for (let n = Math.floor((s.from - 1) / C.bandLevels) * C.startPrizes; n > 0; n--) give(s, drawPrize(s)); // CAVE-22: a bag for the places passed over
+    s.me.hp = s.me.maxHp;
+    arrive(s, s.from);
+  }
+  if (start || trip) chestNear(s);
   return s;
 }
 
 function arrive(s, level) {
+  s.before = { mind: s.mind.s, uid: s.uid }; // CAVE-23: so a kept trip draws the same foes again
   const L = makeLevel(s.data, s.seed, level);
   Object.assign(s, { level, is: levelNumbers(s.data.cave, level), layout: L.layout, special: L.special, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], flames: [], way: null, tried: 0, levelAt: s.tick });
   // What flies goes over the things to smash; what drifts goes through walls too, but never off the map (CAVE-18).
@@ -40,6 +52,23 @@ function arrive(s, level) {
 
 const landOf = (s, f) => ({ flies: s.air, crushes: s.air, drifts: s.haze })[s.data.cave.foes[f.kind].moves] || s.map;
 const goldOf = s => s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : 1);
+
+// CAVE-22: a trip that starts lower down finds its first chest, with the sword for that depth, a few steps from the ladder.
+function chestNear(s) {
+  if (s.from === 1 || s.level !== s.from || s.level === s.data.cave.levels || s.sword >= swordsDue(s)) return;
+  const d = steps(s.map, tileAt(s.map, s.me.x, s.me.y));
+  for (const far of [3, 2, 4, 5]) { const t = d.findIndex((v, k) => v === far && k !== s.up); if (t >= 0) { s.chest.t = t; return; } }
+}
+// CAVE-11: the treasure pays for the levels this trip came down: all of it from the top, a fifth of it from the last place.
+export const treasureWorth = s => { const C = s.data.cave; return Math.round(C.treasureGold * (C.levels - s.from + 1) / C.levels); };
+const swordsDue = s => s.data.cave.swords.filter(w => w.level <= s.level).length; // CAVE-15: a fall past its level doesn't lose it
+const drawPrize = s => { const C = s.data.cave; return pickWeighted(s.loot, Object.fromEntries(Object.entries(C.chest.mix).filter(([k]) => !C.gear[k] || s.gear[k] < C.gear[k].most))); };
+function give(s, prize) { // CAVE-11, CAVE-16
+  const C = s.data.cave;
+  if (C.gear[prize]) s.gear[prize]++;
+  if (prize === 'health') { s.me.maxHp += C.chest.maxHealth; s.me.hp = Math.min(s.me.maxHp, s.me.hp + C.chest.maxHealth * 2); }
+  else if (prize === 'pouch') s.shots = shotsMost(s);
+}
 
 function addFoe(s, kind, x, y) {
   const f = s.data.cave.foes[kind], hp = Math.round(f.hp * s.is.foeHp);
@@ -70,10 +99,10 @@ export function caveCommand(s, cmd) {
 }
 const over = (s, ending) => { s.mode = 'over'; s.ending = ending; };
 
-// CAVE-12: what a finished trip brought up. Nothing unless you climbed out.
+// CAVE-12, CAVE-21: how a finished trip went. All its gold if you climbed out, part of it if not.
 export function caveResults(s) {
   const out = s.ending === 'out', C = s.data.cave;
-  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : 0, treasure: s.treasure, boss: s.bossBeaten, sword: C.swords[s.sword - 1].name, gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
+  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : Math.floor(s.gold * C.keepPct / 100), from: s.from, treasure: s.treasure, boss: s.bossBeaten, sword: C.swords[s.sword - 1].name, gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
 }
 
 export function caveStep(s, input) {
@@ -395,14 +424,11 @@ function openChest(s, x, y) {
   const C = s.data.cave;
   s.chest.open = true;
   let prize;
-  if (s.level === C.levels) { prize = 'treasure'; s.gold += C.treasureGold; s.treasure = true; }
+  if (s.level === C.levels) { prize = 'treasure'; s.gold += treasureWorth(s); s.treasure = true; }
   else {
-    const due = C.swords.filter(w => w.level <= s.level).length; // CAVE-15: a fall past its level doesn't lose it
+    const due = swordsDue(s);
     if (due > s.sword) { prize = 'sword'; s.sword = due; }
-    else prize = pickWeighted(s.loot, Object.fromEntries(Object.entries(C.chest.mix).filter(([k]) => !C.gear[k] || s.gear[k] < C.gear[k].most)));
-    if (C.gear[prize]) s.gear[prize]++;
-    if (prize === 'health') { s.me.maxHp += C.chest.maxHealth; s.me.hp = Math.min(s.me.maxHp, s.me.hp + C.chest.maxHealth * 2); }
-    else if (prize === 'pouch') s.shots = shotsMost(s);
+    else { prize = drawPrize(s); give(s, prize); }
   }
   s.chest.prize = prize;
   say(s, 'chest', x, y, { prize });

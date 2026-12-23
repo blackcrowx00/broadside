@@ -18,7 +18,7 @@
 //   ?bounty=5      the Bounty Captain comes this many seconds in
 //   ?wild=5        each leg's first rogue wave, spiky rocks and tornado come this many seconds in
 //   ?fit=ramBow,extraSails  with these fittings on (FIT-1)
-//   ?cave=3       go straight into the test cave at this level (with ?gun=grape, ?seed, ?god and ?auto)
+//   ?cave=3       go straight into the cave, as a test trip, at this level (with ?gun=grape, ?seed, ?god and ?auto)
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild or ?fit is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
@@ -29,7 +29,7 @@ import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
-import { cleanXp, featureOpen, lockedBosses } from '../engine/captain.js';
+import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
@@ -384,11 +384,13 @@ createPlaytestUI({ flow, apply(p, was) {
   showBank();
 } });
 
-// The test cave, on foot (CAVE rules).
-const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst });
+// The cave, on foot (CAVE rules).
+const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, getSave: () => save, setSave: s => { save = s; showBank(); } });
+const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
 // The start island (ISLE rules): each place opens the screen the title's buttons do.
 const islandUI = createIslandUI({ data: DATA, flow, canvas: $('game'), input, getSave: () => save, getHull: () => opts.hull || save.hull,
-  open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), cave: () => flowEvent(flow, 'cave') } });
+  open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), cave: () => flowEvent(flow, cavesOpen() ? 'cave' : 'voyage') },
+  label: id => (id === 'cave' && !cavesOpen() ? `Opens at level ${featureOpensAt(DATA, 'caves')}` : DATA.island.places[id].button) });
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {

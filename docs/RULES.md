@@ -660,7 +660,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are six: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan and the Skeleton Ship.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are seven: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan, the Skeleton Ship and the Giant Mermaid.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
@@ -744,6 +744,17 @@ The owner's idea: "a skeleton ship or crew with minions". Its trick is its crew.
 - **BONE-5** **Bones:** 5 lanes (7 on leg 3) fan out from it, 30° apart, the middle one through the ship, for 1.3 seconds, with room for a ship between them. Then all of them fire.
 - **BONE-6** **Skulls:** three salvos, 0.7 seconds apart, of 4 red circles each (5 on leg 3): one where the ship is, the others anywhere in the arena. Each lands after 1.2 seconds.
 - **BONE-7** The ring holds it and its crew in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit.
+
+#### The seventh boss: the Giant Mermaid (0.6.4)
+
+The owner's idea: "a giant mermaid". Her trick is her song. She takes her strikes in turn, like Davy Jones (DAVY rules, introduction).
+
+- **MERM-1** She can be drawn on every leg, for every captain. Her hit points are `whirl.bossHp` × 1.5.
+- **MERM-2** Between strikes she swims slowly round the arena, 45 px from the middle.
+- **MERM-3** **Song:** 2 notes (3 on leg 2, 4 on leg 3), one after another. Each turns the whole arena red for 1.7 seconds but for one quiet slice, 70 degrees wide, on one side of the ship or the other. The slice's edge is always 30 px from the ship, so it is as far to sail from close by as from across the arena. Then the red water hits. After the last note she is out of breath and harmless for 1.8 seconds: the time to hit her.
+- **MERM-4** **Tail:** a row of splashes (3 rows from leg 2 on, 45 degrees apart) runs out from her to the ring, the middle row through where the ship was. Each shows as a red circle for 1.1 seconds.
+- **MERM-5** **Bubbles:** 2 bubbles (3 on leg 2, 4 on leg 3) come up on the far side of the arena; rings show where for 1 second. They drift after the ship and drop nothing (WHIRL-13). One that touches the ship hurts it once and pops. There are never more than 6. Each has 2.5% of her hit points.
+- **MERM-6** The ring holds her and her bubbles in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and out of all of leg 3's notes in a row; one that stays still is hit.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -1179,6 +1190,50 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.skeletonShip.skullWarnSec` | 1.2 | `web/data/whirl.js` |
 | `whirlBosses.skeletonShip.skullPx` | 22 | `web/data/whirl.js` |
 | `whirlBosses.skeletonShip.skullDamage` | 11 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.name` | "The Giant Mermaid" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.firstLeg` | 1 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.hpMult` | 1.5 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.says.song` | "Find the quiet water!" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.says.tail` | "Splashes! Sail aside!" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.says.bubbles` | "Pop her bubbles!" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.says.daze` | "She is out of breath! Hit her!" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.says.other` | "Hit the Giant Mermaid!" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.touchDamage` | 10 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.radiusPx` | 18 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.coverRadiusPx` | 24 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.sprite` | "giantMermaid" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.name` | "Song Bubble" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.touchDamage` | 7 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.radiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.coverRadiusPx` | 10 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.sprite` | "songBubble" | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.parts.songBubble.pxPerSec` | 26 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.order` | [["song", "tail", "bubbles"], ["song", "tail", "bubbles"], ["song", "tail", "bubbles", "tail"]] | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.restSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.dazeSec` | 1.8 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.cruisePx` | 45 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.cruisePxPerSec` | 20 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.notes` | [2, 3, 4] | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.noteSec` | 1.7 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.quietDeg` | 70 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.songMovePx` | 30 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.songDamage` | 13 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashRows` | [1, 3, 3] | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashFanDeg` | 45 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashPx` | 21 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashStepPx` | 34 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashEverySec` | 0.15 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashWarnSec` | 1.1 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.splashDamage` | 14 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbles` | [2, 3, 4] | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbleMax` | 6 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbleShare` | 0.025 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbleSpreadDeg` | 35 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbleInPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.giantMermaid.bubbleSec` | 1 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

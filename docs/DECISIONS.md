@@ -9,6 +9,13 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: the Giant Mermaid, 0.6.4)
+- **Her song hits everywhere but one quiet slice.** Reason: every other boss shows where not to be; she shows the one place to be. The red always covers most of the arena, so nobody can miss it.
+- **The slice is always the same distance from the ship, not the same angle.** Reason: across the arena an equal angle is a much longer way to sail, and the slowest ship could not make it.
+- **Her bubbles pop when they touch the ship.** Reason: they come while the player waits in the quiet slice, and hitting again and again there cost the bot more hull than the song itself.
+- **The bot sails to the middle of the quiet slice and waits there.** Reason: it kept drifting back out just before the note, which no player would do, so its numbers said nothing about her.
+- **She can come on every leg.** Reason: her strikes are the easiest of the new bosses to read.
+
 ## 2026-12-23 (Corvin: the Skeleton Ship, 0.6.3)
 - **Its crew mends it for as long as they are afloat, and it skips the mending once they are all sunk.** Reason: the owner asked for "a skeleton ship or crew with minions"; this makes the minions matter, and sinking them is rewarded at once.
 - **1.2 times the usual hit points.** Reason: with 1.5, and with 1.35, the bot won only a third of its fights on leg 2; now it wins 13 of 21.

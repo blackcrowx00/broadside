@@ -12,6 +12,7 @@
 import { cleanRanks, cleanPaid, buyRank, refundAll } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanPaint, setPaint } from './looks.js';
+import { cleanXp } from '../engine/captain.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const blank = data => migrateSave({}, data);
@@ -84,10 +85,11 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons) {
+export function bankRun(storage, data, doubloons, xp = 0) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
+  if (xp > 0) save.captainXp = cleanXp(cleanXp(save.captainXp) + xp); // CPT-1, with the doubloons in one write
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;

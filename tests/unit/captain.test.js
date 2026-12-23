@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { command, results } from '../../web/engine/sim.js';
 import { cleanXp, costOf, runXp, standing, levelAt, opensAt, isOpen, voyageLog, gained, topRank } from '../../web/engine/captain.js';
+import { rankWords, nextWords, barShare, stateWords, xpText } from '../../web/js/voyage.js';
+import { finishRun } from '../../web/js/results.js';
+import { loadSave } from '../../web/js/save.js';
+import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { run, sailToPort } from './helpers.js';
 
 const C = DATA.captain, N = topRank(DATA);
@@ -68,4 +72,29 @@ test('CPT-7 the levels a run gained, one or several, for the results screen', ()
   assert.deepEqual(gained(DATA, 0, 99), []);
   assert.deepEqual(gained(DATA, 0, 330).map(r => r.rank), ['Deckhand', 'Powder Monkey']);
   assert.deepEqual(gained(DATA, 330, 331), []); assert.deepEqual(gained(DATA, 1e7, 2e7), []);
+});
+
+test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earned and opened', () => {
+  assert.equal(rankWords(DATA, 0), 'Level 1 · Castaway'); assert.equal(nextWords(DATA, 150), '50 of 230 XP to level 3');
+  assert.equal(nextWords(DATA, 1e6), 'You reached the top!'); assert.equal(barShare(DATA, 215), 0.5); assert.equal(barShare(DATA, 1e6), 1);
+  const r = { timeAtSeaSec: 600, legsDone: 1, whirlsWon: 1, win: false };
+  assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
+  assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman!");
+  assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
+  assert.deepEqual(voyageLog(DATA, 400).slice(1, 6).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Coming soon']);
+});
+
+test('CPT-1 CPT-6 the XP is banked with the doubloons in one write, survives a reload, and a test run earns none', () => {
+  const m = new Map(); let writes = 0;
+  const st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => { writes++; m.set(k, v); } };
+  const s = run(); s.tick = 125 * DATA.sim.tickHz; s.goldEarned = 50; command(s, 'quit');
+  finishRun(s, st, DATA); assert.equal(writes, 1);
+  assert.equal(loadSave(st, DATA).captainXp, 20); assert.equal(loadSave(st, DATA).doubloons, 5);
+  finishRun(s, st, DATA); assert.equal(loadSave(st, DATA).captainXp, 40);
+  finishRun(s, st, DATA, { bank: false }); assert.equal(loadSave(st, DATA).captainXp, 40);
+});
+
+test('CPT-7 the Voyage log opens from the title only', () => {
+  const f = createFlow(); assert.equal(flowEvent(f, 'voyage'), 'voyage'); assert.equal(canTick(f), false); assert.equal(flowEvent(f, 'voyageBack'), 'title');
+  flowEvent(f, 'start'); assert.equal(flowEvent(f, 'voyage'), 'play');
 });

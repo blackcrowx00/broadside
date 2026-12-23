@@ -83,6 +83,7 @@ const FILES = [
   'js/tavern.js',
   'js/terrain-art.js',
   'js/view.js',
+  'js/voyage.js',
   'js/wheel.js',
   'manifest.webmanifest',
   'styles.css',

@@ -19,7 +19,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
 - **RUN-6** When hull drops to 0 or below, the run ends as a loss at once, wherever it is (storm, boss fight, anywhere).
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
-- **RUN-8** However the run ends, its doubloons (META-1) are banked and saved before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
+- **RUN-8** However the run ends, its doubloons (META-1) and captain XP (CPT-1) are banked and saved together, before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
 - **RUN-9** The results screen shows: the ending, time at sea, level, foes sunk, gold earned at sea, tavern net as its own line, doubloons earned, the run seed, and damage per weapon (total and per second).
 - **RUN-10** There is no mid-run save in v1. If the app is closed during a run, that run is lost and banks nothing. (Pausing on app switch, MOVE-2, covers the usual case.)
 
@@ -395,11 +395,11 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons are the only thing kept between runs, and they can only be earned by playing.
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing.
 - **META-3** The Shipyard sells permanent ranks. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
-- **META-6** The save holds doubloons and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated, never wiped.
+- **META-6** The save holds doubloons, captain XP and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated, never wiped.
 
 Shipyard v1 (`web/data/meta.js`):
 

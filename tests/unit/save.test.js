@@ -59,13 +59,13 @@ test('META-7 an unknown or unowned picked hull becomes the Sloop, an unknown col
   const base = { ...emptySave(DATA), doubloons: 77, ranks: { gunCrew: 1 }, paid: { ranks: { gunCrew: [50] }, hulls: { brigantine: 150 } }, hulls: ['sloop', 'brigantine'], hull: 'brigantine', paint: { sail: 'royal', trim: 'gold' } };
   assert.deepEqual(migrateSave(base, DATA), base, 'a sound save is left as it is');
   const cases = [
-    [{ hull: 'galleon' }, { hull: 'sloop' }], [{ hull: 'frigate' }, { hull: 'sloop' }], [{ hull: 'constructor' }, { hull: 'sloop' }],
+    [{ hull: 'longboat' }, { hull: 'sloop' }], [{ hull: 'frigate' }, { hull: 'sloop' }], [{ hull: 'constructor' }, { hull: 'sloop' }],
     [{ hull: null }, { hull: 'sloop' }], [{ hull: ['brigantine'] }, { hull: 'sloop' }], [{ hull: undefined }, { hull: 'sloop' }],
     [{ paint: { sail: 'plaid', trim: 'gold' } }, { paint: { sail: 'canvas', trim: 'gold' } }], [{ paint: { sail: 'royal', trim: 7 } }, { paint: { sail: 'royal', trim: 'blue' } }],
     [{ paint: { sail: 'toString', trim: '__proto__' } }, { paint: { sail: 'canvas', trim: 'blue' } }],
     [{ paint: null }, { paint: { sail: 'canvas', trim: 'blue' } }], [{ paint: 'red' }, { paint: { sail: 'canvas', trim: 'blue' } }], [{ paint: [] }, { paint: { sail: 'canvas', trim: 'blue' } }],
     // A newer game's hull stays owned, and can't be picked here.
-    [{ hulls: ['sloop', 'brigantine', 'galleon'], hull: 'galleon', version: 3 }, { hull: 'sloop', version: 3, hulls: ['sloop', 'brigantine', 'galleon'] }],
+    [{ hulls: ['sloop', 'brigantine', 'longboat'], hull: 'longboat', version: 3 }, { hull: 'sloop', version: 3, hulls: ['sloop', 'brigantine', 'longboat'] }],
     [{ hulls: ['brigantine', 'brigantine', 4, null, ''] }, { hulls: ['sloop', 'brigantine'] }],
     // A list that is gone comes back from what was paid.
     [{ hulls: null }, { hulls: ['sloop', 'brigantine'] }], [{ hulls: { brigantine: true } }, { hulls: ['sloop', 'brigantine'] }],

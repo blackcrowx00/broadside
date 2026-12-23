@@ -5,7 +5,7 @@
 // words are in ships.js.
 import { shipsView, topLevel } from '../engine/hulls.js';
 import { LEGEND, PALETTES } from '../art/palettes.js';
-import { SAIL_DYES, TRIM_DYES } from '../art/sprites/player.js';
+import * as HULL_ART from '../art/sprites/player.js';
 import { changeShips, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
@@ -14,7 +14,8 @@ import { paintView } from './looks.js';
 import { coins } from './shipyard.js';
 import { statWords, specialWords, nextWords, levelButton, buttonWords, priceWords, askWords, shipsMessage } from './ships.js';
 
-const PREVIEW_SCALE = 2; // CSS px per art px
+const PREVIEW_SCALE = 2, BIG_SCALE = 5 / 3, BIG_PX = 52; // CSS px per art px; smaller for a drawing wider than BIG_PX, so it keeps off the words
+const { SAIL_DYES, TRIM_DYES } = HULL_ART;
 const ink = code => PALETTES.sunny.colors[LEGEND[code]];
 
 // getSave/setSave: main.js's copy of the save, used by the title and by new runs.
@@ -66,7 +67,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     $('shipsbank').textContent = `${coins(save.doubloons)} to spend`;
     shipsView(data, save).forEach((v, i) => {
       const c = cards[i];
-      shipPicture(c.pic, data, v.id, save.paint, PREVIEW_SCALE); // LOOK-3: the paint shows at once
+      shipPicture(c.pic, data, v.id, save.paint, HULL_ART[v.id].w > BIG_PX ? BIG_SCALE : PREVIEW_SCALE); // LOOK-3: the paint shows at once
       c.card.classList.toggle('on', v.picked);
       c.price.textContent = priceWords(v);
       c.price.hidden = v.owned; c.pips.hidden = c.up.hidden = !v.owned; // SHIP-1: only an owned ship has levels to buy

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderFoam, over, toRows, fromRows, headingFor } from './model.js';
 import { shipFoam } from './ships.js';
-import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, BOUNTY_LOOK } from './fleet.js';
+import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, DUTCH_LOOK, BOUNTY_LOOK } from './fleet.js';
 import * as E from './enemies.js';
 import * as C from './creatures.js';
 import { boss } from './boss.js';
@@ -125,7 +125,7 @@ export const SAIL_DYES = ${JSON.stringify(SAIL_DYES)};
 export const TRIM_DYES = ${JSON.stringify(TRIM_DYES)};
 `;
 
-writeFile('player.js', "The player's ships: seven hulls, 16 directions (E, ESE, SE, ... clockwise), 3 frames of bob and wake, with upgrade parts and colour swaps.", [
+writeFile('player.js', "The player's ships: nine hulls, 16 directions (E, ESE, SE, ... clockwise), 3 frames of bob and wake, with upgrade parts and colour swaps.", [
   ['sloop', buildShip(CLASSES.sloop), 'Sloop, 36 x 36: the starting ship. One mast, square sail and jib, 3 guns a side. frames[direction][frame].'],
   ['brigantine', buildShip(CLASSES.brigantine), 'Brigantine, 44 x 44: two masts (square sails forward, a gaff sail aft), 4 guns a side.'],
   ['frigate', buildShip(CLASSES.frigate), 'Frigate, 52 x 52: three masts, two rows of guns, a raised stern.'],
@@ -133,6 +133,8 @@ writeFile('player.js', "The player's ships: seven hulls, 16 directions (E, ESE, 
   ['bombKetch', buildShip(CLASSES.bombKetch), 'Bomb Ketch, 48 x 48: broad, a mortar on the foredeck, a square-rigged main mast and a small mizzen.'],
   ['junkyardRaft', buildShip(CLASSES.junkyardRaft), 'Junkyard Raft, 36 x 36: logs on barrels, a crate for a cabin, a crooked mast with a patched sail.'],
   ['turtleShip', buildShip(CLASSES.turtleShip), 'Turtle Ship, 52 x 52: a green iron shell with spikes, two square sails, a dragon\'s head at the bow.'],
+  ['galleon', buildShip(CLASSES.galleon), 'Galleon, 60 x 60: high castles at stern and bow, two gun decks, three tall masts.'],
+  ['flyingDutchman', buildShip(CLASSES.flyingDutchman, { look: DUTCH_LOOK }), 'Flying Dutchman, 48 x 48: drowned grey-green timbers with a ghostly light inside, two masts of torn sails.'],
 ], shipTail);
 
 // The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge

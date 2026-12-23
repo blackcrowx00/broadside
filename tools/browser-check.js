@@ -752,10 +752,10 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   await context.close();
 }
 
-// --- The results with a full ship: 6 weapons and 2 evolutions' rows, and the most there can be (6 that all evolved, 12 rows), on the smallest phone ---
-if (part('misc')) for (const want of [8, 12]) {
+// --- The results with a full ship: 6 weapons and 2 evolutions' rows, and the most there can be (6 that all evolved, 12 rows, and the Galleon's 7, 14 rows), on the smallest phone ---
+if (part('misc')) for (const want of [8, 12, 14]) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
-  await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:8,powderKegs:8,harpoonLine:8,chainShot:8,boardingCrew:8,signalFlares:8'}`);
+  await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:8,powderKegs:8,harpoonLine:8,chainShot:8,boardingCrew:8,signalFlares:8'}${want === 14 ? ',grapeshot:8&hull=galleon' : ''}`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
   await page.evaluate(async n => {
@@ -764,7 +764,7 @@ if (part('misc')) for (const want of [8, 12]) {
     s.weapons = s.weapons.map((w, k) => (k < n ? { id: s.data.evo.recipes.find(r => r.weapon === w.id).becomes, from: w.id } : w));
     recomputeStats(s);
     s.dmgTotal.fill(123456);
-  }, want - 6);
+  }, want - (want === 14 ? 7 : 6));
   await sleep(300);
   await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; });
   await page.waitForSelector('#over:not([hidden])');

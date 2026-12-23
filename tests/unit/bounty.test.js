@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, results, doubloonsFor, fingerprint } from '../../web/engine/sim.js';
+import { step, command, results, doubloonsFor, fingerprint, recomputeStats, spawnFoe } from '../../web/engine/sim.js';
 import { bountyHere, bountyIndex, bountyLeft, bountyWon } from '../../web/engine/bounty.js';
 import { bountyNotice, bountyWords } from '../../web/js/hud.js';
 import { resultText, isTestRun } from '../../web/js/results.js';
@@ -74,9 +74,14 @@ test('BNTY-4 when their time is up they flee and are gone, with nothing won; a p
   assert.ok(s.legTick - t < (B.staySec + 6) * HZ);
   // Even from a ship right behind them, at the best speed any ship has.
   const chased = here(null, { hull: 'schooner', hullLevel: 5, ranks: { sailCloth: 3 }, fittings: ['extraSails'] });
+  chased.crew = [{ id: 'sailmaker', level: 5 }]; recomputeStats(chased);
+  assert.ok(chased.stats.speedPxPerSec > B.captain.fleeSpeedPxPerSec, 'faster than their usual flight');
   chased.bounty.until = chased.legTick;
   let n = 0; while (bountyHere(chased) && n++ < 60 * HZ) { const i = bountyIndex(chased); step(chased, { mx: chased.foes.x[i] - chased.ship.x, my: chased.foes.y[i] - chased.ship.y }); }
   assert.ok(n < 25 * HZ, `${n / HZ} s`);
+  // A full sea makes them wait for room.
+  const full = quiet(d => { d.limits.foes = 3; for (const f of Object.values(d.foes)) f.speedPxPerSec = 0; }, { bountySec: 0 }); full.guns = [];
+  while (spawnFoe(full, 'raider', 200, 0) >= 0); ticks(full, 3); assert.equal(full.bounty.state, 'waiting'); full.foes.n = 2; ticks(full, 1); assert.equal(full.bounty.state, 'here');
   // Left far behind: gone, not brought back on the ring (FOE-6).
   const far = here(); far.ship.x += 2000; ticks(far, 2); assert.equal(far.bounty.state, 'away');
   // The leg ends with them still about.

@@ -1,5 +1,6 @@
 // The save on the phone (META-6, META-7), with a version number, in localStorage:
 //   { version: 2, doubloons, ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
+//     bossWins: runs won (only once there is one, HULL-14),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
 //     paint: { sail, trim }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -86,10 +87,11 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons) {
+export function bankRun(storage, data, doubloons, win = false) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
+  if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
@@ -134,7 +136,7 @@ export function playtestStorage(real, data) {
     // A fresh copy of the real save, with playtest.doubloons in it if `rich` (TEST-3).
     useCopy(rich) {
       const s = loadSave(real, data);
-      if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
+      if (rich) { s.doubloons = Math.max(s.doubloons, data.playtest.doubloons); s.bossWins = Math.max(1, count(s.bossWins)); } // HULL-14: every ship can be tried
       copy = new Map([[data.save.key, JSON.stringify(s)]]);
     },
     useReal() { copy = null; },

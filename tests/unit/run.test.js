@@ -155,7 +155,7 @@ test('RUN-8 however the run ends, its doubloons are banked and saved before the 
     assert.equal(save.doubloons, want);
     assert.equal(JSON.parse(st.getItem(DATA.save.key)).doubloons, want, `${how}: written to storage`);
     // Gold, weapons, crew and level are not kept.
-    assert.deepEqual(Object.keys(save).sort(), KEPT);
+    assert.deepEqual(Object.keys(save).sort(), how === 'victory' ? ['bossWins', ...KEPT] : KEPT);
     assert.throws(() => finishRun(createRun(DATA, { seed: 1 }), st, DATA), /not over/, 'a run still at sea banks nothing');
   }
 });

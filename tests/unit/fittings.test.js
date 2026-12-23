@@ -81,6 +81,11 @@ test('FIT-5 the Ram Bow hurts what touches the front, once a touch, and not the 
   for (const deg of [0, 45, -55]) assert.equal(touch(deg)[0], 120, `${deg}`);
   for (const deg of [70, -70, 180]) assert.equal(touch(deg)[0], 0, `${deg}`);
   assert.equal(touch(0, { fittings: [] })[0], 0);
+  for (const [heading, deg, want] of [[90, 90, 120], [90, 0, 0], [180, -170, 120], [-135, 45, 0]]) { // the front turns with the ship
+    const s = run(d => { d.foes.raider.speedPxPerSec = 0; }, { fittings: ['ramBow'] }), a = deg * Math.PI / 180;
+    s.guns = []; s.ship.heading = heading * Math.PI / 180; spawnFoe(s, 'raider', Math.cos(a) * 12, Math.sin(a) * 12); s.foes.hp[0] = 1e6; ticks(s, 1);
+    assert.equal(1e6 - s.foes.hp[0], want, `heading ${heading}, foe at ${deg}`);
+  }
   assert.ok(near(touch(0, { ranks: { gunCrew: 2 } })[0], 132), 'the damage bonus counts');
   const [both, s] = touch(0, { hull: 'turtleShip' });
   assert.equal(both, 180, 'on top of the spikes');

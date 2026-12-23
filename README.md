@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.10: the Galleon and the Flying Dutchman (2026-12-23)
+
+- The **Galleon** (1,000 doubloons): 225 hull and room for a seventh weapon. It turns the slowest of all.
+- The **Flying Dutchman** (1,200, after you beat the boss once): sails straight through rocks, islands and seaweed, with only 60 hull. Wins count from this version on.
+- **Crowds push big ships less:** the Bomb Ketch, Frigate, Turtle Ship and Galleon.
+
 ### 0.4.9: the Bounty Captain and Fittings (2026-12-23)
 
 - Once a run a **named pirate** in red sails comes for 45 seconds. Sink them for 25 doubloons, yours even if you lose the run.

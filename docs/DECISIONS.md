@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (Corvin: Galleon, Flying Dutchman and crowd pushes, 0.4.10)
+- **Sailing badges move to 0.4.11.** Reason: two ships and a crowd rule are enough for one review.
+- **How much less a crowd pushes:** Bomb Ketch 30%, Frigate 50%, Turtle Ship 60%, Galleon 75%. Reason: bigger ship, smaller push. It helps the Frigate, which the 0.5.0 balance pass has to take into account.
+- **The Galleon is the slowest to turn, not to sail** (70, like the Frigate and Turtle Ship). Reason: HULL-4, under 70 some boss attacks can't be dodged.
+- **An island doesn't shelter the Flying Dutchman:** foes and shots come through the one it is on. Reason: otherwise it could wait inside an island where nothing reaches it.
+- **It also starts with a Boarding Crew, and its last level mends 0.1 hull a sink.** Reason: with 60 hull it needs help, and both fit a ghost crew.
+- **Wins are counted from 0.4.10 on.** The save never recorded a win before, so someone who beat the boss earlier has to do it once more before buying it.
+- **From Jack's notes on 0.4.9:** a fleeing Bounty Captain is now always faster than the ship, so a very fast ship can't follow one into the storm; and their banner no longer covers the storm's.
+
 ## 2026-12-23 (Corvin: Bounty Captain and Fittings, 0.4.9)
 - **The owner agreed to both ideas as pitched; the numbers are Skua's.** The captain comes on leg 1 or 2 only. Reason: leg 3 is already the hardest, and it ends in the boss.
 - **A bounty is 25 doubloons, the same for a win or a loss.** Reason: runs already earn more than planned (the 0.5.0 pass looks at that), so it is a treat, not the best way to earn. The bot, which doesn't hunt, sinks about 1 in 3.

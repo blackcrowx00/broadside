@@ -21,7 +21,8 @@ export function statWords(data, id, level = 0) {
 export function specialWords(data, id, level = 0) {
   const b = hullBonus(data, id, level);
   return b.pickupPct ? `Picks up from ${b.pickupPct}% further` : b.blastPct ? `Explosions ${b.blastPct}% bigger` : b.goldPct ? `Finds ${b.goldPct}% more gold`
-    : b.spikeDamage ? `Spikes: ${b.spikeDamage} damage to rammers` : b.rerolls ? `${b.rerolls} more reroll each run` : '';
+    : b.spikeDamage ? `Spikes: ${b.spikeDamage} damage to rammers` : b.weaponSlots ? `Room for ${data.slots.weapons + b.weaponSlots} weapons, not ${data.slots.weapons}`
+    : b.ghostHull ? `Sails through rocks and islands${b.hullPerSink ? `, +${b.hullPerSink} hull a sink` : ''}` : b.rerolls ? `${b.rerolls} more reroll each run` : '';
 }
 // What level `n` gives (SHIP-3, SHIP-4), short enough for the button.
 export function levelGives(data, id, n) {
@@ -29,13 +30,13 @@ export function levelGives(data, id, n) {
   if (g.weapon) return `${data.weapons[g.weapon].name} level ${startingWeapons(data, id, n).find(w => w.id === g.weapon).level}`;
   return g.maxHull ? `+${g.maxHull} hull` : g.speedPct ? `+${g.speedPct}% speed` : g.damagePct ? `+${g.damagePct}% damage`
     : g.pickupPct ? `+${g.pickupPct}% pickup reach` : g.blastPct ? `+${g.blastPct}% blast size` : g.goldPct ? `+${g.goldPct}% gold`
-    : g.spikeDamage ? `+${g.spikeDamage} spike damage` : `+${g.rerolls} reroll a run`;
+    : g.spikeDamage ? `+${g.spikeDamage} spike damage` : g.hullPerSink ? `+${g.hullPerSink} hull a sink` : `+${g.rerolls} reroll a run`;
 }
 export const nextWords = (data, v) => (!v.owned || v.levelCost == null ? '' : levelGives(data, v.id, v.level + 1));
 export const levelButton = v => (v.levelCost == null ? 'Top level' : v.levelShort ? `Need ${v.levelShort} more` : `Level ${v.level + 1}: ${v.levelCost}`);
 
 // `v` is one entry of shipsView. The button says why when it is off.
-export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
+export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.why === 'locked' ? 'Beat the boss first' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
 export const priceWords = v => (v.owned ? 'Yours' : coins(v.price));
 
 export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coins(data.hulls[id].price)}?${data.meta.refundHulls ? '' : ' A ship can\'t be sold back.'}`;

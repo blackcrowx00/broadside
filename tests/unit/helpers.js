@@ -1,6 +1,6 @@
 // Shared test helpers: a run with waves off, so a test places its own foes.
 import { DATA } from '../../web/data/index.js';
-import { createRun, step } from '../../web/engine/sim.js';
+import { createRun, step, legSec } from '../../web/engine/sim.js';
 
 export const IDLE = { mx: 0, my: 0 };
 
@@ -39,7 +39,7 @@ export const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
 
 // Take a run (waves off, unsinkable) from the sea to its port: the leg's end, then the buoy.
 export function sailToPort(s) {
-  s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 1;
+  s.legTick = Math.round(legSec(s.data, s.leg) * s.data.sim.tickHz) - 1;
   step(s, IDLE);
   s.ship.x = s.storm.bx; s.ship.y = s.storm.by;
   step(s, IDLE);

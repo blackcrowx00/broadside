@@ -38,7 +38,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { writeFileSync } from 'node:fs';
 import { DATA } from '../web/data/index.js';
-import { createRun, step, running, results, xpToNext, EV } from '../web/engine/sim.js';
+import { createRun, step, running, results, xpToNext, legSec, EV } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
 import { createRecipeBot } from './recipe-bot.js';
 import { cleanRanks } from '../web/engine/shipyard.js';
@@ -117,7 +117,7 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, hullLevel, evolve
   const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec || Object.values(data.foes).some(f => f.splitsInto === t))]);
   const cap = DATA.caps.maxCoverage;
   // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-6 makes it end).
-  const limit = (data.run.legs * (data.leg.durationSec + 120) + 900) * HZ;
+  const limit = (data.run.legs * (Math.max(...data.leg.durationSec) + 120) + 900) * HZ;
   const cycle = Math.round((data.wave.surgeSec + data.wave.lullSec) * HZ);
   const s = createRun(data, { seed, god, leg: start, ranks, hull, hullLevel, ...evolvedStart(evolved) });
   const recipeBot = bot === 'recipe' ? createRecipeBot() : null, inputOf = recipeBot ? recipeBot.input : botInput;
@@ -180,8 +180,8 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, hullLevel, evolve
         lastX = p.x; lastY = p.y; path = 0;
       }
       if (s.leg === 1 && s.legTick === 60 * HZ) { r.levelAt60 = p.level; r.xpAt[60] = xpTotal(); }
-      if (s.leg === 1 && s.legTick === Math.round(data.leg.durationSec * HZ)) { r.levelEndLeg1 = p.level; r.xpAt.leg1 = xpTotal(); }
-      if (s.leg === 2 && s.legTick === Math.round(data.leg.durationSec * HZ)) { r.levelEndLeg2 = p.level; r.xpAt.leg2 = xpTotal(); }
+      if (s.leg === 1 && s.legTick === Math.round(legSec(data, s.leg) * HZ)) { r.levelEndLeg1 = p.level; r.xpAt.leg1 = xpTotal(); }
+      if (s.leg === 2 && s.legTick === Math.round(legSec(data, s.leg) * HZ)) { r.levelEndLeg2 = p.level; r.xpAt.leg2 = xpTotal(); }
       L.level = p.level; L.sunk = p.sunk;
       const c = s.coverage;
       // Which gate is shut this tick: CAP-1 (foe count) or CAP-3 (coverage).

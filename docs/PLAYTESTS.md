@@ -2,6 +2,19 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: leg 1 at 3:30 (0.5.1)
+
+By Corvin, the plain bot, 60 whole runs each on the same seeds, no ranks, ship level 0.
+
+| | Wins | Sunk by leg | Level after leg 1 / leg 2 / at the boss | Doubloons |
+|---|---|---|---|---|
+| Sloop, 0.5.0 (leg 1 of 4:30) | 42% (25) | 0 / 16 / 19 | 15.8 / 25.2 / 36.4 | 95 |
+| Sloop, 0.5.1 (leg 1 of 3:30) | 42% (25) | 0 / 20 / 15 | 13.8 / 22.1 / 34.5 | 77 |
+| Flying Dutchman, 0.5.1 (80 hull) | 35% (21) | 0 / 16 / 23 | 14.7 / 22.1 / 33.3 | 71 |
+
+- The bot wins as often as before, but more of its losses come on leg 2, about two levels lower. A run pays about 18 doubloons less, just under the 80 to 110 target. Nothing was changed for it: the owner asked to leave it for now.
+- Two unsinkable runs (seeds 151461 and 444464) are listed as "never ended". They are weak builds (level 16 and 17) still wearing the fort down when the tool's time ran out; with a ship that can sink, the squall ends such a fight. Both finished in 0.5.0.
+
 ## 2026-12-23: balance pass 3 (0.5.0)
 
 By Corvin, the plain bot, whole runs, no Shipyard ranks, ship level 0. Before: the first 60 seeds. After: the first 120.

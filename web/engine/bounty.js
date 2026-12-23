@@ -10,7 +10,7 @@ export function planBounty(s, sec = null) {
   const b = s.data.bounty, r = s.rng.bounty;
   s.bounty = null;
   if (!b.enabled || !s.waves) return;
-  const leg = b.legs[randInt(r, b.legs.length)], at = ticksOf(s, b.fromSec + rand(r) * (b.toSec - b.fromSec));
+  const leg = b.legs[randInt(r, b.legs.length)], at = ticksOf(s, b.fromSec + rand(r) * (b.toSec[leg - 1] - b.fromSec));
   const a = rand(r) * 2 * Math.PI, name = b.names[randInt(r, b.names.length)];
   // state: 'waiting', 'here', then 'sunk' or 'away'
   s.bounty = { leg: sec == null ? leg : s.leg, at: sec == null ? at : ticksOf(s, sec), a, name, state: 'waiting', uid: 0, until: 0, maxHp: 0 };

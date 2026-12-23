@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA } from '../../web/data/index.js';
 import {
   createRun, step, command, running, spawnFoe, dropGem, dropCoin, dropChest, applyUpgrade, upgradePool,
-  behindWall, bossIndex, shopPrice, shopRerollsLeft, shopBuysLeft, offerInfo, results, doubloonsFor, fingerprint, EV,
+  behindWall, bossIndex, shopPrice, shopRerollsLeft, shopBuysLeft, shopAllLocked, legSec, offerInfo, results, doubloonsFor, fingerprint, EV,
 } from '../../web/engine/sim.js';
 import { botInput, botPort } from '../../web/engine/bot.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons } from '../../web/js/save.js';
@@ -212,6 +212,15 @@ test('RUN-10 there is no mid-run save: the save holds only doubloons, ranks and 
 });
 
 // --- The Storm Front ----------------------------------------------------------
+
+test('RUN-3 leg 1 lasts 3:30 and legs 2 and 3 last 4:30 (the owner, 2026-12-23)', () => {
+  assert.deepEqual([1, 2, 3].map(leg => legSec(DATA, leg)), [210, 270, 270]);
+  for (const leg of [1, 2]) {
+    const s = run(null, { leg, god: true, waves: true }), at = legSec(DATA, leg) * DATA.sim.tickHz;
+    s.legTick = at - 2; step(s, IDLE); assert.equal(s.phase, 'waves');
+    step(s, IDLE); assert.equal(s.phase, 'storm');
+  }
+});
 
 test('STORM-1 at leg.durationSec on any leg but the last the Storm Front begins and normal spawning stops', () => {
   const s = run(d => { d.leg.durationSec = 30; }, { waves: true, god: true });
@@ -530,6 +539,24 @@ test('SHOP-5 Reroll redraws every unlocked offer for shop.rerollBase gold, shop.
   command(s, 'castOff'); toLegEnd(s); reachBuoy(s);
   assert.equal(shopRerollsLeft(s), 1, 'the count resets');
   assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+});
+
+test('SHOP-5 with every offer locked the reroll is refused: no gold is spent and the port\'s reroll is kept', () => {
+  const s = inPort();
+  s.ship.gold = 1000;
+  for (let k = 0; k < DATA.shop.offers; k++) { assert.equal(shopAllLocked(s), false); command(s, 'lock', k); }
+  assert.equal(shopAllLocked(s), true);
+  const before = JSON.stringify([s.ship.gold, s.shop, s.rng]);
+  assert.deepEqual(command(s, 'shopReroll'), { error: 'every offer is locked' });
+  assert.equal(JSON.stringify([s.ship.gold, s.shop, s.rng]), before);
+  command(s, 'lock', 2); // one open again
+  assert.deepEqual(command(s, 'shopReroll'), { ok: true });
+  assert.equal(shopRerollsLeft(s), 0);
+  // A bought spot is one a reroll can fill, so three locked offers and a gap may reroll.
+  const t = inPort(); t.ship.gold = 1000;
+  command(t, 'buy', 0); for (let k = 1; k < DATA.shop.offers; k++) command(t, 'lock', k);
+  assert.deepEqual(command(t, 'shopReroll'), { ok: true });
+  assert.ok(t.shop.offers[0]);
 });
 
 test('SHOP-7 at most shop.buysPerPort upgrades can be bought at a port, rerolled offers included; repairs still work, and the count resets at the next port', () => {

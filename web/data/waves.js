@@ -2,13 +2,12 @@
 // (docs/RULES.md, section 4 and "Starting values").
 export const waves = {
   leg1: {
-    ratePerMin: [1.5, 2.4, 3.3, 4.1, 4.5], // foes per second in a surge, for minutes 0 to 4
+    ratePerMin: [1.5, 2.4, 3.3, 4.1], // foes per second in a surge, for minutes 0 to 3
     mixPerMin: [
       { raider: 100 },
       { raider: 70, shark: 20, seaHorse: 10 },
       { raider: 45, shark: 25, seaHorse: 15, fireShip: 10, moonJelly: 5 },
       { raider: 34, shark: 20, seaHorse: 10, crab: 10, fireShip: 20, moonJelly: 6 },
-      { raider: 24, shark: 25, seaHorse: 10, crab: 10, fireShip: 25, moonJelly: 6 },
     ],
     elitesAtSec: [130, 190],
     elite: 'seaSerpent',

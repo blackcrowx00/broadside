@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, dropGem, targetable, blast, isDiving, fingerprint, command, EV } from '../../web/engine/sim.js';
+import { step, legSec, spawnFoe, dropGem, targetable, blast, isDiving, fingerprint, command, EV } from '../../web/engine/sim.js';
 import { solidAt } from '../../web/engine/terrain.js';
 import { run, ticks, foeIndex, near, sailToPort, IDLE } from './helpers.js';
 
@@ -303,7 +303,7 @@ test('FOE-22 DET-1 at most limits.bombs are in the air; none outlives its leg; t
   assert.equal(lobs, 2, 'one too many is never lobbed');
   const f0 = fingerprint(s); s.bombs.x[0] += 1; assert.notEqual(fingerprint(s), f0);
   const p = calm(); sailToPort(p); assert.equal(p.bombs.n, 0);
-  const q = calm(); q.legTick = DATA.leg.durationSec * HZ - 1; step(q, IDLE); q.ship.x = q.storm.bx; q.ship.y = q.storm.by; bombAt(q, 900, 900);
+  const q = calm(); q.legTick = legSec(DATA, q.leg) * HZ - 1; step(q, IDLE); q.ship.x = q.storm.bx; q.ship.y = q.storm.by; bombAt(q, 900, 900);
   step(q, IDLE); assert.equal(q.bombs.n, 0, 'gone in port');
   bombAt(q, 900, 900); command(q, 'castOff'); assert.equal(q.bombs.n, 0, 'and on the next leg');
 });

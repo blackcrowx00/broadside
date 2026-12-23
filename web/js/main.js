@@ -21,7 +21,7 @@
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty or ?fit is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
-import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
+import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, shopAllLocked, bossIndex, bossAge } from '../engine/sim.js';
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';
 import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
@@ -264,8 +264,8 @@ function renderShop() {
     lock.disabled = !o;
     lock.classList.toggle('on', !!(o && o.locked));
   });
-  $('shopreroll').textContent = left ? `Reroll (${rp} gold)` : 'Reroll used';
-  $('shopreroll').disabled = !left || !buys || rp > p.gold;
+  $('shopreroll').textContent = !left ? 'Reroll used' : shopAllLocked(sim) ? 'All locked' : `Reroll (${rp} gold)`;
+  $('shopreroll').disabled = !left || !buys || shopAllLocked(sim) || rp > p.gold;
   $('repair').textContent = `Repair +${DATA.shop.repairHull} hull (${DATA.shop.repairPrice} gold)`;
   $('repair').disabled = p.hull >= p.maxHull || DATA.shop.repairPrice > p.gold;
 }

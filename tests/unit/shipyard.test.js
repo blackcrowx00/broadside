@@ -1,4 +1,4 @@
-// The Shipyard: META-3 (ranks and costs), META-4 (Refund All), META-5 (ranks in
+// The Shipyard: META-3 (ranks and costs), META-4 (no refunds), META-5 (ranks in
 // a run), META-6 (the save's ranks), RUN-2 and CREW-2 (ranks part), DET-7 with
 // ranks, RUN-8 (test runs and failed saves), and the screen's words and flow.
 import { test } from 'node:test';
@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { createRun, step, command, running, results, fingerprint, applyUpgrade, dropGem, dropPack, dropCrate } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
-import { rankOf, cleanRanks, rankCost, spentOn, buyRank, refundAll, yardView, shipyardBonus } from '../../web/engine/shipyard.js';
+import { rankOf, cleanRanks, rankCost, cleanPaid, buyRank, yardView, shipyardBonus } from '../../web/engine/shipyard.js';
 import { topXp } from '../../web/engine/captain.js';
-import { loadSave, bankDoubloons, changeShipyard, unreadableKeys } from '../../web/js/save.js';
+import { loadSave, bankDoubloons, buyInYard, unreadableKeys } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 import { effectWords, buyWords, costWords, yardMessage, coins } from '../../web/js/shipyard.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -18,6 +18,7 @@ import * as ICONS from '../../web/art/sprites/icons.js';
 import { data, run, near, ticks } from './helpers.js';
 
 const YARD = DATA.meta.shipyard, IDS = Object.keys(YARD), KEY = DATA.save.key;
+const paidIn = paid => Object.entries(paid).reduce((sum, [id, list]) => sum + (YARD[id] ? list.reduce((a, c) => a + c, 0) : 0), 0);
 const MAX = Object.fromEntries(IDS.map(id => [id, YARD[id].maxRanks]));
 // A whole save (META-7) of a captain at the top level (the locks: CPT-4) with these ranks, each paid for at the costs in the table.
 const bankOf = (doubloons, ranks = {}) => ({
@@ -67,25 +68,19 @@ test('META-3 a rank can\'t be bought past maxRanks, without the doubloons, or fo
 
 // --- META-4 ------------------------------------------------------------------
 
-test('META-4 Refund All gives back exactly what was spent and resets every rank, for every order of buying', () => {
+test('META-4 there is no Refund All: nothing in web/ offers one, and what was paid is only a record', () => {
+  for (const f of ['index.html', 'js/save.js', 'js/ships.js', 'js/shipyard.js', 'js/shipyard-ui.js', 'engine/shipyard.js', 'engine/hulls.js', 'engine/fittings.js']) {
+    assert.doesNotMatch(readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8'), /refund(?!ed are dropped)/i, f);
+  }
+  // The record still holds exactly what was paid, for every order of buying.
   for (let k = 0; k < 40; k++) {
     let b = bankOf(150 + 37 * k), spent = 0;
     for (let i = 0; i < 30; i++) { const x = buyRank(DATA, b, IDS[(i * 7 + k * (i + 3)) % IDS.length]); if (!x.error) { b = x.bank; spent += x.cost; } }
     assert.ok(spent > 0);
-    assert.equal(spentOn(DATA, b), spent);
-    const r = refundAll(DATA, b);
-    assert.equal(r.back, spent);
-    assert.equal(r.bank.doubloons, 150 + 37 * k, 'back to where it began');
-    assert.deepEqual(r.bank.ranks, {});
-    assert.equal(refundAll(DATA, r.bank).error, 'nothing', 'a second refund pays nothing');
+    assert.equal(paidIn(cleanPaid(DATA, b)), spent);
+    assert.equal(b.doubloons + spent, 150 + 37 * k);
   }
-  assert.equal(spentOn(DATA, { ranks: MAX }), 400 + 500 + 180 + 135 + 270 + 150 + 300 + 375, 'every rank');
-});
-
-test('META-4 the refund follows meta.refundShare, in whole doubloons', () => {
-  assert.equal(DATA.meta.refundShare, 1);
-  const half = data(d => { d.meta.refundShare = 0.5; });
-  assert.equal(refundAll(half, bankOf(3, { longGlass: 2 })).bank.doubloons, 3 + Math.floor((30 + 45) / 2));
+  assert.equal(paidIn(cleanPaid(DATA, { ranks: MAX })), 400 + 500 + 180 + 135 + 270 + 150 + 300 + 375, 'every rank');
 });
 
 // --- META-5, RUN-2, CREW-2 -----------------------------------------------------
@@ -180,54 +175,45 @@ test('META-6 bad ranks in a save (over the max, negative, unknown, not numbers) 
     assert.equal(s.doubloons, 321, `${what}: doubloons kept`);
     assert.deepEqual(s.ranks, want, what);
     assert.equal(run(null, { ranks }).ship.maxHull, DATA.ship.hull + 10 * (want.hullPlanks || 0), `${what}: a run is safe too`);
-    const b = changeShipyard(st, DATA, 'buy', 'longGlass');
+    const b = buyInYard(st, DATA, 'longGlass');
     assert.equal(b.save.doubloons, 321 - 30, `${what}: still buys`);
   }
-  // Over the max: a refund pays only for ranks that can be bought.
-  assert.equal(refundAll(DATA, bankOf(0, { hullPlanks: 99 })).back, 400);
   assert.equal(rankOf(DATA, { hullPlanks: NaN }, 'hullPlanks'), 0);
   assert.equal(rankOf(DATA, { hullPlanks: 1 }, 'constructor'), 0);
 });
 
-test('META-6 a rank this version doesn\'t know (a newer save) has no effect and is kept through a buy and a refund', () => {
+test('META-6 a rank this version doesn\'t know (a newer save) has no effect and is kept through a buy', () => {
   const st = store({ [KEY]: JSON.stringify({ ...bankOf(100, { newThing: 2 }), version: 4, later: ['kept'] }) });
-  assert.equal(spentOn(DATA, { ranks: cleanRanks(DATA, { newThing: 2 }) }), 0);
-  changeShipyard(st, DATA, 'buy', 'hullPlanks');
+  buyInYard(st, DATA, 'hullPlanks');
   assert.deepEqual(saved(st), { ...bankOf(60, { newThing: 2, hullPlanks: 1 }), version: 4, later: ['kept'] });
-  changeShipyard(st, DATA, 'refund');
-  assert.deepEqual(saved(st), { ...bankOf(100, { newThing: 2 }), version: 4, later: ['kept'] });
 });
 
 test('META-6 every Shipyard change is written at once, and a reload reads the same bank', () => {
   const st = store({ [KEY]: JSON.stringify(bankOf(0)) });
   bankDoubloons(st, DATA, 100);
-  const b = changeShipyard(st, DATA, 'buy', 'hullPlanks');
+  const b = buyInYard(st, DATA, 'hullPlanks');
   assert.deepEqual(saved(st), bankOf(60, { hullPlanks: 1 }));
   assert.deepEqual(loadSave(st, DATA), b.save);
-  assert.equal(changeShipyard(st, DATA, 'buy', 'gunCrew').save.doubloons, 10);
-  const no = changeShipyard(st, DATA, 'buy', 'gunCrew');
+  assert.equal(buyInYard(st, DATA, 'gunCrew').save.doubloons, 10);
+  const no = buyInYard(st, DATA, 'gunCrew');
   assert.deepEqual([no.error, no.short], ['short', 65]);
   assert.deepEqual(saved(st), bankOf(10, { hullPlanks: 1, gunCrew: 1 }), 'a refused buy writes nothing');
   bankDoubloons(st, DATA, 5); // a finished run keeps the ranks
   assert.deepEqual(saved(st), bankOf(15, { hullPlanks: 1, gunCrew: 1 }));
-  assert.equal(changeShipyard(st, DATA, 'refund').back, 90);
-  assert.deepEqual(saved(st), bankOf(105));
 });
 
-test('META-6 if the save can\'t be written, nothing is bought or refunded and the player is told', () => {
+test('META-6 if the save can\'t be written, nothing is bought and the player is told', () => {
   const init = { [KEY]: JSON.stringify(bankOf(100, { gunCrew: 1 })) };
-  for (const cmd of ['buy', 'refund']) {
-    const r = changeShipyard(full(init), DATA, cmd, 'hullPlanks');
-    assert.equal(r.error, 'notSaved');
-    assert.deepEqual(r.save, bankOf(100, { gunCrew: 1 }), 'the bank as it is on the phone');
-    assert.match(yardMessage(DATA, cmd, 'hullPlanks', r), /couldn't save.*storage is full or blocked.*no doubloons/i);
-  }
+  const r = buyInYard(full(init), DATA, 'hullPlanks');
+  assert.equal(r.error, 'notSaved');
+  assert.deepEqual(r.save, bankOf(100, { gunCrew: 1 }), 'the bank as it is on the phone');
+  assert.match(yardMessage(DATA, 'hullPlanks', r), /couldn't save.*storage is full or blocked.*no doubloons/i);
   // Storage that quietly drops the write counts as a failure too.
-  assert.equal(changeShipyard({ ...store(init), setItem() {} }, DATA, 'buy', 'hullPlanks').error, 'notSaved');
-  for (const st of [blocked, null]) assert.equal(changeShipyard(st, DATA, 'buy', 'hullPlanks').error, 'short', 'no bank, nothing breaks');
+  assert.equal(buyInYard({ ...store(init), setItem() {} }, DATA, 'hullPlanks').error, 'notSaved');
+  for (const st of [blocked, null]) assert.equal(buyInYard(st, DATA, 'hullPlanks').error, 'short', 'no bank, nothing breaks');
   // An unreadable save is not touched by a Shipyard change.
   const bad = store({ [KEY]: '{oops' });
-  assert.ok(changeShipyard(bad, DATA, 'buy', 'hullPlanks').error);
+  assert.ok(buyInYard(bad, DATA, 'hullPlanks').error);
   assert.equal(bad.getItem(KEY), '{oops');
   assert.equal(bad.getItem(unreadableKeys(DATA)[0]), null);
 });

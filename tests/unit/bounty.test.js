@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, results, doubloonsFor, fingerprint, recomputeStats, spawnFoe } from '../../web/engine/sim.js';
+import { step, legSec, command, results, doubloonsFor, fingerprint, recomputeStats, spawnFoe } from '../../web/engine/sim.js';
 import { bountyHere, bountyIndex, bountyLeft, bountyWon } from '../../web/engine/bounty.js';
 import { bountyNotice, bountyWords } from '../../web/js/hud.js';
 import { resultText, isTestRun } from '../../web/js/results.js';
@@ -20,13 +20,17 @@ const here = (patch, opts) => { const s = quiet(patch, { bountySec: 0, ...opts }
 const sink = s => { s.foes.hp[bountyIndex(s)] = 0; ticks(s, 1); };
 
 test('BNTY-1 one comes a run, on leg 1 or 2, at a drawn time in the window, with a name; the switch turns it off', () => {
-  const legs = [0, 0, 0, 0], names = new Set(), at = [];
-  for (let seed = 1; seed <= 200; seed++) { const b = quiet(null, { seed }).bounty; legs[b.leg]++; names.add(b.name); at.push(b.at / HZ); }
+  const legs = [0, 0, 0, 0], names = new Set(), at = [], where = [];
+  for (let seed = 1; seed <= 200; seed++) { const b = quiet(null, { seed }).bounty; legs[b.leg]++; names.add(b.name); at.push(b.at / HZ); where.push(b.leg); }
   assert.deepEqual([legs[0], legs[3]], [0, 0]);
   assert.ok(legs[1] > 75 && legs[2] > 75, `${legs}`);
   assert.deepEqual([...names].sort(), [...B.names].sort(), 'every name comes up');
-  assert.ok(Math.min(...at) >= B.fromSec && Math.max(...at) <= B.toSec && Math.max(...at) - Math.min(...at) > 70);
-  assert.ok(B.toSec + B.staySec + C.escapePx / (C.fleeSpeedPxPerSec - 100) < DATA.leg.durationSec + 1, 'gone by the time the leg ends');
+  assert.ok(Math.min(...at) >= B.fromSec && at.every((t, k) => t <= B.toSec[where[k] - 1]));
+  for (const leg of B.legs) {
+    const on = at.filter((_, k) => where[k] === leg);
+    assert.ok(Math.max(...on) - Math.min(...on) > (B.toSec[leg - 1] - B.fromSec) * 0.85, 'spread over the window');
+    assert.ok(B.toSec[leg - 1] + B.staySec + C.escapePx / (C.fleeSpeedPxPerSec - 100) < legSec(DATA, leg) + 1, 'gone by the time the leg ends');
+  }
   assert.equal(quiet(d => { d.bounty.enabled = false; }).bounty, null);
   assert.equal(run(d => { d.bounty.enabled = true; }).bounty, null, 'none without waves');
   // Never a second one.

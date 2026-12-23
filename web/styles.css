@@ -335,8 +335,6 @@ canvas[hidden] { display: none !important; }
 .yardfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; align-self: stretch; min-height: 52px; }
 #yardmsg { flex: 1; text-align: left; font-size: 14px; }
 #yardmsg.failed { padding: 4px 8px; font-weight: 800; background: var(--red-d); border: 2px solid var(--red-l); }
-.yardfoot button { flex: none; }
-#shipyard button.danger { color: var(--sail); background: var(--red); box-shadow: inset 0 -4px 0 var(--red-d), 0 3px 0 var(--ink); }
 #shipyard header .buttons { display: flex; gap: 8px; }
 
 #titleship { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }

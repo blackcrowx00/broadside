@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, fingerprint, command, isDiving, createRun, running, MOVE, SEA_POOLS } from '../../web/engine/sim.js';
+import { step, legSec, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, fingerprint, command, isDiving, createRun, running, MOVE, SEA_POOLS } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { arenaLeft, whirlOpen, closeWhirl } from '../../web/engine/whirl.js';
 import { warn, under } from '../../web/engine/attacks.js';
@@ -40,7 +40,7 @@ test('WHIRL-1 one whirlpool a leg opens at a drawn leg time from fromSec to toSe
     for (let seed = 1; seed <= 60; seed++) at.push(calm(null, { seed, leg, whirlSec: null }).whirl.at / HZ);
     assert.ok(Math.min(...at) >= W.fromSec && Math.max(...at) <= to);
     assert.ok(Math.max(...at) - Math.min(...at) > (to - W.fromSec) * 0.7, 'spread over the window');
-    assert.ok(to + W.openSec <= DATA.leg.durationSec, 'it closes by the time the leg ends');
+    assert.ok(to + W.openSec <= legSec(DATA, leg), 'it closes by the time the leg ends');
   }
   assert.ok(W.fromSec >= 60, 'never in the first minute (the owner, 2026-12-23)');
   // The latest one a leg can draw: open to the leg's last second, and gone as the storm comes, its hoard back up first.
@@ -73,7 +73,7 @@ test('WHIRL-3 it closes after openSec, and at once when the storm or the last bo
   assert.equal(s.legTick - from, W.openSec * HZ);
   for (const leg of [1, DATA.run.legs]) {
     const q = opened(null, { leg });
-    q.legTick = DATA.leg.durationSec * HZ - 1; q.whirl.until = 1e9;
+    q.legTick = legSec(DATA, q.leg) * HZ - 1; q.whirl.until = 1e9;
     step(q, IDLE);
     assert.equal(q.phase, leg === 1 ? 'storm' : 'boss');
     assert.equal(q.whirl, null);

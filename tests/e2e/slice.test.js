@@ -245,7 +245,7 @@ async function walkTavern(page, look) {
 const TOP = topXp(DATA);
 const BANK = { version: 3, captainXp: TOP, doubloons: 0, ranks: {}, hulls: ['junkyardRaft', 'sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' }, paid: { ranks: {}, hulls: {} } };
 // The Shipyard, from the title (META-3, META-4, META-6): nothing banked, some
-// ranks, the confirm step, a refund, every rank, and a save that fails.
+// ranks, every rank, and a save that fails.
 async function walkShipyard(page, lookAt) {
   const look = yardLook(page, lookAt);
   const LOCK = 450; // a screen ignores taps for its first 0.4 s
@@ -257,7 +257,6 @@ async function walkShipyard(page, lookAt) {
   await look('title', ['#title'], 'shipyard-title');
   await enter();
   assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), 8, 'nothing banked: each Buy says how many more');
-  assert.ok(await page.isDisabled('#yardrefund'));
   await look('Shipyard, nothing banked', ['#shipyard'], 'shipyard-empty');
   await leave();
   await put({ doubloons: 214, ranks: { hullPlanks: 2, longGlass: 3 } });
@@ -267,27 +266,16 @@ async function walkShipyard(page, lookAt) {
   assert.deepEqual(await saved(), { ...BANK, doubloons: 164, ranks: { hullPlanks: 2, longGlass: 3, gunCrew: 1 }, paid: { ranks: { hullPlanks: [40, 60], longGlass: [30, 45, 60], gunCrew: [50] }, hulls: {} } }, 'saved at once, with what was paid (META-7)');
   await look('Shipyard after a buy', ['#shipyard'], 'shipyard-bought');
   await sleep(LOCK);
-  await page.tap('#yardrefund');
-  assert.equal((await saved()).doubloons, 164, 'Refund All asks first');
-  await look('Shipyard, Refund All confirm', ['#shipyard'], 'shipyard-refund');
-  await sleep(LOCK);
-  await page.tap('#yardno');
-  await sleep(LOCK);
-  await page.tap('#yardrefund');
-  await sleep(LOCK);
-  await page.tap('#yardyes');
-  assert.deepEqual(await saved(), { ...BANK, doubloons: 164 + 100 + 135 + 50 }, 'every doubloon back');
-  await look('Shipyard after a refund', ['#shipyard']);
-  await sleep(LOCK);
+  assert.doesNotMatch(await page.textContent('#shipyard'), /refund/i, 'META-4 no refunds');
   // Storage full: nothing changes, and the screen says so.
   await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; });
   await page.tap(buy(1));
   assert.match(await page.textContent('#yardmsg'), /Couldn't save.*full or blocked/);
-  assert.equal(await page.textContent('#yardbank'), '449 doubloons to spend');
+  assert.equal(await page.textContent('#yardbank'), '164 doubloons to spend');
   await look('Shipyard, the save failed', ['#shipyard'], 'shipyard-not-saved');
   await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
   await leave();
-  assert.match(await page.textContent('#bank'), /^449 doubloons banked$/);
+  assert.match(await page.textContent('#bank'), /^164 doubloons banked$/);
   // The longest words: every rank owned, and a big bank.
   await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3, blackSpots: 2, seaBiscuits: 3, seaChest: 3 } });
   await enter();
@@ -462,7 +450,7 @@ const leaveArena = async page => {
   await page.evaluate(() => { const s = window.__game.sim; if (s.arena) { if (!s.arena.over) s.arena.ticks = 1e9; } });
   await page.waitForFunction(() => !window.__game.sim.arena);
 };
-const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
 
 for (const phone of PHONES) {
   test(`slice walk, ${phone.name} ${phone.width} × ${phone.height} sideways: every screen fits, 44 px taps, safe areas, no cut-off text, no errors`, async () => {
@@ -603,13 +591,12 @@ for (const phone of PHONES) {
     await yardLook(page, look)('Shipyard from the results', ['#shipyard']);
     const bank = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).doubloons);
     const had = await bank();
-    await page.tap('#yardrefund');
-    await sleep(450);
-    await page.tap('#yardyes');
-    assert.equal(await bank(), had + 100);
+    await page.tap('#yardcards .buy:not(:disabled)');
+    const left = await bank();
+    assert.ok(left < had, 'a rank was bought');
     await page.tap('#yardback');
     await page.waitForSelector('#over:not([hidden])');
-    assert.ok((await page.textContent('#overcoins')).includes(`${had + 100} banked`));
+    assert.ok((await page.textContent('#overcoins')).includes(`${left} banked`));
     await look('results after the Shipyard', ['#over']);
 
     assert.deepEqual(page.remote, [], 'no requests off the local server');
@@ -673,7 +660,7 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   await context.close();
 });
 
-test('saves: a Shipyard buy and a refund survive a reload, also offline, and the next run has the ranks (META-3 to META-6)', async () => {
+test('saves: a Shipyard buy survives a reload, also offline, and the next run has the ranks (META-3 to META-6)', async () => {
   const { context, page } = await open(PHONES[1], '?seed=4242');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 3, hull: 'sloop', captainXp: 100, doubloons: 100, ranks: {} })); });
@@ -693,12 +680,6 @@ test('saves: a Shipyard buy and a refund survive a reload, also offline, and the
   await page.reload(); // the run is lost, the rank is not
   await yard();
   assert.equal(await page.getAttribute('#yardcards .upgrade:nth-child(1) .pips', 'aria-label'), 'Rank 1 of 5');
-  await page.tap('#yardrefund');
-  await sleep(450);
-  await page.tap('#yardyes');
-  await page.reload();
-  await page.waitForSelector('#title:not([hidden])');
-  assert.equal(await page.textContent('#bank'), '100 doubloons banked');
   await context.setOffline(false);
   assert.deepEqual(page.errors, [], 'no page or console errors');
   await context.close();

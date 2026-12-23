@@ -3,7 +3,7 @@ export const bounty = {
   enabled: true,
   legs: [1, 2],       // BNTY-1: which leg, each as likely
   fromSec: 120,       // of that leg
-  toSec: 200,         // latest: they are gone again before the leg ends
+  toSec: [150, 200],  // latest, by leg: they are gone again before the leg ends
   distPx: 210,        // BNTY-2: how far from the ship they appear
   staySec: 45,        // BNTY-4
   reward: 25,         // BNTY-5: doubloons

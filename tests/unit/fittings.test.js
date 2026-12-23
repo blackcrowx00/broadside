@@ -6,8 +6,7 @@ import { DATA } from '../../web/data/index.js';
 import { spawnFoe, results } from '../../web/engine/sim.js';
 import { buyFitting, toggleFitting, fittingsView, fittedOn, cleanFittings, cleanFitted, fittingBonus } from '../../web/engine/fittings.js';
 import { topXp } from '../../web/engine/captain.js';
-import { refundAll, refundValue } from '../../web/engine/shipyard.js';
-import { emptySave, loadSave, migrateSave, changeFittings, changeShipyard } from '../../web/js/save.js';
+import { emptySave, loadSave, migrateSave, changeFittings } from '../../web/js/save.js';
 import { givesWords, costsWords, fitButton, slotWords, fittingsMessage } from '../../web/js/fittings.js';
 import { resultText, isTestRun } from '../../web/js/results.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -107,14 +106,10 @@ test('FIT-6 TERR-3 a Copper Bottom isn\'t slowed by seaweed; foes there still ar
   assert.ok(foe < 30 && near(foe, foe2, 0.01), `${foe}`);
 });
 
-test('FIT-7 META-4 Refund All sells the parts back for what was paid', () => {
-  const b = allOwned(); assert.equal(refundValue(DATA, b), 450);
-  const cheap = data(d => { for (const p of Object.values(d.fittings.parts)) p.price = 10; });
-  const r = refundAll(cheap, b);
-  assert.deepEqual([r.back, r.bank.doubloons, 'fittings' in r.bank], [450, 9999, false]);
-  assert.equal(refundAll(DATA, r.bank).error, 'nothing');
-  const newer = { ...b, fittings: { paid: { ...b.fittings.paid, anchor: 99 }, on: [] } };
-  assert.deepEqual(refundAll(DATA, newer).bank.fittings, { paid: { anchor: 99 }, on: [] }, 'a newer game\'s part stays');
+test('FIT-7 META-4 a part is kept for good, and a newer game\'s part stays in the save', () => {
+  const b = allOwned(), newer = { ...b, fittings: { ...b.fittings, paid: { ...b.fittings.paid, anchor: 99 } } };
+  assert.deepEqual(migrateSave(newer, DATA).fittings, newer.fittings);
+  for (const id of IDS) assert.equal(buyFitting(DATA, b, id).error, 'owned');
 });
 
 test('FIT-8 META-6 the save keeps the parts, is written at once, and survives damage and older games', () => {
@@ -123,8 +118,6 @@ test('FIT-8 META-6 the save keeps the parts, is written at once, and survives da
   assert.equal(changeFittings(st, DATA, 'buy', 'ramBow').save.doubloons, 250);
   changeFittings(st, DATA, 'buy', 'extraSails'); changeFittings(st, DATA, 'fit', 'ramBow');
   assert.deepEqual(loadSave(st, DATA).fittings, { paid: { ramBow: 150, extraSails: 150 }, on: ['extraSails'] });
-  assert.equal(changeShipyard(st, DATA, 'refund').save.doubloons, 400);
-  assert.equal('fittings' in loadSave(st, DATA), false);
   for (const bad of [null, 7, [], { paid: 3, on: 'x' }]) assert.deepEqual(cleanFittings(DATA, bad), { paid: {}, on: [] });
   assert.deepEqual(cleanFittings(DATA, { paid: { ramBow: -4 }, on: ['ramBow', 'extraSails', 'ramBow'] }), { paid: { ramBow: 150 }, on: ['ramBow'] });
   const full = { ...store(bank(400)), setItem() { throw new Error('QuotaExceededError'); } }, r = changeFittings(full, DATA, 'buy', 'ramBow');

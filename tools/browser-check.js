@@ -9,7 +9,7 @@
 // upright doesn't close it), the whole run (the Storm Front banner and the Port
 // Buoy, the port with the Shipwright, the Tavern and Cast Off, the tavern by
 // keyboard and with reduced motion, the boss, Victory, the sunk screen, the results and the banked doubloons), the Shipyard
-// (by keyboard, a double tap, the confirm step, a refund), each leg's own colours (RUN-11: the real pixels, the change at
+// (by keyboard, a double tap), each leg's own colours (RUN-11: the real pixels, the change at
 // Cast Off and nothing painted late), and the game loads and plays offline. It also measures frames per second with a
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
@@ -268,7 +268,7 @@ const buttonsOf = (page, id) => page.$$eval(`#${id} button`, bs => bs.filter(b =
 const inside = (page, id) => page.$$eval(`#${id} h2, #${id} p, #${id} button, #${id} table`, (els) => els.filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed').every(e => {
   const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
 }));
-const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
 if (part('run')) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000`);
@@ -485,7 +485,7 @@ if (part('run')) {
   await page.keyboard.press('Enter');
   await page.waitForSelector('#shipyard:not([hidden])');
   const b = await buttonsOf(page, 'shipyard');
-  ok(b.length === 11 && b.every(x => x.w >= 44 && x.h >= 44), `the Shipyard: ${b.length} buttons all 44 px`);
+  ok(b.length === 10 && b.every(x => x.w >= 44 && x.h >= 44), `the Shipyard: ${b.length} buttons all 44 px`);
   // META-9: every card can be swiped wholly into view, and everything outside the row is on screen.
   const cardsIn = await page.evaluate(() => {
     const row = document.getElementById('yardcards'), all = [...row.children], seen = all.map(c => {
@@ -511,14 +511,10 @@ if (part('run')) {
   await page.setViewportSize({ width: 375, height: 667 }); await sleep(200);
   await page.setViewportSize({ width: 667, height: 375 }); await sleep(LOCK);
   ok(await page.isVisible('#shipyard'), 'turning the phone comes back to the Shipyard');
-  await page.tap('#yardrefund');
-  await sleep(LOCK);
-  ok((await saved()).ranks.hullPlanks === 2 && await page.evaluate(() => document.activeElement.id === 'yardno'), 'Refund All asks first, with "Keep my ranks" in focus');
-  await page.tap('#yardyes');
-  ok((await saved()).doubloons === 150 + 40 + 60 + 270, 'the refund gives every doubloon back');
+  ok(!/refund/i.test(await page.textContent('#shipyard')), 'META-4 nothing on the Shipyard offers a refund');
   await page.tap('#yardback');
   await page.waitForSelector('#title:not([hidden])', { timeout: 2000 }).catch(() => {});
-  ok(await page.isVisible('#title') && (await page.textContent('#bank')) === '520 doubloons banked', 'Back to the title, with the new bank');
+  ok(await page.isVisible('#title') && (await page.textContent('#bank')) === '150 doubloons banked', 'Back to the title, with the new bank');
   ok(page.errors.length === 0, `Shipyard: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }

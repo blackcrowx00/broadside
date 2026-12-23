@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { topXp, levelAt } from '../../web/engine/captain.js';
 import { step, command, spawnFoe } from '../../web/engine/sim.js';
-import { emptySave, loadSave, changeShips, changeShipyard, playtestStorage } from '../../web/js/save.js';
+import { emptySave, loadSave, changeShips, buyInYard, playtestStorage } from '../../web/js/save.js';
 import { playtestOff, playtestOn, playtestOpts, playtestWords, STARTS } from '../../web/js/playtest.js';
 import { isTestRun, finishRun } from '../../web/js/results.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -49,7 +49,7 @@ test('TEST-4 the real save is never written while it is on, and is back as it wa
   st.useCopy(true);
   assert.equal(loadSave(st, DATA).doubloons, DATA.playtest.doubloons);
   assert.equal(changeShips(st, DATA, 'buy', 'flyingDutchman').error, undefined, 'HULL-14 every ship can be tried');
-  changeShips(st, DATA, 'buy', 'frigate'); changeShips(st, DATA, 'level', 'frigate'); changeShips(st, DATA, 'sail', 'storm'); changeShipyard(st, DATA, 'buy', 'gunCrew');
+  changeShips(st, DATA, 'buy', 'frigate'); changeShips(st, DATA, 'level', 'frigate'); changeShips(st, DATA, 'sail', 'storm'); buyInYard(st, DATA, 'gunCrew');
   assert.deepEqual([loadSave(st, DATA).hull, loadSave(st, DATA).hullLevels.frigate], ['frigate', [60]], 'the copy works like a save');
   const o = playtestOpts(DATA, BASE, on({ rich: true })), s = run(null, o); s.goldEarned = 900; command(s, 'quit');
   assert.ok(isTestRun(o));
@@ -74,7 +74,7 @@ test('TEST-7 CPT-4 "Everything open" puts the copy at the top level, and your ow
   assert.equal(changeShips(st, DATA, 'buy', 'frigate').error, 'locked');
   st.useCopy(false, true);
   assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 20);
-  assert.equal(changeShips(st, DATA, 'buy', 'frigate').error, undefined); assert.equal(changeShipyard(st, DATA, 'buy', 'blackSpots').error, undefined);
+  assert.equal(changeShips(st, DATA, 'buy', 'frigate').error, undefined); assert.equal(buyInYard(st, DATA, 'blackSpots').error, undefined);
   assert.equal(real.getItem(KEY), before);
   st.useReal(); assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 2);
   st.useCopy(true, false); assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 2, 'money alone opens nothing');

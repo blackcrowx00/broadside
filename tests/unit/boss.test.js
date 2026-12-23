@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
+import { createRun, step, legSec, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { stageOf, attackLimit } from '../../web/engine/fort.js';
 import { under } from '../../web/engine/attacks.js';
@@ -501,7 +501,7 @@ test('BOSS-7 the squall\'s words in the place of the boss\'s name, to the tick; 
 
 test('BOSS-7 a run started at a boss age (?boss=) is on the last leg at that age, and is never banked', () => {
   const s = createRun(DATA, { seed: 3, bossAge: 415 });
-  assert.deepEqual([s.leg, s.phase, bossAge(s), s.legTick], [DATA.run.legs, 'boss', T(415), T(DATA.leg.durationSec + 415)]);
+  assert.deepEqual([s.leg, s.phase, bossAge(s), s.legTick], [DATA.run.legs, 'boss', T(415), T(legSec(DATA, s.leg) + 415)]);
   assert.ok(bossIndex(s) >= 0);
   assert.equal(isTestRun({ bossAge: 0 }), true);
   assert.equal(isTestRun({ bossAge: null }), false);

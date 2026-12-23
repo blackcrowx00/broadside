@@ -247,12 +247,15 @@ export function createRun(data, opts = {}) {
     const age = toTicks(data, Math.max(0, Number(opts.bossAge) || 0));
     s.leg = data.run.legs;
     refreshTerrain(s);
-    s.legTick = toTicks(data, data.leg.durationSec) + age;
+    s.legTick = toTicks(data, legSec(data, s.leg)) + age;
     meetBoss(s);
     s.boss.born = s.tick - age;
   }
   return s;
 }
+
+// RUN-3: how long a leg's sea phase lasts. A single number (tests) means every leg.
+export const legSec = (data, leg) => { const v = data.leg.durationSec; return Array.isArray(v) ? v[Math.min(leg, v.length) - 1] : v; };
 
 // --- Stats (CREW-2 to CREW-4) -----------------------------------------------
 
@@ -645,7 +648,7 @@ export function dropCrate(s, x, y) {
 function flotsamTick(s) {
   const d = s.data, hz = tickHz(s), ticks = Math.round(d.flotsam.everySec * hz);
   if (s.phase === 'storm' || s.phase === 'boss' || ticks <= 0 || s.legTick % ticks !== 0) return;
-  if (s.legTick >= Math.round(d.leg.durationSec * hz)) return; // STORM-1, BOSS-8 first
+  if (s.legTick >= Math.round(legSec(d, s.leg) * hz)) return; // STORM-1, BOSS-8 first
   const a = rand(s.rng.sea) * 2 * Math.PI; // HEAL-3: a direction, then a distance
   const r = d.flotsam.minDistPx + rand(s.rng.sea) * (d.flotsam.maxDistPx - d.flotsam.minDistPx);
   const x = s.ship.x + Math.cos(a) * r, y = s.ship.y + Math.sin(a) * r, o = pushOut(s, x, y, d.flotsam.radiusPx); // TERR-6
@@ -1627,6 +1630,9 @@ export const shopBuysLeft = s => Math.max(0, s.data.shop.buysPerPort - (s.shop ?
 // SHOP-5: how many rerolls are left at this port.
 export const shopRerollsLeft = s => Math.max(0, s.data.shop.rerollsPerPort - (s.shop ? s.shop.rerolls : 0));
 
+// SHOP-5: with every offer locked a reroll would draw nothing, so it is refused.
+export const shopAllLocked = s => !!s.shop && s.shop.offers.every((o, k) => o && s.shop.locked[k]);
+
 // An offer as the Shipwright screen shows it: can it be bought now (LVL-10: the
 // pool and slot rules still hold; GOLD-3: never for more gold than the ship has)?
 export function offerInfo(s, k) {
@@ -1684,6 +1690,7 @@ function portCommand(s, cmd, arg) {
       const price = d.shop.rerollBase;
       if (shopBuysLeft(s) <= 0) return { error: 'no buys left at this port' };
       if (shopRerollsLeft(s) <= 0) return { error: 'no reroll left at this port' };
+      if (shopAllLocked(s)) return { error: 'every offer is locked' };
       if (price > p.gold) return { error: 'not enough gold' };
       p.gold -= price;
       sh.rerolls++;
@@ -1839,7 +1846,7 @@ export function step(s, input) {
   } else if (s.ship.hull <= 0 && !s.god) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
-  if (s.phase === 'waves' && s.legTick >= Math.round(d.leg.durationSec * tickHz(s))) {
+  if (s.phase === 'waves' && s.legTick >= Math.round(legSec(d, s.leg) * tickHz(s))) {
     if (s.leg < d.run.legs) startStorm(s); else meetBoss(s);
   } else if (s.phase === 'storm' && Math.hypot(s.ship.x - s.storm.bx, s.ship.y - s.storm.by) <= d.storm.buoyRadiusPx) endLeg(s); // STORM-6
   // CHEST-4: play pauses for a reveal (a level-up waits behind it); LVL-1: then the picker. A leg

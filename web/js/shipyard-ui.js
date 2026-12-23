@@ -1,9 +1,8 @@
 // The Shipyard screen (META-3 to META-6), opened from the title and the
-// results. It shows the bank, buys ranks and refunds them all (after a confirm
-// step). Every change is saved before it shows (save.js); if the save fails,
+// results. It shows the bank, buys ranks, for good (META-4). Every change is saved before it shows (save.js); if the save fails,
 // nothing changes and the screen says so. The words are in shipyard.js.
-import { yardView, refundValue } from '../engine/shipyard.js';
-import { changeShipyard, loadSave } from './save.js';
+import { yardView } from '../engine/shipyard.js';
+import { buyInYard, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
 import { setIcon, iconFor } from './icons.js';
@@ -17,7 +16,6 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
   const lock = createLock(data.levelUp.inputLockSec);
   const nowSec = () => performance.now() / 1000;
   const ready = () => flow.mode === 'shipyard' && lockAllows(lock, nowSec());
-  let asking = false; // the Refund All confirm step is up
   let message = '', failed = false;
 
   const cards = yardView(data, getSave()).map(({ id, name, max }) => {
@@ -27,7 +25,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
     const pips = el('span', 'pips'); pips.setAttribute('role', 'img');
     for (let k = 0; k < max; k++) pips.append(el('span', 'pip'));
     const now = el('span', 'what'), next = el('span', 'what next'), cost = el('span', 'cost'), buy = el('button', 'buy');
-    buy.addEventListener('click', () => change('buy', id));
+    buy.addEventListener('click', () => change(id));
     card.append(icon, title, pips, now, next, cost, buy);
     setIcon(icon, iconFor({ id }));
     $('yardcards').append(card);
@@ -35,7 +33,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
   });
 
   function render() {
-    const save = getSave(), back = refundValue(data, save);
+    const save = getSave();
     $('yardbank').textContent = `${coins(save.doubloons)} to spend`;
     yardView(data, save).forEach((v, k) => {
       const c = cards[k];
@@ -48,21 +46,15 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
       c.buy.disabled = !v.canBuy;
       c.buy.setAttribute('aria-label', v.canBuy ? `Buy ${v.name} rank ${v.rank + 1} for ${coins(v.cost)}` : `${v.name}: ${buyWords(v)}`);
     });
-    $('yardmsg').textContent = asking ? `Refund every rank, ship level and fitting? You get ${coins(back)} back.` : message || 'Ranks last for good and help every new run.';
-    $('yardmsg').classList.toggle('failed', failed && !asking);
-    $('yardrefund').hidden = asking;
-    $('yardrefund').disabled = !back;
-    $('yardrefund').textContent = back ? `Refund All (${back})` : 'Refund All: nothing to refund';
-    $('yardyes').hidden = $('yardno').hidden = !asking;
-    $('yardyes').textContent = `Yes, refund ${back}`;
+    $('yardmsg').textContent = message || 'Ranks last for good and help every new run.';
+    $('yardmsg').classList.toggle('failed', failed);
   }
 
-  function change(cmd, id) {
+  function change(id) {
     if (!ready()) return;
-    const r = changeShipyard(storage, data, cmd, id);
+    const r = buyInYard(storage, data, id);
     setSave(r.save);
-    asking = false;
-    message = yardMessage(data, cmd, id, r);
+    message = yardMessage(data, id, r);
     failed = r.error === 'notSaved';
     lockOpen(lock, nowSec());
     render();
@@ -70,16 +62,6 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
     const at = document.activeElement;
     if (!at || at === document.body || at.disabled || !at.offsetParent) $('yardback').focus({ preventScroll: true });
   }
-  function ask(on) {
-    if (!ready()) return;
-    asking = on;
-    lockOpen(lock, nowSec());
-    render();
-    $(on ? 'yardno' : 'yardrefund').focus({ preventScroll: true });
-  }
-  $('yardrefund').addEventListener('click', () => ask(true));
-  $('yardno').addEventListener('click', () => ask(false));
-  $('yardyes').addEventListener('click', () => change('refund'));
   $('yardback').addEventListener('click', () => flowEvent(flow, 'shipyardBack')); // always works
 
   return {
@@ -87,7 +69,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
     open() {
       if (flowEvent(flow, 'shipyard') !== 'shipyard') return;
       setSave(loadSave(storage, data)); // what the phone holds now
-      asking = failed = false;
+      failed = false;
       message = '';
       lockOpen(lock, nowSec());
       render();

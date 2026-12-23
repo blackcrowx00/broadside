@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, applyUpgrade, upgradePool, recomputeStats, weaponStats, evolvedStats, dropGem, dropCoin, xpToNext, command, EV } from '../../web/engine/sim.js';
+import { step, legSec, spawnFoe, applyUpgrade, upgradePool, recomputeStats, weaponStats, evolvedStats, dropGem, dropCoin, xpToNext, command, EV } from '../../web/engine/sim.js';
 import { run, ticks, foeIndex, countEvents, near, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz;
@@ -198,7 +198,7 @@ test('CREW-7 Iron Figurehead: touch damage and shots, the boss\'s included, do h
   const s = run();
   hold(s);
   take(s, 'ironFigurehead', 5);
-  s.legTick = Math.round(DATA.leg.durationSec * HZ) - 1;
+  s.legTick = Math.round(legSec(DATA, s.leg) * HZ) - 1;
   step(s, IDLE);
   s.storm.wall = s.ship.x * s.storm.ux + s.ship.y * s.storm.uy + 50;
   const h = s.ship.hull;

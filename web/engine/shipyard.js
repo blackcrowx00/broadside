@@ -1,11 +1,9 @@
-// The Shipyard (docs/RULES.md, section 8: META-3 to META-5): permanent ranks
+// The Shipyard (docs/RULES.md, section 8: META-3 and META-5): permanent ranks
 // bought with doubloons between runs. Pure: every function takes the bank
 // ({ doubloons, ranks: { upgradeId: rank }, ... }) and returns a new one, never
 // changing the old; any other keys in the bank are carried along untouched.
 // The numbers are in web/data/meta.js. web/js/save.js writes the result.
 import { levelAt, yardOpensAt } from './captain.js';
-import { paidForHulls, returnHulls, paidForLevels, returnLevels } from './hulls.js';
-import { paidForFittings, returnFittings } from './fittings.js';
 
 const yardOf = data => (data.meta && data.meta.shipyard) || {};
 const has = (data, id) => Object.hasOwn(yardOf(data), id);
@@ -44,11 +42,11 @@ function unrecordedCost(data, id, r) {
   return old ? old[0] + old[1] * (r - 1) : rankCost(data, id, r);
 }
 
-// META-4, META-7: what was paid for each rank owned, first rank first, from the
+// META-7: what was paid for each rank owned, first rank first, from the
 // save's record `paid.ranks` ({ upgradeId: [40, 60] }). It always covers exactly
 // the ranks: ranks bought in an older game have no price in it and get theirs
-// here, and prices of ranks refunded there are dropped. `raw` is the bank as it
-// was read: ranks over a maxRanks lowered since still give back what they cost.
+// here, and prices of ranks an older game refunded are dropped. `raw` is the bank as it
+// was read: ranks over a maxRanks lowered since keep their price. Only a record: nothing is ever paid back.
 export function cleanPaid(data, raw) {
   const rec = raw.paid && typeof raw.paid === 'object' ? raw.paid.ranks : null;
   const known = rec && typeof rec === 'object' && !Array.isArray(rec) ? rec : {};
@@ -63,14 +61,6 @@ export function cleanPaid(data, raw) {
   return out;
 }
 
-// The doubloons spent on the ranks in a bank (META-4): what was paid, not today's prices.
-export function spentOn(data, bank) {
-  const paid = cleanPaid(data, bank);
-  let sum = 0;
-  for (const id in yardOf(data)) for (const cost of paid[id] || []) sum += cost;
-  return sum;
-}
-
 // META-3: buy the next rank. { bank, cost, rank }, or { error }: 'unknown',
 // 'max' (every rank owned), 'locked' (its captain level isn't reached, CPT-4) or 'short' (with how many doubloons are missing).
 export function buyRank(data, bank, id) {
@@ -82,19 +72,6 @@ export function buyRank(data, bank, id) {
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
   const paid = cleanPaid(data, bank);
   return { bank: { ...bank, doubloons: bank.doubloons - cost, ranks: { ...cleanRanks(data, bank.ranks), [id]: rank }, paid: { ...bank.paid, ranks: { ...paid, [id]: [...(paid[id] || []), cost] } } }, cost, rank };
-}
-
-// What Refund All would pay now (META-4): ranks, ship levels (SHIP-5) and fittings (FIT-7). Hulls count only if meta.refundHulls is on (HULL-5).
-const spentInAll = (data, bank) => spentOn(data, bank) + paidForLevels(data, bank) + paidForFittings(data, bank) + (data.meta.refundHulls ? paidForHulls(data, bank) : 0);
-export const refundValue = (data, bank) => Math.floor(spentInAll(data, bank) * data.meta.refundShare);
-
-// META-4, SHIP-5: every rank and ship level back to 0, the fittings gone and the doubloons returned. { bank, back } or { error: 'nothing' }.
-export function refundAll(data, bank) {
-  if (!spentInAll(data, bank)) return { error: 'nothing' };
-  const back = refundValue(data, bank), ranks = cleanRanks(data, bank.ranks), paid = cleanPaid(data, bank);
-  for (const id in yardOf(data)) { delete ranks[id]; delete paid[id]; }
-  const next = returnFittings(data, returnLevels(data, { ...bank, doubloons: bank.doubloons + back, ranks, paid: { ...bank.paid, ranks: paid } }));
-  return { bank: data.meta.refundHulls ? returnHulls(data, next) : next, back };
 }
 
 // META-5, RUN-2: the bonuses these ranks give, as crew-style effect keys (CREW-2).

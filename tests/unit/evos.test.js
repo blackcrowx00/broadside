@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe, dropGem, dropCoin, dropChest, weaponStats, applyUpgrade, upgradePool, results, isDiving, EV } from '../../web/engine/sim.js';
+import { step, legSec, command, spawnFoe, dropGem, dropCoin, dropChest, weaponStats, applyUpgrade, upgradePool, results, isDiving, EV } from '../../web/engine/sim.js';
 import { chestText } from '../../web/js/chest.js';
 import { iconFor } from '../../web/js/icons.js';
 import * as ICONS from '../../web/art/sprites/icons.js';
@@ -24,7 +24,7 @@ const setHp = (s, uid, hp) => { s.foes.hp[at(s, uid)] = hp; };
 const put = (s, type, x, y, hp) => { const u = spawnFoe(s, type, x, y); if (hp) setHp(s, u, hp); return u; };
 const dive = (s, uid) => { s.foes.timer[at(s, uid)] = F.mermaid.diveEverySec; }; // under water from the next tick
 const hooked = (s, uid) => s.foes.pull[at(s, uid)] > 0;
-const storm = s => { s.legTick = T(DATA.leg.durationSec) - 1; step(s, IDLE); assert.equal(s.phase, 'storm'); };
+const storm = s => { s.legTick = T(legSec(DATA, s.leg)) - 1; step(s, IDLE); assert.equal(s.phase, 'storm'); };
 const maxed = (s, id) => {
   if (!s.weapons.some(w => w.id === id)) assert.deepEqual(applyUpgrade(s, { kind: 'newWeapon', id }), { ok: true });
   while (s.weapons.find(w => w.id === id).level < DATA.weapons.maxLevel) applyUpgrade(s, { kind: 'weaponLevel', id });

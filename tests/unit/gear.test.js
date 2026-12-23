@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe, dropCrate, weaponStats, applyUpgrade, results, fingerprint, isDiving, EV } from '../../web/engine/sim.js';
+import { step, legSec, command, spawnFoe, dropCrate, weaponStats, applyUpgrade, results, fingerprint, isDiving, EV } from '../../web/engine/sim.js';
 import { run, ticks, foeIndex, countEvents, near, sailToPort, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz, W = DATA.weapons, F = DATA.foes, DEG = Math.PI / 180;
@@ -21,7 +21,7 @@ const dive = (s, uid) => { s.foes.timer[at(s, uid)] = F.mermaid.diveEverySec; };
 const hooked = (s, uid) => s.foes.pull[at(s, uid)] > 0;
 const aboard = s => Array.from({ length: s.boarders.n }, (_, i) => s.boarders.uid[i]).sort((a, b) => a - b);
 // The leg's storm, with the wall far behind.
-const storm = s => { s.legTick = T(DATA.leg.durationSec) - 1; step(s, IDLE); assert.equal(s.phase, 'storm'); };
+const storm = s => { s.legTick = T(legSec(DATA, s.leg)) - 1; step(s, IDLE); assert.equal(s.phase, 'storm'); };
 
 test('GUN-2 GUN-15 GUN-16 GUN-17 the level tables: stats at every level', () => {
   const table = (id, keys, rows) => rows.forEach((want, k) => {

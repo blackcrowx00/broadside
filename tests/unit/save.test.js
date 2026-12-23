@@ -1,12 +1,11 @@
 // META-7, CPT-8: the version 3 save. Moving an older save up, broken and partly
 // unknown saves, an older cached game (the real 0.2.4 code, in tests/fixtures/)
-// using a version 3 save, and META-4 at the prices really paid.
+// using a version 3 save, and the record of the prices really paid.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { topXp } from '../../web/engine/captain.js';
-import { loadSave, isOldSave, migrateSave, emptySave, bankDoubloons, changeShipyard, changeShips } from '../../web/js/save.js';
-import { spentOn, refundAll, refundValue } from '../../web/engine/shipyard.js';
+import { loadSave, isOldSave, migrateSave, emptySave, bankDoubloons, buyInYard, changeShips } from '../../web/js/save.js';
 import * as OLD from '../fixtures/save-0.2.4/js/save.js';
 import * as OLD_META from '../fixtures/save-0.2.4/data/meta.js';
 import { data } from './helpers.js';
@@ -32,8 +31,7 @@ test('CPT-8 a save from before the captain levels keeps its doubloons and paint;
     assert.equal(isOldSave(st, DATA), true);
     assert.deepEqual(loadSave(st, DATA), want);
     assert.equal(st.map.size, 1, 'only looking changes nothing on the phone'); assert.equal(st.getItem(KEY), raw);
-    assert.equal(refundValue(DATA, loadSave(st, DATA)), 0, 'nothing left to refund');
-    for (const change of [x => bankDoubloons(x, DATA, 12), x => changeShips(x, DATA, 'sail', 'storm'), x => changeShipyard(x, DATA, 'buy', 'hullPlanks')]) {
+    for (const change of [x => bankDoubloons(x, DATA, 12), x => changeShips(x, DATA, 'sail', 'storm'), x => buyInYard(x, DATA, 'hullPlanks')]) {
       const x = store(old); if (change(x).error) continue;
       assert.equal(x.getItem(DATA.save.asideKey), raw, 'the old save is kept aside, whole');
       assert.equal(isOldSave(x, DATA), false);
@@ -73,31 +71,29 @@ test('META-7 an unknown or unowned picked hull becomes the raft, an unknown colo
   for (const [bad, want] of cases) assert.deepEqual(migrateSave({ ...base, ...bad }, DATA), { ...base, ...bad, ...want }, JSON.stringify(bad));
 });
 
-test('META-7 META-4 a broken record of what was paid never costs a doubloon or a rank: a rank with no price gets the old games\' price', () => {
+test('META-7 a broken record of what was paid never costs a doubloon or a rank: a rank with no price gets the old games\' price', () => {
   const base = { version: 3, doubloons: 10, ranks: { hullPlanks: 2, longGlass: 1 }, ...NEW };
   for (const paid of [undefined, null, 7, 'x', [], { ranks: null }, { ranks: [] }, { ranks: { hullPlanks: 'x' } }, { ranks: { hullPlanks: [-5, 1.5], longGlass: [null] } }, { ranks: { hullPlanks: ['40', 1e300] } }, { hulls: { brigantine: -1, frigate: 'x' } }]) {
     const s = migrateSave({ ...base, paid }, DATA), what = JSON.stringify(paid);
     assert.deepEqual([s.doubloons, s.ranks, s.paid], [10, base.ranks, { ranks: { hullPlanks: [40, 60], longGlass: [30] }, hulls: {} }], what);
-    assert.equal(refundAll(DATA, s).bank.doubloons, 140, what);
   }
 });
 
-test('META-4 later price changes can\'t cost or gift anyone doubloons: a refund gives back what was paid', () => {
+test('META-7 later price changes never touch the record of what was paid', () => {
   // Ranks with no record of what was paid, read only after the prices changed.
   const v1 = { version: 3, doubloons: 5, ranks: { hullPlanks: 3, spareCharts: 1 } };
-  assert.equal(refundAll(dearer, loadSave(store(v1), dearer)).bank.doubloons, 5 + 40 + 60 + 80 + 60);
+  assert.deepEqual(loadSave(store(v1), dearer).paid.ranks, { hullPlanks: [40, 60, 80], spareCharts: [60] });
   // Ranks bought before and after.
   const st = store({ version: 3, doubloons: 1000, ranks: {} });
-  changeShipyard(st, DATA, 'buy', 'gunCrew');
-  assert.equal(changeShipyard(st, dearer, 'buy', 'gunCrew').cost, 150 + 32, 'a new rank costs the new price');
+  buyInYard(st, DATA, 'gunCrew');
+  assert.equal(buyInYard(st, dearer, 'gunCrew').cost, 150 + 32, 'a new rank costs the new price');
   assert.deepEqual(saved(st).paid.ranks, { gunCrew: [50, 182] });
-  for (const d of [DATA, dearer]) { const x = store(st.getItem(KEY)); changeShipyard(x, d, 'refund'); assert.equal(saved(x).doubloons, 1000); }
-  // A lower maxRanks still pays back the ranks above it.
+  // A lower maxRanks keeps the prices of the ranks above it.
   const fewer = data(d => { d.meta.shipyard.hullPlanks.maxRanks = 2; });
   const five = { ...emptySave(DATA), ranks: { hullPlanks: 5 }, paid: { ranks: { hullPlanks: [40, 60, 80, 100, 120] }, hulls: {} } };
   const cut = store(five); bankDoubloons(cut, fewer, 1); bankDoubloons(cut, fewer, 1);
   assert.equal(saved(cut).ranks.hullPlanks, 2);
-  assert.equal(refundAll(fewer, loadSave(cut, fewer)).back, 400);
+  assert.deepEqual(saved(cut).paid.ranks.hullPlanks, [40, 60, 80, 100, 120]);
 });
 
 test('META-7 the old games\' prices are what 0.2.4 really charged', () => {
@@ -119,13 +115,12 @@ test('META-7 an older cached game (the real 0.2.4 save code) can bank, buy and r
   for (const d of [DATA, dearer]) {
     const s = loadSave(st, d);
     assert.deepEqual([s.doubloons, s.ranks, s.paid.ranks], [880 - 90, { hullPlanks: 2, longGlass: 1 }, { hullPlanks: [40, 60], longGlass: [30] }]);
-    assert.equal(spentOn(d, s), 130);
   }
   // The old game refunds: its own prices, and the stale record is dropped here.
   OLD.changeShipyard(st, OLD_DATA, 'refund');
   assert.deepEqual(kept(), want);
   const s = loadSave(st, DATA);
-  assert.deepEqual([s.doubloons, s.ranks, s.paid.ranks, refundValue(DATA, s)], [920, {}, {}, 0], 'nothing can be refunded twice');
+  assert.deepEqual([s.doubloons, s.ranks, s.paid.ranks], [920, {}, {}], 'the ranks and their record go together');
 });
 
 test('META-7 a save that can\'t be read is kept aside before a hull or paint change replaces it', () => {

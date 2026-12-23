@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe, dropCrate, weaponStats, applyUpgrade, results, EV } from '../../web/engine/sim.js';
+import { step, legSec, command, spawnFoe, dropCrate, weaponStats, applyUpgrade, results, EV } from '../../web/engine/sim.js';
 import { run, ticks, foeIndex, countEvents, near, sailToPort, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz, DT = 1 / HZ, W = DATA.weapons, F = DATA.foes, DEG = Math.PI / 180;
@@ -355,7 +355,7 @@ test('GUN-14 a foe the chain sinks drops its loot; a slowed foe behind the storm
   assert.deepEqual([s.ship.sunk, s.gems.n, s.coins.n], [1, 1, 1]);
   const t = run(still, { god: true });
   hold(t);
-  t.legTick = Math.round(DATA.leg.durationSec * HZ) - 1;
+  t.legTick = Math.round(legSec(DATA, t.leg) * HZ) - 1;
   step(t, IDLE);
   assert.equal(t.phase, 'storm');
   const u = spawnFoe(t, 'raider', t.ship.x - t.storm.ux * 210, t.ship.y - t.storm.uy * 210);

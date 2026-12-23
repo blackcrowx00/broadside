@@ -104,16 +104,13 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await sleep(100);
     ok(await page.evaluate(() => document.getElementById('titleship').dataset.shown === 'brigantine:crimson:gold' && window.__game.renderer.info.ship === 'brigantine:crimson:gold'), 'the title shows the picked ship in its paint');
     await shot(page, 'title');
-    // The Shipyard's way in, and Refund All leaves the ship (HULL-5).
+    // The Shipyard's way in.
     await page.tap('#title [data-yard]');
     await sleep(LOCK);
     await page.tap('#shipyard [data-ships]');
     await page.waitForSelector('#ships:not([hidden])');
     await page.tap('#shipsback');
     await page.waitForSelector('#shipyard:not([hidden])');
-    await page.tap('#yardrefund'); await sleep(LOCK); await page.tap('#yardyes');
-    s = await saved();
-    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 3, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
     await page.tap('#yardback');
     // The next run sails it, and the results name it.
     await page.tap('[data-leg="1"]');

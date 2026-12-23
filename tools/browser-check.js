@@ -71,13 +71,16 @@ async function clearPicker(page) {
 }
 // What the sea is really drawn in: the commonest colour on the canvas, the palette whose deep water
 // it is, and how many pixels are in none of that palette's colours. Allowed besides: white (the hit flash)
-// and the sunny colours of the ship and the gems, which never change (RUN-11).
+// and the sunny colours of the ship and the gems, which never change (RUN-11). A Mortar shell's see-through
+// shadow mixes two colours into a new one, so it waits until none is in the air.
 const seaLook = page => page.evaluate(async () => {
   const { PALETTES, LEGEND } = await import('./art/palettes.js');
   const { gemSmall, gemMedium, gemLarge } = await import('./art/sprites/pickups.js');
   const { dressShip } = await import('./js/ship-sprites.js'), g = window.__game;
   const grids = [...dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint).jobs.map(j => j[0]), ...[gemSmall, gemMedium, gemLarge].flatMap(s => s.frames)];
   const steady = [...new Set(grids.flat().join(''))].filter(ch => ch !== '.').map(ch => PALETTES.sunny.colors[LEGEND[ch]]);
+  const frame = () => new Promise(done => requestAnimationFrame(done));
+  for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
   const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
   const n = new Map();
   for (const v of px) n.set(v, (n.get(v) || 0) + 1);

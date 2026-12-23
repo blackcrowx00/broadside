@@ -96,6 +96,7 @@ export function common(id, ids) {
 }
 
 // A way out of `n` warnings in a row, `every` ticks apart: a course for each, held a while, as a player steers anew each time.
+// It may go back on an earlier course knowing what comes next, which a player can't: it proves a way out exists, not that it is easy.
 export function rowOut(what, make, every, n, done) {
   const go = list => {
     const s = make(), h = s.ship.hull;

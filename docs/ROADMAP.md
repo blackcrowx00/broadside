@@ -123,7 +123,7 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.1 Four foes: War Drummer, Bomb Barge, Snapper Turtle, Crab Nest (FOE-21 to FOE-24; branch `agent/tern/four-foes`).
 - [x] 0.4.2 The whirlpool, with the Kraken as its first boss, and the round arena and boss attacks the next fight will share (WHIRL and KRAK rules; branch `agent/tern/whirlpool`). Fort Barnacle stays the last boss.
 - [x] 0.4.3 Fort Barnacle's new fight (the owner, 2026-12-22; branch `agent/tern/fort-barnacle`): the round arena, five attacks that show on the water first, and three stages by its health (BOSS-8 to BOSS-25 in `docs/RULES.md`). `?boss=0` starts a test run at the fight.
-- [ ] Then the Ghost Admiral (may become Davy Jones), as a whirlpool boss.
+- [ ] Then the Ghost Admiral (may become Davy Jones), as a whirlpool boss. Rules draft: `docs/ghost-admiral-rules.md`.
 - [ ] 0.4.4 Schooner, Bomb Ketch and ship levels.
 - [ ] 0.4.5 Junkyard Raft, Turtle Ship and more Shipyard ranks.
 - [ ] 0.4.6 Bounty Captain, and Fittings (parts swapped before a run).

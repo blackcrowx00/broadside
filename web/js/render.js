@@ -5,12 +5,12 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, bossAge, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
+import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
-import { buoyArrow, bossWords } from './hud.js';
+import { buoyArrow } from './hud.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
@@ -31,6 +31,7 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   // Heron's Content art: the harpoon's flight out and how long a hook with nothing to drag shows (seconds), its rope's slack,
   // a boarder's leap (seconds, height), and a flare's arc.
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
+const FORT_LOOKS = [BOSS.fortBarnacle, BOSS.fortBarnacle1, BOSS.fortBarnacle2]; // by stage (BOSS-19)
 const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
 const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
 const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
@@ -94,7 +95,7 @@ export function createRenderer(canvas, data) {
       if (white) { jobs.push([rows, false, true]); if (flip) jobs.push([rows, true, true]); }
     }
   };
-  for (const spr of new Set(foeSprites)) need(spr, { flip: !spr.dirs, white: true });
+  for (const spr of new Set([...foeSprites, ...FORT_LOOKS])) need(spr, { flip: !spr.dirs, white: true });
   for (const spr of shutSprites) if (spr) need(spr, { flip: true, white: true });
   for (const spr of new Set(sinkSprites)) if (spr) need(spr, { flip: true });
   for (const fl of flashes) for (const rows of fl.frames) jobs.push([rows]);
@@ -103,7 +104,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.angry, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...ARM_PIECES]) need(spr); // WHIRL-2, KRAK-2
   const seas = createSeas(makeSea, jobs, () => performance.now());
@@ -284,7 +285,12 @@ export function createRenderer(canvas, data) {
       b.globalAlpha = 1; ring(bm.x[i], bm.y[i], bm.r[i], 2);
     }
 
-    for (const w of s.warns) drawWarning(w); // attacks.js
+    const pool = s.arena || (s.boss && s.boss.arena); // attacks.js: what shows on the water stays inside the ring
+    if (pool && s.warns.length) {
+      b.save(); b.beginPath(); b.arc(pool.x, pool.y, pool.r + 4, 0, 2 * Math.PI); b.clip();
+      for (const w of s.warns) drawWarning(w);
+      b.restore();
+    }
 
     // Foes, back to front.
     const f = s.foes;
@@ -303,7 +309,7 @@ export function createRenderer(canvas, data) {
     };
     const drawFoe = i => {
       if (f.mv[i] === MOVE.fixed && f.aux[i] === 2 && f.hp[i] > 0) { drawDownArm(s, i); return; } // KRAK-2
-      const spr = (f.mv[i] === MOVE.shell && f.act[i] && shutSprites[f.type[i]]) || foeSprites[f.type[i]];
+      const spr = (f.mv[i] === MOVE.shell && f.act[i] && shutSprites[f.type[i]]) || (f.mv[i] === MOVE.boss && s.boss && FORT_LOOKS[s.boss.stage]) || foeSprites[f.type[i]];
       const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
       const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
       const white = f.flash[i] > 0;
@@ -377,7 +383,7 @@ export function createRenderer(canvas, data) {
 
     // The storm wall (STORM-4): everything behind the line is under the storm.
     if (s.storm) drawStorm(s.storm, camX, camY);
-    if (s.arena) drawArenaWall(s.arena, camX, camY);
+    if (s.arena || s.boss) drawArenaWall(s.arena || s.boss.arena, camX, camY); // WHIRL-9, BOSS-9
 
     // Flashes and hit sparks on top.
     for (let i = 0; i < fx.n; i++) {
@@ -419,12 +425,9 @@ export function createRenderer(canvas, data) {
       bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.37)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] - 1);
     }
 
-    // BOSS-7: the angry mark, just over the fort (nothing slows the boss, so no other marker is there).
+    // BOSS-14: stars over the fort while it is dazed.
     const bi = bossIndex(s);
-    if (bi >= 0 && bossWords(data, bossAge(s)).angry) {
-      const spr = EFFECTS.angry;
-      bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], f.x[bi], f.y[bi] - foeSprites[f.type[bi]].anchor[1] - 1);
-    }
+    if (bi >= 0 && s.boss.phase === 'daze') bank.draw(b, EFFECTS.dazed, EFFECTS.dazed.frames[bank.frameAt(EFFECTS.dazed, time)], f.x[bi], f.y[bi] - foeSprites[f.type[bi]].anchor[1] + 6);
 
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
     // The same arrow points to an open whirlpool (WHIRL-2).
@@ -474,6 +477,7 @@ export function createRenderer(canvas, data) {
   // Attacks show on the water first: a red shape that fills up until it lands.
   function drawWarning(w) {
     const u = Math.min(1, w.age / w.ticks);
+    if (w.shape === 'gap' || w.shape === 'spin' || w.shape === 'bubbles') { drawTell(w, u); return; }
     const path = k => {
       b.beginPath();
       if (w.shape === 'lane') {
@@ -487,6 +491,34 @@ export function createRenderer(canvas, data) {
     b.globalAlpha = 0.16; path(1); b.fill();
     b.globalAlpha = 0.34; path(u); b.fill();
     b.globalAlpha = 1; path(1); b.stroke();
+  }
+
+  // The warnings that only tell (BOSS-16 to BOSS-18).
+  function drawTell(w, u) {
+    const slice = (r0, r1, a0, a1) => { b.beginPath(); b.arc(w.x, w.y, r1, a0, a1); b.arc(w.x, w.y, r0, a1, a0, true); b.closePath(); };
+    if (w.shape === 'bubbles') { // the water boils
+      b.fillStyle = sea.foam;
+      ring(w.x, w.y, w.r * (0.5 + 0.5 * u), 1);
+      for (let k = 0; k < 6; k++) { const a = k * 2.4 + 1, v = (time * 2 + k * 0.17) % 1; disc(w.x + Math.cos(a) * w.r * 0.6, w.y + Math.sin(a) * w.r * 0.5 - v * 5, 1 + 2 * v * u); }
+      return;
+    }
+    const r0 = data.boss.radiusPx + 2, h = w.spread / 2;
+    b.fillStyle = sea.red;
+    b.globalAlpha = 0.25 + 0.25 * Math.sin(time * 22); disc(w.x, w.y, r0 + 3 * u); // the glow
+    b.globalAlpha = 1; ring(w.x, w.y, r0 + 3 * u, 2);
+    if (w.shape === 'gap') { // red all round but for the gap, which has a gold edge and arrows
+      b.globalAlpha = 0.12 + 0.2 * u; slice(r0, w.r, w.a + h, w.a - h + 2 * Math.PI); b.fill();
+      b.globalAlpha = 1; b.strokeStyle = sea.gold; b.lineWidth = 2; slice(r0, w.r, w.a - h, w.a + h); b.stroke();
+      b.fillStyle = sea.gold;
+      for (let k = 0; k < 4; k++) { const r = r0 + 14 + k * 24 + (time * 24) % 24, c = Math.cos(w.a), n = Math.sin(w.a); for (const side of [-1, 1]) for (let j = 0; j < 6; j++) b.fillRect(Math.round(w.x + c * (r - j) - n * side * j), Math.round(w.y + n * (r - j) + c * side * j), 2, 2); }
+      return;
+    }
+    // Two arms, with the water they will sweep first filling up the way they turn.
+    for (const side of [Math.PI / 2, -Math.PI / 2]) {
+      const a = w.a + side, e = a + w.dir * 0.9 * u;
+      b.globalAlpha = 0.28; slice(r0, 400, Math.min(a, e), Math.max(a, e)); b.fill();
+      b.globalAlpha = 1; for (let r = r0; r < 200; r += 5) b.fillRect(Math.round(w.x + Math.cos(e) * r), Math.round(w.y + Math.sin(e) * r), 2, 2);
+    }
   }
 
   function drawInk(s) { // KRAK-5

@@ -5,10 +5,11 @@
 // reveal it closes at once (the reward is already applied, CHEST-3). In a
 // Storm Front it sails for the Port Buoy; in port it repairs if the hull is low,
 // buys what it can afford (a seeded pick) and casts off (botPort); against Fort
-// Barnacle it circles at cannon range. Pure, so Node tests, `npm run simulate`
+// Barnacle it dodges what shows on the water and circles close by (steerFort). Pure, so Node tests, `npm run simulate`
 // and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
-import { bossIndex, offerInfo } from './sim.js';
+import { bossIndex, offerInfo, wrapAngle } from './sim.js';
+import { bossRushing } from './fort.js';
 import { hullBase } from './hulls.js';
 import { whirlOpen } from './whirl.js';
 import { under } from './attacks.js';
@@ -33,7 +34,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, bossRangePx: 105, bossBandPx: 40, bossPull: 1.5, bossCircle: 0.8, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62 };
+const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -102,8 +103,51 @@ function steerArena(s) {
   return { mx: mx / len, my: my / len };
 }
 
+// Fort Barnacle (BOSS rules): try each way to sail, and keep the one that meets the least harm in the
+// next moments; with nothing to dodge, circle the fort at a close cannon range. Like a person, it only
+// reacts to a warning BOT.seeSec after it shows, and sees shots only when they are near in time.
+function steerFort(s) {
+  const p = s.ship, f = s.foes, fs = s.foeShots, B = s.boss, A = B.arena, hz = s.data.sim.tickHz, R = hullBase(s.data, s.hull).radiusPx, b = bossIndex(s);
+  if (b < 0) return { mx: 0, my: 0 };
+  const bx = f.x[b], by = f.y[b], dx = bx - p.x, dy = by - p.y, d = Math.hypot(dx, dy) || 1, sp = s.stats.speedPxPerSec;
+  const warns = s.warns.filter(w => w.age >= BOT.seeSec * hz && (w.shape === 'lane' || w.shape === 'circle'));
+  if (bossRushing(s)) warns.push({ shape: 'lane', x: bx, y: by, a: B.a, len: 2 * A.r, wide: 2 * f.r[b], age: 0, ticks: 1 });
+  const gap = s.warns.find(w => w.shape === 'gap' && w.age >= BOT.seeSec * hz);
+  // Which way round: with a spiral's turn, or toward the gap; else always the same way.
+  let way = 1;
+  if (B.attack === 'spiral' && B.phase !== 'rest') way = B.dir;
+  if (gap) way = wrapAngle(gap.a - Math.atan2(-dy, -dx)) >= 0 ? 1 : -1;
+  const there = gap && Math.abs(wrapAngle(gap.a - Math.atan2(-dy, -dx))) < 0.12;
+  const radial = Math.max(-1, Math.min(1, (d - BOT.fortRangePx) / 20)), round = there ? 0 : 1;
+  let px = dx / d * radial + dy / d * way * round, py = dy / d * radial - dx / d * way * round;
+  const off = Math.hypot(bx - A.x, by - A.y);
+  if (off > BOT.fortOffPx && !gap) { // the fort is near the ring: sail to and fro on its open side, never behind it
+    const a = Math.atan2(A.y - by, A.x - bx) + Math.sin(s.tick / 100) * 0.9;
+    px = bx + Math.cos(a) * BOT.fortRangePx - p.x; py = by + Math.sin(a) * BOT.fortRangePx - p.y;
+  }
+  const pl = Math.hypot(px, py) || 1;
+  let best = null, least = Infinity;
+  for (let k = -1; k <= 16; k++) {
+    const mx = k < 0 ? px / pl : k === 16 ? 0 : Math.cos(k * Math.PI / 8), my = k < 0 ? py / pl : k === 16 ? 0 : Math.sin(k * Math.PI / 8);
+    let cost = -0.4 * (mx * px + my * py) / pl;
+    for (let j = 1; j <= 6; j++) {
+      const t = j * 0.12;
+      let x = p.x + mx * sp * t, y = p.y + my * sp * t;
+      const o = Math.hypot(x - A.x, y - A.y), most = A.r - R;
+      if (o > most) { cost += 0.3; x = A.x + (x - A.x) / o * most; y = A.y + (y - A.y) / o * most; }
+      for (const w of warns) if (under(w, x, y, R + 2)) cost += j === 6 ? 6 : w.ticks - w.age < t * hz ? 3 : 0.5;
+      if (Math.hypot(x - bx, y - by) < f.r[b] + R + 4 && B.phase !== 'daze') cost += 2;
+      if (j <= BOT.shotLook) for (let i = 0; i < fs.n; i++) if (Math.hypot(fs.x[i] + fs.vx[i] * t - x, fs.y[i] + fs.vy[i] * t - y) < fs.r[i] + R + 2) cost += 4;
+      if (j <= 3) for (let i = 0; i < f.n; i++) if (i !== b && Math.hypot(f.x[i] - x, f.y[i] - y) < f.r[i] + R + 2) cost += 1;
+    }
+    if (cost < least) { least = cost; best = { mx, my }; }
+  }
+  return best;
+}
+
 function steerFreely(s) {
   if (s.arena) return steerArena(s);
+  if (s.boss) return steerFort(s);
   const p = s.ship, f = s.foes, out = s.scratch;
   let fx = 0, fy = 0;
   const n = queryCircle(s.grid, f.x, f.y, f.r, p.x, p.y, 90, out, out.length);
@@ -129,13 +173,6 @@ function steerFreely(s) {
     fx += (dx / d) * BOT.buoyPull; fy += (dy / d) * BOT.buoyPull;
     const len = Math.hypot(fx, fy) || 1;
     return { mx: fx / len, my: fy / len };
-  }
-  const bi = s.phase === 'boss' ? bossIndex(s) : -1;
-  if (bi >= 0) { // hold at cannon range from the boss and circle it
-    const dx = f.x[bi] - p.x, dy = f.y[bi] - p.y, d = Math.hypot(dx, dy) || 1;
-    const radial = Math.max(-1, Math.min(1, (d - BOT.bossRangePx) / BOT.bossBandPx));
-    fx += (dx / d) * radial * BOT.bossPull + (-dy / d) * BOT.bossCircle;
-    fy += (dy / d) * radial * BOT.bossPull + (dx / d) * BOT.bossCircle;
   }
   // Hurt by at least half a pack: head for the nearest flotsam crate (HEAL-5), however far.
   const c = s.crates;

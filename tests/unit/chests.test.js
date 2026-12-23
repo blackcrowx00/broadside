@@ -211,7 +211,7 @@ test('CHEST-5 a chest drifts straight toward the ship at chest.driftPxPerSec unt
 
 test('CHEST-5 it drifts in every phase: waves, the storm and the boss fight', () => {
   for (const phase of ['waves', 'storm', 'boss']) {
-    const s = run(d => { still(d); d.chest.driftPxPerSec = 40; d.boss.volleySec = 1e9; d.boss.speedPxPerSec = 0; }, { leg: phase === 'boss' ? 3 : 1, god: true });
+    const s = run(d => { still(d); d.chest.driftPxPerSec = 40; d.boss.introSec = 1e9; }, { leg: phase === 'boss' ? 3 : 1, god: true });
     noGuns(s);
     if (phase !== 'waves') s.legTick = DATA.leg.durationSec * HZ - 1;
     step(s, IDLE);

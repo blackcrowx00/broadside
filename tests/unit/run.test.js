@@ -1,6 +1,6 @@
 // The whole run: RUN-1, RUN-2 (Shipyard part), RUN-3 (port part), RUN-5, RUN-8
 // to RUN-10, FOE-7, GOLD-2, GOLD-3, STORM-1 to STORM-8, PORT-1 to PORT-4, SHOP-1
-// to SHOP-6, LVL-10 (shop part), BOSS-1 to BOSS-3, BOSS-5 (BOSS-4, BOSS-6 and BOSS-7: boss.test.js), META-1, META-2, META-6, DET-7.
+// to SHOP-6, LVL-10 (shop part), BOSS-1, BOSS-2, BOSS-5 (the rest: boss.test.js), META-1, META-2, META-6, DET-7.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -609,29 +609,15 @@ test('GOLD-3 gold never goes below 0, and nothing can be bought for more gold th
 
 // --- The boss -----------------------------------------------------------------------
 
-test('BOSS-1 on the last leg at leg.durationSec Fort Barnacle spawns on the ring instead of a storm; waves stop and escorts come at boss.escortRatePerSec from the last minute\'s mix, under the caps', () => {
-  const s = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.wave.lullsEnabled = false; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
+test('BOSS-1 on the last leg at leg.durationSec Fort Barnacle comes instead of a storm', () => {
+  const s = run(d => { short(d); d.run.legs = 1; }, { waves: true, god: true });
   noGuns(s);
-  toLegEnd(s);
+  ticks(s, HZ - 1);
+  assert.deepEqual([s.phase, bossIndex(s)], ['waves', -1]);
+  step(s, IDLE);
   assert.equal(s.phase, 'boss');
   assert.equal(s.storm, null, 'no Storm Front');
-  const b = bossIndex(s);
-  assert.equal(s.types[s.foes.type[b]], DATA.boss.id);
-  const dx = Math.abs(s.foes.x[b] - s.ship.x), dy = Math.abs(s.foes.y[b] - s.ship.y);
-  const hw = DATA.view.refW / 2 + DATA.spawn.ringMarginPx, hh = DATA.view.refH / 2 + DATA.spawn.ringMarginPx;
-  assert.ok(near(dx, hw, 1) || near(dy, hh, 1), 'on the spawn ring');
-  const n0 = s.count.spawned;
-  ticks(s, 10 * HZ);
-  const escorts = s.count.spawned - n0;
-  assert.ok(Math.abs(escorts - 10 * DATA.boss.escortRatePerSec) <= 1, `${escorts} escorts in 10 s`);
-  const last = DATA.waves.leg1.mixPerMin.at(-1);
-  for (const t of Object.keys(s.count.byType)) if (t !== DATA.boss.id) assert.ok(last[t] > 0, `${t} is in the last minute's mix`);
-  // Under the caps.
-  const c = run(d => { d.leg.durationSec = 1; d.run.legs = 1; d.caps.maxAlive = [5, 5, 5]; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; d.waves.leg1.elitesAtSec = []; }, { waves: true, god: true });
-  noGuns(c);
-  toLegEnd(c);
-  ticks(c, 20 * HZ);
-  assert.ok(c.foes.n <= 5 + 1, `${c.foes.n} alive`);
+  assert.equal(s.types[s.foes.type[bossIndex(s)]], DATA.boss.id);
 });
 
 test('BOSS-2 the boss has boss.hp hit points (no leg.hpMult), boss.speedPxPerSec, boss.touchDamage on touch and boss.radiusPx', () => {
@@ -642,70 +628,25 @@ test('BOSS-2 the boss has boss.hp hit points (no leg.hpMult), boss.speedPxPerSec
   assert.equal(f.hp[b], DATA.boss.hp, 'RUN-4: its own hit points');
   assert.equal(f.r[b], DATA.boss.radiusPx);
   assert.equal(f.cr[b], DATA.boss.coverRadiusPx);
+  s.boss.phase = 'rest'; s.boss.rest = 1e9;
   const x0 = f.x[b], y0 = f.y[b];
   step(s, IDLE);
-  const i = bossIndex(s);
-  assert.ok(near(Math.hypot(f.x[i] - x0, f.y[i] - y0), DATA.boss.speedPxPerSec / HZ, 0.05), 'its speed');
-  // Touch damage.
-  s.foeShots.n = 0;
-  f.x[i] = s.ship.x + DATA.boss.radiusPx + DATA.ship.radiusPx; f.y[i] = s.ship.y;
-  f.aux[i] = 0;
+  assert.ok(near(Math.hypot(f.x[b] - x0, f.y[b] - y0), DATA.boss.speedPxPerSec / HZ, 1e-6), 'its speed');
+  f.x[b] = s.ship.x + DATA.boss.radiusPx + DATA.ship.radiusPx; f.y[b] = s.ship.y;
   const hull = s.ship.hull;
   step(s, IDLE);
   assert.ok(near(hull - s.ship.hull, DATA.boss.touchDamage), `${hull - s.ship.hull}`);
 });
 
-test('BOSS-3 every boss.volleySec the boss fires boss.volleyShots shots evenly spaced around itself', () => {
-  const s = run(d => { short(d); d.run.legs = 1; });
-  noGuns(s);
-  toLegEnd(s);
-  s.ship.x = 0; s.ship.y = 0;
-  const b = bossIndex(s);
-  s.foes.x[b] = 0; s.foes.y[b] = -250; // far enough that its shots are seen leaving
-  ticks(s, Math.round(DATA.boss.volleySec * HZ) - 1);
-  assert.equal(s.foeShots.n, 0, 'not yet');
-  ticks(s, 1);
-  const fs = s.foeShots;
-  assert.equal(fs.n, DATA.boss.volleyShots);
-  const angles = [];
-  for (let i = 0; i < fs.n; i++) {
-    angles.push(Math.atan2(fs.vy[i], fs.vx[i]));
-    assert.ok(near(Math.hypot(fs.vx[i], fs.vy[i]), DATA.boss.shotSpeedPxPerSec, 1e-6));
-    assert.ok(near(fs.r[i], DATA.boss.shotRadiusPx, 1e-6));
-    assert.ok(near(fs.dmg[i], DATA.boss.shotDamage, 1e-4));
-  }
-  angles.sort((a, c) => a - c);
-  for (let k = 1; k < angles.length; k++) assert.ok(near(angles[k] - angles[k - 1], 2 * Math.PI / DATA.boss.volleyShots, 1e-6), 'evenly spaced');
-  // Each flies straight for up to boss.shotRangePx, then disappears.
-  s.foes.aux[bossIndex(s)] = -1e9; // no next volley
-  ticks(s, Math.ceil(DATA.boss.shotRangePx / DATA.boss.shotSpeedPxPerSec * HZ) - 2);
-  assert.ok(s.foeShots.n >= DATA.boss.volleyShots - 1, 'the ones that missed still fly');
-  ticks(s, 4);
-  assert.equal(s.foeShots.n, 0, 'gone after their range');
-  // A shot that overlaps the ship deals boss.shotDamage.
-  const t = run(d => { short(d); d.run.legs = 1; });
-  noGuns(t); toLegEnd(t);
-  const tb = bossIndex(t);
-  t.foes.x[tb] = 0; t.foes.y[tb] = -100; t.ship.x = 0; t.ship.y = 0;
-  t.foes.aux[tb] = DATA.boss.volleySec;
-  const hull = t.ship.hull;
-  ticks(t, Math.ceil(100 / DATA.boss.shotSpeedPxPerSec * HZ));
-  assert.ok(near(hull - t.ship.hull, DATA.boss.shotDamage, 1e-4), `${hull - t.ship.hull}`);
-});
-
 test('BOSS-5 the boss is never blocked by a cap and never recycled', () => {
-  const s = run(d => { short(d); d.run.legs = 1; d.caps.maxAlive = [0, 0, 0]; d.caps.maxCoverage = 0; });
+  const s = run(d => { short(d); d.run.legs = 1; d.caps.maxAlive = [0, 0, 0]; d.caps.maxCoverage = 0; d.foe.recycleDistPx = 50; });
   noGuns(s);
   toLegEnd(s);
   const b = bossIndex(s);
   assert.ok(b >= 0, 'spawned past a full cap');
-  const uid = s.foes.uid[b];
-  s.foes.x[b] = s.ship.x + DATA.foe.recycleDistPx + 200; s.foes.y[b] = s.ship.y;
-  const x = s.foes.x[b];
+  const uid = s.foes.uid[b], x = s.foes.x[b];
   step(s, IDLE);
-  const i = bossIndex(s);
-  assert.equal(s.foes.uid[i], uid);
-  assert.ok(near(s.foes.x[i], x - DATA.boss.speedPxPerSec / HZ, 0.01), 'it sails on from where it was');
+  assert.deepEqual([s.foes.uid[bossIndex(s)], s.foes.x[bossIndex(s)]], [uid, x], 'farther off than foe.recycleDistPx, it stays');
 });
 
 // --- Doubloons and the save ---------------------------------------------------------

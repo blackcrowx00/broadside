@@ -53,18 +53,38 @@ export const boss = {
   touchDamage: 25,
   radiusPx: 30,
   coverRadiusPx: 32,
-  volleySec: 3,
-  volleyShots: 12,
+  introSec: 3,             // BOSS-8: nobody moves, and the banner shows
+  attackMaxDamage: 30,     // BOSS-13: the most one attack and the boss's touch can take
+  stageAttacks: [          // BOSS-19: by stage; equal shares of its health
+    ['charge', 'slams', 'ring'],
+    ['charge', 'slams', 'ring', 'crabs'],
+    ['charge', 'slams', 'ring', 'crabs', 'spiral'],
+  ],
+  restSec: [2.5, 2, 1.5],  // BOSS-19
+  stageRestSec: 2,         // BOSS-21
+  stageSaySec: 3,          // BOSS-21: how long the message shows
+  chargeWarnSec: 1.2,      // BOSS-14; its touch is touchDamage
+  chargeSpeedPxPerSec: 240,
+  chargeDazeSec: 1.5,
+  slamsWarnSec: 1.2,       // BOSS-15
+  slamRadiusPx: 26,
+  slamGapPx: 78,
+  slamDamage: 18,
+  slamCircles: [1, 3, 5],
+  crabsWarnSec: 1,         // BOSS-16
+  crabCount: 4,
+  crabMax: 8,
+  ringWarnSec: 1,          // BOSS-17
+  volleyShots: 12,         // places round the ring; one is left empty
   shotSpeedPxPerSec: 90,
-  shotRangePx: 300,
+  shotRangePx: 300,        // farther than across the arena: its shots end at the ring
   shotRadiusPx: 3,
-  shotDamage: 12,   // balance pass 1 (2026-12-21): was 8
-  escortRatePerSec: 1.0,
-  enrageAfterSec: 150,    // BOSS-4: angry from here to the end
-  enrageDamageMult: 1.3,  // BOSS-4: touch and shots, once
-  enrageSpeedMult: 1.75,
-  enrageVolleySec: 3,     // the same as volleySec: anger doesn't speed up its firing
-  enrageWarnSec: 5,       // BOSS-7: "Getting angry!" this long before
+  shotDamage: 12,
+  spiralWarnSec: 1,        // BOSS-18
+  spiralSec: 4,
+  spiralEverySec: 0.15,
+  spiralDegPerSec: 40,
+  spiralDamage: 8,
   squallAfterSec: 420,    // BOSS-6: the ship starts losing hull
   squallDamagePerSec: 1,  // at first, and added again every squallStepSec
   squallStepSec: 15,

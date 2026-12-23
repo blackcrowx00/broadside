@@ -1167,22 +1167,3 @@ export const spareCharts = { w: 16, h: 16, frames: [
     '................',
   ],
 ] };
-
-// By the boss's health bar while it is angry (BOSS-7), 14 x 13: the marker over the fort.
-export const angryBoss = { w: 14, h: 13, frames: [
-  [
-    '....OOOOOO....',
-    '..OOqqqqqqOO..',
-    '.OqqqqqqqqqRO.',
-    '.OqOOqqqqOORO.',
-    'OqqqOOqqOOqRRO',
-    'OqqEEOqqOEERRO',
-    'OqqEOEqqEOERRO',
-    'OqRRRRRRRRRRRO',
-    'OqRROOOOOORRRO',
-    '.OROEOEEOEORO.',
-    '.ORROOOOOORRO.',
-    '..OORRRRRROO..',
-    '....OOOOOO....',
-  ],
-] };

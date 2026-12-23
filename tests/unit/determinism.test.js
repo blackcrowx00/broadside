@@ -89,11 +89,11 @@ test('DET-2 the fingerprint sees the evolutions\' own state: gather and ram cloc
   sees(flare, 'star', () => { flare.flares.star[0] += 1; });
 });
 
-test('DET-3 WHIRL-19 four streams (sea, loot, tavern, whirl) seeded from the run seed and the stream name', () => {
+test('DET-3 WHIRL-19 BOSS-20 five streams (sea, loot, tavern, whirl, boss) seeded from the run seed and the stream name', () => {
   const s = run(null, { seed: 7 });
-  assert.deepEqual(Object.keys(s.rng).sort(), ['loot', 'sea', 'tavern', 'whirl']);
-  const seeds = ['sea', 'loot', 'tavern', 'whirl'].map(n => streamSeed(7, n));
-  assert.equal(new Set(seeds).size, 4, 'each stream has its own seed');
+  assert.deepEqual(Object.keys(s.rng).sort(), ['boss', 'loot', 'sea', 'tavern', 'whirl']);
+  const seeds = ['sea', 'loot', 'tavern', 'whirl', 'boss'].map(n => streamSeed(7, n));
+  assert.equal(new Set(seeds).size, 5, 'each stream has its own seed');
   assert.notEqual(streamSeed(7, 'sea'), streamSeed(8, 'sea'), 'the run seed changes the stream');
   assert.equal(s.rng.sea.s, streamSeed(7, 'sea'));
   assert.equal(s.rng.loot.s, streamSeed(7, 'loot'));

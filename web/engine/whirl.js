@@ -145,8 +145,8 @@ export function enterArena(s) {
 }
 
 // The storm round the arena holds the ship in.
-export function holdIn(s) {
-  const A = s.arena, p = s.ship, dx = p.x - A.x, dy = p.y - A.y, d = Math.hypot(dx, dy), most = A.r - hullBase(s.data, s.hull).radiusPx;
+export function holdIn(s, A) {
+  const p = s.ship, dx = p.x - A.x, dy = p.y - A.y, d = Math.hypot(dx, dy), most = A.r - hullBase(s.data, s.hull).radiusPx;
   if (d <= most) return;
   p.x = A.x + dx / d * most; p.y = A.y + dy / d * most;
   const out = (p.vx * dx + p.vy * dy) / d;

@@ -4,9 +4,11 @@
 // A warning: { shape, x, y, ... , age, ticks, dmg, uid, ink }
 //   'lane'   from (x, y) along angle a, `len` long and `wide` across
 //   'circle' round (x, y), radius r
+//   'gap'    the safe slice of a ring of shots, 'spin' a spiral about to turn `dir`, 'bubbles' where a crab
+//            comes up: these only tell (BOSS-16 to BOSS-18)
 //   'arc'    a slice of the circle radius r round (x, y), `spread` radians wide, its middle at a
 // uid: the foe that makes it (it is called off if that foe sinks first), or 0. Pure.
-import { emit, EV, hitShip, wrapAngle, tickHz } from './sim.js'; // used only when called, like gear.js
+import { emit, EV, hitShip, hitByBoss, wrapAngle, tickHz } from './sim.js'; // used only when called, like gear.js
 import { hullBase } from './hulls.js';
 
 export function warn(s, w, sec) {
@@ -16,7 +18,7 @@ export function warn(s, w, sec) {
 // Does a circle at (x, y) of radius r reach into this warning's shape?
 export function under(w, x, y, r) {
   const dx = x - w.x, dy = y - w.y, d = Math.hypot(dx, dy);
-  if (w.shape === 'circle') return d <= w.r + r;
+  if (w.shape === 'circle' || w.shape === 'bubbles') return d <= w.r + r;
   const c = Math.cos(w.a), n = Math.sin(w.a);
   if (w.shape === 'lane') {
     const t = Math.max(0, Math.min(w.len, dx * c + dy * n));
@@ -38,7 +40,7 @@ export function updateWarnings(s) {
     }
     if (++w.age < w.ticks) { left.push(w); continue; }
     emit(s, EV.SLAM, w.x, w.y, w.shape === 'lane' ? w.len : w.r);
-    if (w.dmg > 0 && under(w, p.x, p.y, R)) hitShip(s, w.dmg, p.x, p.y);
+    if (w.dmg > 0 && under(w, p.x, p.y, R)) (s.boss ? hitByBoss : hitShip)(s, w.dmg, p.x, p.y);
     if (w.ink) s.inks.push({ x: w.x, y: w.y, r: w.r, slowPct: w.ink.slowPct, left: Math.round(w.ink.sec * tickHz(s)) });
   }
   s.warns = left;

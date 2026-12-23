@@ -139,7 +139,7 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
   }
 });
 
-test('WAVE-11 the multipliers apply once each: rate × leg.rateMult, hit points × leg.hpMult (swarms and elites included); swarm counts, elite counts and the escort rate are never multiplied', () => {
+test('WAVE-11 the multipliers apply once each: rate × leg.rateMult, hit points × leg.hpMult (swarms and elites included); swarm counts and elite counts are never multiplied', () => {
   // The numbers themselves are checked against RULES.md in project.test.js; here they must differ from 1, so a missing or doubled one shows.
   for (const m of [DATA.leg.rateMult, DATA.leg.hpMult]) assert.ok(m.length === DATA.run.legs && m[0] === 1 && m[1] > 1.2 && m[2] > 1.2, `${m}`);
   for (const leg of [2, 3]) {
@@ -156,14 +156,6 @@ test('WAVE-11 the multipliers apply once each: rate × leg.rateMult, hit points 
     assert.equal(e.count.byType[W.swarm.foe], W.swarm.count, 'the swarm\'s own count');
     for (let i = 0; i < e.foes.n; i++) assert.ok(near(e.foes.hp[i], DATA.foes[e.types[e.foes.type[i]]].hp * hp), `leg ${leg} ${e.types[e.foes.type[i]]} hit points × ${hp}, once`);
   }
-  // The boss's escorts on leg 3: boss.escortRatePerSec as it is, from leg 3's last row.
-  const b = waveRun(d => { d.leg.durationSec = 1; d.caps.enabled = false; }, { leg: 3 });
-  toSec(b, 1);
-  assert.ok(bossIndex(b) >= 0);
-  const n0 = b.count.spawned;
-  toSec(b, 21);
-  assert.ok(Math.abs(b.count.spawned - n0 - 20 * DATA.boss.escortRatePerSec) <= 1, `${b.count.spawned - n0} escorts in 20 s`);
-  assert.deepEqual(mixNow(b), DATA.waves.leg3.mixPerMin[4]);
 });
 
 test('WAVE-12 legs 2 and 3 have their own elite times, one Sea Serpent at each; one due in a lull waits for the surge (WAVE-5)', () => {
@@ -286,7 +278,7 @@ test('WAVE-13 a swarm due in a lull still comes on time; none comes in a storm o
   assert.equal(storm.phase, 'storm');
   ticks(storm, 60);
   assert.equal(storm.count.spawned, 0);
-  const boss = swarmRun(3, d => { d.leg.durationSec = 1; d.boss.escortRatePerSec = 0; }, [3]);
+  const boss = swarmRun(3, d => { d.leg.durationSec = 1; }, [3]);
   assert.equal(boss.phase, 'boss');
   ticks(boss, 60);
   assert.equal(boss.count.byType.fireShip || 0, 0);

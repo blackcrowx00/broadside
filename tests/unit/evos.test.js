@@ -13,7 +13,7 @@ const HZ = DATA.sim.tickHz, F = DATA.foes, E = DATA.evo, DEG = Math.PI / 180, BO
 const BIG = 1e6, T = sec => Math.round(sec * HZ);
 const NEW = E.recipes.slice(2), BASE = Object.fromEntries(E.recipes.map(r => [r.becomes, r.weapon]));
 const L8 = id => weaponStats(DATA, BASE[id], DATA.weapons.maxLevel);
-const still = d => { for (const k in d.foes) { d.foes[k].speedPxPerSec = 0; d.foes[k].hp = BIG; } d.foes.squid.jetSpeedPxPerSec = d.foes.squid.driftSpeedPxPerSec = 0; d.boss.speedPxPerSec = 0; d.boss.volleySec = 1e9; d.xp.first = 1e9; };
+const still = d => { for (const k in d.foes) { d.foes[k].speedPxPerSec = 0; d.foes[k].hp = BIG; } d.foes.squid.jetSpeedPxPerSec = d.foes.squid.driftSpeedPxPerSec = 0; d.boss.speedPxPerSec = 0; d.xp.first = 1e9; };
 const calm = d => { still(d); d.crowd.strength = 0; };
 // A run that starts with one evolved weapon and nothing else.
 const evolved = (id, patch = calm, opts = {}) => run(patch, { weapons: [{ id, from: BASE[id] }], ...opts });
@@ -380,7 +380,7 @@ test('EVO-9 hooks thrown before it evolved are plain ones: their drags end witho
 // --- Mast Breaker -----------------------------------------------------------------------
 
 test('EVO-10 the chain\'s radius is × radiusMult and a foe it hits stops dead for holdSec; its timers and gun go on; the boss is hurt but never stopped', () => {
-  const live = d => { d.crowd.strength = 0; d.boss.volleySec = 1e9; for (const k in d.foes) d.foes[k].hp = BIG; };
+  const live = d => { d.crowd.strength = 0; for (const k in d.foes) d.foes[k].hp = BIG; };
   const s = evolved('mastBreaker', live);
   const u = put(s, 'whale', 150, 0), side = put(s, 'crab', 100, 12 + F.crab.radiusPx - 0.5), miss = put(s, 'crab', 60, 12 + F.crab.radiusPx + 3);
   step(s, IDLE); hold(s);

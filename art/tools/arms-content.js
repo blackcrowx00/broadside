@@ -228,12 +228,16 @@ export const stopped = () => [
   pad(['...EE...', '..E..N..', '...EN...', '.EEENNN.', '...EN...', 'E..EN..N', 'EE.EN.NN', '.EEENNN.', '...NN...']),
 ];
 
-// ---------- Marker over Fort Barnacle once it is angry (BOSS-7): a red face, heavy brows down to the middle, bared teeth ----------
-// It reads by its shape, not its colour. Frame 1 is the same face puffed up: brows lower, mouth wider.
-export const angry = () => [
-  pad(['...qqqqqq...', '.qqqqqqqqqR.', '.qOOqqqqOOR.', 'qqqOOqqOOqRR', 'qqEEOqqOEERR', 'qqEOEqqEOERR', 'qRRRRRRRRRRR', 'qRROOOOOORRR', '.ROEOEEOEOR.', '.RROOOOOORR.', '...RRRRRR...']),
-  pad(['...qqqqqq...', '.qqqqqqqqqR.', '.OOqqqqqqOO.', 'qqOOOqqOOORR', 'qqEEOOOOEERR', 'qqEOEqqEOERR', 'qRRRRRRRRRRR', 'qROOOOOOOORR', '.OEEOEEOEEO.', '.ROOOOOOOOR.', '...RRRRRR...']),
-];
+// ---------- Marker over Fort Barnacle while it is dazed (BOSS-14): three stars circling, 4 frames ----------
+const STAR = ['...E...', '...E...', 'EEuuuYY', '.EuuuY.', '..uuY..', '.uu.YY.', '.u...Y.'], FAR = ['..u..', 'uuuYY', '.uYY.', '.u.Y.'];
+export const dazed = () => [0, 1, 2, 3].map(f => {
+  const g = grid(44, 18);
+  const all = [0, 1, 2].map(k => { const a = (k / 3 + f / 12) * 2 * Math.PI; return [Math.round(21 + Math.cos(a) * 16), Math.round(8 + Math.sin(a) * 4), Math.sin(a) < -0.3]; });
+  for (const [x, y, far] of all) { const m = far ? FAR : STAR; m.forEach((row, r) => [...row].forEach((c, q) => { if (c !== '.') g[y - (m.length >> 1) + r][x - (row.length >> 1) + q] = c; })); }
+  const out = g.map(r => r.slice()); // an ink edge, so they read on any sea
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 44; x++) if (g[y][x] === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => g[y + c] && g[y + c][x + a] && g[y + c][x + a] !== '.')) out[y][x] = 'O';
+  return out.map(r => r.join(''));
+});
 
 // ---------- Starfall's landing blast: a five-pointed star bursts, then a gold ring and sparks; 5 frames ----------
 export function starBlast(r) {

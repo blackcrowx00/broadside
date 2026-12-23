@@ -71,15 +71,15 @@ test('HEAL-2 no crates once the Storm Front begins, and none when one falls due 
   assert.equal(s.crateCount, 2, 'the next leg\'s first crate at 25 s');
 });
 
-test('HEAL-2 on the last leg crates keep coming through the boss fight (RUN-3)', () => {
+test('HEAL-2 on the last leg a crate due on the boss\'s tick doesn\'t appear, and none come in its fight (BOSS-10)', () => {
   const s = run(d => { d.leg.durationSec = 2 * d.flotsam.everySec; d.flotsam.maxOnSea = 50; }, { god: true, leg: DATA.run.legs });
   ticks(s, 2 * every);
   assert.equal(s.phase, 'boss');
-  assert.equal(s.crateCount, 2, 'the crate due on the boss\'s tick still appears');
+  assert.equal(s.crateCount, 1, 'the boss comes first');
   noGuns(s);
   ticks(s, 2 * every);
   assert.equal(s.phase, 'boss');
-  assert.equal(s.crateCount, 4);
+  assert.equal(s.crateCount, 1);
 });
 
 test('HEAL-2 when a tuna and a crate fall due on the same tick, the tuna draws from the sea stream first', () => {

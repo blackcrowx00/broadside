@@ -1,10 +1,10 @@
 // Seeded random numbers (mulberry32, from the Lab prototype). The only
 // randomness the engine may use, so the same seed and inputs give the same run.
 //
-// A run has four streams (DET-3): sea, loot, tavern and whirl. Each stream's seed is
+// A run has five streams (DET-3): sea, loot, tavern, whirl and boss. Each stream's seed is
 // made from the run seed and the stream's name, and each keeps its own state,
 // so drawing from one never changes another (DET-4).
-export const STREAMS = ['sea', 'loot', 'tavern', 'whirl'];
+export const STREAMS = ['sea', 'loot', 'tavern', 'whirl', 'boss'];
 
 export function makeRng(seed) {
   return { s: seed >>> 0 };

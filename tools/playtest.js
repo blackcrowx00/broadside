@@ -28,7 +28,7 @@
 // Stuck: an exception, NaN, a pool overflow, normal foes over the CAP-1 cap,
 // a run that never ends or ends any other way than Victory or sinking, or the
 // ship held still (it sails under 10 px in 1 s though the bot always steers at
-// full strength).
+// full strength; out at sea only: in an arena it may wait for an attack to land).
 // The boss (play pass): fights that reach the squall (BOSS-6), and for each sinking there the hull
 // 2 s before and the biggest loss in any 0.5 s. tools/stall.js is the stall test.
 // Runaway builds (play pass): the longest time at sea without losing hull, and
@@ -173,7 +173,8 @@ function runOne({ setup, seed, god, start, patch, ranks, hull, evolved, bot }) {
       let exemptAlive = 0;
       for (let i = 0; i < f.n; i++) if (exempt.has(s.types[f.type[i]])) exemptAlive++;
       if (data.caps.enabled && f.n - exemptAlive > maxAlive) throw new Error(`${f.n - exemptAlive} normal foes alive, over the cap of ${maxAlive}`);
-      if (++secTicks % HZ === 0) { // FOE-2: a crowd never holds the ship still (the bot always steers at full strength)
+      if (s.arena || s.boss) { secTicks = 0; path = 0; lastX = p.x; lastY = p.y; } // no crowd in an arena, and the bot may wait there on purpose (or must: BOSS-8)
+      else if (++secTicks % HZ === 0) { // FOE-2: a crowd never holds the ship still (the bot always steers at full strength)
         if (secTicks > HZ) { L.minPath1s = Math.min(L.minPath1s, path); L.minMove1s = Math.min(L.minMove1s, Math.hypot(p.x - lastX, p.y - lastY)); }
         lastX = p.x; lastY = p.y; path = 0;
       }
@@ -364,7 +365,7 @@ if (!isMainThread) {
     const sunk = rs.filter(r => r.ending === 'sunk');
     const where = {}; for (const r of sunk) { const k = `leg ${r.leg} ${r.phase}`; where[k] = (where[k] || 0) + 1; }
     console.log(`\n${setup}, play pass: where the bot sank: ${Object.entries(where).sort().map(([k, n]) => `${k} ${n}`).join(', ') || 'never'}`);
-    // The squall (BOSS-6), and how suddenly the ship sinks at the boss (BOSS-4).
+    // The squall (BOSS-6), and how suddenly the ship sinks at the boss (BOSS-13).
     const fights = rs.filter(r => r.bossSec != null), long = fights.filter(r => r.bossSec > PATCHED.boss.squallAfterSec);
     console.log(`  boss fights past ${PATCHED.boss.squallAfterSec} s (the squall): ${long.length} of ${fights.length}${long.length ? `: ${long.map(r => `${r.ending === 'victory' ? 'won' : 'sank'} at ${r.bossSec.toFixed(0)} s (seed ${r.seed})`).join(', ')}` : ''}`);
     const ends = rs.filter(r => r.sank);

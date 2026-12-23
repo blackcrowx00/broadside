@@ -163,6 +163,8 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
 
 writeFile('boss.js', 'Bosses.', [
   ['fortBarnacle', { w: 56, h: 56, anchor: [28, 52], fps: 3, frames: boss() }, 'Fort Barnacle, 56 x 56: a giant hermit crab whose shell is a spiral stone fort. Idle, claws up, looks right, looks left.'],
+  ['fortBarnacle1', { w: 56, h: 56, anchor: [28, 52], fps: 3, frames: boss(1) }, 'The same, its shell cracked: the second stage (BOSS-19).'],
+  ['fortBarnacle2', { w: 56, h: 56, anchor: [28, 52], fps: 3, frames: boss(2) }, 'The same, broken open: the watchtower gone and fire in the cracks (the last stage).'],
   ['whirlpool', { w: 88, h: 88, anchor: [44, 44], fps: 9, frames: K.whirlpool() }, 'The whirlpool, 88 x 88 (WHIRL-2).'],
   ['krakenHead', { w: 64, h: 56, anchor: [32, 42], fps: 4, frames: K.krakenHead() }, "The Kraken's head, 64 x 56 (KRAK-4)."],
   ['krakenArm', { w: 30, h: 46, anchor: [14, 38], fps: 5, frames: K.krakenArm() }, "A Kraken arm standing up, 30 x 46 (KRAK-1)."],
@@ -193,7 +195,7 @@ writeFile('effects.js', 'Effects.', [
   ['stormBolt', { w: 21, h: 60, anchor: [10, 52], fps: 14, frames: CO.stormBolt() }, "Storm Parrot's bolt, 21 x 60: blue-white with violet edges; anchored on the foe it strikes. 4 frames: strike, flash, afterglow, sparks."],
   ['slowed', { w: 7, h: 9, anchor: [3, 8], fps: 3, frames: CO.slowed() }, 'Marker over a slowed foe, 7 x 9: two blue chevrons pointing down.'],
   ['stopped', { w: 10, h: 11, anchor: [5, 10], fps: 3, frames: CO.stopped() }, 'Marker over a stopped foe, 10 x 11: a pale anchor.'],
-  ['angry', { w: 14, h: 13, anchor: [7, 12], fps: 3, frames: CO.angry() }, 'Marker over Fort Barnacle while it is angry (BOSS-7), 14 x 13: a red face with heavy brows and bared teeth.'],
+  ['dazed', { w: 44, h: 18, anchor: [21, 17], fps: 6, frames: CO.dazed() }, 'Over Fort Barnacle while it is dazed (BOSS-14), 44 x 18: three stars circling, 4 frames.'],
 ]);
 
 writeFile('port.js', 'The way to port.', [
@@ -213,7 +215,7 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
 ]);
 
 // ---- art pass 3: icons for the screens and the HUD ----
-writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS, ['angryBoss', () => CO.angry()[0], 'By the boss\'s health bar while it is angry (BOSS-7), 14 x 13: the marker over the fort.']].map(([name, fn, note]) => {
+writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS].map(([name, fn, note]) => {
   const g = fn();
   return [name, { w: g[0].length, h: g.length, frames: [g] }, note];
 }));

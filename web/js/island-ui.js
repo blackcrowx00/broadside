@@ -4,6 +4,7 @@ import { createIsland, islandStep, islandNear } from '../engine/island.js';
 import * as FOOT from '../art/sprites/foot.js';
 import * as TILES from '../art/sprites/tiles.js';
 import { flowEvent } from './flow.js';
+import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView, pirateLook } from './foot-view.js';
 import { createSpriteBank } from './sprites.js';
@@ -26,7 +27,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   const act = () => { if (flow.mode !== 'island' || !near) return; const id = near; input.reset(); open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
   $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
-  $('isledo').addEventListener('click', act);
+  onTap($('isledo'), act);
 
   function draw(dt) {
     time += dt;

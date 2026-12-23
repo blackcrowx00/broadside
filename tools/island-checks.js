@@ -32,6 +32,20 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.tap(`#${back}`); await home();
     ok(JSON.stringify(await at()) === JSON.stringify(was), `${id}: and back to the same spot`);
   }
+  // With the walking thumb still down: once, and nothing on the screen it opens (tap.js).
+  await stand('voyage');
+  const b = await page.locator('#isledo').boundingBox(), thumb = { x: 300, y: 250, id: 1 };
+  await touch('touchStart', [thumb]); await touch('touchStart', [thumb, { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 }]); await sleep(80); await touch('touchEnd', []); await sleep(500);
+  ok(await mode() === 'voyage', 'a place\'s button works with the walking thumb down');
+  await page.tap('#voyageback'); await home();
+  // A held Enter opens a place and stops there.
+  for (const [id, screen, back] of [['voyage', 'voyage', 'voyageback'], ['cave', 'caveStart', 'caveback']]) {
+    await stand(id);
+    for (let k = 0; k < 8; k++) { await page.keyboard.down('Enter'); await sleep(40); }
+    await page.keyboard.up('Enter');
+    ok(await mode() === screen, `${id}: a held Enter opens it and no more`);
+    await page.tap(`#${back}`); await home();
+  }
   // ISLE-4: the ship at the pier is the picked one.
   await stand('sail'); await sleep(100);
   const picture = () => page.evaluate(() => { const c = document.getElementById('game'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.reduce((a, v, i) => (a * 31 + v * (i % 7 + 1)) >>> 0, 7); });

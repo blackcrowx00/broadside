@@ -144,8 +144,9 @@ test('BOSS-13 an attack and the boss\'s touch take at most boss.attackMaxDamage 
   ticks(s, 2);
   assert.ok(near(h - s.ship.hull, B.attackMaxDamage + DATA.foes.crab.touchDamage), `${h - s.ship.hull}`);
   // The next warning starts a new count.
+  s.foes.hp[s.foes.n - 1] = 0; s.ship.hull = 100;
   s.boss.rest = 0; until(s, () => s.boss.phase === 'warn'); ticks(s, 40);
-  assert.ok(h - s.ship.hull > B.attackMaxDamage + DATA.foes.crab.touchDamage + 1);
+  assert.ok(near(s.ship.hull, 100 - B.touchDamage), `${s.ship.hull}`);
   // With the Iron Figurehead each hit is smaller, and the limit is on what is left.
   const c = attack('slams', { dx: 34, crew: [{ id: 'ironFigurehead', level: 5 }] }), hc = c.ship.maxHull, m = c.stats.hitMult;
   assert.ok(m < 1 && near(hc - c.ship.hull, B.touchDamage * m, 1e-6));
@@ -170,6 +171,9 @@ test('BOSS-14 the charge: a lane as wide as the boss from it through the ship to
   until(s, () => s.boss.phase === 'daze');
   assert.ok(near(Math.hypot(f.x[i] - A.x, f.y[i] - A.y), A.r - B.radiusPx, 0.05), 'it met the ring');
   assert.ok(near(h - s.ship.hull, B.touchDamage), 'one touch');
+  const often = attack('charge', { dx: -110, patch: d => { d.foe.touchCooldownSec = 0; } }); // not just because of FOE-3's wait
+  until(often, () => often.boss.phase === 'daze');
+  assert.ok(near(often.ship.maxHull - often.ship.hull, B.touchDamage), `${often.ship.maxHull - often.ship.hull}`);
   s.ship.x = f.x[i] + 20; s.ship.y = f.y[i];
   const at = [f.x[i], f.y[i]], h2 = s.ship.hull;
   ticks(s, T(B.chargeDazeSec) - 2);

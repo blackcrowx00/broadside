@@ -32,7 +32,7 @@ import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.j
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
 import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult, updateWarnings } from './attacks.js';
-import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, keepBossIn, outsideArena, mixBoss } from './fort.js';
+import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34 };
@@ -985,7 +985,6 @@ function updateFoes(s) {
     let nx = ox + s.pushX[i], ny = oy + s.pushY[i];
     const out = free ? null : pushOut(s, nx, ny, f.r[i]); // TERR-4
     if (out) { nx = out.x; ny = out.y; }
-    if (s.boss && f.uid[i] === s.boss.uid) [nx, ny] = keepBossIn(s, nx, ny); // BOSS-9
     f.mvx[i] = nx - x; f.mvy[i] = ny - y;
     f.x[i] = nx; f.y[i] = ny;
     if (harmless) continue;

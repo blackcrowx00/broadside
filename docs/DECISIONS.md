@@ -2,10 +2,17 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (Corvin: building Fort Barnacle's new fight, 0.4.3)
+- **The quiet moment at the start is 3 seconds, not the draft's 2, and the banner is gone when it ends.** Reason: 2 seconds is too short to read it, and at 5 it covered the first warnings.
+- **Its attacks have their own file, `web/engine/fort.js`,** and use the whirlpool's arena and warnings. The angry face and its icon are gone; the shell now shows how far the fight is: whole, cracked, broken open with fire inside.
+- **The bot dodges what shows on the water,** 0.3 seconds after it shows, like a person. Reason: the old bot only circled, so it could not tell us whether the fight is fair.
+- **The bot runs' "ship held still" alarm counts only the open sea.** Reason: in an arena the bot may wait on purpose, and nobody moves for the first 3 seconds; there is no crowd there to hold it.
+- **The rules draft moved into `docs/RULES.md`** and `docs/fort-barnacle-rules.md` is gone, as planned there.
+
 ## 2026-12-22 (the owner: Fort Barnacle's new fight)
 - **The arena's storm ring only stops ships, like a rock; it never hurts.** Reason: the owner's answer, and the same as their rule for rocks.
-- **The boss no longer gets angry after 150 seconds; three stages by its health make it harder instead** (when the new fight is built; BOSS-4 stays until then). Reason: the owner agreed that it should depend on how you fight, not on the clock.
-- **It is built after the whirlpool, on the whirlpool's arena and attacks.** Reason: the owner said to keep that order, and both fights need the same parts. Rules: `docs/fort-barnacle-rules.md`.
+- **The boss no longer gets angry after 150 seconds; three stages by its health make it harder instead**. Reason: the owner agreed that it should depend on how you fight, not on the clock.
+- **It is built after the whirlpool, on the whirlpool's arena and attacks.** Reason: the owner said to keep that order, and both fights need the same parts. Rules: BOSS-8 to BOSS-25.
 
 ## 2026-12-22 (Corvin: the whirlpool, 0.4.2)
 - **The whirlpool is built before Fort Barnacle's new fight, not after it.** Reason: the owner said "Build the whirlpool". The round arena (`web/engine/whirl.js`) and the attacks that show on the water first (`web/engine/attacks.js`) are written for any boss, so Fort Barnacle's fight can use them next.

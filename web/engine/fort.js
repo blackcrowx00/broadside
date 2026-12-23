@@ -45,6 +45,7 @@ export const stageOf = (data, share) => { const n = data.boss.stageAttacks.lengt
 export const bossHarmless = s => !s.boss || s.boss.phase === 'intro' || s.boss.phase === 'daze' || (s.boss.phase === 'attack' && s.boss.attack === 'charge' && s.boss.touched);
 export const bossRushing = s => !!s.boss && s.boss.phase === 'attack' && s.boss.attack === 'charge';
 
+// BOSS-9: the ring stops the boss too. (Adrift it stops at the ship's edge, which is always inside.)
 // How far from (x, y) along angle a the boss's middle can go before its edge meets the ring.
 function toRing(s, x, y, a) {
   const A = s.boss.arena, r = A.r - s.data.boss.radiusPx, dx = x - A.x, dy = y - A.y, c = dx * Math.cos(a) + dy * Math.sin(a);
@@ -138,12 +139,6 @@ function arms(s, i, t) {
 
 // BOSS-9: is a point outside the boss's arena? Its shots end there.
 export const outsideArena = (s, x, y) => !!s.boss && Math.hypot(x - s.boss.arena.x, y - s.boss.arena.y) > s.boss.arena.r;
-
-// The boss stays inside the ring too.
-export function keepBossIn(s, x, y) {
-  const A = s.boss.arena, r = A.r - s.data.boss.radiusPx, dx = x - A.x, dy = y - A.y, d = Math.hypot(dx, dy);
-  return d <= r ? [x, y] : [A.x + dx / d * r, A.y + dy / d * r];
-}
 
 // For the run's fingerprint (DET-2).
 export function mixBoss(s, mix) {

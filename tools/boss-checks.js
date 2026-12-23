@@ -171,12 +171,14 @@ export async function checkStrikers({ browser, base, ok, shotsDir, only }) {
     await page.waitForFunction(() => document.getElementById('legend').hidden, null, { timeout: 8000 });
     for (const [j, name] of [...w.order[2], 'daze'].entries()) {
       if (w.order[2].indexOf(name) < j && name !== 'daze') continue;
-      await page.evaluate(({ j, name }) => {
+      await page.evaluate(async ({ j, name, crew }) => {
+        const { spawnFoe } = await import('./engine/sim.js');
         const s = window.__game.sim, A = s.arena, m = A.mind; // the ship left of the middle, the boss right of it, alone
         for (let i = s.foes.n - 1; i >= 0; i--) if (s.defs[s.foes.type[i]].body) continue; else if (s.foes.uid[i] !== A.uid) s.foes.hp[i] = 0; else { s.foes.x[i] = A.x + 45; s.foes.y[i] = A.y + 5; s.foes.act[i] = 0; }
         s.warns = []; s.inks = []; A.ticks = 0; s.ship.x = A.x - 50; s.ship.y = A.y; s.ship.vx = s.ship.vy = 0;
         if (name === 'daze') Object.assign(m, { phase: 'daze', ticks: -1e6 }); else Object.assign(m, { phase: 'solid', ticks: 0, next: 1, strikes: j });
-      }, { j, name });
+        if (name === 'mend') for (const [x, y] of [[30, -70], [80, 50], [-20, 75]]) { spawnFoe(s, crew, A.x + x, A.y + y); s.foes.hp[s.foes.n - 1] = 1e6; } // someone to mend it
+      }, { j, name, crew: Object.keys(w.parts || {})[0] });
       const at = `${w.name}, ${phone.name}, ${name}`;
       for (const [k, ms] of (name === 'daze' ? [300] : [700, 1500]).entries()) {
         await page.waitForTimeout(ms);

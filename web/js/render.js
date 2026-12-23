@@ -295,6 +295,7 @@ export function createRenderer(canvas, data) {
     }
 
     if (s.arena && s.arena.pull) drawPull(s, s.arena);
+    if (s.arena && s.arena.mind.phase === 'mend') drawMend(s, s.arena);
 
     const wave = !s.arena && s.wild && s.wild.wave;
     if (wave && wave.at < wave.len / 2) drawWarning({ shape: 'lane', ...wave }); // WILD-2: red until it has rolled past the middle
@@ -512,6 +513,17 @@ export function createRenderer(canvas, data) {
     b.globalAlpha = 0.16; path(1); b.fill();
     b.globalAlpha = 0.34; path(u); b.fill();
     b.globalAlpha = 1; path(1); b.stroke();
+  }
+
+  // BONE-4: sparks run from each of the crew to the ship they mend.
+  function drawMend(s, A) {
+    const f = s.foes, i = foeAt(f, A.uid, 0);
+    if (i < 0) return;
+    for (let j = 0; j < f.n; j++) {
+      if (j === i || f.hp[j] <= 0) continue;
+      const dx = f.x[i] - f.x[j], dy = f.y[i] - f.y[j], n = Math.max(3, Math.round(Math.hypot(dx, dy) / 9));
+      for (let k = 0; k < n; k++) { const u = (k / n + time * 0.9) % 1; b.fillStyle = k % 2 ? sea.gold : sea.white; disc(f.x[j] + dx * u, f.y[j] + dy * u - Math.sin(u * Math.PI) * 14, k % 2 ? 2 : 1); }
+    }
   }
 
   // DAVY-4: the water runs to the boss: flecks of foam that stretch as they near it.

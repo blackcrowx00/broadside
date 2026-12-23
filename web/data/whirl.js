@@ -110,4 +110,18 @@ export const whirlBosses = {
     thrashWarnSec: 1.3, thrashPx: 27, thrashDamage: 14, // LEV-4
     coilSec: 2.4, coilPx: 58, coilInPx: 30, coilPxPerSec: 170, coilDamage: 18, // LEV-5
   },
+  skeletonShip: { // BONE rules
+    name: 'The Skeleton Ship', firstLeg: 2, hpMult: 1.2,
+    says: { crew: 'Its crew is coming!', mend: 'Its crew mends it! Sink them!', bones: 'Slip between the bones!', skulls: 'Skulls! Keep moving!', other: 'Hit the Skeleton Ship!' },
+    touchDamage: 10, radiusPx: 21, coverRadiusPx: 25, sprite: 'skeletonShip', moves: 'sail',
+    parts: { boneBoat: { name: 'Bone Boat', touchDamage: 6, radiusPx: 7, coverRadiusPx: 9, sprite: 'boneBoat', pxPerSec: 34 } },
+    damageMult: [1, 1.2, 1.4],
+    order: [['crew', 'bones', 'skulls', 'mend'], ['crew', 'bones', 'skulls', 'mend'], ['crew', 'skulls', 'mend', 'bones']],
+    introSec: 3, restSec: 1, dazeSec: 1,
+    cruisePx: 74, cruisePxPerSec: 22, // BONE-2
+    crew: [3, 3, 4], crewMax: 6, crewShare: 0.03, crewSpreadDeg: 30, crewInPx: 14, crewSec: 1, // BONE-3
+    mendSec: 3, mendShare: 0.03, // BONE-4
+    boneLanes: [5, 5, 7], boneFanDeg: 30, boneWidePx: 12, boneWarnSec: 1.3, boneDamage: 15, // BONE-5
+    skulls: [4, 4, 5], skullSalvos: 3, skullEverySec: 0.7, skullWarnSec: 1.2, skullPx: 22, skullDamage: 11, // BONE-6
+  },
 };

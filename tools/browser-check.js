@@ -16,6 +16,8 @@
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +28,27 @@ import { checkShips } from './ships-checks.js';
 import { checkBoss, checkAdmiral } from './boss-checks.js';
 
 const args = process.argv.slice(2);
+// The checks come in parts that don't depend on each other. Without --only this starts each part as a
+// process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
+//   npm run check:browser -- --only run,seas   (just those)
+const PARTS = ['run', 'ships', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'play', 'fps'];
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
+if (!only) {
+  const one = name => new Promise(done => {
+    let out = '';
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--only', name, ...args]);
+    for (const s of [child.stdout, child.stderr]) s.on('data', d => { out += d; });
+    child.on('close', code => { console.log(`--- ${name}\n${out.trimEnd()}`); done([name, code]); });
+  });
+  const queue = PARTS.filter(p => p !== 'fps'), results = [];
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) results.push(await one(queue.shift())); }));
+  results.push(await one('fps'));
+  const bad = results.filter(([, code]) => code !== 0).map(([name]) => name);
+  console.log(bad.length ? `\nProblems in: ${bad.join(', ')}.` : `\nAll browser checks passed (${results.length} parts).`);
+  process.exit(bad.length ? 1 : 0);
+}
+const part = name => only.includes(name);
 const shotsDir = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 const server = await startServer(0);
 const base = `http://localhost:${server.address().port}/`;
@@ -67,7 +90,7 @@ const forceLevelUp = page => page.evaluate(async () => {
 });
 
 // --- Play check ---------------------------------------------------------
-{
+if (part('play')) {
   const { context, page } = await newPage(2);
   await page.goto(base);
   await page.waitForSelector('#title:not([hidden])');
@@ -240,7 +263,7 @@ const inside = (page, id) => page.$$eval(`#${id} h2, #${id} p, #${id} button, #$
   const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
 }));
 const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
-{
+if (part('run')) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000`);
   await page.evaluate(() => localStorage.clear());
@@ -403,7 +426,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok(page.errors.length === 0, `whole run, legs 1 and 2: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }
-{
+if (part('run')) {
   // The boss, Victory and the banked doubloons. A real run (no test options, so
   // it banks): the check moves it to leg 3 itself, as toLegEnd moves the clock.
   const { context, page } = await newPage(2, { width: 667, height: 375 });
@@ -444,11 +467,11 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok(page.errors.length === 0, `boss and Victory: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }
-{
+if (part('run')) {
   // The Shipyard from the title, by keyboard and by touch (META-3 to META-6).
   const { context, page } = await newPage(2, { width: 667, height: 375 });
   await page.goto(base);
-  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 250, ranks: { spareCharts: 99, bogus: -2 } })));
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, doubloons: 250, ranks: { spareCharts: 99, bogus: -2 } })));
   await page.reload();
   const LOCK = 450, saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
   ok((await page.textContent('#bank')) === '250 doubloons banked', 'the title shows the bank');
@@ -456,7 +479,19 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   await page.keyboard.press('Enter');
   await page.waitForSelector('#shipyard:not([hidden])');
   const b = await buttonsOf(page, 'shipyard');
-  ok(b.length === 8 && b.every(x => x.w >= 44 && x.h >= 44) && await inside(page, 'shipyard'), `the Shipyard fits an iPhone SE, ${b.length} buttons all 44 px`);
+  ok(b.length === 11 && b.every(x => x.w >= 44 && x.h >= 44), `the Shipyard: ${b.length} buttons all 44 px`);
+  // META-9: every card can be swiped wholly into view, and everything outside the row is on screen.
+  const cardsIn = await page.evaluate(() => {
+    const row = document.getElementById('yardcards'), all = [...row.children], seen = all.map(c => {
+      c.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const r = c.getBoundingClientRect(), q = c.querySelector('.buy').getBoundingClientRect(), w = row.getBoundingClientRect();
+      return r.left >= w.left - 0.5 && r.right <= w.right + 0.5 && r.top >= 0 && q.bottom <= r.bottom && r.bottom <= innerHeight;
+    });
+    row.scrollLeft = 0;
+    const rest = [...document.querySelectorAll('#shipyard header *, .yardfoot *')].filter(e => e.offsetParent && document.getElementById('shipyard').contains(e)).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; });
+    return [seen.length, seen.every(Boolean), rest, row.scrollWidth > row.clientWidth];
+  });
+  ok(cardsIn.join() === '8,true,true,true', `META-9 the Shipyard's ${cardsIn[0]} cards swipe into view whole on an iPhone SE (${cardsIn.join()})`);
   ok(b.some(x => x.disabled && x.text === 'Max rank'), 'a rank over the max in the save counts as the max');
   ok(await page.evaluate(() => document.activeElement.classList.contains('buy')), 'the keyboard starts on a Buy button');
   await page.keyboard.press('Enter');
@@ -481,12 +516,12 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
   ok(page.errors.length === 0, `Shipyard: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
 }
-{
+if (part('run')) {
   // The autopilot plays a whole run in the browser: storm, port and boss (fast-forwarded with the bot).
   // It is a test run (?auto=1&god=1): nothing is banked.
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000&auto=1&god=1`);
-  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 7, ranks: {} })));
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, doubloons: 7, ranks: {} })));
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   let ports = 0;
   for (let k = 0; k < 80 && !(await page.isVisible('#over')); k++) {
@@ -503,7 +538,7 @@ const toLegEnd = page => page.evaluate(() => { const s = window.__game.sim; s.go
 
 // --- Each leg's own colours (RUN-11) --------------------------------------
 let sunnyHud = '';
-for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
+if (part('seas')) for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?leg=${leg}&auto=1&god=1&seed=1000`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
@@ -524,7 +559,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
 }
 
 // The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.
-{
+if (part('seas')) {
   const seen = [];
   for (const leg of [1, 2, 3]) {
     const { context, page } = await newPage(2);
@@ -560,7 +595,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
 
 // A first frame stamped earlier than the page's own clock (browsers do that) must not run the
 // pictures backwards: an island in view from the start used to throw then.
-{
+if (part('seas')) {
   const { context, page } = await newPage(2);
   await page.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window);
@@ -575,7 +610,7 @@ for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3, 'dusk']]) {
 }
 
 // Seaweed, rocks and islands (TERR rules): really drawn, on every leg, with nothing painted late.
-for (const leg of [1, 2, 3]) {
+if (part('seas')) for (const leg of [1, 2, 3]) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?leg=${leg}&god=1&seed=1000`);
   await page.click('[data-leg="1"]');
@@ -609,13 +644,13 @@ for (const leg of [1, 2, 3]) {
 }
 
 // --- Each new weapon ---------------------------------------------------------
-await checkWeapons({ browser, base, ok, shotsDir });
-await checkShips({ browser, base, ok, shotsDir });
-await checkBoss({ browser, base, ok, shotsDir });
-await checkAdmiral({ browser, base, ok, shotsDir });
+if (part('weapons')) await checkWeapons({ browser, base, ok, shotsDir });
+if (part('ships')) await checkShips({ browser, base, ok, shotsDir });
+if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
+if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 
 // Screenshots of legs 2 and 3 (iPhone 15 size), sailed there from leg 1 so the ship is as strong as it would be.
-if (shotsDir) {
+if (shotsDir && part('misc')) {
   const { context, page } = await newPage(2, { width: 852, height: 393 });
   for (const [name, leg, sec] of [['leg2-play', 2, 165], ['leg2-shoal', 2, 197.5], ['leg2-storm', 2, 270.2], ['leg3-play', 3, 140], ['leg3-fleet', 3, 152.5], ['leg3-boss', 3, 281]]) {
     const wall = name === 'leg2-storm'; // no autopilot here: the ship lies still until the storm wall is close
@@ -632,7 +667,7 @@ if (shotsDir) {
 }
 
 // --- Offline check -------------------------------------------------------
-{
+if (part('misc')) {
   const { context, page } = await newPage(2);
   await page.goto(base);
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -651,7 +686,7 @@ if (shotsDir) {
 }
 
 // --- The ten Content cards (GUN-11 to GUN-17, CREW-6 to CREW-9) on every screen that shows cards, smallest phone and iPhone 15 ---
-for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
+if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
   const { context, page } = await newPage(2, size);
   await page.goto(`${base}?god=1&seed=1000`);
   await page.click('[data-leg="1"]');
@@ -718,7 +753,7 @@ for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
 }
 
 // --- The results with a full ship: 6 weapons and 2 evolutions' rows, and the most there can be (6 that all evolved, 12 rows), on the smallest phone ---
-for (const want of [8, 12]) {
+if (part('misc')) for (const want of [8, 12]) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
   await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:8,powderKegs:8,harpoonLine:8,chainShot:8,boardingCrew:8,signalFlares:8'}`);
   await page.click('[data-leg="1"]');
@@ -743,7 +778,7 @@ for (const want of [8, 12]) {
 // The later rows carry all six new weapons at level 8 (GUN-12 to GUN-17), then six evolved ones.
 const SIX = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'].map(id => `${id}:8`).join();
 const EVOLVED = 'starfall,mastBreaker,scrapStorm,tideTakerLine,boardingParty,stormParrot';
-for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk'], [240, 3, 'dusk', SIX], [600, 3, 'dusk', SIX], [240, 3, 'dusk', EVOLVED], [600, 3, 'dusk', EVOLVED]]) {
+if (part('fps')) for (const [target, leg, sea, weapons] of [[300, 1, 'sunny'], [600, 1, 'sunny'], [300, 2, 'moonlit'], [600, 2, 'moonlit'], [600, 3, 'dusk'], [240, 3, 'dusk', SIX], [600, 3, 'dusk', SIX], [240, 3, 'dusk', EVOLVED], [600, 3, 'dusk', EVOLVED]]) {
   const { context, page } = await newPage(3);
   await page.goto(`${base}?target=${target}&leg=${leg}&god=1&auto=1&debug=1${weapons ? `&weapon=${weapons}` : ''}`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');

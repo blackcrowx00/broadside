@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.4.7 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.4.9 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.4.7');
+  assert.equal(pkg.version, '0.4.9');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -189,16 +189,17 @@ test('FOE-2 data check: crowd.maxPushPx × sim.tickHz stays below ship.speedPxPe
 });
 
 test('HULL-4 data check: for every hull the push limit stays below its speed (FOE-2) and its radius plus a crate\'s stays below flotsam.minDistPx (HEAL-3)', () => {
-  assert.equal(Object.keys(DATA.hulls).length, 5);
+  assert.equal(Object.keys(DATA.hulls).length, 7);
   for (const [id, h] of Object.entries(DATA.hulls)) {
     assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < h.speedPxPerSec, `${id}: speed ${h.speedPxPerSec}`);
     assert.ok(h.radiusPx + DATA.flotsam.radiusPx < DATA.flotsam.minDistPx, `${id}: radius ${h.radiusPx}`);
+    assert.ok(h.speedPxPerSec >= 70 && h.radiusPx <= 9, `${id}: slow or wide enough that a boss attack has no way out`);
   }
 });
 
 test('HULL-1 HULL-3 data check: the starting weapons match RULES.md, the Sloop has the ship.* values, and every hull has its sprite', async () => {
   const row = startingValues().find(r => r.keys[0] === 'hulls.*.startWeapons');
-  const want = Object.fromEntries(row.value.split('; ').map(p => p.split(': ')).map(([id, l]) => [id, l.split(', ').map(w => ({ id: w.split(' ')[0], level: Number(w.split(' ')[1]) }))]));
+  const want = Object.fromEntries(row.value.split('; ').map(p => p.split(': ')).map(([id, l]) => [id, l === 'none' ? [] : l.split(', ').map(w => ({ id: w.split(' ')[0], level: Number(w.split(' ')[1]) }))]));
   assert.deepEqual(Object.fromEntries(Object.entries(DATA.hulls).map(([id, h]) => [id, h.startWeapons])), want);
   const { hull, speedPxPerSec, turnDegPerSec, radiusPx } = DATA.ship, s = DATA.hulls.sloop;
   assert.deepEqual([s.hull, s.speedPxPerSec, s.turnDegPerSec, s.radiusPx, s.startWeapons], [hull, speedPxPerSec, turnDegPerSec, radiusPx, [{ id: DATA.run.startWeapon, level: 1 }]]);

@@ -2,6 +2,31 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: a new captain on the raft (0.4.9)
+
+By Corvin, the plain bot, 40 whole runs each, no ranks or ship levels, seeds 500 + k × 7919.
+
+| Ship | Finished leg 1 | Won | Captain XP a run | Reached level 2 (100 XP) in one run |
+|---|---|---|---|---|
+| Junkyard Raft | 37 | 10 | 307 | 37 |
+| Sloop (to compare) | 40 | 20 | 466 | 40 |
+
+So most new captains have the Sloop after their first run.
+
+## 2026-12-23: Junkyard Raft and Turtle Ship (0.4.8)
+
+By Corvin, the plain bot, whole runs, no Shipyard ranks, first seeds of the list (40 at level 0, 30 at level 5).
+
+| Ship | Level 0 | Level 5 | Doubloons a run, level 0 and 5 |
+|---|---|---|---|
+| Sloop (to compare) | 43% (17 of 40) | 60% (0.4.5) | 99, 118 |
+| Junkyard Raft | 28% (11) | 50% (15 of 30) | 79, 134 |
+| Turtle Ship | 63% (25) | 80% (24) | 105, 137 |
+
+- The raft's luck decides a lot: with Deck Cannons it won 4 of 5 runs, with Mortar 0 of 4. Too few runs for each weapon to tune one.
+- The Turtle Ship's spikes do only 2% of its damage. The bot keeps away from foes; a person who rams on purpose will see more.
+- `npm run simulate`: 0 stuck, and the Sloop's six runs are the same as in 0.4.7. The stall test passes.
+
 ## 2026-12-23: Schooner, Bomb Ketch and ship levels (0.4.5)
 
 By Corvin, the plain bot. Whole runs, `npm run playtest -- --setups caps --seeds <n> --passes play --hull <hull> --level <0 or 5>`, no Shipyard ranks. No stuck runs.

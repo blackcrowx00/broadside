@@ -13,7 +13,7 @@ import { run, ticks, near, data, sailToPort, countEvents, IDLE } from './helpers
 
 const HZ = DATA.sim.tickHz, B = DATA.boss;
 const T = sec => Math.round(sec * HZ);
-const DEG = Math.PI / 180, SLOWEST = Object.entries(DATA.hulls).sort((a, b) => a[1].speedPxPerSec - b[1].speedPxPerSec)[0][0];
+const DEG = Math.PI / 180, SLOWEST = Object.entries(DATA.hulls).sort((a, b) => a[1].speedPxPerSec - b[1].speedPxPerSec || a[1].turnDegPerSec - b[1].turnDegPerSec)[0][0];
 // A run at the boss, which has been alive `age` ticks, in the arena; no guns. It attacks only if `fights`.
 function atBoss(age = 0, patch, { fights = false, ...opts } = {}) {
   const s = run(patch, { bossAge: age / HZ, ...opts });

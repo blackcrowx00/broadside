@@ -30,6 +30,10 @@ export const levelAt = (data, xp) => standing(data, xp).level;
 // CPT-4: the level a ship opens at. One the list doesn't name is open from the start.
 export const opensAt = (data, hull) => Math.max(1, data.captain.levels.findIndex(l => l.hull === hull) + 1);
 export const isOpen = (data, xp, hull) => levelAt(data, xp) >= opensAt(data, hull);
+// The same for a Shipyard upgrade (META-3).
+export const yardOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.yard && l.yard.includes(id)) + 1);
+// The XP that reaches the top level (TEST-7).
+export const topXp = data => data.captain.levels.reduce((sum, _, k) => sum + costOf(data, k + 1), 0);
 
 // CPT-5: a level's prize can be had once it is built: a ship in the game's data, or anything not marked `soon`.
 const built = (data, l) => (l.hull ? Object.hasOwn(data.hulls, l.hull) : !l.soon);

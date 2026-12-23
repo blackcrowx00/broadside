@@ -25,6 +25,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { DATA } from '../../web/data/index.js';
+import { topXp } from '../../web/engine/captain.js';
 import { startServer } from '../../tools/serve.js';
 import { newPage, fastForward } from '../../tools/browser-kit.js';
 
@@ -130,6 +131,19 @@ async function arrowBox(page) {
   });
 }
 
+// The upgrades are a row to swipe along (META-9): each is brought into view and looked at with the rest of the screen.
+const yardLook = (page, lookAt) => async (where, roots, shot) => {
+  if (roots[0] !== '#shipyard') { await lookAt(where, roots, shot); return; }
+  const cards = await page.$$eval('#yardcards .upgrade', cs => cs.length);
+  assert.equal(cards, Object.keys(DATA.meta.shipyard).length);
+  for (let n = 1; n <= cards; n++) {
+    const at = `#yardcards .upgrade:nth-child(${n})`;
+    await page.$eval(at, e => e.scrollIntoView({ block: 'nearest', inline: 'center' }));
+    await lookAt(`${where}, card ${n}`, ['#shipyard header', '#shipyard .yardfoot', at], n === 1 ? shot : undefined);
+  }
+  await page.$eval('#yardcards', e => { e.scrollLeft = 0; });
+};
+
 const mode = page => page.evaluate(() => [window.__game.flow.mode, window.__game.sim.mode]);
 // A level-up or a chest that came up on its own while the walk moved on: close it.
 async function settle(page, until) {
@@ -227,20 +241,22 @@ async function walkTavern(page, look) {
   assert.match(await page.textContent('#porttext'), new RegExp(`cashed out ${paid} gold`));
   await look('port after leaving High Tide', ['#port']);
 }
-// A version 2 save with nothing in it (META-7).
-const V2 = { version: 2, doubloons: 0, ranks: {}, hulls: ['sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' }, paid: { ranks: {}, hulls: {} } };
+// A save (META-7) of a captain at the top level, so nothing is locked, sailing the Sloop.
+const TOP = topXp(DATA);
+const BANK = { version: 3, captainXp: TOP, doubloons: 0, ranks: {}, hulls: ['junkyardRaft', 'sloop'], hull: 'sloop', paint: { sail: 'canvas', trim: 'blue' }, paid: { ranks: {}, hulls: {} } };
 // The Shipyard, from the title (META-3, META-4, META-6): nothing banked, some
 // ranks, the confirm step, a refund, every rank, and a save that fails.
-async function walkShipyard(page, look) {
+async function walkShipyard(page, lookAt) {
+  const look = yardLook(page, lookAt);
   const LOCK = 450; // a screen ignores taps for its first 0.4 s
-  const put = v => page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify({ version: 1, ...x })), v);
+  const put = v => page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify(x)), { ...BANK, ...v });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
   const buy = n => `#yardcards .upgrade:nth-child(${n}) .buy`;
   const enter = async () => { await page.tap('#title [data-yard]'); await page.waitForSelector('#shipyard:not([hidden])'); await sleep(LOCK); };
   const leave = async () => { await page.tap('#yardback'); await page.waitForSelector('#title:not([hidden])'); };
   await look('title', ['#title'], 'shipyard-title');
   await enter();
-  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), 5, 'nothing banked: each Buy says how many more');
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && /^Need \d+ more$/.test(x.textContent)).length), 8, 'nothing banked: each Buy says how many more');
   assert.ok(await page.isDisabled('#yardrefund'));
   await look('Shipyard, nothing banked', ['#shipyard'], 'shipyard-empty');
   await leave();
@@ -248,7 +264,7 @@ async function walkShipyard(page, look) {
   await enter();
   await look('Shipyard', ['#shipyard'], 'shipyard');
   await page.tap(buy(2));
-  assert.deepEqual(await saved(), { ...V2, doubloons: 164, ranks: { hullPlanks: 2, longGlass: 3, gunCrew: 1 }, paid: { ranks: { hullPlanks: [40, 60], longGlass: [30, 45, 60], gunCrew: [50] }, hulls: {} } }, 'saved at once, the version 1 save moved up (META-7)');
+  assert.deepEqual(await saved(), { ...BANK, doubloons: 164, ranks: { hullPlanks: 2, longGlass: 3, gunCrew: 1 }, paid: { ranks: { hullPlanks: [40, 60], longGlass: [30, 45, 60], gunCrew: [50] }, hulls: {} } }, 'saved at once, with what was paid (META-7)');
   await look('Shipyard after a buy', ['#shipyard'], 'shipyard-bought');
   await sleep(LOCK);
   await page.tap('#yardrefund');
@@ -260,7 +276,7 @@ async function walkShipyard(page, look) {
   await page.tap('#yardrefund');
   await sleep(LOCK);
   await page.tap('#yardyes');
-  assert.deepEqual(await saved(), { ...V2, doubloons: 164 + 100 + 135 + 50 }, 'every doubloon back');
+  assert.deepEqual(await saved(), { ...BANK, doubloons: 164 + 100 + 135 + 50 }, 'every doubloon back');
   await look('Shipyard after a refund', ['#shipyard']);
   await sleep(LOCK);
   // Storage full: nothing changes, and the screen says so.
@@ -273,14 +289,42 @@ async function walkShipyard(page, look) {
   await leave();
   assert.match(await page.textContent('#bank'), /^449 doubloons banked$/);
   // The longest words: every rank owned, and a big bank.
-  await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3 } });
+  await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3, blackSpots: 2, seaBiscuits: 3, seaChest: 3 } });
   await enter();
-  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && x.textContent === 'Max rank').length), 5);
+  assert.equal(await page.$$eval('#yardcards .buy', b => b.filter(x => x.disabled && x.textContent === 'Max rank').length), 8);
   await look('Shipyard, every rank', ['#shipyard'], 'shipyard-max');
   await leave();
   await put({ doubloons: 30, ranks: { spareCharts: 1, hullPlanks: 1 } });
   await enter();
   await leave();
+}
+// Captain levels: an old save's fresh start (CPT-8), a new captain's locks (CPT-4), and the Voyage log (CPT-7) at both ends.
+async function walkCaptain(page, look) {
+  const open = async v => { await page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify(x)), v); await page.reload(); await page.waitForSelector('#title:not([hidden])'); };
+  const buys = id => page.$$eval(`#${id} .buy`, b => b.map(x => x.textContent));
+  await open({ version: 2, doubloons: 640, ranks: { gunCrew: 5 }, hulls: ['sloop', 'frigate'], hull: 'frigate', paint: { sail: 'royal', trim: 'gold' } });
+  assert.match(await page.textContent('#titleline'), /fresh/);
+  assert.deepEqual([await page.textContent('#bank'), await page.getAttribute('#titleship', 'aria-label')], ['640 doubloons banked', 'Junkyard Raft, royal sails, gold flag and trim']);
+  await look('title, the fresh start', ['#title']);
+  await page.tap('#title [data-ships]'); await sleep(450);
+  assert.deepEqual(await buys('hullcards'), ['Picked', 2, 3, 5, 7, 9, 11].map(L => (L === 'Picked' ? L : `Opens at level ${L}`)));
+  await look('Ships, a new captain', ['#ships header', '#shipsmsg', '#hullcards .hullcard:nth-child(1)', '#hullcards .hullcard:nth-child(2)']);
+  await page.tap('#shipsback'); await page.waitForSelector('#title:not([hidden])');
+  await page.tap('#title [data-yard]'); await sleep(450);
+  assert.equal((await buys('yardcards')).filter(x => x === 'Opens at level 6').length, 3);
+  await yardLook(page, look)('Shipyard, a new captain', ['#shipyard']);
+  await page.tap('#yardback'); await page.waitForSelector('#title:not([hidden])');
+  for (const [xp, words] of [[0, 'Level 1 · Castaway'], [7600, 'Level 18 · Admiral of the Fleet'], [TOP, 'Level 20 · Pirate Legend']]) {
+    await open({ ...BANK, captainXp: xp });
+    assert.equal(await page.textContent('#titlerank'), words);
+    await look(`title, ${words}`, ['#title']);
+    await page.tap('#rankbtn'); await page.waitForSelector('#voyage:not([hidden])');
+    const r = await page.evaluate(() => { const l = document.getElementById('voyagelog').getBoundingClientRect(), h = document.querySelector('#voyagelog .here').getBoundingClientRect(); return [document.querySelectorAll('#voyagelog li').length, h.top >= l.top - 3 && h.bottom <= l.bottom + 3]; });
+    assert.deepEqual(r, [20, true], 'every level, opened at your own');
+    await look(`Voyage log, ${words}`, ['#voyage header', '#voyage .standing']);
+    await page.tap('#voyageback'); await page.waitForSelector('#title:not([hidden])');
+  }
+  await open(BANK);
 }
 // The Ships screen, from the title and the Shipyard (HULL-1, HULL-2, LOOK-3): too few
 // doubloons, the confirm step, a buy, a pick, paint, a save that fails, and every ship owned.
@@ -302,27 +346,27 @@ async function walkShips(page, lookAt) {
   const LOCK = 450;
   const put = v => page.evaluate(x => localStorage.setItem('broadside.save', JSON.stringify(x)), v);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
-  const btn = n => `#hullcards .hullcard:nth-child(${n}) .buy`;
+  const btn = id => `#hullcards .hullcard:has([data-hull="${id}"]) .buy`;
   const enter = async () => { await page.tap('#title [data-ships]'); await page.waitForSelector('#ships:not([hidden])'); await sleep(LOCK); };
   const leave = async () => { await page.tap('#shipsback'); await page.waitForSelector('#title:not([hidden])'); };
-  await put({ ...V2, doubloons: 0 });
+  await put({ ...BANK, doubloons: 0 });
   await enter();
-  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => [x.textContent, x.disabled])), [['Picked', true], ['Need 150 more', true], ['Need 350 more', true], ['Need 250 more', true], ['Need 400 more', true]]);
+  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => [x.textContent, x.disabled])), Object.values(DATA.hulls).map(h => (h.price ? [`Need ${h.price} more`, true] : h.name === 'Sloop' ? ['Picked', true] : ['Pick', false])));
   await look('Ships, nothing banked', ['#ships']);
   await leave();
-  await put({ version: 1, doubloons: 12360, ranks: { hullPlanks: 1 } });
+  await put({ ...BANK, doubloons: 12360, ranks: { hullPlanks: 1 } });
   await enter();
   await look('Ships', ['#ships']);
-  await page.tap(btn(3));
-  assert.equal((await saved()).version, 1, 'buying asks first');
+  await page.tap(btn('frigate'));
+  assert.equal((await saved()).doubloons, 12360, 'buying asks first');
   await look('Ships, the confirm step', ['#ships']);
   await sleep(LOCK);
   await page.tap('#shipsno');
   await sleep(LOCK);
-  await page.tap(btn(3));
+  await page.tap(btn('frigate'));
   await sleep(LOCK);
   await page.tap('#shipsyes');
-  const want = { ...V2, doubloons: 12010, ranks: { hullPlanks: 1 }, hulls: ['sloop', 'frigate'], hull: 'frigate', paid: { ranks: { hullPlanks: [40] }, hulls: { frigate: 350 } } };
+  const want = { ...BANK, doubloons: 12010, ranks: { hullPlanks: 1 }, hulls: ['junkyardRaft', 'sloop', 'frigate'], hull: 'frigate', paid: { ranks: { hullPlanks: [40] }, hulls: { frigate: 350 } } };
   assert.deepEqual(await saved(), want, 'bought, picked and saved at once');
   await look('Ships after a buy', ['#ships']);
   await sleep(LOCK);
@@ -332,13 +376,13 @@ async function walkShips(page, lookAt) {
   assert.deepEqual(await saved(), { ...want, paint: { sail: 'sunflower', trim: 'violet' } });
   await look('Ships, painted', ['#ships']);
   await sleep(LOCK);
-  await page.tap(btn(1));
+  await page.tap(btn('sloop'));
   assert.equal((await saved()).hull, 'sloop');
   await look('Ships after a pick', ['#ships']);
   await sleep(LOCK);
   // Storage full: nothing changes, and the screen says so.
   await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; });
-  await page.tap(btn(2));
+  await page.tap(btn('brigantine'));
   await sleep(LOCK);
   await page.tap('#shipsyes');
   assert.match(await page.textContent('#shipsmsg'), /Couldn't save.*full or blocked/);
@@ -348,24 +392,24 @@ async function walkShips(page, lookAt) {
   await leave();
   await look('title with a painted ship', ['#title']);
   // From the Shipyard, and back to it; every ship owned.
-  await put({ ...V2, doubloons: 98765, hulls: ['sloop', 'brigantine', 'frigate'], hull: 'brigantine' });
+  await put({ ...BANK, doubloons: 98765, hulls: ['sloop', 'brigantine', 'frigate'], hull: 'brigantine' });
   await page.tap('#title [data-yard]');
   await sleep(LOCK);
   await page.tap('#shipyard [data-ships]');
   await page.waitForSelector('#ships:not([hidden])');
-  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => x.textContent)), ['Pick', 'Picked', 'Pick', 'Buy for 250', 'Buy for 400']);
+  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => x.textContent)), Object.entries(DATA.hulls).map(([id, h]) => (id === 'brigantine' ? 'Picked' : ['junkyardRaft', 'sloop', 'frigate'].includes(id) ? 'Pick' : `Buy for ${h.price}`)));
   await look('Ships, three owned', ['#ships']);
   // Every ship at the top level, one level short of it, and too poor for the next: the longest words of all (SHIP-1).
   const all = Object.keys(DATA.hulls), costs = DATA.hullLevels.costs;
   for (const n of [5, 4, 0]) {
-    await put({ ...V2, doubloons: n === 4 ? 98765 : 0, hulls: all, hull: 'bombKetch', ...(n ? { hullLevels: Object.fromEntries(all.map(id => [id, costs.slice(0, n)])) } : {}) });
+    await put({ ...BANK, doubloons: n === 4 ? 98765 : 0, hulls: all, hull: 'bombKetch', ...(n ? { hullLevels: Object.fromEntries(all.map(id => [id, costs.slice(0, n)])) } : {}) });
     await page.tap('#shipsback'); await sleep(LOCK); await page.tap('#shipyard [data-ships]'); await sleep(LOCK);
     assert.deepEqual(await page.$$eval('#hullcards .level > :first-child', b => b.map(x => x.textContent)), all.map(() => ({ 5: 'Top level', 4: 'Level 5: 300', 0: 'Need 60 more' })[n]));
     const inView = await page.evaluate(() => { const r = document.querySelector('.hullcard.on').getBoundingClientRect(), w = document.getElementById('hullcards').getBoundingClientRect(); return r.left >= w.left - 1 && r.right <= w.right + 1; });
     assert.ok(inView, 'HULL-8 the picked ship is in view when the screen opens');
     await look(`Ships, all at level ${n}`, ['#ships']);
     if (n === 4) {
-      await page.tap(`#hullcards .hullcard:nth-child(${all.length}) .level`);
+      await page.tap('#hullcards .hullcard:has([data-hull="bombKetch"]) .level');
       assert.deepEqual([(await saved()).hullLevels.bombKetch, (await saved()).doubloons], [costs, 98465], 'SHIP-1 bought and saved at once');
       await look('Ships, a level bought', ['#ships']);
     }
@@ -374,7 +418,7 @@ async function walkShips(page, lookAt) {
   await page.waitForSelector('#shipyard:not([hidden])');
   await page.tap('#yardback');
   await page.waitForSelector('#title:not([hidden])');
-  await put({ ...V2, doubloons: 30, ranks: { spareCharts: 1, hullPlanks: 1 } }); // the run below: the Sloop, as walkShipyard left it
+  await put({ ...BANK, doubloons: 30, ranks: { spareCharts: 1, hullPlanks: 1 } }); // the run below: the Sloop, as walkShipyard left it
   await enter();
   await leave();
 }
@@ -399,6 +443,7 @@ for (const phone of PHONES) {
     const HUD = ['#hud', '#pausebtn'];
     await page.evaluate(() => localStorage.clear());
     await page.waitForSelector('#title:not([hidden])');
+    await walkCaptain(page, look);
     await walkShipyard(page, look);
     await walkShips(page, look);
     // The Playtest screen (TEST rules), with everything off and on, and the title while it is on.
@@ -520,7 +565,7 @@ for (const phone of PHONES) {
     await page.tap('#over [data-yard]');
     await page.waitForSelector('#shipyard:not([hidden])');
     await sleep(450);
-    await look('Shipyard from the results', ['#shipyard']);
+    await yardLook(page, look)('Shipyard from the results', ['#shipyard']);
     const bank = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).doubloons);
     const had = await bank();
     await page.tap('#yardrefund');
@@ -542,7 +587,7 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   const phone = PHONES[1];
   const { context, page } = await open(phone, '?seed=4242');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(v => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify(v)); }, { ...BANK, captainXp: 100 }); // on the Sloop
   await page.reload(); // now the service worker controls the page
   await page.waitForSelector('#title:not([hidden])');
   // A real run: 200 s of leg 1 with the autopilot for real gold, then quit (RUN-8 banks a quit too).
@@ -596,7 +641,7 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
 test('saves: a Shipyard buy and a refund survive a reload, also offline, and the next run has the ranks (META-3 to META-6)', async () => {
   const { context, page } = await open(PHONES[1], '?seed=4242');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 100, ranks: {} })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 3, hull: 'sloop', captainXp: 100, doubloons: 100, ranks: {} })); });
   await page.reload(); // now the service worker controls the page
   await page.waitForSelector('#title:not([hidden])');
   await context.setOffline(true);
@@ -624,10 +669,10 @@ test('saves: a Shipyard buy and a refund survive a reload, also offline, and the
   await context.close();
 });
 
-test('saves: a version 1 save opens whole; a bought, picked and painted ship survives a reload, also offline, and the next run sails it (HULL-1 to HULL-3, LOOK-3, META-7)', async () => {
+test('saves: a bought, picked and painted ship survives a reload, also offline, and the next run sails it (HULL-1 to HULL-3, LOOK-3, META-7)', async () => {
   const { context, page } = await open(PHONES[1], '?seed=4242');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 1, doubloons: 200, ranks: { hullPlanks: 1 } })); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 400, doubloons: 200, ranks: { hullPlanks: 1 } })); });
   await page.reload(); // now the service worker controls the page
   await page.waitForSelector('#title:not([hidden])');
   await context.setOffline(true);
@@ -635,7 +680,7 @@ test('saves: a version 1 save opens whole; a bought, picked and painted ship sur
   await page.waitForSelector('#title:not([hidden])', { timeout: 5000 });
   assert.equal(await page.textContent('#bank'), '200 doubloons banked');
   await page.tap('#title [data-ships]'); await sleep(450);
-  await page.tap('#hullcards .hullcard:nth-child(2) .buy'); await sleep(450);
+  await page.tap('#hullcards .hullcard:has([data-hull="brigantine"]) .buy'); await sleep(450);
   await page.tap('#shipsyes'); await sleep(450);
   await page.tap('[data-paint="sail:storm"]');
   await page.reload(); // at once, still offline
@@ -650,7 +695,7 @@ test('saves: a version 1 save opens whole; a bought, picked and painted ship sur
   await page.waitForSelector('#over:not([hidden])');
   assert.equal(await page.textContent('#overseed'), 'Run seed 4242 · Brigantine');
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')));
-  assert.deepEqual([s.version, s.hull, s.ranks, s.paint], [2, 'brigantine', { hullPlanks: 1 }, { sail: 'storm', trim: 'blue' }], 'banking keeps all of it');
+  assert.deepEqual([s.version, s.hull, s.ranks, s.paint], [3, 'brigantine', { hullPlanks: 1 }, { sail: 'storm', trim: 'blue' }], 'banking keeps all of it');
   await context.setOffline(false);
   assert.deepEqual(page.errors, [], 'no page or console errors');
   await context.close();

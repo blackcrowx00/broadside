@@ -8,14 +8,14 @@ export const captain = {
   firstCost: 100,  // CPT-2: what level 2 costs
   costBase: 230,   // level 3
   costStep: 30,    // each level after that costs this much more
-  // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens; `soon` marks what isn't built yet (CPT-5).
+  // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens, `yard` Shipyard upgrades; `soon` marks what isn't built yet (CPT-5).
   levels: [
     { rank: 'Castaway', opens: 'Junkyard Raft', hull: 'junkyardRaft' },
     { rank: 'Deckhand', opens: 'Sloop', hull: 'sloop' },
     { rank: 'Powder Monkey', opens: 'Brigantine', hull: 'brigantine' },
     { rank: 'Ordinary Seaman', opens: 'A flag for your mast', soon: true },
     { rank: 'Able Seaman', opens: 'Schooner', hull: 'schooner' },
-    { rank: 'Gunner', opens: 'More Shipyard ranks', soon: true },
+    { rank: 'Gunner', opens: 'More Shipyard ranks', yard: ['blackSpots', 'seaBiscuits', 'seaChest'] },
     { rank: 'Boatswain', opens: 'Frigate', hull: 'frigate' },
     { rank: 'Quartermaster', opens: 'Bounty Captain', soon: true },
     { rank: 'Sailing Master', opens: 'Bomb Ketch', hull: 'bombKetch' },

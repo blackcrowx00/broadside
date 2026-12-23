@@ -22,7 +22,7 @@
 // gear.js. The tavern games live in tavern.js. The Shipyard's
 // ranks and costs live in shipyard.js, the hull classes in hulls.js, and the
 // seaweed, rocks and islands (TERR rules) in terrain.js.
-import { makeStreams, rand, pickWeighted } from './rng.js';
+import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel } from './hulls.js';
@@ -106,9 +106,10 @@ const legIndex = s => s.leg - 1;
 // Weapon and crew ids in data order (the data objects also hold maxLevel).
 const idsOf = obj => Object.keys(obj).filter(k => obj[k] && typeof obj[k] === 'object');
 
-// Who dealt damage (RUN-9), by index: the weapons, then the evolutions. Blast
+const SPIKES = 'ironSpikes'; // HULL-10: the Turtle Ship's spikes deal damage of their own
+// Who dealt damage (RUN-9), by index: the weapons, the evolutions, then the spikes. Blast
 // events carry this index in `k` (`s.dmgIds`).
-export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes)];
+export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes), SPIKES];
 // A weapon's or evolution's kind (an evolution keeps its base weapon's kind, EVO-5).
 export function weaponKind(data, id) {
   const r = data.evo.recipes.find(x => x.becomes === id);
@@ -164,8 +165,10 @@ export function createRun(data, opts = {}) {
   const { types, defs } = foeTypes(data);
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
-  const dmgIds = dmgIdsOf(data);
+  const dmgIds = dmgIdsOf(data), rng = makeStreams(seed);
   const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
+  const surprise = data.hulls[knownHull(data, opts.hull)].randomWeapon;
+  if (surprise && !startWeapons.length) startWeapons.push({ id: weaponIds[randInt(rng.start, weaponIds.length)], level: surprise }); // HULL-9
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
@@ -184,7 +187,7 @@ export function createRun(data, opts = {}) {
     tick: 0, legTick: 0,
     portGold: Math.max(0, Number(opts.portGold) || 0), // TEST-3: every port opens with at least this much gold
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
-    rng: makeStreams(seed),
+    rng,
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
     // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
     whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, whirlBoss: typeof opts.whirlBoss === 'string' && Object.hasOwn(data.whirlBosses, opts.whirlBoss) ? opts.whirlBoss : null,
@@ -229,6 +232,7 @@ export function createRun(data, opts = {}) {
   refreshTerrain(s);
   planWhirl(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
+  s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
   if (opts.bossAge != null) {
@@ -250,7 +254,7 @@ export function createRun(data, opts = {}) {
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
   const d = s.data, base = hullBase(d, s.hull); // HULL-3
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
@@ -269,6 +273,8 @@ export function recomputeStats(s) {
   st.goldPct = sum.goldPct; // CREW-8
   st.xpPct = sum.xpPct; // CREW-9
   st.blastMult = 1 + sum.blastPct / 100; // HULL-7
+  st.packMult = 1 + sum.packPct / 100; // META-8
+  st.spikeDamage = sum.spikeDamage; // HULL-10
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
@@ -1006,6 +1012,7 @@ function updateFoes(s) {
       if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i], p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
       f.touchCd[i] = d.foe.touchCooldownSec;
       if (ram) ramFoe(s, ram, i);
+      if (s.stats.spikeDamage) hitFoe(s, i, s.stats.spikeDamage * s.stats.damageMult, s.dmgIds.length - 1); // HULL-10
       if (def.explodes) f.hp[i] = 0;
     }
     // FOE-2: overlapping foes push the ship; STORM-7: not once the storm has begun.
@@ -1437,7 +1444,7 @@ function pickups(s) {
   });
   pull(s, s.coins, i => { const v = coinGold(s, s.coins.val[i]); earn(s, v); emit(s, EV.COIN, s.coins.x[i], s.coins.y[i], v); });
   pull(s, s.packs, i => { // HEAL-1
-    const gain = Math.min(d.healthPack.hull, Math.max(0, p.maxHull - p.hull));
+    const gain = Math.min(d.healthPack.hull * s.stats.packMult, Math.max(0, p.maxHull - p.hull));
     p.hull += gain;
     emit(s, EV.HEAL, s.packs.x[i], s.packs.y[i], gain);
   });
@@ -1692,7 +1699,7 @@ export function results(s) {
   const damage = [];
   s.dmgIds.forEach((id, k) => {
     if (s.dmgTicks[k] <= 0) return;
-    const def = d.weapons[id] || d.evo[id] || {};
+    const def = d.weapons[id] || d.evo[id] || (id === SPIKES ? { name: 'Iron Spikes' } : {});
     const total = s.dmgTotal[k];
     damage.push({ id, name: def.name || id, total, perSec: total / (s.dmgTicks[k] / hz) });
   });
@@ -1772,6 +1779,7 @@ export function step(s, input) {
   s.tick++;
   if (sea) s.legTick++;
   for (const g of s.guns) s.dmgTicks[g.code]++; // RUN-9: time each weapon was aboard
+  if (s.stats.spikeDamage) s.dmgTicks[s.dmgIds.length - 1]++;
   if (sea && !s.boss) refreshTerrain(s); // BOSS-9: open water in the arena
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning

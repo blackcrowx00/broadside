@@ -10,6 +10,18 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.9: captain levels (2026-12-23)
+- **Every run earns captain XP,** win or sink. It raises your captain level, from Castaway to Pirate Legend at level 20. Tap your rank on the title to open the **Voyage log**, which shows what every level opens.
+- **Everyone starts on the Junkyard Raft.** The Sloop is a gift at level 2, and the other ships can be bought once their level opens them. The three newest Shipyard ranks open at level 6.
+- **A fresh start for the whole family:** ships, ship levels and Shipyard ranks bought before are gone. Your doubloons and paint stay.
+- Playtest mode has a new switch, **Everything open**.
+
+### 0.4.8: the Junkyard Raft, the Turtle Ship and new Shipyard ranks (2026-12-23)
+- The **Junkyard Raft** (100 doubloons): every run starts with a surprise weapon, and it finds 30% more gold. It has only 70 hull.
+- The **Turtle Ship** (600): iron spikes hurt anything that rams you. It has 170 hull and turns slowly.
+- **Three new Shipyard ranks:** Black Spots (more banishes), Sea Biscuits (health packs mend more) and Sea Chest (some gold to begin with).
+- The Shipyard is a row of cards now, like the Ships screen: swipe along it.
+
 ### 0.4.7: boss treasure (2026-12-23)
 - **Whirlpool bosses now pay out where you can see it.** Gold, a chest and gems burst out where the boss sank, and a banner says what you won.
 - **A calm moment after the fight:** 6 seconds after a win, 3 after a loss, with a countdown before you go back to sea. Nothing can hurt you in it.

@@ -127,10 +127,35 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.5 Schooner, Bomb Ketch and ship levels (HULL-7, HULL-8 and SHIP rules; branch `agent/skua/schooner-ketch-levels`). `?hull=schooner:5` starts a test run at ship level 5.
 - [x] 0.4.6 Playtest mode (TEST rules; branch `agent/tern/playtest-mode`): tap the version number on the title.
 - [x] 0.4.7 Boss treasure and the calm after a whirlpool fight (WHIRL-14, WHIRL-20), and leg 1's whirlpool from 1:00 to 4:30 (the owner's playtest; branch `agent/tern/boss-treasure`).
-- [ ] 0.4.8 Junkyard Raft, Turtle Ship and more Shipyard ranks.
-- [ ] 0.4.9 Bounty Captain, and Fittings (parts swapped before a run).
-- [ ] 0.4.10 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
-- [ ] 0.5.0 A balance pass over all of it.
+- [x] 0.4.8 Junkyard Raft, Turtle Ship and three more Shipyard ranks (HULL-9, HULL-10, META-8, META-9; branch `agent/tern/raft-turtle-ranks`). `?hull=junkyardRaft` and `?hull=turtleShip` start test runs.
+- [x] 0.4.9 Captain levels (CPT rules; the owner's go-ahead, 2026-12-23; branch `agent/tern/captain-levels`): XP, 20 ranks, the Voyage log, everyone starts on the raft, ships open by level.
+- [ ] Next free number: Bounty Captain, and Fittings (parts swapped before a run).
+- [ ] After it: Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
+- [ ] 0.5.0 A balance pass over all of it, and the small-screen fixes (a 4-digit kill count under "Shipwright" on an iPhone SE, banners over the ship's top, the bottom paint row on an iPhone mini).
+
+## After 0.5.0: a planned version for every other idea
+Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). A plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
+
+| Version | What | Waits on |
+|---|---|---|
+| 0.5.1 | Leg length: bots compare 3:30, 4:30 and 5:30, then the owner picks | the owner's yes |
+| 0.5.2 | Sea dangers 1: the rogue wave and spiky rocks | |
+| 0.5.3 | Sea dangers 2: the tornado | 0.5.2 |
+| 0.5.4 | Captain-level looks: figurehead, patterned sails, admiral's flag, golden sails | captain levels |
+| 0.6.0 | Whirlpool boss 3: Davy Jones (level 16's prize in the captain plan) | |
+| 0.6.1 | Whirlpool boss 4: the Giant Squid | |
+| 0.6.2 | Whirlpool boss 5: the Leviathan, as the larger sea serpent | |
+| 0.6.3 | Whirlpool boss 6: the Skeleton Ship and its crew | |
+| 0.6.4 | Whirlpool boss 7: the Giant Mermaid | |
+| 0.6.5 | Whirlpool boss 8: Poseidon, the hardest | |
+| 0.7.0 | Caves on foot, the test: one small cave of about 5 levels | the owner plays it before more is built |
+| 0.7.1 | The start island, with the same walking pirate | 0.7.0 |
+| 0.8.0 | The caves in full, opened at captain level 20 | 0.7.0, captain levels |
+| 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
+| 0.9.1 | Polish 2: animation | |
+| 0.9.2 | Polish 3: gamepad, Home Screen install and real-iPhone checks | |
+| 1.0.0 | The finished game: last balance pass and its final name | |
+| No number yet | Rarity tiers, chests of 3 or 5, a Mortar evolution, more elites, more tavern games (Bones, Shell Game), a storm dial, saving in the middle of a run ("Deferred" in `docs/RULES.md`) | an idea from the owner |
 
 ## Later phases (from the Lab build plan)
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

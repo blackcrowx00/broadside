@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
+import { topXp, levelAt } from '../../web/engine/captain.js';
 import { step, command, spawnFoe } from '../../web/engine/sim.js';
 import { emptySave, loadSave, changeShips, changeShipyard, playtestStorage } from '../../web/js/save.js';
 import { playtestOff, playtestOn, playtestOpts, playtestWords, STARTS } from '../../web/js/playtest.js';
@@ -44,7 +45,7 @@ test('TEST-3 unlimited money: every port opens with plenty of gold, which never 
 });
 
 test('TEST-4 the real save is never written while it is on, and is back as it was once it is off', () => {
-  const real = store({ ...emptySave(DATA), doubloons: 33 }), before = real.getItem(KEY), st = playtestStorage(real, DATA);
+  const real = store({ ...emptySave(DATA), captainXp: topXp(DATA), doubloons: 33 }), before = real.getItem(KEY), st = playtestStorage(real, DATA);
   st.useCopy(true);
   assert.equal(loadSave(st, DATA).doubloons, DATA.playtest.doubloons);
   changeShips(st, DATA, 'buy', 'frigate'); changeShips(st, DATA, 'level', 'frigate'); changeShips(st, DATA, 'sail', 'storm'); changeShipyard(st, DATA, 'buy', 'gunCrew');
@@ -65,4 +66,17 @@ test('TEST-6 the words say what is on and that nothing is saved', () => {
   assert.equal(playtestWords(playtestOff()), '');
   assert.equal(playtestWords(on({ god: true, rich: true, start: 'fort' })), 'Playtest: can\'t sink, unlimited money, starts at Fort Barnacle. Nothing is saved.');
   for (const p of [{ god: true }, { rich: true }, { start: '3' }]) assert.ok(playtestOn(on(p)) && isTestRun(playtestOpts(DATA, BASE, on(p))));
+});
+
+test('TEST-7 CPT-4 "Everything open" puts the copy at the top level, and your own level is back once it is off', () => {
+  const real = store({ ...emptySave(DATA), doubloons: 500, captainXp: 120 }), before = real.getItem(KEY), st = playtestStorage(real, DATA);
+  assert.equal(changeShips(st, DATA, 'buy', 'frigate').error, 'locked');
+  st.useCopy(false, true);
+  assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 20);
+  assert.equal(changeShips(st, DATA, 'buy', 'frigate').error, undefined); assert.equal(changeShipyard(st, DATA, 'buy', 'blackSpots').error, undefined);
+  assert.equal(real.getItem(KEY), before);
+  st.useReal(); assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 2);
+  st.useCopy(true, false); assert.equal(levelAt(DATA, loadSave(st, DATA).captainXp), 2, 'money alone opens nothing');
+  assert.ok(playtestOn(on({ open: true })) && isTestRun(playtestOpts(DATA, BASE, on({ open: true }))));
+  assert.equal(playtestWords(on({ open: true })), 'Playtest: everything open. Nothing is saved.');
 });

@@ -7,7 +7,7 @@ import { hullBonus, startingWeapons, topLevel } from '../engine/hulls.js';
 export function statWords(data, id, level = 0) {
   const h = data.hulls[id], turns = Object.values(data.hulls).map(x => x.turnDegPerSec), sizes = Object.values(data.hulls).map(x => x.radiusPx);
   const more = hullBonus(data, id, level);
-  const guns = startingWeapons(data, id, level).map(w => data.weapons[w.id].name + (w.level > 1 ? ` level ${w.level}` : ''));
+  const guns = h.randomWeapon ? ['a surprise every run'] : startingWeapons(data, id, level).map(w => data.weapons[w.id].name + (w.level > 1 ? ` level ${w.level}` : ''));
   return [
     `${h.hull + (more.maxHull || 0)} hull`,
     `Speed ${Math.round(h.speedPxPerSec * (1 + (more.speedPct || 0) / 100))}`,
@@ -20,21 +20,23 @@ export function statWords(data, id, level = 0) {
 // HULL-7, SHIP-4: what is special about a ship at its level; '' if nothing is.
 export function specialWords(data, id, level = 0) {
   const b = hullBonus(data, id, level);
-  return b.pickupPct ? `Picks up from ${b.pickupPct}% further` : b.blastPct ? `Explosions ${b.blastPct}% bigger` : b.rerolls ? `${b.rerolls} more reroll each run` : '';
+  return b.pickupPct ? `Picks up from ${b.pickupPct}% further` : b.blastPct ? `Explosions ${b.blastPct}% bigger` : b.goldPct ? `Finds ${b.goldPct}% more gold`
+    : b.spikeDamage ? `Spikes: ${b.spikeDamage} damage to rammers` : b.rerolls ? `${b.rerolls} more reroll each run` : '';
 }
 // What level `n` gives (SHIP-3, SHIP-4), short enough for the button.
 export function levelGives(data, id, n) {
   const g = n >= topLevel(data) ? data.hulls[id].top : data.hullLevels.gives[n - 1];
   if (g.weapon) return `${data.weapons[g.weapon].name} level ${startingWeapons(data, id, n).find(w => w.id === g.weapon).level}`;
   return g.maxHull ? `+${g.maxHull} hull` : g.speedPct ? `+${g.speedPct}% speed` : g.damagePct ? `+${g.damagePct}% damage`
-    : g.pickupPct ? `+${g.pickupPct}% pickup reach` : g.blastPct ? `+${g.blastPct}% blast size` : `+${g.rerolls} reroll a run`;
+    : g.pickupPct ? `+${g.pickupPct}% pickup reach` : g.blastPct ? `+${g.blastPct}% blast size` : g.goldPct ? `+${g.goldPct}% gold`
+    : g.spikeDamage ? `+${g.spikeDamage} spike damage` : `+${g.rerolls} reroll a run`;
 }
 export const nextWords = (data, v) => (!v.owned || v.levelCost == null ? '' : levelGives(data, v.id, v.level + 1));
 export const levelButton = v => (v.levelCost == null ? 'Top level' : v.levelShort ? `Need ${v.levelShort} more` : `Level ${v.level + 1}: ${v.levelCost}`);
 
 // `v` is one entry of shipsView. The button says why when it is off.
-export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
-export const priceWords = v => (v.owned ? 'Yours' : coins(v.price));
+export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.locked ? `Opens at level ${v.opens}` : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
+export const priceWords = v => (v.owned ? 'Yours' : v.price ? coins(v.price) : 'A gift');
 
 export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coins(data.hulls[id].price)}?${data.meta.refundHulls ? '' : ' A ship can\'t be sold back.'}`;
 

@@ -13,11 +13,14 @@ export function effectWords(data, id, rank) {
   if (u.speedPct) out.push(`+${u.speedPct * rank}% speed`);
   if (u.pickupPct) out.push(`+${u.pickupPct * rank}% pickup reach`);
   if (u.rerolls) out.push(`+${u.rerolls * rank} reroll${u.rerolls * rank === 1 ? '' : 's'} a run`);
+  if (u.banishes) out.push(`+${u.banishes * rank} banish${u.banishes * rank === 1 ? '' : 'es'} a run`);
+  if (u.packPct) out.push(`+${u.packPct * rank}% health from packs`);
+  if (u.startGold) out.push(`+${u.startGold * rank} gold to begin with`);
   return out.join(', ');
 }
 
 // `v` is one entry of yardView. The Buy button says why when it is off.
-export const buyWords = v => (v.canBuy ? 'Buy' : v.why === 'max' ? 'Max rank' : `Need ${v.short} more`);
+export const buyWords = v => (v.canBuy ? 'Buy' : v.why === 'max' ? 'Max rank' : v.why === 'locked' ? `Opens at level ${v.opens}` : `Need ${v.short} more`);
 export const costWords = v => (v.cost == null ? 'All ranks bought' : coins(v.cost));
 
 // What just happened; `r` is what changeShipyard returned.

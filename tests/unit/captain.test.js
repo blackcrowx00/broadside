@@ -6,7 +6,11 @@ import { command, results } from '../../web/engine/sim.js';
 import { cleanXp, costOf, runXp, standing, levelAt, opensAt, isOpen, voyageLog, gained, topRank } from '../../web/engine/captain.js';
 import { rankWords, nextWords, barShare, stateWords, xpText } from '../../web/js/voyage.js';
 import { finishRun } from '../../web/js/results.js';
-import { loadSave } from '../../web/js/save.js';
+import { loadSave, emptySave } from '../../web/js/save.js';
+import { buyHull, pickHull, buyLevel, pickedHull, shipsView } from '../../web/engine/hulls.js';
+import { buyRank, yardView } from '../../web/engine/shipyard.js';
+import { buttonWords, priceWords } from '../../web/js/ships.js';
+import { buyWords } from '../../web/js/shipyard.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { run, sailToPort } from './helpers.js';
 
@@ -81,7 +85,7 @@ test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earne
   assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
   assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman!");
   assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
-  assert.deepEqual(voyageLog(DATA, 400).slice(1, 6).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Coming soon']);
+  assert.deepEqual(voyageLog(DATA, 400).slice(1, 8).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Locked', 'Locked', 'Coming soon']);
 });
 
 test('CPT-1 CPT-6 the XP is banked with the doubloons in one write, survives a reload, and a test run earns none', () => {
@@ -97,4 +101,27 @@ test('CPT-1 CPT-6 the XP is banked with the doubloons in one write, survives a r
 test('CPT-7 the Voyage log opens from the title only', () => {
   const f = createFlow(); assert.equal(flowEvent(f, 'voyage'), 'voyage'); assert.equal(canTick(f), false); assert.equal(flowEvent(f, 'voyageBack'), 'title');
   flowEvent(f, 'start'); assert.equal(flowEvent(f, 'voyage'), 'play');
+});
+
+test('CPT-4 HULL-1 a new captain sails the raft; a ship can\'t be bought, sailed or levelled before its level, and the Sloop is a gift at level 2', () => {
+  const at = (L, more) => ({ ...emptySave(DATA), doubloons: 99999, captainXp: totalTo(L), ...more });
+  assert.equal(pickedHull(DATA, emptySave(DATA)), 'junkyardRaft');
+  assert.deepEqual(shipsView(DATA, at(1)).filter(v => v.owned).map(v => v.id), ['junkyardRaft']);
+  for (const id of Object.keys(DATA.hulls).slice(1)) {
+    const L = opensAt(DATA, id), early = at(L - 1, { hulls: Object.keys(DATA.hulls), hull: id });
+    assert.equal(buyHull(DATA, at(L - 1), id).error, 'locked', id);
+    assert.equal(pickHull(DATA, early, id).error, 'notOwned'); assert.equal(buyLevel(DATA, early, id).error, 'notOwned');
+    assert.equal(pickedHull(DATA, early), 'junkyardRaft', 'whatever the save says');
+    const v = shipsView(DATA, at(L - 1)).find(x => x.id === id);
+    assert.deepEqual([v.locked, v.canBuy, v.why, buttonWords(v)], [true, false, 'locked', `Opens at level ${L}`]);
+    if (DATA.hulls[id].price) assert.equal(buyHull(DATA, at(L), id).bank.hull, id); else assert.equal(pickHull(DATA, at(L), id).bank.hull, id);
+  }
+  assert.equal(priceWords(shipsView(DATA, at(1))[1]), 'A gift'); assert.equal(at(2).doubloons, 99999);
+});
+
+test('CPT-4 META-3 the three new Shipyard ranks open at level 6; the first five are open from the start', () => {
+  const at = L => ({ ...emptySave(DATA), doubloons: 99999, captainXp: totalTo(L) }), late = C.levels[5].yard;
+  assert.deepEqual(late, ['blackSpots', 'seaBiscuits', 'seaChest']);
+  for (const v of yardView(DATA, at(5))) assert.deepEqual([v.opens, v.canBuy, buyWords(v)], late.includes(v.id) ? [6, false, 'Opens at level 6'] : [1, true, 'Buy'], v.id);
+  for (const id of late) { assert.equal(buyRank(DATA, at(5), id).error, 'locked'); assert.equal(buyRank(DATA, at(6), id).rank, 1); }
 });

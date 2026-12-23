@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, running, results, fingerprint, applyUpgrade, spawnFoe, dropGem } from '../../web/engine/sim.js';
+import { createRun, step, command, running, results, fingerprint, applyUpgrade, spawnFoe, dropGem, dropCoin } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { buyHull, pickHull, shipsView, buyLevel, levelOf, topLevel, cleanHullLevels } from '../../web/engine/hulls.js';
+import { topXp } from '../../web/engine/captain.js';
 import { refundAll, refundValue } from '../../web/engine/shipyard.js';
 import { emptySave, loadSave, migrateSave, bankDoubloons, changeShips, changeShipyard } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
@@ -13,17 +14,18 @@ import { statWords, specialWords, nextWords, levelButton, levelGives, buttonWord
 import { data, run, ticks, near } from './helpers.js';
 
 const KEY = DATA.save.key, HULLS = Object.keys(DATA.hulls);
-const bank = (doubloons, more = {}) => ({ ...emptySave(DATA), doubloons, ...more });
+// A captain at the top level, sailing the Sloop; the levels' locks have tests of their own (CPT-4).
+const bank = (doubloons, more = {}) => ({ ...emptySave(DATA), captainXp: topXp(DATA), hull: 'sloop', doubloons, ...more });
 function store(v) {
   const m = new Map(v ? [[KEY, JSON.stringify(v)]] : []);
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, x) => m.set(k, String(x)) };
 }
 const saved = st => JSON.parse(st.getItem(KEY));
 
-test('HULL-1 the Sloop is owned from the start; the others are bought once, in any order, and a bought hull is picked', () => {
+test('HULL-1 the raft is owned from the start and the Sloop is a gift; the others are bought once, in any order, and a bought hull is picked', () => {
   const total = HULLS.reduce((a, id) => a + DATA.hulls[id].price, 0), b = bank(total), copy = structuredClone(b);
-  assert.deepEqual([b.hulls, b.hull], [['sloop'], 'sloop']);
-  for (const order of [HULLS.slice(1), HULLS.slice(1).reverse()]) {
+  assert.deepEqual([emptySave(DATA).hulls, emptySave(DATA).hull], [['junkyardRaft', 'sloop'], 'junkyardRaft']);
+  for (const order of [HULLS.slice(2), HULLS.slice(2).reverse()]) {
     let x = b;
     for (const id of order) {
       const r = buyHull(DATA, x, id);
@@ -45,7 +47,7 @@ test('HULL-1 the Sloop is owned from the start; the others are bought once, in a
 test('HULL-1 META-7 buying, picking and painting are written at once; if that fails nothing has changed', () => {
   const st = store(bank(200));
   assert.equal(changeShips(st, DATA, 'buy', 'brigantine').save.doubloons, 50);
-  assert.deepEqual([saved(st).doubloons, saved(st).hulls, saved(st).hull], [50, ['sloop', 'brigantine'], 'brigantine']);
+  assert.deepEqual([saved(st).doubloons, saved(st).hulls, saved(st).hull], [50, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine']);
   changeShips(st, DATA, 'pick', 'sloop');
   assert.equal(saved(st).hull, 'sloop');
   changeShips(st, DATA, 'trim', 'red');
@@ -67,7 +69,7 @@ test('HULL-2 one owned hull is picked, every new run uses it, and a run keeps th
   assert.deepEqual([b.hull, s.hull, run(null, { hull: b.hull }).hull], ['sloop', 'brigantine', 'sloop']);
   // Not owned: price and stats show, and it can't be picked. The button says why it is off.
   const v = Object.fromEntries(shipsView(DATA, bank(200)).map(x => [x.id, x]));
-  assert.deepEqual(v.frigate, { id: 'frigate', name: 'Frigate', price: 350, owned: false, picked: false, canBuy: false, why: 'short', short: 150, level: 0, levelCost: null, levelShort: 0 });
+  assert.deepEqual(v.frigate, { id: 'frigate', name: 'Frigate', price: 350, owned: false, picked: false, opens: 7, locked: false, canBuy: false, why: 'short', short: 150, level: 0, levelCost: null, levelShort: 0 });
   assert.deepEqual([v.sloop, v.brigantine, v.frigate].map(buttonWords), ['Picked', 'Buy for 150', 'Need 150 more']);
   assert.equal(buttonWords({ ...v.brigantine, owned: true }), 'Pick');
 });
@@ -113,7 +115,7 @@ test('HULL-2 MOVE-1 the Ships screen opens from the title and the Shipyard, goes
 test('HULL-3 a run\'s hull sets max hull, speed, turn rate and starting weapons; ranks and crew add to it', () => {
   for (const id of HULLS) {
     const h = DATA.hulls[id], s = run(null, { hull: id });
-    assert.deepEqual([s.hull, s.ship.hull, s.ship.maxHull, s.stats.speedPxPerSec, s.weapons], [id, h.hull, h.hull, h.speedPxPerSec, h.startWeapons]);
+    assert.deepEqual([s.hull, s.ship.hull, s.ship.maxHull, s.stats.speedPxPerSec, s.weapons], [id, h.hull, h.hull, h.speedPxPerSec, h.randomWeapon ? [{ id: s.weapons[0].id, level: h.randomWeapon }] : h.startWeapons]);
     // Turn rate: half a second of a turn from east to west.
     s.ship.vx = -h.speedPxPerSec; s.ship.heading = 0;
     ticks(s, 6, { mx: -1, my: 0 });
@@ -160,7 +162,7 @@ test('HULL-5 Refund All refunds the ranks only: hulls stay owned and picked, and
   changeShips(st, DATA, 'buy', 'brigantine');
   assert.equal(saved(st).doubloons, 110);
   assert.equal(changeShipyard(st, DATA, 'refund').back, 40);
-  assert.deepEqual([saved(st).doubloons, saved(st).ranks, saved(st).hulls, saved(st).hull], [150, {}, ['sloop', 'brigantine'], 'brigantine']);
+  assert.deepEqual([saved(st).doubloons, saved(st).ranks, saved(st).hulls, saved(st).hull], [150, {}, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine']);
   assert.equal(changeShipyard(st, DATA, 'refund').error, 'nothing', 'a hull alone is nothing to refund');
 });
 
@@ -170,7 +172,7 @@ test('HULL-5 (open item 2) meta.refundHulls on: Refund All also sells back the h
   const b = buyHull(DATA, bank(150), 'brigantine').bank;
   assert.equal(refundValue(on, b), 150);
   const r = refundAll(on, { ...b, hulls: [...b.hulls, 'galleon'] });
-  assert.deepEqual([r.bank.doubloons, r.bank.hulls, r.bank.hull, r.bank.paid.hulls], [150, ['sloop', 'galleon'], 'sloop', {}]);
+  assert.deepEqual([r.bank.doubloons, r.bank.hulls, r.bank.hull, r.bank.paid.hulls], [150, ['junkyardRaft', 'sloop', 'galleon'], 'junkyardRaft', {}]);
   assert.equal(refundAll(on, r.bank).error, 'nothing');
 });
 
@@ -202,7 +204,7 @@ test('RUN-8 META-7 a ?hull= run is a test run: it banks nothing and leaves the h
 });
 
 // --- Specials (HULL-7) and ship levels (SHIP rules) ---
-const TOP = topLevel(DATA);
+const TOP = topLevel(DATA), startOf = seed => run(null, { seed, hull: 'junkyardRaft' }).weapons;
 const levelled = (id, n, more) => { let b = bank(9999, { hulls: ['sloop', id], hull: id, ...more }); for (let k = 0; k < n; k++) b = buyLevel(DATA, b, id).bank; return b; };
 
 test('HULL-7 the Schooner picks up from further away; the Bomb Ketch\'s kegs and shells burst wider, evolved ones too', () => {
@@ -229,6 +231,52 @@ test('HULL-7 the Schooner picks up from further away; the Bomb Ketch\'s kegs and
   assert.deepEqual([burst('sloop'), burst('bombKetch')], [[true, false], [true, true]]);
 });
 
+test('HULL-9 DET-4 the Junkyard Raft starts with one weapon at random: every weapon comes up, the same seed gives the same one, and nothing else changes', () => {
+  const h = DATA.hulls.junkyardRaft, all = Object.keys(DATA.weapons).filter(k => k !== 'maxLevel'), seen = {}, N = 3000;
+  for (let seed = 1; seed <= N; seed++) {
+    const w = startOf(seed);
+    assert.deepEqual([w.length, w[0].level], [1, h.randomWeapon]);
+    seen[w[0].id] = (seen[w[0].id] || 0) + 1;
+  }
+  assert.deepEqual(Object.keys(seen).sort(), [...all].sort());
+  for (const id of all) assert.ok(Math.abs(seen[id] / N - 1 / all.length) < 0.025, `${id} ${seen[id]}`);
+  assert.deepEqual(startOf(77), startOf(77));
+  const a = run(null, { seed: 5, hull: 'junkyardRaft' }), b = run(null, { seed: 5 });
+  for (const k of ['sea', 'loot', 'tavern', 'whirl', 'boss']) assert.equal(a.rng[k].s, b.rng[k].s, k);
+  assert.deepEqual(run(null, { hull: 'junkyardRaft', weapons: [{ id: 'mortar', level: 2 }] }).weapons, [{ id: 'mortar', level: 2 }], 'a test run\'s own weapons win');
+  assert.deepEqual(h.startWeapons, [], 'the data is never changed');
+  assert.equal(statWords(DATA, 'junkyardRaft').at(-1), 'Guns: a surprise every run');
+});
+
+test('HULL-9 GOLD-2 the raft\'s coins are worth 30% more, on top of the Quartermaster\'s', () => {
+  const earned = (hull, crew) => { const s = run(null, { hull, crew }); for (let k = 0; k < 10; k++) { dropCoin(s, 0, 0, 10); ticks(s, 1); } return [s.ship.gold, s.goldEarned]; };
+  assert.deepEqual(earned('sloop'), [100, 100]);
+  assert.deepEqual(earned('junkyardRaft'), [130, 130]);
+  const q = 100 + 30 + DATA.crew.quartermaster.goldPct * 2;
+  assert.deepEqual(earned('junkyardRaft', [{ id: 'quartermaster', level: 2 }]), [q, q]);
+});
+
+test('HULL-10 FOE-4 a foe that touches the Turtle Ship is hurt by its spikes, once a touch, and the results say so', () => {
+  const ram = (hull, more = {}, level = 0) => {
+    const s = run(d => { d.foes.raider.speedPxPerSec = 0; d.weapons.deckCannons.rangePx = 0; }, { hull, hullLevel: level, ...more });
+    spawnFoe(s, 'raider', DATA.hulls[hull].radiusPx, 0); s.foes.hp[0] = 1e6;
+    ticks(s, 1); const once = 1e6 - s.foes.hp[0];
+    ticks(s, 5); assert.equal(1e6 - s.foes.hp[0], once, 'not again before the next touch');
+    return [once, s];
+  };
+  assert.equal(ram('sloop')[0], 0);
+  const [hurt, s] = ram('turtleShip');
+  assert.equal(hurt, 60);
+  assert.ok(s.ship.hull < s.ship.maxHull, 'the ship is still hurt by the touch');
+  assert.ok(near(ram('turtleShip', { ranks: { gunCrew: 2 } })[0], 66), 'the damage bonus counts');
+  const line = results(s).damage.find(x => x.id === 'ironSpikes');
+  assert.deepEqual([line.name, line.total], ['Iron Spikes', 60]);
+  assert.equal(results(ram('sloop')[1]).damage.some(x => x.id === 'ironSpikes'), false);
+  // One that never touches is never hurt.
+  const far = run(d => { d.foes.raider.speedPxPerSec = 0; d.weapons.deckCannons.rangePx = 0; }, { hull: 'turtleShip' });
+  spawnFoe(far, 'raider', 60, 0); const hp = far.foes.hp[0]; ticks(far, 60); assert.equal(far.foes.hp[0], hp);
+});
+
 test('SHIP-1 SHIP-2 levels are bought one at a time, for an owned ship only, up to the top', () => {
   let b = bank(1000); const copy = structuredClone(b);
   assert.equal(levelOf(DATA, b, 'sloop'), 0);
@@ -252,10 +300,11 @@ test('SHIP-3 SHIP-4 each level gives what it says, on top of the Shipyard, and a
     const seen = [0, 1, 2, 3, 4, 5].map(n => { const s = at(n); return [s.ship.hull - h.hull, s.ship.maxHull - h.hull, Math.round((s.stats.speedPxPerSec / h.speedPxPerSec - 1) * 100), Math.round((s.stats.damageMult - 1) * 100)]; });
     assert.deepEqual(seen, [[10, 10, 5, 5], [20, 20, 5, 5], [20, 20, 8, 5], [20, 20, 8, 10], [30, 30, 8, 10], [30, 30, 8, 10]], id);
     const four = at(4), five = at(5), guns = s => s.weapons.map(w => `${w.id} ${w.level}`).join();
-    assert.equal(guns(four), h.startWeapons.map(w => `${w.id} ${w.level}`).join(), 'nothing of level 5 early');
+    if (!h.randomWeapon) assert.equal(guns(four), h.startWeapons.map(w => `${w.id} ${w.level}`).join(), 'nothing of level 5 early');
     const gain = { sloop: () => five.rerolls - four.rerolls === 1, brigantine: () => guns(five) === 'deckCannons 1,swivelGun 2', frigate: () => guns(five) === 'deckCannons 3',
       schooner: () => near(four.stats.pickupRadiusPx, DATA.ship.pickupRadiusPx * 1.3) && near(five.stats.pickupRadiusPx, DATA.ship.pickupRadiusPx * 1.5),
-      bombKetch: () => near(four.stats.blastMult, 1.25) && near(five.stats.blastMult, 1.4) };
+      bombKetch: () => near(four.stats.blastMult, 1.25) && near(five.stats.blastMult, 1.4),
+      junkyardRaft: () => four.stats.goldPct === 30 && five.stats.goldPct === 50 && guns(four) === guns(five), turtleShip: () => four.stats.spikeDamage === 60 && five.stats.spikeDamage === 90 };
     assert.ok(gain[id](), id);
     assert.equal(fingerprint(run(null, { hull: id })), fingerprint(run(null, { hull: id, hullLevel: 0 })));
   }
@@ -271,14 +320,14 @@ test('SHIP-5 Refund All gives back what the levels cost when bought, resets them
   assert.equal(refundValue(dearer, saved(st)), 360 + 60 + 40, 'what was paid, not today\'s price');
   assert.equal(changeShipyard(st, dearer, 'refund').back, 460);
   const s = saved(st);
-  assert.deepEqual([s.doubloons, s.hulls, s.hull, 'hullLevels' in s, s.ranks], [1000, ['sloop', 'brigantine'], 'brigantine', false, {}]);
+  assert.deepEqual([s.doubloons, s.hulls, s.hull, 'hullLevels' in s, s.ranks], [1000, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine', false, {}]);
   assert.equal(changeShipyard(st, DATA, 'refund').error, 'nothing');
 });
 
 test('SHIP-6 META-7 levels are saved at once and stay through a run\'s bank and a reload; a broken record costs nobody a level they can read, and older saves are as they were', () => {
   const st = store(bank(200, { paint: { sail: 'storm', trim: 'gold' } }));
   const r = changeShips(st, DATA, 'level', 'sloop');
-  assert.deepEqual([r.level, saved(st).hullLevels, saved(st).doubloons, saved(st).version], [1, { sloop: [60] }, 140, 2]);
+  assert.deepEqual([r.level, saved(st).hullLevels, saved(st).doubloons, saved(st).version], [1, { sloop: [60] }, 140, 3]);
   bankDoubloons(st, DATA, 5); changeShips(st, DATA, 'trim', 'red');
   assert.deepEqual([loadSave(st, DATA).hullLevels, loadSave(st, DATA).doubloons], [{ sloop: [60] }, 145]);
   assert.equal(changeShips(st, DATA, 'level', 'sloop').level, 2);
@@ -287,7 +336,7 @@ test('SHIP-6 META-7 levels are saved at once and stay through a run\'s bank and 
   assert.match(shipsMessage(DATA, 'level', 'sloop', changeShips({ ...store(bank(200)), setItem() { throw new Error('full'); } }, DATA, 'level', 'sloop')), /couldn't save.*no doubloons were spent/i);
   assert.equal(lost.error, 'short');
   assert.equal('hullLevels' in emptySave(DATA), false);
-  for (const v of [null, 7, 'x', [], {}, { sloop: [] }, { sloop: 3 }, { sloop: 'x' }]) assert.equal('hullLevels' in migrateSave({ version: 2, hullLevels: v }, DATA), false, JSON.stringify(v));
+  for (const v of [null, 7, 'x', [], {}, { sloop: [] }, { sloop: 3 }, { sloop: 'x' }]) assert.equal('hullLevels' in migrateSave({ version: 3, hullLevels: v }, DATA), false, JSON.stringify(v));
   assert.deepEqual(cleanHullLevels(DATA, { sloop: [60, null, -4], galleon: [1, 2] }), { sloop: [60, 120, 180], galleon: [1, 2] }, 'a price that can\'t be read is today\'s; a newer game\'s ship is kept');
   // More levels than this game has count as its top level, and all come back.
   const many = bank(0, { hullLevels: { sloop: [60, 120, 180, 240, 300, 360], galleon: [50] } });
@@ -307,8 +356,8 @@ test('SHIP-7 DET-7 a replay needs the ship\'s level, and the results show it', (
 });
 
 test('HULL-8 SHIP-1 (screen) each card says what is special, what the next level gives and costs, and why it can\'t be bought', () => {
-  assert.deepEqual(HULLS.map(id => specialWords(DATA, id)), ['', '', '', 'Picks up from 30% further', 'Explosions 25% bigger']);
-  assert.deepEqual(HULLS.map(id => levelGives(DATA, id, TOP)), ['+1 reroll a run', 'Swivel Gun level 2', 'Deck Cannons level 3', '+20% pickup reach', '+15% blast size']);
+  assert.deepEqual(HULLS.map(id => specialWords(DATA, id)), ['Finds 30% more gold', '', '', 'Picks up from 30% further', '', 'Explosions 25% bigger', 'Spikes: 60 damage to rammers']);
+  assert.deepEqual(HULLS.map(id => levelGives(DATA, id, TOP)), ['+20% gold', '+1 reroll a run', 'Swivel Gun level 2', '+20% pickup reach', 'Deck Cannons level 3', '+15% blast size', '+30 spike damage']);
   assert.deepEqual([specialWords(DATA, 'schooner', TOP), specialWords(DATA, 'bombKetch', TOP), specialWords(DATA, 'sloop', TOP)], ['Picks up from 50% further', 'Explosions 40% bigger', '1 more reroll each run']);
   assert.deepEqual([1, 2, 3, 4].map(n => levelGives(DATA, 'sloop', n)), ['+10 hull', '+3% speed', '+5% damage', '+10 hull']);
   assert.deepEqual(statWords(DATA, 'frigate', 5).slice(0, 2).concat(statWords(DATA, 'frigate', 5).at(-1)), [`${DATA.hulls.frigate.hull + 20} hull`, 'Speed 72', 'Guns: Deck Cannons level 3']);

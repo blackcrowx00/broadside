@@ -680,7 +680,7 @@ test('META-2 doubloons are the only thing kept between runs, and only playing ea
   assert.equal(loadSave(st, DATA).doubloons, 12);
 });
 
-test('META-6 the save holds doubloons and ranks with a version, is written at each run\'s end, and an older save is migrated, never wiped', () => {
+test('META-6 the save holds doubloons and ranks with a version, is written at each run\'s end, and an older save is migrated, its doubloons never wiped', () => {
   const st = store();
   assert.deepEqual(loadSave(st, DATA), emptySave(DATA), 'no save yet');
   bankDoubloons(st, DATA, 7);
@@ -693,7 +693,7 @@ test('META-6 the save holds doubloons and ranks with a version, is written at ea
   const old = store({ [DATA.save.key]: JSON.stringify({ doubloons: 40, ranks: { hullPlanks: 1 } }) });
   assert.equal(loadSave(old, DATA).doubloons, 40);
   bankDoubloons(old, DATA, 2);
-  assert.deepEqual(JSON.parse(old.getItem(DATA.save.key)), { ...emptySave(DATA), version: DATA.save.version, doubloons: 42, ranks: { hullPlanks: 1 }, paid: { ranks: { hullPlanks: [40] }, hulls: {} } });
+  assert.deepEqual(JSON.parse(old.getItem(DATA.save.key)), { ...emptySave(DATA), version: DATA.save.version, doubloons: 42 }, 'its ranks start again (CPT-8)');
   // A save that can't be read is kept aside, never wiped.
   const bad = store({ [DATA.save.key]: '{oops' });
   assert.equal(loadSave(bad, DATA).doubloons, 0);

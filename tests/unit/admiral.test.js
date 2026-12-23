@@ -10,7 +10,7 @@ import { run, ticks, near, data, IDLE } from './helpers.js';
 
 const HZ = DATA.sim.tickHz, K = DATA.whirlBosses.ghostAdmiral, W = DATA.whirl;
 const T = sec => Math.round(sec * HZ);
-const SLOWEST = Object.entries(DATA.hulls).sort((a, b) => a[1].speedPxPerSec - b[1].speedPxPerSec)[0][0];
+const SLOWEST = Object.entries(DATA.hulls).sort((a, b) => a[1].speedPxPerSec - b[1].speedPxPerSec || a[1].turnDegPerSec - b[1].turnDegPerSec)[0][0];
 // In the arena with it, no guns; it never sails on its own unless `sails`.
 function meet({ leg = 2, sails = false, patch, ...opts } = {}) {
   const s = run(d => {

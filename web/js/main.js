@@ -23,7 +23,7 @@ import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
-import { browserStorage, playtestStorage, loadSave } from './save.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
 import { cleanXp } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
@@ -317,6 +317,7 @@ function endOfRun() {
 }
 const showBank = () => {
   voyageUI.title();
+  if (isOldSave(storage, DATA)) $('titleline').textContent = 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.'; // CPT-8
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
 };
@@ -335,7 +336,7 @@ for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListene
 createPlaytestUI({ flow, apply(p, was) {
   opts = playtestOpts(DATA, urlOpts, p);
   if (!playtestOn(p)) storage.useReal();
-  else if (!playtestOn(was) || p.rich !== was.rich) storage.useCopy(p.rich); // a fresh copy of the real save
+  else if (!playtestOn(was) || p.rich !== was.rich || p.open !== was.open) storage.useCopy(p.rich, p.open); // a fresh copy of the real save
   save = loadSave(storage, DATA);
   $('testnote').textContent = playtestWords(p);
   $('testnote').hidden = !playtestOn(p);

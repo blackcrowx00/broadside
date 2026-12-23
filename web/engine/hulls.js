@@ -2,17 +2,18 @@
 // shipyard.js: every function takes the bank ({ doubloons, hulls, hull, paid, ... })
 // and returns a new one. The numbers are in web/data/hulls.js; web/js/save.js
 // writes the result.
+import { isOpen, levelAt, opensAt } from './captain.js';
 const has = (data, id) => typeof id === 'string' && Object.hasOwn(data.hulls, id);
 
-// Hulls that cost nothing are owned from the start; the first is the Sloop (HULL-1).
+// Hulls that cost nothing are owned once their level opens them (CPT-4); the first is the raft everyone starts on (HULL-1).
 const isFree = (data, id) => data.hulls[id].price === 0;
 export const firstHull = data => Object.keys(data.hulls).find(id => isFree(data, id));
 
-// `id` if it is a hull of this game, or else the Sloop.
-export const knownHull = (data, id) => (has(data, id) ? id : firstHull(data));
+// `id` if it is a hull of this game, or else the Sloop, whose numbers are ship.* (a run started with no hull named).
+export const knownHull = (data, id) => (has(data, id) ? id : data.ship.hullId);
 
 // HULL-3: a hull's base max hull, speed, turn rate and body radius. The Sloop's are the ship.* values.
-export const hullBase = (data, id) => (has(data, id) && id !== firstHull(data) ? data.hulls[id] : data.ship);
+export const hullBase = (data, id) => (has(data, id) && id !== data.ship.hullId ? data.hulls[id] : data.ship);
 // SHIP-4: with every level bought, the ship's `top.weapon` begins one level up.
 export function startingWeapons(data, id, level = 0) {
   const top = cleanLevel(data, level) === topLevel(data) ? data.hulls[knownHull(data, id)].top.weapon : null;
@@ -77,8 +78,9 @@ export function cleanHulls(data, list) {
   for (const id of Array.isArray(list) ? list : []) if (typeof id === 'string' && id && !out.includes(id)) out.push(id);
   return out;
 }
-export const ownsHull = (data, bank, id) => has(data, id) && cleanHulls(data, bank.hulls).includes(id);
-// META-7: the picked hull; one that is unknown or not owned becomes the Sloop.
+// CPT-4: a ship isn't the player's before its level, whatever the save says.
+export const ownsHull = (data, bank, id) => has(data, id) && isOpen(data, bank.captainXp, id) && cleanHulls(data, bank.hulls).includes(id);
+// META-7: the picked hull; one that is unknown or not owned becomes the raft.
 export const pickedHull = (data, bank) => (ownsHull(data, bank, bank.hull) ? bank.hull : firstHull(data));
 
 // HULL-2: pick an owned hull. { bank } or { error }: 'unknown', 'notOwned' or 'picked' (it already is).
@@ -90,9 +92,10 @@ export function pickHull(data, bank, id) {
 }
 
 // HULL-1: buy a hull, once and for good, and pick it. { bank, cost } or { error }:
-// 'unknown', 'owned' or 'short' (with how many doubloons are missing).
+// 'unknown', 'locked' (its level isn't reached), 'owned' or 'short' (with how many doubloons are missing).
 export function buyHull(data, bank, id) {
   if (!has(data, id)) return { error: 'unknown' };
+  if (!isOpen(data, bank.captainXp, id)) return { error: 'locked' };
   if (ownsHull(data, bank, id)) return { error: 'owned' };
   const cost = data.hulls[id].price;
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
@@ -106,7 +109,7 @@ export function paidForHulls(data, bank) {
   return cleanHulls(data, bank.hulls).filter(id => has(data, id) && !isFree(data, id))
     .reduce((sum, id) => sum + (Object.hasOwn(paid, id) ? paid[id] : data.hulls[id].price), 0);
 }
-// Every bought hull of this game given back (the same switch). The Sloop is picked.
+// Every bought hull of this game given back (the same switch). The raft is picked.
 export function returnHulls(data, bank) {
   const hulls = cleanHulls(data, bank.hulls).filter(id => !has(data, id) || isFree(data, id));
   const paid = { ...(bank.paid && bank.paid.hulls) };
@@ -114,13 +117,13 @@ export function returnHulls(data, bank) {
   return { ...bank, hulls, hull: firstHull(data), paid: { ...bank.paid, hulls: paid } };
 }
 
-// What the Ships screen shows for each hull. `why` says why it can't be bought: 'short' or null.
+// What the Ships screen shows for each hull. `why` says why it can't be bought: 'locked' (until level `opens`), 'short' or null.
 export function shipsView(data, bank) {
   const picked = pickedHull(data, bank);
   return Object.entries(data.hulls).map(([id, h]) => {
-    const owned = ownsHull(data, bank, id), short = owned ? 0 : Math.max(0, h.price - bank.doubloons);
+    const owned = ownsHull(data, bank, id), opens = opensAt(data, id), locked = levelAt(data, bank.captainXp) < opens, short = owned || locked ? 0 : Math.max(0, h.price - bank.doubloons);
     const level = levelOf(data, bank, id), cost = owned && level < topLevel(data) ? data.hullLevels.costs[level] : null;
-    return { id, name: h.name, price: h.price, owned, picked: id === picked, canBuy: !owned && !short, why: short ? 'short' : null, short,
+    return { id, name: h.name, price: h.price, owned, picked: id === picked, opens, locked, canBuy: !owned && !locked && !short, why: locked ? 'locked' : short ? 'short' : null, short,
       level, levelCost: cost, levelShort: cost == null ? 0 : Math.max(0, cost - bank.doubloons) }; // SHIP-1: levelCost is null when there is none to buy
   });
 }

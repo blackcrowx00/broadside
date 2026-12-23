@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.3: the Skeleton Ship (2026-12-23)
+
+- **A sixth whirlpool boss, from leg 2 on:** a ship made of bones with a burning skull for a bow. Its crew rows out in bone boats and mends it, so sink them first. Watch for its fans of bones and its flying skulls.
+
 ### 0.6.2: the Leviathan (2026-12-23)
 
 - **A fifth whirlpool boss, from leg 2 on:** a giant sea serpent with a body you can hit anywhere. It lunges, thrashes its whole length, and dives to coil round you. Get out of the circle before it squeezes.

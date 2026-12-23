@@ -660,7 +660,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are five: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid and the Leviathan.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are six: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan and the Skeleton Ship.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
@@ -732,6 +732,18 @@ The owner's idea: "Leviathan" and "a larger sea serpent", as one boss. Its trick
 - **LEV-4** **Thrash:** red circles show round its head and every other coil for 1.3 seconds, then all of them break at once. Far from its body is safe.
 - **LEV-5** **Coil:** a red circle, 58 px, shows on the ship for 2.4 seconds while the Leviathan circles it under water, out of reach and harmless. When the circle is full, it squeezes: a ship still inside is hit.
 - **LEV-6** The ring holds it in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still in its reach is hit.
+
+#### The sixth boss: the Skeleton Ship (0.6.3)
+
+The owner's idea: "a skeleton ship or crew with minions". Its trick is its crew. It takes its strikes in turn, like Davy Jones (DAVY rules, introduction).
+
+- **BONE-1** It can be drawn from leg 2 on, for every captain. Its hit points are `whirl.bossHp` × 1.2: the mending does the rest.
+- **BONE-2** Between strikes it sails slowly round the arena, 74 px from the middle.
+- **BONE-3** **Crew:** 3 bone boats come up (4 on leg 3) on the far side of the arena; bubbles show where for 1 second. They row straight at the ship and drop nothing (WHIRL-13). There are never more than 6. Each has 3% of the ship's hit points.
+- **BONE-4** **Mending:** for 3 seconds sparks run from every boat afloat to the ship, and each boat gives it back 3% of its hit points, never past full. With no boats left it skips this, so sink the crew first.
+- **BONE-5** **Bones:** 5 lanes (7 on leg 3) fan out from it, 30° apart, the middle one through the ship, for 1.3 seconds, with room for a ship between them. Then all of them fire.
+- **BONE-6** **Skulls:** three salvos, 0.7 seconds apart, of 4 red circles each (5 on leg 3): one where the ship is, the others anywhere in the arena. Each lands after 1.2 seconds.
+- **BONE-7** The ring holds it and its crew in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -1122,6 +1134,51 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.leviathan.coilInPx` | 30 | `web/data/whirl.js` |
 | `whirlBosses.leviathan.coilPxPerSec` | 170 | `web/data/whirl.js` |
 | `whirlBosses.leviathan.coilDamage` | 18 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.name` | "The Skeleton Ship" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.firstLeg` | 2 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.hpMult` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.says.crew` | "Its crew is coming!" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.says.mend` | "Its crew mends it! Sink them!" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.says.bones` | "Slip between the bones!" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.says.skulls` | "Skulls! Keep moving!" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.says.other` | "Hit the Skeleton Ship!" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.touchDamage` | 10 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.radiusPx` | 21 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.coverRadiusPx` | 25 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.sprite` | "skeletonShip" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.name` | "Bone Boat" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.touchDamage` | 6 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.radiusPx` | 7 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.coverRadiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.sprite` | "boneBoat" | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.parts.boneBoat.pxPerSec` | 34 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.order` | [["crew", "bones", "skulls", "mend"], ["crew", "bones", "skulls", "mend"], ["crew", "skulls", "mend", "bones"]] | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.restSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.dazeSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.cruisePx` | 74 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.cruisePxPerSec` | 22 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crew` | [3, 3, 4] | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crewMax` | 6 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crewShare` | 0.03 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crewSpreadDeg` | 30 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crewInPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.crewSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.mendSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.mendShare` | 0.03 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.boneLanes` | [5, 5, 7] | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.boneFanDeg` | 30 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.boneWidePx` | 12 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.boneWarnSec` | 1.3 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.boneDamage` | 15 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skulls` | [4, 4, 5] | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skullSalvos` | 3 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skullEverySec` | 0.7 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skullWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skullPx` | 22 | `web/data/whirl.js` |
+| `whirlBosses.skeletonShip.skullDamage` | 11 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

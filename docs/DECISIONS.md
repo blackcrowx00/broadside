@@ -9,6 +9,11 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: the Skeleton Ship, 0.6.3)
+- **Its crew mends it for as long as they are afloat, and it skips the mending once they are all sunk.** Reason: the owner asked for "a skeleton ship or crew with minions"; this makes the minions matter, and sinking them is rewarded at once.
+- **1.2 times the usual hit points.** Reason: with 1.5, and with 1.35, the bot won only a third of its fights on leg 2; now it wins 13 of 21.
+- **It comes from leg 2 on.** Reason: as the Leviathan.
+
 ## 2026-12-23 (Corvin: the Leviathan, 0.6.2)
 - **One boss for the owner's two ideas, "Leviathan" and "a larger sea serpent"**, as the roadmap has it.
 - **Its body follows the head's own path and can be hit anywhere, at half.** Reason: a long body is what makes it a sea serpent, and a gun that aims at the nearest foe must not be wasted on a coil. Half, so a blast over many coils isn't worth more than the head.

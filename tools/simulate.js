@@ -20,6 +20,8 @@ import { availableParallelism } from 'node:os';
 import { DATA } from '../web/data/index.js';
 import { createRun, step, running, results } from '../web/engine/sim.js';
 import { botInput } from '../web/engine/bot.js';
+import { createCave, caveStep, caveResults } from '../web/engine/cave.js';
+import { caveBot } from '../web/engine/cavebot.js';
 
 const HZ = DATA.sim.tickHz;
 const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ);
@@ -126,5 +128,15 @@ if (!isMainThread) {
   const covers = out.filter(r => r.god && !r.err), coverWins = covers.filter(r => r.ending === 'victory').length;
   console.log(`\nHow runs end: play ${wins} Victory, ${plays.length - wins} sunk (${plays.map(r => r.ending === 'victory' ? 'V' : r.leg).join(' ')}); unsinkable ${coverWins} of ${covers.length} sank the boss.`);
   console.log(`${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
-  process.exit(stuck ? 1 : 0);
+  // The test cave (CAVE rules): every trip must end within 10 minutes of play.
+  let lost = 0, trips = 0;
+  const outs = [];
+  for (const gun of Object.keys(DATA.cave.guns)) for (let k = 0; k < nSeeds * 2; k++) {
+    const seed = 1000 + k * 7919, s = createCave(DATA, { seed, gun });
+    while (s.mode === 'walk' && s.tick < 600 * HZ) { caveStep(s, caveBot(s)); s.ev.length = 0; }
+    trips++;
+    if (s.mode === 'walk' || !Number.isFinite(s.me.x + s.me.y + s.me.hp)) { lost++; console.log(`  STUCK cave seed ${seed} (${gun}): level ${s.level} after ${(s.tick / HZ).toFixed(0)} s`); } else outs.push(caveResults(s));
+  }
+  console.log(`The cave: ${outs.filter(r => r.ending === 'out').length} of ${trips} trips came out with the treasure; ${lost} stuck.`);
+  process.exit(stuck + lost ? 1 : 0);
 }

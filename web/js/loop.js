@@ -7,6 +7,14 @@ export function createClock(tickHz) {
   return { hz: tickHz, acc: 0 };
 }
 
+// On foot: calls tick() for every whole tick in dtSec while it returns true, at most maxSteps.
+export function advanceFoot(clock, tick, dtSec, maxSteps = 4) {
+  clock.acc = Math.min(clock.acc + dtSec * clock.hz, maxSteps);
+  let n = 0;
+  while (clock.acc >= 1 - 1e-9) { clock.acc -= 1; n++; if (!tick()) { clock.acc = 0; break; } }
+  return n;
+}
+
 // Runs as many ticks as the frame time allows (at most maxSteps; beyond that
 // the time is dropped rather than falling further behind). Returns the count.
 export function advance(clock, s, flow, readInput, dtSec, maxSteps = Infinity) {

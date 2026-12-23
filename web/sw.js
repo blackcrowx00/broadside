@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.6.5';
+const VERSION = '0.7.0';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -13,6 +13,7 @@ const FILES = [
   'art/sprites/effects.js',
   'art/sprites/enemies.js',
   'art/sprites/flags.js',
+  'art/sprites/foot.js',
   'art/sprites/icons.js',
   'art/sprites/pickups.js',
   'art/sprites/player.js',
@@ -23,6 +24,7 @@ const FILES = [
   'data/badges.js',
   'data/bounty.js',
   'data/captain.js',
+  'data/cave.js',
   'data/crew.js',
   'data/enemies.js',
   'data/fittings.js',
@@ -51,6 +53,9 @@ const FILES = [
   'engine/bot.js',
   'engine/bounty.js',
   'engine/captain.js',
+  'engine/cave.js',
+  'engine/cavebot.js',
+  'engine/cavegen.js',
   'engine/davy.js',
   'engine/fittings.js',
   'engine/fort.js',
@@ -70,13 +75,18 @@ const FILES = [
   'engine/strikes.js',
   'engine/tavern.js',
   'engine/terrain.js',
+  'engine/walk.js',
   'engine/whirl.js',
   'index.html',
   'js/badges.js',
+  'js/cave-render.js',
+  'js/cave-ui.js',
+  'js/cave.js',
   'js/chest.js',
   'js/fittings-ui.js',
   'js/fittings.js',
   'js/flow.js',
+  'js/foot-view.js',
   'js/hud.js',
   'js/icons.js',
   'js/input.js',
@@ -98,6 +108,7 @@ const FILES = [
   'js/shipyard-ui.js',
   'js/shipyard.js',
   'js/sprites.js',
+  'js/tap.js',
   'js/tavern-ui.js',
   'js/tavern.js',
   'js/terrain-art.js',

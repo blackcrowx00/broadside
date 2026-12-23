@@ -2,6 +2,20 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: the test cave (0.7.0)
+
+By Corvin, the cave bot, 80 trips with each gun (seeds 1 to 80). Jack's 80 on other seeds: 69, 70 and 75 came out. It knows where the chest is and never gets lost, so a person will take several times as long.
+
+| Gun | Came out with the treasure | Lost on level 4 | Lost on level 5 | Usual trip |
+|---|---|---|---|---|
+| Swivel Gun | 68 of 80 | 4 | 8 | 66 s |
+| Grapeshot | 66 of 80 | 3 | 11 | 66 s |
+| Powder Keg | 72 of 80 | 1 | 7 | 69 s |
+
+- None got stuck. A usual trip brings up about 220 gold, 150 of it the treasure.
+- Tried first: smaller levels with fewer foes (95% to 99% came out, in 50 seconds: too easy and too short), and tougher foes (50%, and 11% to 18%). Kept on the easy side on purpose, so the owner sees all five levels.
+- Not tried on a real iPhone.
+
 ## 2026-12-23: the new whirlpool bosses (0.6)
 
 By Corvin, the plain bot in the Sloop, no ranks: 24 whole runs for each boss in which every whirlpool held it. The number is fights won.

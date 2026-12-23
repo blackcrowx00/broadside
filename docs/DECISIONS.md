@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner: 0.7.0 and 0.7.1; Corvin: the test cave)
+- **0.7.0 and 0.7.1 are approved.** Reason: owner said "Please build 0.7.0 and 0.7.1".
+- **The test cave is on the title and saves nothing.** Reason: it is there to try walking, fighting and the way down. What a cave should pay, and how you find one at sea, belong to 0.8.0, after the owner has played it.
+- **The sword swings by itself and only the gun has a button.** Reason: the ship's cannons fire by themselves too, and one thumb steers; one button leaves something to decide without needing two busy thumbs.
+- **You choose one of three guns as you go in.** Reason: the owner's "one gun from the ship"; without a run there is no ship to take it from.
+- **The way down shows itself more likely the more you smash, and always in the end.** Reason: the owner's "find another ladder"; nobody should be stuck on a level.
+- **Climbing out asks first.** Reason: its button is where the ladder down's would be, and a slip would end the trip.
+- **A hole skips chests.** Reason: it saves time, so it should cost something; the fall itself hurts only a little.
+- **The cave has its own small engine** (`web/engine/cave.js`), apart from the sea's. Reason: they share no rules but the seed and the clock, and the island (0.7.1) and the full caves can use its walking.
+
 ## 2026-12-23 (the owner: 0.5.1 and the go-ahead up to 0.6.5)
 - **Leg 1 lasts 3:30; legs 2 and 3 stay at 4:30** (0.5.1). Reason: owner said "reduce leg 1 to 3:30 please and leave for now", so there is no comparison of leg lengths. What had to follow: leg 1's whirlpool opens by 3:00 and its Bounty Captain comes by 2:30, so both are over when the leg ends, and leg 1's fifth wave minute is gone. Nothing was made stronger or weaker to make up for the lost minute.
 - **The Flying Dutchman has 80 hull** (was 60). Reason: the owner's answer; the bot won 31% with 60 and 40% with 80.

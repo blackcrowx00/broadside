@@ -811,6 +811,23 @@ The owner's idea: "A rogue wave that covers part of the map and hits you or enem
 - **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (24) and `shipPullPxPerSec` (16), slowly enough that every ship gets out from its very middle within 2.5 seconds holding any one direction, whichever way the tornado goes, in open water (seaweed slows the way out, TERR-3). Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
 - **WILD-10** What touches its core is hurt every `hitSec` (0.5): the ship by `shipDamage` (7, a hit like any other), foes by `foeDamage` (16) times `leg.hpMult`, with their drops as in WILD-3.
 
+## The cave, on foot (0.7.0, a test)
+
+One small cave for the owner to try before more is built (roadmap: 0.8.0 is the caves in full). From the owner's idea of 2026-12-22, with Corvin's picks.
+
+- **CAVE-1** "Cave (test)" on the title opens it; it can't be opened during a run. You choose one of three guns (CAVE-8) and climb down to level 1 of `cave.levels` (5). Nothing from the test cave is saved: no gold, doubloons, XP or run count.
+- **CAVE-2** The pirate walks where the thumb pad or the keys point, at `foot.speedPxPerSec` (72) at full strength, stops at walls and at things to smash, and slides along them.
+- **CAVE-3** Each level is dug from the trip's seed: rooms in which every spot can be reached, things to smash (`cave.smash`), foes (`cave.foeCount`, `cave.foeMix`) at least `cave.foeGapTiles` (7) steps from where you arrive, and a chest far from there. Levels 1 and 2 are sand, 3 and 4 a crypt, 5 crystal (`cave.look`).
+- **CAVE-4** You have `cave.health` (60). After a hit nothing hurts you for `cave.safeSec` (0.8) seconds, nor as you arrive on a level. At 0 the trip is lost.
+- **CAVE-5** The sword swings by itself, every `cave.sword.everySec` (0.42) at most, at the nearest foe in reach on any side, or at a thing to smash in front of you. It hits everything in its arc and pushes foes back. It doesn't reach through walls.
+- **CAVE-6** The way down is hidden. From the fifth thing smashed or foe beaten on a level (`cave.way.least`) each one may uncover it: `cave.way.pct` (5)% at first and `cave.way.pctEach` (4) more each time. The last one always does. It is a ladder or a hole, and a button takes you down. The bottom level has none.
+- **CAVE-7** `cave.way.holePct` (20)% of the ways are holes. A hole drops you 2 or 3 levels (`cave.way.holeFalls`), never past the bottom, and hurts `cave.way.fallDamage` (5) a level, but never kills. One level above the bottom it is always a ladder.
+- **CAVE-8** Fire shoots the gun at the nearest foe in sight and in range, or straight ahead. It starts with `cave.shotsStart` (6) shots and holds `cave.shotsMax` (10). Swivel Gun: a heavy ball through two foes. Grapeshot: a fan of six pellets. Powder Keg: a thrown keg that blows up foes and things to smash around it, never you.
+- **CAVE-9** Foes sleep until you are `cave.wakeTiles` (8) steps away or hit them. Crabs scuttle and rest; slimes hop and split into two slimelets; snakes strike in a line; skeletons throw bones. A strike or a throw shows on the floor first, and goes where you were when it showed. Foes can take more hits lower down (`cave.foeHpMult`).
+- **CAVE-10** Smashed things and beaten foes may drop gold, a heart (`cave.heartHeals`, 12) or powder (`cave.powderShots`, 2 shots). They fly to you when you are near; a heart or powder you can't use waits.
+- **CAVE-11** A chest opens as you touch it. On levels 1 to 4 it holds a sharper sword (5 levels, `cave.sword.damage`), `cave.chest.maxHealth` (15) more health (and heals twice that), or a full load of powder. At the bottom it holds the treasure, `cave.treasureGold` (150) gold. A hole skips the chests of the levels it drops past.
+- **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. Climb out and you keep the gold; lose or give up and you leave it behind. (In the test you are only told what it would be worth.)
+
 ## Playtest mode (0.4.6)
 
 For the owner's own testing (asked for on 2026-12-23).
@@ -1539,6 +1556,39 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `captain.firstCost` | 100 | `web/data/captain.js` |
 | `captain.costBase` | 230 | `web/data/captain.js` |
 | `captain.costStep` | 30 | `web/data/captain.js` |
+| `foot.viewWPx`, `foot.viewHPx`, `foot.tilePx` | 300, 138, 16 | `web/data/cave.js` |
+| `foot.speedPxPerSec`, `foot.radiusPx`, `foot.reachPx` | 72, 5, 15 | `web/data/cave.js` |
+| `cave.levels`, `cave.foeGapTiles`, `cave.wakeTiles` | 5, 7, 8 | `web/data/cave.js` |
+| `cave.size` | 28 x 18, 32 x 20, 34 x 22, 38 x 24, 40 x 26 tiles, by level | `web/data/cave.js` |
+| `cave.smash` | [20, 22, 24, 26, 26] | `web/data/cave.js` |
+| `cave.foeCount` | [7, 10, 13, 15, 18] | `web/data/cave.js` |
+| `cave.look` | ["sand", "sand", "crypt", "crypt", "crystal"] | `web/data/cave.js` |
+| `cave.foeMix` | by level, in percent: as in the file | `web/data/cave.js` |
+| `cave.foeHpMult` | [1, 1.15, 1.3, 1.45, 1.6] | `web/data/cave.js` |
+| `cave.wallPct`, `cave.smoothTimes`, `cave.minFloorPct` | 43, 4, 38 (how the rooms are dug) | `web/data/cave.js` |
+| `cave.way.least`, `cave.way.pct`, `cave.way.pctEach`, `cave.way.holePct`, `cave.way.fallDamage` | 5, 5, 4, 20, 5 | `web/data/cave.js` |
+| `cave.way.holeFalls` | [2, 3] | `web/data/cave.js` |
+| `cave.health`, `cave.safeSec` | 60, 0.8 | `web/data/cave.js` |
+| `cave.sword.damage` | [9, 12, 16, 20, 25] | `web/data/cave.js` |
+| `cave.sword.reachPx`, `cave.sword.arcDeg`, `cave.sword.everySec`, `cave.sword.pushPx` | 21, 150, 0.42, 9 | `web/data/cave.js` |
+| `cave.smashHp.rock`, `cave.smashHp.crate`, `cave.smashHp.pot` | 18, 9, 1 | `web/data/cave.js` |
+| `cave.smashMix.rock`, `cave.smashMix.crate`, `cave.smashMix.pot` | 45, 30, 25 | `web/data/cave.js` |
+| `cave.shotsStart`, `cave.shotsMax`, `cave.fireGapSec` | 6, 10, 0.45 | `web/data/cave.js` |
+| `cave.guns.swivel.damage`, `cave.guns.swivel.rangePx`, `cave.guns.swivel.pierce` | 26, 150, 1 | `web/data/cave.js` |
+| `cave.guns.grape.damage`, `cave.guns.grape.count`, `cave.guns.grape.spreadDeg`, `cave.guns.grape.rangePx` | 9, 6, 55, 75 | `web/data/cave.js` |
+| `cave.guns.keg.damage`, `cave.guns.keg.rangePx`, `cave.guns.keg.blastPx` | 24, 70, 32 | `web/data/cave.js` |
+| `cave.foes.caveCrab.hp`, `cave.foes.caveCrab.touch`, `cave.foes.caveCrab.speedPxPerSec` | 16, 7, 52 | `web/data/cave.js` |
+| `cave.foes.slime.hp`, `cave.foes.slime.touch`, `cave.foes.slime.speedPxPerSec`, `cave.foes.slime.splits` | 22, 8, 78, 2 | `web/data/cave.js` |
+| `cave.foes.slimelet.hp`, `cave.foes.slimelet.touch`, `cave.foes.slimelet.speedPxPerSec` | 8, 4, 84 | `web/data/cave.js` |
+| `cave.foes.snake.hp`, `cave.foes.snake.touch`, `cave.foes.snake.speedPxPerSec` | 18, 9, 30 | `web/data/cave.js` |
+| `cave.foes.snake.strike.warnSec`, `cave.foes.snake.strike.speedPxPerSec`, `cave.foes.snake.strike.sec` | 0.55, 170, 0.38 | `web/data/cave.js` |
+| `cave.foes.skeleton.hp`, `cave.foes.skeleton.touch`, `cave.foes.skeleton.speedPxPerSec` | 30, 8, 26 | `web/data/cave.js` |
+| `cave.foes.skeleton.throws.warnSec`, `cave.foes.skeleton.throws.speedPxPerSec`, `cave.foes.skeleton.throws.damage` | 0.6, 85, 9 | `web/data/cave.js` |
+| `cave.drops.smash.gold`, `cave.drops.smash.heart`, `cave.drops.smash.powder` | 30, 6, 10 | `web/data/cave.js` |
+| `cave.drops.foe.gold`, `cave.drops.foe.heart`, `cave.drops.foe.powder` | 55, 12, 18 | `web/data/cave.js` |
+| `cave.goldEach` | [2, 3, 4, 5, 6] | `web/data/cave.js` |
+| `cave.heartHeals`, `cave.powderShots`, `cave.pickupPx`, `cave.treasureGold` | 12, 2, 24, 150 | `web/data/cave.js` |
+| `cave.chest.mix.sword`, `cave.chest.mix.health`, `cave.chest.mix.powder`, `cave.chest.maxHealth` | 55, 25, 20, 15 | `web/data/cave.js` |
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
 | `save.version`, `save.freshFrom` | 3, 3 (CPT-8; the version was 2) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |

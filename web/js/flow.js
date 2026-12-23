@@ -8,7 +8,8 @@
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
-// voyage (the Voyage log, from the title).
+// voyage (the Voyage log, from the title), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?),
+// cavePaused and caveOver (how the trip went).
 export function createFlow() {
   return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title' };
 }
@@ -24,16 +25,16 @@ export function flowEvent(f, ev) {
   const m = f.mode;
   switch (ev) {
     case 'start': if (m === 'title' || m === 'over') set(f, 'play'); break;
-    case 'pauseButton': if (m === 'play') set(f, 'paused'); break; // MOVE-6
-    case 'pauseKey': if (m === 'play') set(f, 'paused'); else if (m === 'paused') set(f, 'play'); break; // MOVE-7
+    case 'pauseButton': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-6
+    case 'pauseKey': if (m === 'play') set(f, 'paused'); else if (m === 'paused') set(f, 'play'); else if (m === 'cave') set(f, 'cavePaused'); else if (m === 'cavePaused' || m === 'caveAsk') set(f, 'cave'); break; // MOVE-7
     case 'continue': if (m === 'paused') set(f, 'play'); break;
     case 'quit': if (m === 'paused') set(f, 'quitting'); break; // MOVE-10, RUN-7
-    case 'hidden': case 'blur': if (m === 'play') set(f, 'paused'); break; // MOVE-2
+    case 'hidden': case 'blur': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-2
     case 'portrait': // MOVE-1
       if (m !== 'rotate') { f.before = m; set(f, 'rotate'); }
       break;
     case 'landscape': // MOVE-1: never resumes by itself
-      if (m === 'rotate') set(f, f.before === 'play' || f.before === 'paused' ? 'paused' : (f.before || 'title'));
+      if (m === 'rotate') set(f, f.before === 'play' || f.before === 'paused' ? 'paused' : f.before === 'cave' ? 'cavePaused' : (f.before || 'title'));
       break;
     case 'levelUp': if (m === 'play') set(f, 'levelUp'); break; // LVL-1, MOVE-10: no ticks in the picker
     case 'picked': if (m === 'levelUp') set(f, 'play'); break;
@@ -61,6 +62,12 @@ export function flowEvent(f, ev) {
     case 'playtestBack': if (m === 'playtest') set(f, 'title'); break;
     case 'voyage': if (m === 'title') set(f, 'voyage'); break; // CPT-7
     case 'voyageBack': if (m === 'voyage') set(f, 'title'); break;
+    case 'cave': if (m === 'title') set(f, 'caveStart'); break; // CAVE-1: never during a run
+    case 'caveBack': if (m === 'caveStart') set(f, 'title'); break;
+    case 'caveGo': if (m === 'caveStart' || m === 'caveOver') set(f, 'cave'); break;
+    case 'caveAsk': if (m === 'cave') set(f, 'caveAsk'); break; // CAVE-12
+    case 'caveStay': if (m === 'caveAsk' || m === 'cavePaused') set(f, 'cave'); break;
+    case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

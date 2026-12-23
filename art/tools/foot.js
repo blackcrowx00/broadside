@@ -1,0 +1,283 @@
+// The pirate on foot and the cave (0.7.0): hand-drawn grids, one character per pixel (web/art/palettes.js).
+import { fromRows, rows, outline, paste, grid, flipX, mask, ellipse, rect, shade, recolor, shift } from './pix.js';
+
+const G = text => fromRows(text.trim().split('\n').map(l => l.trim()));
+const pad = (g, w, h, x, y) => paste(grid(w, h), g, x, y);
+
+// ---- the pirate, 18 x 22, feet at (9, 20): down, up and right (flip for left), 4 frames: stand, step, stand, step
+const BODY = {
+  down: G(`
+    .....dddddd.....
+    ...ddwwwwwwdd...
+    .ddwwwwwwwwwwdd.
+    dyywwwwEEwwwwyyd
+    .yyyyyyEEyyyyyy.
+    ...kKKKKKKKKk...
+    ...KKOKKKKOKK...
+    ...KKOKKKKOKK...
+    ...kKKkkkkKKk...
+    ....dwwwwwwd....
+    ..pPPdwwwwdPPp..
+    .pPPllEwwEllPPp.
+    .pPpPlErrElPpPp.
+    .kKpPlErrElPpKk.
+    ..kpdyyYYyydpk..
+    ...pPPPppPPPp...`),
+  up: G(`
+    .....dddddd.....
+    ...ddwwwwwwdd...
+    .ddwwwwwwwwwwdd.
+    dwwwwwwwwwwwwwwd
+    .yyyyyyyyyyyyyy.
+    ...dwwwwwwwwd...
+    ...dwwwwwwwwd...
+    ...kwwdwwdwwk...
+    ....dwwwwwwd....
+    ....pdwwwwdp....
+    ..pPPPPPPPPPPp..
+    .pPPPPPppPPPPPp.
+    .pPpPPPppPPPpPp.
+    .kKpPPPppPPPpKk.
+    ..kpdyyyyyydpk..
+    ...pPPPppPPPp...`),
+  right: G(`
+    ....ddddd.......
+    ..ddwwwwwdd.....
+    .dwwwwwwwwwdd...
+    dwwwwwwwwwwwwdd.
+    .yyyyyyyyyyyyyy.
+    ...wwkKKKKKK....
+    ...wwKKKKOKK....
+    ...wkKKKKOKKk...
+    ...wwKKkKKKK....
+    ....wwwwwwww....
+    ...pPPPPwwwE....
+    ...pPPPPlEEE....
+    ...pPpPPlErr....
+    ...pPkKPlErr....
+    ...ppkkyyyYy....
+    ...pPPPPpPP.....`),
+};
+const LEGS = {
+  down: [G('...www....www...\n...wWw....wWw...\n...ddd....ddd...'), G('...www....www...\n...ddd....wWw...\n..........ddd...'), G('...www....www...\n...wWw....ddd...\n...ddd..........')],
+  right: [G('....www.www.....\n....wWw.wWw.....\n....ddd.dddd....'), G('...www...www....\n..wWw.....wWw...\n..dd......ddd...'), G('.....wwwww......\n.....wWwWw......\n.....ddddd......')],
+};
+LEGS.up = LEGS.down;
+export const pirate = way => [0, 1, 0, 2].map((leg, f) => {
+  const g = grid(18, 22);
+  paste(g, LEGS[way][leg], 1, 17);
+  paste(g, BODY[way], 1, f % 2 ? 0 + 1 : 1);
+  return rows(outline(f % 2 ? shift(g, 0, 0) : g));
+});
+// lying flat, when a trip ends badly
+export const pirateDown = () => { const g = G(`
+    ..........dd........
+    .kKKk....dwwd.......
+    KKKKKPPPPdwwwyd..ww.
+    KOkKwEEPPPPppywwwWwd
+    KKkKwEErPPPPpywwwWwd
+    .kKKkPPPPPPpp....ww.
+    ....kKKk............`); return [rows(outline(pad(g, 22, 10, 1, 1)))]; };
+
+// the sword's sweep: a bright crescent pointing right, 3 frames; the renderer turns it in quarter turns and eighths
+export const slash = () => [0, 1, 2].map(f => {
+  const g = grid(48, 48), a0 = -1.25 + f * 0.25, a1 = [-0.1, 0.9, 1.25][f];
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const dx = x + 0.5 - 24, dy = y + 0.5 - 24, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (a < a0 || a > a1) continue;
+    const t = (a - a0) / (a1 - a0), w = 1 + t * 5 * (f === 2 ? 0.5 : 1);
+    if (r <= 21 && r >= 21 - w) g[y][x] = r > 19.6 ? 'E' : r > 18 ? 'S' : 'N';
+  }
+  return rows(g);
+});
+
+// ---- foes (faces right; flip for left)
+const crabBody = G(`
+  ...O..O...
+  ...E..E...
+  ..RRqqRR..
+  .RqqqqqqR.
+  rRRqqqqRRr
+  .rRRRRRRr.
+  ..rrrrrr..`);
+export const caveCrab = () => [0, 1].map(f => {
+  const g = pad(crabBody, 20, 14, 5, 4);
+  const claw = G('.qq\nqRR\n.rR');
+  paste(g, claw, 1, f ? 3 : 4, { flip: true }); paste(g, claw, 16, f ? 4 : 3);
+  for (const [i, x] of [3, 5].entries()) { const y = 10 + ((i + f) % 2); g[y][x] = 'r'; g[y + 1][x - 1] = 'r'; g[y][19 - x] = 'r'; g[y + 1][20 - x] = 'r'; }
+  return rows(outline(g));
+});
+const blob = (w, h, rx, ry, cy) => {
+  const m = ellipse(mask(w, h), w / 2, cy, rx, ry); rect(m, 0, Math.min(h - 1, h - 2), w, h, false);
+  const g = shade(m, ['g', 'G', 'v', 'V'], { rim: 2, base: 2 });
+  return g;
+};
+export const slime = () => [[7, 6, 9], [8, 5, 10], [6, 7.5, 7.5]].map(([rx, ry, cy], f) => { // rest, squash, hop
+  const g = blob(20, 17, rx, ry, cy), y = Math.round(cy - 1);
+  for (const x of [8, 12]) { g[y][x] = 'O'; g[y + 1][x] = 'O'; }
+  g[Math.round(cy - ry + 2)][6 + (f === 2)] = 'E'; g[Math.round(cy - ry + 2)][7 + (f === 2)] = 'E';
+  return rows(outline(g));
+});
+export const slimelet = () => [[4, 3.5, 6], [5, 3, 6.5], [3.5, 4.5, 5]].map(([rx, ry, cy]) => {
+  const g = blob(13, 11, rx, ry, cy), y = Math.round(cy - 1);
+  g[y][5] = g[y][8] = 'O'; g[Math.round(cy - ry + 1)][5] = 'E';
+  return rows(outline(g));
+});
+const SNAKE = [`
+  ................
+  ...........YYu..
+  ..........YYOYu.
+  ..yYy.....yYYYYr
+  .yYyYy...yYyyy..
+  .Yy.yYy.yYy.....
+  yY...yYyYy......
+  y.....yyy.......`, `
+  ................
+  ...........YYu..
+  ..........YYOYu.
+  .....yYy..yYYYY.
+  ....yYyYyyYyyy..
+  y..yYy.yYYy.....
+  yYyYy...yy......
+  .yyy............`, `
+  .........YYu....
+  ........YYOYu...
+  ........yYRRRR..
+  ........yYyrr...
+  .........yYy....
+  ..yYYYYYYYYYy...
+  .yYyyyyyyyyyYy..
+  ..yYYYYYYYYYy...`, `
+  ................
+  ................
+  ................
+  ............YYu.
+  yYyYyYyYyYyYYOYu
+  .yYyYyYyYyYyYRRR
+  ............yrr.
+  ................`]; // slither, slither, coiled to strike, striking
+export const snake = () => SNAKE.map(t => rows(outline(pad(G(t), 19, 12, 1, 2))));
+const BONES = up => G(`
+  ....nSSSSSn...
+  ...nSEEEEESn..
+  ...SEEEEEEES..
+  ...SEOOEEOOS..
+  ...SEORESOROS.
+  ...nSEEOOEESn.
+  ....nSEOEOS...
+  .....nSSSS....
+  ${up ? 'S...nSnSnSn...' : '....nSnSnSnn..'}
+  ${up ? '.S.n.SSSSS.n..' : '..Sn.SSSSS.nS.'}
+  ${up ? '..S..nSnSn..S.' : '..S..nSnSn..S.'}
+  ${up ? '.....SSSSS..S.' : '..S..SSSSS..S.'}
+  .....nSSSn....`);
+const SHINS = [G('.....S...S....\n.....S...S....\n....nS..nS....'), G('....S.....S...\n....S......S..\n...nS......nS.')];
+export const skeleton = () => [[0, 0], [0, 1], [1, 0]].map(([up, leg]) => { // stand, step, arm back to throw
+  const g = grid(18, 21);
+  paste(g, SHINS[leg], 2, 16); paste(g, BONES(up), 2, leg ? 2 : 3 - 0);
+  if (up) paste(g, G('EE.\nESE\n.EE'), 0, 8);
+  return rows(outline(recolor(g, { R: 'q' })));
+});
+export const bone = () => { const g = outline(pad(G('EE....EE\nESEEEEEE\nEEEEEESE\nEE....EE'), 10, 10, 1, 3)); const t = g[0].map((_, x) => g.map(r => r[x])); return [rows(g), rows(t)]; };
+
+// ---- things: rocks, crates, pots; the ways up and down; the chests; what drops
+export const caveRock = () => { const m = ellipse(mask(16, 16), 8, 9.5, 6.8, 5.6); ellipse(m, 6.5, 7, 4.2, 4); const g = shade(m, ['m', 'M', 'n', 'N'], { rim: 2, base: 2 });
+  for (const [x, y] of [[9, 7], [10, 8], [10, 9], [11, 10], [5, 11], [6, 12]]) g[y][x] = 'M';
+  return [rows(outline(g))]; };
+export const caveCrate = () => [rows(outline(pad(G(`
+  WhhhhhhhhhhW
+  hWWWWWWWWWWw
+  hWhwwwwwwhWw
+  hWwhWWWWhwWw
+  hWwWhWWhWwWw
+  hWwWWhhWWwWw
+  hWwWWhhWWwWw
+  hWwWhWWhWwWw
+  hWwhWWWWhwWw
+  hWhwwwwwwhWw
+  hWWWWWWWWWWw
+  WwwwwwwwwwwW`), 16, 16, 2, 2)))];
+export const cavePot = () => [rows(outline(pad(G(`
+  ...qffq...
+  ..rRRRRr..
+  ...rRRr...
+  ..fffRRr..
+  .fffRRRRr.
+  fFfRRRRRRr
+  yYyYyYyYyY
+  ffRRRRRRRr
+  .fRRRRRRr.
+  ..RRRRRr..
+  ...rrrr...`), 16, 16, 3, 3)))];
+export const shard = () => [G('nN\nMn'), G('hW\nWw'), G('fR\nRr')].map(g => rows(outline(pad(g, 4, 4, 1, 1))));
+const LADDER = 'h....h\nWhhhhW\nh....h\nh....h\nWhhhhW\nh....h\nh....h\nWhhhhW\nh....h\nh....h\nWhhhhW\nh....h\nh....h\nWhhhhW\nh....h';
+export const ladderUp = () => { const g = grid(16, 30); paste(g, outline(pad(G(LADDER), 8, 17, 1, 1)), 4, 13); // it leans on the wall, in a shaft of daylight
+  paste(g, outline(pad(G(LADDER), 8, 17, 1, 1)), 4, 0); return [rows(g)]; };
+export const hatch = () => { // a square shaft with a ladder's top showing
+  const g = shade(rect(mask(16, 16), 1, 2, 15, 15), ['w', 'W', 'h'], { rim: 1, base: 1 });
+  for (let y = 4; y < 13; y++) for (let x = 3; x < 13; x++) g[y][x] = y < 6 ? 'd' : 'O';
+  paste(g, G('h....h\nWhhhhW\nh....h\nw....w\nwwwwww\nw....w\nd....d'), 5, 3);
+  return [rows(outline(g))]; };
+export const hole = () => { const m = ellipse(mask(18, 16), 9, 8, 8, 6.5), g = shade(m, ['d', 'O', 'O'], { rim: 1, base: 1 });
+  const rim = outline(g, 'M'); for (const [x, y] of [[2, 3], [15, 4], [13, 14], [3, 13]]) rim[y][x] = 'n';
+  return [rows(rim)]; };
+const chestArt = open => pad(open ? G(`
+  .dwwwwwwwwwwd.
+  dWWWWWWWWWWWWd
+  dwwwwwwwwwwwwd
+  yYuYYuuYuYYuYy
+  yYYuYYuYYuYYYy
+  wWWWWyYYyWWWWw
+  wWWWWyOOyWWWWw
+  wWWWWyyyyWWWWw
+  wWWWWWWWWWWWWw
+  yYYYYYYYYYYYYy`) : G(`
+  .dwwwwwwwwwwd.
+  dWhhhhhhhhhhWd
+  wWWWWWWWWWWWWw
+  yYYYYYYYYYYYYy
+  wwwwwyYYywwwww
+  wWWWWyOOyWWWWw
+  wWWWWyyyyWWWWw
+  wWWWWWWWWWWWWw
+  yYYYYYYYYYYYYy`), 16, 14, 1, open ? 2 : 3);
+export const caveChest = () => [rows(outline(chestArt(false))), rows(outline(chestArt(true)))];
+export const coins = () => [rows(outline(pad(G('..uY..\n.YuYy.\nuYyuYY\nYYyYYy\n.yy.yy'), 9, 8, 1, 1)))];
+export const heart = () => [rows(outline(pad(G('.qq.RR.\nqEqRRRR\nqqRRRRr\n.RRRRr.\n..RRr..\n...r...'), 9, 8, 1, 1)))];
+export const powder = () => [rows(outline(pad(G('..WW..\n.dyyd.\nhWWWWw\nhWOOWw\nhWWWWw\n.wwww.'), 9, 9, 1, 1)))];
+export const torch = () => [0, 1, 2].map(f => rows(outline(pad(G(['..F..\n.fFf.\n.FEF.\nfFEFf\n.fFf.', '...F.\n..Ff.\n.fFF.\n.FEFf\n.fFf.', '.F...\n.fF..\n.FFf.\nfFEF.\n.fFf.'][f] + '\n.WWW.\n..W..\n..W..\n..w..'), 8, 12, 1, 1))));
+
+// ---- tiles, 16 x 16, by look: 4 floors, a wall's face (seen when there is floor below it) and its top
+const LOOKS = {
+  sand: { floor: ['t', 'T', 'i'], wall: ['d', 'w', 'W', 'h'], top: ['d', 'w'] },
+  crypt: { floor: ['M', 'n', 'N'], wall: ['O', 'm', 'M', 'n'], top: ['O', 'm'] },
+  crystal: { floor: ['4', '5', '6'], wall: ['O', '1', '2', '3'], top: ['O', '1'] },
+};
+const noise = seed => { let s = seed; return () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) / 16777216; }; };
+export function caveTiles(look) {
+  const { floor: [lo, mid, hi], wall: W, top } = LOOKS[look], out = {};
+  out.floor = [1, 2, 3, 4].map(k => {
+    const r = noise(k * 77 + look.length), g = grid(16, 16, mid);
+    if (look === 'sand') { for (let i = 0; i < 3 + k; i++) { const x = r() * 14 | 0, y = r() * 15 | 0; g[y][x] = lo; g[y][x + 1] = r() < 0.5 ? lo : hi; } if (k === 4) paste(g, G('.i.i.\niiiii\n.iii.\n..i..'), 5, 6); }
+    else if (look === 'crypt') { // flagstones
+      for (let i = 0; i < 16; i++) { g[15][i] = lo; g[7][i] = lo; if (i < 7) g[i][(k * 5) % 13 + 1] = lo; else if (i > 7) g[i][(k * 5 + 7) % 13 + 1] = lo; }
+      for (let i = 0; i < 4; i++) g[r() * 15 | 0][r() * 16 | 0] = hi;
+      if (k === 4) for (const [x, y] of [[3, 2], [4, 3], [4, 4], [5, 5]]) g[y][x] = 'm';
+    } else { for (let i = 0; i < 6; i++) { const x = r() * 15 | 0, y = r() * 15 | 0; g[y][x] = lo; g[y][x + 1] = lo; g[y + 1][x] = lo; } if (k === 4) paste(g, G('..3..\n.232.\n12321\n.121.'), 5, 6); if (k === 2) g[4][11] = hi; }
+    return rows(g);
+  });
+  out.face = [1, 2].map(k => { // stones, lit at the top, dark at the foot
+    const g = grid(16, 16, W[1]);
+    for (let row = 0; row < 4; row++) for (let n = -1; n < 3; n++) {
+      const x0 = n * 8 + (row + k) % 2 * 4, y0 = row * 4;
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) if (x0 + x >= 0 && x0 + x < 16) g[y0 + y][x0 + x] = W[row === 3 ? (y ? 1 : 2) : y === 0 ? 3 : 2];
+    }
+    if (look === 'crystal' && k === 2) paste(g, G('..E..\n.EL3.\n.L33.\nEL332\nL3332\n.332.'), 5, 5);
+    for (let x = 0; x < 16; x++) g[15][x] = W[0];
+    return rows(g);
+  });
+  out.top = [1, 2].map(k => { const r = noise(k * 991), g = grid(16, 16, top[0]); for (let i = 0; i < 5; i++) { const x = r() * 14 | 0, y = r() * 15 | 0; g[y][x] = top[1]; g[y][x + 1] = top[1]; } return rows(g); });
+  return out;
+}
+export const LOOK_NAMES = Object.keys(LOOKS);
+export { flipX };

@@ -657,6 +657,17 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
 
+## Playtest mode (0.4.6)
+
+For the owner's own testing (asked for on 2026-12-23).
+
+- **TEST-1** Tapping the version number on the title opens the Playtest screen. It can't be opened during a run.
+- **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 75 seconds).
+- **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port).
+- **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was.
+- **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
+- **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
+
 ## Deferred (not in v1)
 
 - Rarity tiers (Rope, Brass, Silver, Gold), Cursed items and the one-rule-bender limit.
@@ -1034,6 +1045,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
+| `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
 | `save.version` | 2 (was 1) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
 | `look.stripesAtSailmaker`, `look.emblemAtSailmaker` | 1, 3 | `web/data/looks.js` |

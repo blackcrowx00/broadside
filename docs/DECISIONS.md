@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner and Corvin: playtest mode, 0.4.6)
+- **A playtest mode with "can't sink" and "unlimited money"** (the owner asked for it, to test the whole game). Choosing the starting leg came along, as the later legs are the slowest to reach.
+- **It opens from the version number, not a button of its own.** Reason: the owner can find it on the phone, where there is no address bar, and the family won't press it by accident.
+- **It plays on a copy of the save in memory.** Reason: free money must never get into the real save.
+- **It goes off when the game is closed.** Reason: nobody then plays a run thinking it counts.
+- **Ship updates move one number along** (Junkyard Raft and Turtle Ship are now 0.4.7).
+
 ## 2026-12-23 (the owner and Corvin: Schooner, Bomb Ketch and ship levels, 0.4.5)
 - **The sea stays the same as a ship levels up** (the owner: "Yes build please", to Corvin's question). Reason: the levels are the reward for the grind. A harder mode can come later.
 - **Prices are the ideas page's:** 250 and 400 for the ships, 60 to 300 a level. Reason: the owner picked them there.

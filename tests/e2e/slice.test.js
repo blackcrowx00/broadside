@@ -401,6 +401,14 @@ for (const phone of PHONES) {
     await page.waitForSelector('#title:not([hidden])');
     await walkShipyard(page, look);
     await walkShips(page, look);
+    // The Playtest screen (TEST rules), with everything off and on, and the title while it is on.
+    await page.tap('#version'); await page.waitForSelector('#playtest:not([hidden])');
+    await look('Playtest, off', ['#playtest']);
+    for (const b of ['#testgod', '#testrich', '[data-start="fort"]']) await page.tap(b);
+    await look('Playtest, all on', ['#playtest']);
+    await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])'); await look('title in playtest mode', ['#title']);
+    await page.tap('#version'); await page.tap('#testoff'); await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
+    await look('title, playtest mode off again', ['#title']);
     await page.tap('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.ship.maxHull - s.data.ship.hull, s.rerolls - s.data.levelUp.rerolls]; }), [10, 1], 'the run starts with the ranks (META-5)');

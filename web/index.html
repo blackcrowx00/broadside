@@ -34,7 +34,18 @@
     <button data-yard>Shipyard</button>
   </div>
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p>
-  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end. <span id="version"></span></p>
+  <p class="small">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
+  <p id="testnote" hidden></p>
+  <button id="version" aria-label="Playtest options"></button>
+</section>
+
+<section id="playtest" class="screen" hidden>
+  <header><button id="testback">Back</button><h2>Playtest</h2></header>
+  <p>For trying things out. While any of these is on, the game uses a copy of your save, so your real doubloons and ships stay as they are.</p>
+  <div class="row"><button id="testgod"></button><button id="testrich"></button></div>
+  <div class="row" id="teststarts" role="group" aria-label="Start at"><b>Start at</b></div>
+  <p id="testmsg" aria-live="polite"></p>
+  <button id="testoff">Turn all off</button>
 </section>
 
 <section id="pause" class="screen" hidden>

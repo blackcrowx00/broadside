@@ -741,7 +741,7 @@ The owner's idea: "a skeleton ship or crew with minions". Its trick is its crew.
 - **BONE-2** Between strikes it sails slowly round the arena, 74 px from the middle.
 - **BONE-3** **Crew:** 3 bone boats come up (4 on leg 3) on the far side of the arena; bubbles show where for 1 second. They row straight at the ship and drop nothing (WHIRL-13). There are never more than 6. Each has 3% of the ship's hit points.
 - **BONE-4** **Mending:** for 3 seconds sparks run from every boat afloat to the ship, and each boat gives it back 3% of its hit points, never past full. With no boats left it skips this, so sink the crew first.
-- **BONE-5** **Bones:** 5 lanes (7 on leg 3) fan out from it, 30° apart, the middle one through the ship, for 1.3 seconds, with room for a ship between them. Then all of them fire.
+- **BONE-5** **Bones:** 5 lanes (7 on leg 3) fan out from it, 30° apart, the middle one through the ship, for 1.3 seconds, with room for a ship between them from about 60 px away. Then all of them fire. Closer in the lanes run together, and more than one can hit.
 - **BONE-6** **Skulls:** three salvos, 0.7 seconds apart, of 4 red circles each (5 on leg 3): one where the ship is, the others anywhere in the arena. Each lands after 1.2 seconds.
 - **BONE-7** The ring holds it and its crew in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit.
 

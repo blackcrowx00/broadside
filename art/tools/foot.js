@@ -1,5 +1,5 @@
 // The pirate on foot and the cave (0.7.0): hand-drawn grids, one character per pixel (web/art/palettes.js).
-import { fromRows, rows, outline, paste, grid, flipX, mask, ellipse, rect, shade, recolor, shift } from './pix.js';
+import { stroke, poly, get, fromRows, rows, outline, paste, grid, flipX, mask, ellipse, rect, shade, recolor, shift } from './pix.js';
 
 const G = text => fromRows(text.trim().split('\n').map(l => l.trim()));
 const pad = (g, w, h, x, y) => paste(grid(w, h), g, x, y);
@@ -212,6 +212,38 @@ export const golem = () => [[0, 0], [0, 1], [1, 0]].map(([up, leg]) => { // stan
   for (const [x, y] of leg ? [[9, 20], [16, 21]] : [[9, 21], [16, 21]]) paste(g, G('4554\n4554\n4444'), x, y);
   return rows(outline(g));
 });
+// Cinderbones, the captain at the bottom (CAVE-19), 48 x 50, feet at (24, 47).
+const CAPTAIN = pose => {
+  const g = grid(48, 50), low = { step: 0, up: 0, charge: 2, dazed: 3, asleep: 12 }[pose] || 0;
+  const bone = (x0, y0, x1, y1, r = 1.7) => paste(g, shade(stroke(mask(48, 50), x0, y0 + low, x1, y1 + low, r), ['s', 'S', 'E'], { rim: 1, base: 1 }));
+  const coat = pts => paste(g, shade(poly(mask(48, 50), pts.map(([x, y]) => [x, y + low])), ['x', '1', 'r', 'R'], { rim: 2, base: 2 }));
+  if (pose !== 'asleep') { // legs and boots
+    const [a, z] = pose === 'step' ? [-3, 2] : pose === 'charge' ? [-4, 5] : [0, 0];
+    bone(20, 36, 19 + a, 43 - low); bone(28, 36, 29 + z, 43 - low);
+    for (const x of [15 + a, 26 + z]) paste(g, G('.dwwWd.\n.dwwWd.\nddwwWWd\ndddwwww'), x, 43);
+  }
+  coat([[15, 21], [33, 21], [37, 40], [32, 37], [29, 41], [24, 37], [19, 41], [16, 37], [11, 40]]);
+  const ribs = G('OSSESSSO\nOOOEOOOO\nOSSESSSO\nOOOEOOOO\nOSSESSSO\nOOOEOOOO\n.OSESSO.'); paste(g, ribs, 20, 23 + low);
+  paste(g, G('yYYyuuyYYYy\nyyyyYYyyyyy'), 18, 31 + low);
+  for (const x of [13, 30]) paste(g, G('yYuYy\n.yYy.'), x, 20 + low); // epaulettes
+  if (pose === 'up') { bone(14, 22, 7, 15); bone(7, 15, 8, 6); bone(34, 22, 41, 15); bone(41, 15, 40, 6); for (const x of [5, 37]) paste(g, G('.SES.\nSESES\nSSSSS\n.S.S.'), x, 2); }
+  else if (pose === 'charge') { bone(14, 23, 9, 30); bone(34, 23, 41, 24); bone(41, 24, 45, 20); paste(g, G('.SES\nSESE\nSSSS'), 42, 18 + low); }
+  else { const d = pose === 'step' ? 1 : 0; bone(14, 23, 9, 29 + d); bone(9, 29 + d, 10, 35 + d); bone(34, 23, 39, 29 - d); bone(39, 29 - d, 38, 35 - d); for (const [x, e] of [[7, d], [36, -d]]) paste(g, G('.SES.\nSESES\nS.S.S'), x, 35 + e + low); }
+  const hx = pose === 'charge' ? 3 : 0, hy = low + (pose === 'dazed' ? 2 : pose === 'asleep' ? 3 : 0);
+  const skull = ellipse(mask(48, 50), 24 + hx, 14 + hy, 7.6, 6.2); rect(skull, 20 + hx, 17 + hy, 27 + hx, 21 + hy);
+  paste(g, shade(skull, ['s', 'S', 'E'], { rim: 2, base: 1 }));
+  const shut = pose === 'asleep', eye = shut ? 'OOOO' : pose === 'dazed' ? 'O..O\n.OO.\nO..O' : 'OOOO\nOfFO\nOffO\n.OO.';
+  paste(g, G(eye), 18 + hx, (shut ? 15 : 12) + hy); paste(g, G(eye), 26 + hx, (shut ? 15 : 12) + hy);
+  paste(g, G('.O.\nO.O'), 23 + hx, 16 + hy); paste(g, G('OSOSOSOS'), 20 + hx, 19 + hy);
+  const hat = poly(mask(48, 50), [[10, 11], [14, 5], [20, 2], [24, 1], [28, 2], [34, 5], [38, 11], [31, 9.5], [24, 9], [17, 9.5]].map(([x, y]) => [x + hx, y + hy + 1]));
+  paste(g, shade(hat, ['O', 'o', 'x', '1'], { rim: 1, base: 1 }));
+  for (let x = 12; x < 37; x++) { const y = Math.round(10.6 - Math.sin((x - 11) / 26 * Math.PI) * 1.4); if (get(g, x + hx, y + hy) !== '.') g[y + hy][x + hx] = x % 3 ? 'Y' : 'u'; }
+  paste(g, G('.EE.\nEOOE\nEEEE\n.EE.'), 22 + hx, 4 + hy);
+  const out = grid(48, 50); paste(out, outline(g));
+  if (!shut) for (const [x, y, k] of [[13, 1, 0], [30, 1, 1], [9, 20, 2], [35, 19, 0]]) paste(out, G(['..F..\n.fF..\nfFEf.\nqffq.', '..F..\n..Ff.\n.fEFf\n.qffq', '.F...\n.fF..\n.fEf.\n.qfq.'][k]), x + (y < 5 ? hx : 0), y + (y < 5 ? hy : low));
+  return rows(out);
+};
+export const cinderbones = () => ['stand', 'step', 'up', 'charge', 'dazed', 'asleep'].map(CAPTAIN);
 export const fireSlime = () => slime().map(r => rows(recolor(fromRows(r), { g: 'r', G: 'R', v: 'f', V: 'F' })));
 export const flame = () => ['..F....\n.fF.f..\n.fFFf..\nqfFEFf.\nqfEEFfq\n.qfFfq.', '....F..\n..f.Ff.\n.fFFFf.\n.fFEFfq\nqfFEEfq\n.qfFfq.', '...F...\n.f.Ff..\n.fFFf.f\nqfFEFf.\nqfEEFfq\n.qfFfq.'].map(t => rows(outline(pad(G(t), 9, 8, 1, 1), 'r')));
 const BONES = up => G(`

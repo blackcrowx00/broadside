@@ -32,6 +32,8 @@ export const cave = {
   size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
   // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
   layouts: ['cavern', 'rooms', 'tunnels', 'pillars', 'ring', 'cells', 'river', 'cross'],
+  boss: 'cinderbones',
+  lair: { smash: 24, foeCount: 5 }, // CAVE-19: the bottom level, one great round hall
   wallPct: 43, smoothTimes: 4, minFloorPct: 32, // how the rooms are dug
   foeGapTiles: 7,  // no foe starts nearer than this many steps
   wakeTiles: 8,    // a foe this many steps away notices you
@@ -69,6 +71,14 @@ export const cave = {
     puffcap: { name: 'Puffcap', hp: 24, touch: 4, speedPxPerSec: 0, radiusPx: 6, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 34, warnSec: 0.75, radiusPx: 38, damage: 10, everySec: 2.4 } },
     ghost: { name: 'Ghost', hp: 20, touch: 8, speedPxPerSec: 34, radiusPx: 6, goSec: 1, restSec: 0, moves: 'drifts', weave: 0.4 },
     golem: { name: 'Crystal golem', hp: 52, touch: 9, speedPxPerSec: 22, radiusPx: 7, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 30, warnSec: 0.85, radiusPx: 42, damage: 13, everySec: 2.8 } },
+    // CAVE-19: the boss on the bottom level. `at` is the share of its health left when it calls for help, in percent.
+    cinderbones: { name: 'Cinderbones', boss: true, hp: 420, touch: 6, speedPxPerSec: 34, radiusPx: 12, goSec: 1.1, restSec: 0, heavy: true, moves: 'crushes', gunPct: 50, // how much of a gun's damage it takes
+      angryPct: 45, angryGoSec: 0.6,
+      charge: { warnSec: 0.8, speedPxPerSec: 200, sec: 0.7, dazedSec: 1.4, damage: 9 },
+      slam: { warnSec: 1.3, radiusPx: 50, shutPx: 28, wallPx: 14, // no slam at someone this close to it and to a wall
+        damage: 8, flames: 8, flameSec: 2.2, flameRadiusPx: 6, flameDamage: 4 },
+      throws: { warnSec: 0.7, count: 5, angryCount: 8, spreadDeg: 90, speedPxPerSec: 90, rangePx: 130, damage: 5, radiusPx: 3 },
+      calls: { at: [66, 33], kind: 'bat', count: 3 }, goldDrops: 8 },
     fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },
   },
   drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 30, pack: 6, powder: 10 }, foe: { gold: 48, pack: 14, powder: 18 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing

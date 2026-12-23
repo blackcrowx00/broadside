@@ -325,6 +325,7 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ['ghost', one(18, 20, [9, 16], FT.ghost(), 3), 'Ghost, 18 x 20.'],
   ['golem', one(28, 26, [14, 22], FT.golem(), 4), 'Crystal golem, 28 x 26: stand, step, arms up to slam.'],
   ['fireSlime', one(20, 17, [10, 14], FT.fireSlime()), 'Fire slime: the slime, alight.'],
+  ['cinderbones', one(48, 50, [24, 46], FT.cinderbones(), 5), 'Cinderbones, 48 x 50: stand, step, arms up, charging, dazed, asleep (CAVE-19).'],
   ['flame', one(9, 8, [4, 6], FT.flame(), 8), 'The fire it leaves on the floor.'],
   ['bone', one(10, 10, [5, 5], FT.bone(), 10), 'A thrown bone, 10 x 10.'],
   ['caveRock', one(16, 16, [8, 8], FT.caveRock()), 'A rock to smash.'],

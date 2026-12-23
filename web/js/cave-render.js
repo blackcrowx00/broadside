@@ -27,6 +27,7 @@ export function createCaveRenderer(view, data) {
       else if (e.k === 'spark' || e.k === 'chip') add('hit', 0.2);
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
+      else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
       else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire') add('smoke', 0.4);
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
@@ -37,6 +38,7 @@ export function createCaveRenderer(view, data) {
 
   // How a foe that isn't a slime stands: [frame, how far off the floor].
   function pose(f, sec) {
+    if (f.kind === 'cinderbones') return [!f.awake ? 5 : f.phase === 'warn' ? (f.move === 'charge' ? 3 : 2) : f.phase === 'charge' ? 3 : f.phase === 'dazed' ? 4 : Math.floor(sec * 5) % 2, 0];
     const go = f.awake && f.phase === 'go', step = n => (go ? Math.floor(sec * n) % 2 : 0), ready = f.phase === 'warn';
     if (f.kind === 'bat') return [f.awake ? Math.floor(sec * 10 + f.id) % 2 : 2, f.awake ? 9 + Math.sin(sec * 6 + f.id) * 2 : 0];
     if (f.kind === 'ghost') return [Math.floor(sec * 3 + f.id) % 2, 3 + Math.sin(sec * 3 + f.id) * 1.5];
@@ -69,7 +71,10 @@ export function createCaveRenderer(view, data) {
     b.save(); b.translate(-cx, -cy); b.strokeStyle = color('q'); b.globalAlpha = 0.45;
     for (const f of s.foes) if (f.phase === 'warn') {
       const F = data.cave.foes[f.kind];
-      if (F.burst) { b.lineWidth = 2; b.beginPath(); b.arc(f.x, f.y, F.burst.radiusPx, 0, TAU); b.stroke(); b.fillStyle = color('q'); b.globalAlpha = 0.18; b.fill(); b.globalAlpha = 0.45; continue; }
+      if (F.boss && f.move === 'charge') { b.lineWidth = f.r * 2; b.beginPath(); b.moveTo(f.x, f.y); b.lineTo(f.x + f.dx * F.charge.speedPxPerSec * F.charge.sec, f.y + f.dy * F.charge.speedPxPerSec * F.charge.sec); b.stroke(); continue; }
+      if (F.boss && f.move === 'throws') { const a = Math.atan2(f.dy, f.dx), h = F.throws.spreadDeg * Math.PI / 360; b.fillStyle = color('q'); b.globalAlpha = 0.25; b.beginPath(); b.moveTo(f.x, f.y); b.arc(f.x, f.y, F.throws.rangePx * 1.5, a - h, a + h); b.fill(); b.globalAlpha = 0.45; continue; }
+      const ring = F.burst || F.slam;
+      if (ring) { b.lineWidth = 2; b.beginPath(); b.arc(f.x, f.y, ring.radiusPx, 0, TAU); b.stroke(); b.fillStyle = color('q'); b.globalAlpha = 0.18; b.fill(); b.globalAlpha = 0.45; continue; }
       const far = F.strike ? F.strike.speedPxPerSec * F.strike.sec : F.throws.rangePx * 1.5;
       b.lineWidth = F.strike ? 10 : 5; b.beginPath(); b.moveTo(f.x, f.y); b.lineTo(f.x + f.dx * far, f.y + f.dy * far); b.stroke();
     }
@@ -108,6 +113,7 @@ export function createCaveRenderer(view, data) {
 
     for (const o of s.balls) if (o.mine) put(o.blast ? powderKeg : s.gun === 'swivel' ? swivelBall : grapePellet, 0, o.x, o.y - 4 - (o.blast ? 6 : 0));
     for (const f of fx) {
+      if (time < f.at) continue;
       const t = time - f.at, k = t / f.sec, n = spr => Math.min(spr.frames.length - 1, Math.floor(k * spr.frames.length));
       if (f.k === 'slash') {
         const sweep = FOOT[W.sweep], c = bank.get(sweep.frames[n(sweep)]);
@@ -118,7 +124,7 @@ export function createCaveRenderer(view, data) {
     if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
     // Seen even in the dark: what is about to hit you.
     for (const o of s.balls) if (!o.mine) put(FOOT.bone, Math.floor(time * 10) % 2, o.x, o.y);
-    for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - 28; b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
+    for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - (f.kind === 'cinderbones' ? 48 : 28); b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
     view.show();
   };
 }

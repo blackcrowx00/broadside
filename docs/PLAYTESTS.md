@@ -2,6 +2,12 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: the boss, Cinderbones (0.7.5)
+
+By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 33 came out with the treasure with the Swivel Gun, 36 with Grapeshot and 45 with the Powder Keg, in about 6:20. None got stuck. 6 trips ended on its level.
+
+The fight by itself, 40 times with each gun, with the Kraken's Tooth, one coat and 105 health: the bot won 36, 39 and 35, in 39, 34 and 36 seconds. Before the slam was made fair (Jack found it couldn't be escaped with your back to a wall): 29, 34 and 34. Tried first: 25% more health and stronger hits, with guns at full damage (14, 30 and 23 won). Not tried on a real iPhone.
+
 ## 2026-12-23: special levels and new foes (0.7.4)
 
 By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 36 came out with the treasure with the Swivel Gun, 36 with Grapeshot and 47 with the Powder Keg, in about 5:30. None got stuck, after one early trip did (a sleeping ghost in a wall, now fixed and tested). Not tried on a real iPhone.

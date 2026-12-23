@@ -2,10 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the boss at the bottom, 0.7.5)
+- **The slam shows for 1.3 seconds with a 50-pixel ring, and is never used on someone shut in against a wall.** Reason: Jack found that with your back to a wall the first one (0.9 seconds, 58) couldn't be walked out of.
+- **A boss guards the treasure on level 25, and the chest is locked until it is beaten.** Reason: the owner chose it from Corvin's list ("Let's iterate .7.3-8.0").
+- **It is Cinderbones, a burning skeleton captain.** Reason: Corvin's pick, to suit the Fire Deep; an original character, and nothing like the sea's Skeleton Ship.
+- **A round hall with no pillars, and rocks don't stop it.** Reason: a big foe can't get stuck, and nor can you.
+- **A gun does it half damage.** Reason: Corvin's call; Grapeshot beat it in 18 seconds.
+- **You can climb out without fighting it.** Reason: CAVE-12, the ladder always works; you leave the treasure, not your gold.
+
 ## 2026-12-23 (special levels and new foes, 0.7.4)
 - **Every place has one infested and one dark level, and about 1 in 3 has a treasure room.** Reason: the owner chose special levels and new foes from Corvin's list; how many is Corvin's call, so that each trip has some of both kinds.
 - **An infested level is the only one where smashing doesn't help.** Reason: that is what makes it special (as in Stardew Valley's mines), and the count of foes left keeps you from hunting blindly.
 - **What is about to hit you shows even in the dark.** Reason: Corvin's call; losing to something you couldn't see isn't fair.
+- **Foes grow a little slower: 12% more health and 8% more hurt a level (14% and 9% in 0.7.3).** Reason: Corvin's call; the new foes and infested levels made the cave harder.
 - **A sleeping ghost stays on the floor.** Reason: a bot found one nudged into a wall, where nothing could wake it and an infested level could never end.
 - **Drops never pass 90%, however many lucky charms.** Reason: the owner's "not every drop" (Jack found that snakes could always drop with three charms).
 

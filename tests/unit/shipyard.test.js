@@ -3,6 +3,7 @@
 // ranks, RUN-8 (test runs and failed saves), and the screen's words and flow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { createRun, step, command, running, results, fingerprint, applyUpgrade, dropGem, dropPack, dropCrate } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
@@ -301,4 +302,12 @@ test('art: every Shipyard upgrade has an icon, and one drawn with its own id win
     assert.ok(ICONS[shown], `${id} -> ${shown}`);
     if (ICONS[id]) assert.equal(shown, id);
   }
+});
+
+test('META-9 (screen) the Shipyard\'s cards sit in one row that swipes sideways, each at its full width', () => {
+  const css = readFileSync(new URL('../../web/styles.css', import.meta.url), 'utf8'), html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<div class="row" id="yardcards">/);
+  const rule = sel => css.slice(css.indexOf(`\n${sel} {`)).split('}')[0];
+  for (const part of [/flex-wrap: nowrap/, /overflow-x: auto/, /touch-action: pan-x/, /justify-content: flex-start/]) assert.match(rule('#yardcards'), part);
+  assert.match(rule('#yardcards .upgrade'), /flex: 0 0 \d+px/, 'a card never shrinks to fit');
 });

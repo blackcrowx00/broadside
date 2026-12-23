@@ -155,7 +155,17 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.9.1 | Polish 2: animation | |
 | 0.9.2 | Polish 3: gamepad, Home Screen install and real-iPhone checks | |
 | 1.0.0 | The finished game: last balance pass and its final name | |
-| No number yet | Rarity tiers, chests of 3 or 5, a Mortar evolution, more elites, more tavern games (Bones, Shell Game), a storm dial, saving in the middle of a run ("Deferred" in `docs/RULES.md`) | an idea from the owner |
+| 1.1.0 | Upgrade rarity tiers and Cursed items, with their one-rule-bender limit | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
+| 1.1.1 | Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls | 1.1.0 |
+| 1.1.2 | A Mortar evolution, and two-weapon unions | |
+| 1.1.3 | Elites other than the Sea Serpent | |
+| 1.2.0 | Tavern games: Bones, the Shell Game and the Bounty Wager | |
+| 1.2.1 | The Cursed Treasure event at sea | |
+| 1.3.0 | Captains to choose, unlocks and keepsakes | captain levels |
+| 1.3.1 | The Storm level dial | |
+| 1.3.2 | The Captain's Log, ship mastery and leaderboards | |
+| 1.3.3 | Saving in the middle of a run, and save export | |
+| 1.3.4 | More looks: bigger sails in a run, a flag colour apart from the trim | |
 
 ## Later phases (from the Lab build plan)
 - Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.

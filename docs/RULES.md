@@ -13,7 +13,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 ## 1. The run
 
 - **RUN-1** A run is `run.legs` (3) sea legs in order, with a port stop after every leg except the last.
-- **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold, the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
+- **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold (or the Sea Chest's, META-8), the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
 - **RUN-3** Each leg has a timer that counts play ticks only (not while paused, in a picker, in a chest reveal or in port). A leg's sea phase lasts `leg.durationSec` (270).
 - **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.1, 2.7) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".

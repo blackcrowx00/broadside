@@ -2,6 +2,21 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: Fort Barnacle's new fight (0.4.3)
+
+By Corvin, the plain bot, which now dodges what shows on the water; `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>` with the numbers of 0.4.3. These are also the first runs with the whirlpool (0.4.2) in.
+
+| Ship | 0.4.1 | **0.4.3** | Target | Sunk on leg 2 / leg 3 | Boss fight, mean (shortest to longest) | Doubloons a run | Stuck runs |
+|---|---|---|---|---|---|---|---|
+| Sloop | 52% | **54%** (65 of 120) | 35% to 55% | 27 / 28 | 141 s (52 to 404) | 97 | 0 |
+| Brigantine, 150 hull | 47% | **53%** (63) | 55% to 60% | 37 / 20 | 150 s (60 to 374) | 96 | 0 |
+| Frigate | 62% | **69%** (83) | 60% to 65% | 33 / 4 | 135 s (48 to 345) | 122 | 0 |
+
+- Boss health tried (60 seeds a ship): 9,000 gave fights of 47 to 62 s; 22,000 gave 116 to 140 s.
+- **The Brigantine is just under and the Frigate just over their targets.** 120 runs can be off by about 9 points either way, so both are left for the balance pass.
+- **Ships reach the boss at about level 37, not 30,** and a run earns 96 to 122 doubloons, not 71 to 87. The likely cause is the whirlpool's loot. To look at in the balance pass, with ship prices.
+- Bots tell us nothing about how the warnings feel. That needs a person on a phone.
+
 ## 2026-12-22: War Drummer, Bomb Barge, Snapper Turtle and Crab Nest (0.4.1)
 
 By Corvin, the plain bot, `npm run playtest -- --setups caps --seeds 120 --passes play --hull <hull>`. The bot sails out of bomb rings.

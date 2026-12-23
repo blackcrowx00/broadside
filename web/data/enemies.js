@@ -48,7 +48,7 @@ export const healthPack = {
 export const boss = {
   id: 'fortBarnacle',
   name: 'Fort Barnacle',
-  hp: 9000,         // balance pass 1 (2026-12-21): was 6000; a 2 to 4 minute fight for a levelled-up ship
+  hp: 24000,        // 0.4.3: was 9000; alone in the arena every shot is for it, and a fight should last 2 to 4 minutes
   speedPxPerSec: 20,
   touchDamage: 25,
   radiusPx: 30,

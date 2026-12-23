@@ -7,6 +7,8 @@ Newest first. Each entry: date, decision, reason.
 - **Its attacks have their own file, `web/engine/fort.js`,** and use the whirlpool's arena and warnings. The angry face and its icon are gone; the shell now shows how far the fight is: whole, cracked, broken open with fire inside.
 - **The bot dodges what shows on the water,** 0.3 seconds after it shows, like a person. Reason: the old bot only circled, so it could not tell us whether the fight is fair.
 - **The bot runs' "ship held still" alarm counts only the open sea.** Reason: in an arena the bot may wait on purpose, and nobody moves for the first 3 seconds; there is no crowd there to hold it.
+- **Fort Barnacle has 24,000 hit points, up from 9,000.** Reason: with no escorts to soak up shots, the bot sank it in about a minute; now its fights average about 2 minutes 20, and the target is 2 to 4 minutes.
+- **The Brigantine has 150 hull, up from 125.** Reason: it won less often than the free Sloop, mostly because it sank on leg 2. It now wins 53% (59 of 120 with 140, 63 with 150). That is just under its 55% to 60%, but the bot never aims its bow gun, so a person should do better.
 - **The rules draft moved into `docs/RULES.md`** and `docs/fort-barnacle-rules.md` is gone, as planned there.
 
 ## 2026-12-22 (the owner: Fort Barnacle's new fight)

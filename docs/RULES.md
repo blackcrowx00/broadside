@@ -39,7 +39,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept into a round arena, alone with Fort Barnacle, and every attack lights up on the water before it lands. (BOSS-3 is now BOSS-17. BOSS-4, the anger, is gone: the stages of BOSS-19 replace it.)
 
 - **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) comes instead of a Storm Front (BOSS-8).
-- **BOSS-2** The boss has `boss.hp` (9000) hit points, drifts at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3, within BOSS-13) and has a body radius of `boss.radiusPx` (30).
+- **BOSS-2** The boss has `boss.hp` (24000) hit points, drifts at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3, within BOSS-13) and has a body radius of `boss.radiusPx` (30).
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
 - **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 435 s, 3 from 450 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes. Time alive counts play ticks only.
 - **BOSS-7** Warnings, drawing only. Words take the place of the boss's name above its health bar; there is no banner.
@@ -237,7 +237,7 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Snapper Turtle | 36 | 30 | 10 | 9 | 11 | medium | 30%, 2 gold | 2 |
 | Crab Nest (stays put) | 90 | 0 | 0 | 12 | 14 | large | 100%, 8 gold | 2 |
 | Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
-| Fort Barnacle (boss) | 9000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
+| Fort Barnacle (boss) | 24000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
 Changed in balance pass 2 (2026-12-22): the Sea Serpent's hit points (was 400) and gold (was 20), and the Fire Ship's and Pirate Sloop's gold (was 3 each).
 
@@ -531,7 +531,7 @@ The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tou
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
-| Brigantine (`brigantine`) | 150 | 125 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
+| Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
@@ -592,7 +592,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
 - **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
-- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 9000.)
+- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
 
@@ -837,7 +837,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `flotsam.maxOnSea` | 2 (Skua's starting choice) | `web/data/flotsam.js` |
 | `flotsam.radiusPx` | 6 (Skua's starting choice; Heron updates it with the sprite) | `web/data/flotsam.js` |
 | `boss.id` | "fortBarnacle" | `web/data/enemies.js` |
-| `boss.hp` | 9000 (balance pass 1, 2026-12-21; was 6000) | `web/data/enemies.js` |
+| `boss.hp` | 24000 (0.4.3; was 9000, and 6000 before balance pass 1) | `web/data/enemies.js` |
 | `boss.speedPxPerSec` | 20 | `web/data/enemies.js` |
 | `boss.touchDamage` | 25 | `web/data/enemies.js` |
 | `boss.radiusPx`, `boss.coverRadiusPx` | 30, 32 | `web/data/enemies.js` |
@@ -941,7 +941,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |
 | `meta.shipyard` | as in the Shipyard table, section 8 | `web/data/meta.js` |
 | `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
-| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 125, 175 (balance pass 2, 2026-12-22; was 100, 120, 180) | `web/data/hulls.js` |
+| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 150, 175 (0.4.3; the Brigantine was 125) | `web/data/hulls.js` |
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |

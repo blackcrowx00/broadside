@@ -98,7 +98,7 @@ const input = createInput(DATA.pad, {
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'voyage' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 

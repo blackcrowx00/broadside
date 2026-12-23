@@ -3,6 +3,7 @@
 import { createCave, caveStep, caveNear, caveCommand, caveResults } from '../engine/cave.js';
 import { caveBot } from '../engine/cavebot.js';
 import { flowEvent } from './flow.js';
+import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
@@ -52,7 +53,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
   const stay = () => { flowEvent(flow, 'caveStay'); input.reset(); };
   for (const b of document.querySelectorAll('[data-cave]')) b.addEventListener('click', () => flowEvent(flow, 'cave'));
   $('caveback').addEventListener('click', () => flowEvent(flow, 'caveBack'));
-  $('cavedo').addEventListener('click', act);
+  onTap($('cavedo'), act);
   $('cavestay').addEventListener('click', stay);
   $('caveon').addEventListener('click', stay);
   $('caveleave').addEventListener('click', () => { if (flow.mode === 'caveAsk' && caveCommand(s, 'leave')) end(); });
@@ -60,7 +61,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
   $('caveagain').addEventListener('click', go);
   $('cavehome').addEventListener('click', () => flowEvent(flow, 'title'));
   // Fire goes off as the thumb lands, and again while it is held.
-  $('cavefire').addEventListener('pointerdown', e => { held = true; taps = 1; e.preventDefault(); });
+  $('cavefire').addEventListener('pointerdown', e => { held = true; taps = 1; e.preventDefault(); $('cavefire').setPointerCapture(e.pointerId); }); // held: a mouse that slides off still lets go
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.target === $('cavefire') || $('cavefire').contains(e.target)) held = false; });
   addEventListener('blur', () => { held = false; });
 

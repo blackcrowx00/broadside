@@ -174,6 +174,13 @@ test('CAVE-6 the way down: not before the fifth, always by the last, never on th
   assert.equal(ways, 80);
 });
 
+test('CAVE-6 the last one is the last slimelet: it still uncovers the way down', () => {
+  const s = hall(); foe(s, 'slime', 175, 160, { hp: 1 });
+  for (let n = 0; n < HZ * 20 && !s.way; n++) caveStep(s, caveBot(s));
+  assert.equal(s.foes.length, 0);
+  assert.ok(s.way);
+});
+
 test('CAVE-7 holes: about 1 in 5, 2 or 3 levels, never past the bottom, never from the level above it, and never fatal', () => {
   const seen = { 0: 0, 2: 0, 3: 0 };
   for (let seed = 1; seed <= 300; seed++) for (const level of [1, 3, 4]) {

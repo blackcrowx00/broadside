@@ -108,6 +108,7 @@ const FILES = [
   'js/shipyard-ui.js',
   'js/shipyard.js',
   'js/sprites.js',
+  'js/tap.js',
   'js/tavern-ui.js',
   'js/tavern.js',
   'js/terrain-art.js',

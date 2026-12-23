@@ -179,8 +179,8 @@ function hurtFoe(s, f, damage, angle, push) {
     addFoe(s, F.into, o.x, o.y);
     Object.assign(s.foes[s.foes.length - 1], { awake: true, phase: 'rest', left: ticks(s, 0.5) });
   }
-  if (f.kind === 'slimelet') return; // the slime already had its drop
-  drop(s, 'foe', f.x, f.y);
+  if (f.kind === 'slimelet' && (s.things.length || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
+  if (f.kind !== 'slimelet') drop(s, 'foe', f.x, f.y);
   lookForWay(s, tileAt(s.map, f.x, f.y));
 }
 function hitThing(s, o, damage) {

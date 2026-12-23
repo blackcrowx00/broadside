@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { command, results } from '../../web/engine/sim.js';
-import { minutesOf, looksOf, badgeWords, lockedWords, addSailed } from '../../web/js/badges.js';
+import { costOf } from '../../web/engine/captain.js';
+import { minutesOf, looksOf, badgeWords, lockedWords, addSailed, lookOpensAt } from '../../web/js/badges.js';
 import { setBadgeLook, cleanPaint, setPaint } from '../../web/js/looks.js';
 import { PATTERNS, TO_TRIM } from '../../web/js/patterns.js';
 import { dressShip, drawShip, paintKey } from '../../web/js/ship-sprites.js';
@@ -58,7 +59,7 @@ test('BDG-3 an earned look goes on, for all ships, and comes off again; one not 
   assert.equal(setBadgeLook(DATA, b, 'flag', 'plain').error, 'same'); for (const [k, id] of [['flag', 'constructor'], ['mast', 'skull'], ['pattern', null]]) assert.equal(setBadgeLook(DATA, b, k, id).error, 'unknown');
   for (const sail of Object.keys(DATA.look.sails)) assert.notEqual(setPaint(DATA, b, 'sail', sail).error, 'locked', 'LOOK-3 paint never needs a badge');
   assert.equal(lockedWords(DATA, look(sailed({ sloop: 239 }), 'pattern', 'slashes')), 'Slashes sails: sail the Sloop 1 more minute.');
-  const copy = playtestStorage(store(), DATA); copy.useCopy(true); assert.ok(looksOf(DATA, loadSave(copy, DATA), 'flag').every(l => !l.left), 'playtest mode with unlimited money has them all');
+  const copy = playtestStorage(store(), DATA); copy.useCopy(true); assert.ok(looksOf(DATA, loadSave(copy, DATA), 'flag').every(l => l.level || !l.left), 'playtest mode with unlimited money has every badge (a captain level\'s prize needs its level, CPT-9)');
   copy.useCopy(false, true); assert.ok(looksOf(DATA, loadSave(copy, DATA), 'flag').every(l => !l.left), 'and with everything open');
   const own = playtestStorage(store(sailed({ sloop: 43 })), DATA); own.useCopy(false, false); assert.equal(minutesOf(DATA, loadSave(own, DATA), 'sloop'), 43, 'without either, your own minutes');
 });
@@ -111,4 +112,62 @@ test('BDG-6 the results say how far the badge is, or what the run earned', () =>
   const broken = { getItem: () => null, setItem: () => { throw new Error('full'); } }, t = run(); command(t, 'quit');
   assert.equal(finishRun(t, broken, DATA).badge, '', 'nothing is promised that was not saved');
   assert.equal(bankRun(st, DATA, 5).save.doubloons, 5); assert.equal(results(t).timeAtSeaSec, 0);
+});
+
+// --- The looks captain levels open (CPT-9) -------------------------------------
+const XP = L => DATA.captain.levels.slice(0, L).reduce((sum, _, k) => sum + costOf(DATA, k + 1), 0), atLevel = (L, o) => ({ ...emptySave(DATA), captainXp: XP(L), ...o });
+
+test('CPT-9 data check: every prize look is opened by just one captain level, is named and drawn on every ship', () => {
+  const all = Object.entries(B.prizes).flatMap(([kind, ids]) => Object.keys(ids).filter(id => id !== 'plain').map(id => `${kind}:${id}`));
+  assert.deepEqual(DATA.captain.levels.flatMap(l => l.looks || []).sort(), all.sort());
+  assert.deepEqual(['flag:anchor', 'bow:mermaid', 'pattern:stars', 'flag:admiral', 'pattern:gold'].map(k => lookOpensAt(DATA, ...k.split(':'))), [4, 13, 15, 17, 19]);
+  for (const id of Object.keys(B.prizes.flag)) assert.ok(FLAGS[id]);
+  for (const id of Object.keys(B.prizes.pattern)) assert.ok(PATTERNS[id] || id === 'gold');
+  for (const hull of HULLS) for (const id of ['mermaid', 'serpent', 'swan']) {
+    const set = PLAYER[hull].bows[id]; assert.equal(set.length, 16);
+    assert.ok(set.filter(Boolean).length >= 9, `${hull} ${id} shows from most sides`);
+    for (const a of set) if (a) assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.rows[0].length <= PLAYER[hull].w && a.y + a.rows.length <= PLAYER[hull].h);
+  }
+});
+
+test('CPT-9 CPT-5 a prize goes on at its level and not before, whatever was sailed; one not open says its level', () => {
+  const st = store(atLevel(16, { sailed: Object.fromEntries(HULLS.map(h => [h, 1e6])) })), r = changeShips(st, DATA, 'flag', 'admiral');
+  assert.deepEqual([r.error, shipsMessage(DATA, 'flag', 'admiral', r)], ['locked', 'The Admiral flag: opens at captain level 17.']);
+  const on = changeShips(st, DATA, 'bow', 'mermaid'); assert.equal(shipsMessage(DATA, 'bow', 'mermaid', on), 'Mermaid figurehead. Saved.');
+  changeShips(st, DATA, 'pattern', 'stars'); changeShips(st, DATA, 'flag', 'anchor');
+  assert.deepEqual(loadSave(st, DATA).paint, { ...DATA.look.paint, flag: 'anchor', pattern: 'stars', bow: 'mermaid' });
+  const off = changeShips(st, DATA, 'bow', 'plain'); assert.equal(shipsMessage(DATA, 'bow', 'plain', off), 'A bare bow. Saved.'); assert.ok(!('bow' in loadSave(st, DATA).paint));
+  for (const [L, kind, id] of [[4, 'flag', 'anchor'], [13, 'bow', 'swan'], [15, 'pattern', 'chevrons'], [17, 'flag', 'admiral'], [19, 'pattern', 'gold']]) {
+    assert.equal(setBadgeLook(DATA, atLevel(L - 1), kind, id).error, 'locked'); assert.equal(setBadgeLook(DATA, atLevel(L), kind, id).error, undefined);
+  }
+  assert.equal(setBadgeLook(DATA, atLevel(20), 'bow', 'whale').error, 'unknown');
+  assert.equal(cleanPaint(DATA, { ...DATA.look.paint, bow: 'whale' }).bow, undefined);
+});
+
+test('CPT-9 a figurehead rides at the bow on every frame, keeps its own colours, and gives way to the Iron Figurehead', () => {
+  for (const hull of HULLS) {
+    const d = dressShip(hull, { sail: 'crimson', trim: 'gold', bow: 'swan' }), seen = [], bank = { get: rows => rows }, ctx = { drawImage: (...a) => seen.push(a) };
+    for (const id of ['mermaid', 'serpent']) for (const dir of [0, 2, 8]) {
+      const a = PLAYER[hull].bows[id][dir], own = a.rows.join('').replace(/[^GvVkK]/g, '').length; // greens and skin
+      assert.ok(own >= 2, `${hull} ${id} ${dir}: ${own}`);
+    }
+    for (let fr = 0; fr < 3; fr++) {
+      seen.length = 0; drawShip(ctx, bank, d, 100, 100, 0, fr, []); assert.equal(seen.length, 2);
+      assert.equal(seen[1][2], 100 - d.anchor[1] + d.bow[0].y + d.bob[fr]);
+      seen.length = 0; drawShip(ctx, bank, d, 100, 100, 0, fr, ['figurehead']); assert.equal(seen.length, 2); assert.equal(seen[1][0], d.parts.figurehead[0].rows);
+    }
+    for (const a of d.bow) if (a) assert.ok(d.jobs.some(j => j[0] === a.rows) && d.jobs.some(j => j[2] && j[0] === d.white(a.rows)), 'painted ahead');
+  }
+  assert.notEqual(paintKey('sloop', { sail: 'storm', trim: 'red', bow: 'swan' }), paintKey('sloop', { sail: 'storm', trim: 'red' }));
+});
+
+test('CPT-9 golden sails: the whole cloth is gold with a sheen, in any sail colour, and nothing else changes', () => {
+  for (const hull of HULLS) {
+    const [d, e] = ['canvas', 'crimson'].map(sail => dressShip(hull, { sail, trim: 'blue', pattern: 'gold' })); let gold = 0;
+    PLAYER[hull].frames.forEach((fr, dir) => fr.forEach((was, k) => {
+      const a = d.frames[dir][k]; assert.deepEqual(a, e.frames[dir][k]);
+      was.forEach((r, y) => [...r].forEach((c, x) => { if ('csSE'.includes(c)) { gold++; if (!/[yYuF]/.test(a[y][x])) assert.fail(`${hull} ${dir}`); } else if (a[y][x] !== c) assert.fail(`${hull} ${dir}: ${c}`); }));
+    }));
+    assert.ok(gold > 1000, `${hull} ${gold}`);
+  }
 });

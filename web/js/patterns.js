@@ -12,7 +12,7 @@ export const PATTERNS = {
   diamonds: (x, y) => Math.abs(mod(x, 8) - 4) + Math.abs(mod(y, 8) - 4) <= 2,
   stars: (x, y) => { const k = Math.floor(mod(y, 12) / 6) * 4, u = mod(x + k, 8) - 3, v = mod(y, 6) - 2; return Math.abs(u) + Math.abs(v) <= 1; },
   chevrons: (x, y) => mod(y - Math.abs(mod(x, 10) - 5), 6) < 2,
-  pinstripes: (x, y) => mod(x, 3) === 0,
+  lines: (x, y) => mod(x, 3) === 0,
   mist: (x, y) => mod(x + y, 2) === 0 && mod(y, 6) < 4,
 };
 // Sail codes to the trim's, dark to light.

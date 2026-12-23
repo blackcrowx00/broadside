@@ -25,7 +25,7 @@ export const captain = {
     { rank: 'Commander', opens: 'Wild seas', feature: 'wild' },
     { rank: 'Captain', opens: 'A figurehead', looks: ['bow:mermaid', 'bow:serpent', 'bow:swan'] },
     { rank: 'Commodore', opens: 'Galleon', hull: 'galleon' },
-    { rank: 'Rear Admiral', opens: 'Patterned sails', looks: ['pattern:stars', 'pattern:chevrons', 'pattern:pinstripes'] },
+    { rank: 'Rear Admiral', opens: 'Patterned sails', looks: ['pattern:stars', 'pattern:chevrons', 'pattern:lines'] },
     { rank: 'Vice Admiral', opens: 'Davy Jones', soon: true },
     { rank: 'Admiral', opens: "An admiral's flag", looks: ['flag:admiral'] },
     { rank: 'Admiral of the Fleet', opens: 'Flying Dutchman', hull: 'flyingDutchman' },

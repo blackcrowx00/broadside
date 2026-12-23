@@ -7,6 +7,7 @@
 import { spawnFoe, tickHz } from './sim.js';
 import { rand } from './rng.js';
 import { warn } from './attacks.js';
+import { toRing, cruise, rush } from './strikes.js';
 
 const RAD = Math.PI / 180, TURN = 2 * Math.PI;
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
@@ -20,12 +21,6 @@ function bossAt(s) {
 
 export function startAdmiral(s) {
   s.arena.mind = { phase: 'solid', ticks: 0, sets: 0, strikes: 0, next: ticksOf(s, kind(s).introSec), left: 0, a: 0 };
-}
-
-// ADM-8: how far it can sail along angle a before its edge meets the ring.
-function toRing(s, x, y, a) {
-  const A = s.arena, r = A.r - kind(s).radiusPx, dx = x - A.x, dy = y - A.y, c = dx * Math.cos(a) + dy * Math.sin(a);
-  return Math.max(0, -c + Math.sqrt(Math.max(0, c * c - (dx * dx + dy * dy) + r * r)));
 }
 
 export function updateAdmiral(s) {
@@ -43,26 +38,19 @@ export function updateAdmiral(s) {
       if (shells) { m.left = k.shellCount; shell(s, k); } else broadside(s, k, i);
       m.next = shells ? m.next : t + ticksOf(s, k.laneWarnSec + k.restSec);
     }
-    if (!s.warns.some(w => w.uid === A.uid)) cruise(s, k, i); // it lies still while it aims
+    if (!s.warns.some(w => w.uid === A.uid)) cruise(s, k, i); // ADM-3; it lies still while it aims
   } else if (m.phase === 'fade') {
     if (t >= ticksOf(s, k.fadeSec - k.showSec)) { to('show'); comeBack(s, k, i); }
   } else if (m.phase === 'show') {
     if (t < ticksOf(s, m.ramming ? k.ramWarnSec : k.showSec)) return;
     f.act[i] = 0; f.touchCd[i] = 0;
     launch(s, k);
-    if (m.ramming) { m.touched = false; to('ram'); rush(s, k, i); } else { f.touchCd[i] = s.data.foe.touchCooldownSec; solid(s, k); } // the circle was its one hit
-  } else if (m.phase === 'ram') rush(s, k, i);
+    if (m.ramming) { m.touched = false; to('ram'); rushOn(s, k, i); } else { f.touchCd[i] = s.data.foe.touchCooldownSec; solid(s, k); } // the circle was its one hit
+  } else if (m.phase === 'ram') rushOn(s, k, i);
   else if (t >= ticksOf(s, k.dazeSec)) solid(s, k);
 }
 
 function solid(s, k) { const m = s.arena.mind; m.phase = 'solid'; m.ticks = 0; m.next = ticksOf(s, k.restSec); }
-
-// ADM-3: round the arena at cruisePx from its middle.
-function cruise(s, k, i) {
-  const A = s.arena, f = s.foes, dx = f.x[i] - A.x, dy = f.y[i] - A.y, d = Math.hypot(dx, dy), c = d > 1e-6 ? dx / d : 0, n = d > 1e-6 ? dy / d : -1;
-  const out = Math.max(-1, Math.min(1, (k.cruisePx - d) / 20)), round = Math.sqrt(1 - out * out);
-  f.hx[i] = (c * out - n * round) * k.cruisePxPerSec; f.hy[i] = (n * out + c * round) * k.cruisePxPerSec;
-}
 
 // ADM-4: lanes side by side, the middle one through the ship, with room for a ship between them.
 function broadside(s, k, i) {
@@ -129,11 +117,7 @@ function sailBoats(s, k, boss) {
 }
 
 // ADM-7: down its lane to the ring, one touch at most; then it lies still and harmless.
-function rush(s, k, i) {
-  const m = s.arena.mind, f = s.foes, left = toRing(s, f.x[i], f.y[i], m.a), v = Math.min(k.ramPxPerSec, left * tickHz(s));
-  if (left <= 0.01) { m.phase = 'daze'; m.ticks = 0; return; }
-  f.hx[i] = Math.cos(m.a) * v; f.hy[i] = Math.sin(m.a) * v;
-}
+function rushOn(s, k, i) { const m = s.arena.mind; if (!rush(s, i, k.ramPxPerSec)) { m.phase = 'daze'; m.ticks = 0; } }
 
 // Where its touch does no harm: dazed, or after the one touch of a ram. (Faded, it isn't there at all.)
 export const admiralHarmless = s => { const m = s.arena && s.arena.mind; return !!m && (m.phase === 'daze' || (m.phase === 'ram' && m.touched)); };

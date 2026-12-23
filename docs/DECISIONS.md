@@ -9,6 +9,11 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: the Giant Squid, 0.6.1)
+- **It can come on any leg, for everyone.** Reason: until now a first leg always held the Kraken; a second first-leg boss makes new captains' runs differ sooner.
+- **Twice the usual hit points.** Reason: it can be hit all the time, and at 1.2 times the bot won 61 of 62 fights; now it wins about 7 in 10, like the Kraken's first leg.
+- **The Ghost Admiral's sailing and ramming code is now shared with the new bosses.** Reason: the squid's jet is the same rush; the Admiral's rules and numbers are unchanged.
+
 ## 2026-12-23 (Corvin: Davy Jones, 0.6.0)
 - **He comes only from captain level 16 on.** Reason: he is that level's prize. Any other new boss is open to everyone, so a new captain meets them too.
 - **Each new boss has one trick of its own; Davy's is the Locker, which draws the ship in.** Reason: six bosses that only light up red shapes would feel the same. The first two bosses are unchanged.

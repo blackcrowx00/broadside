@@ -11,6 +11,7 @@ By Corvin, the plain bot in the Sloop, no ranks: 24 whole runs for each boss in 
 | The Kraken | 16 of 24 | 10 of 23 | 7 of 10 | 57 to 70 s |
 | The Ghost Admiral | (not drawn there) | 11 of 20 | 9 of 13 | 54 to 56 s |
 | Davy Jones, 0.6.0 | (not drawn there) | 14 of 21 | 9 of 16 | 61 to 66 s |
+| The Giant Squid, 0.6.1 | 17 of 24 | 15 of 22 | 12 of 14 | 55 to 59 s |
 
 - Davy Jones was first tried with 1.2 times the hit points and softer strikes: 21 of 23 and 18 of 19, too easy.
 - The bot dodges as soon as a warning shows, so a person may find any of them harder. Losing never sinks the ship (WHIRL-16).

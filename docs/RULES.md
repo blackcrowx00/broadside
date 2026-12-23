@@ -660,7 +660,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are three: the Kraken, the Ghost Admiral and Davy Jones.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are four: the Kraken, the Ghost Admiral, Davy Jones and the Giant Squid.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
@@ -689,7 +689,7 @@ From Maggie's page: arms rise around you, each with a shadow first; sink the arm
 
 The owner's pick from the ideas page: "a giant Ghost Ship that fades out, then comes back with ghost boats". It uses the whirlpool as it is (WHIRL-9 to WHIRL-18). Every hit it does grows by leg (`damageMult`), as the Kraken's do.
 
-- **ADM-1** It can be drawn from leg 2 on. WHIRL-10 never repeats a boss while another is left, so a player who always sails in meets the Kraken on leg 1 and another on leg 2.
+- **ADM-1** It can be drawn from leg 2 on. WHIRL-10 never repeats a boss while another is left, so a player who always sails in meets a new boss on every leg.
 - **ADM-2** **Fade:** it is solid for 9 seconds, then faded for 2. Faded, it can't be hit and hurts nobody. For the last second a red circle shows where it comes back, at least 60 px from the ship; being in the circle when it does costs one hit.
 - **ADM-3** While solid it sails slowly round the arena, 78 px from the middle, and lies still while it aims. It makes one strike at a time, the first 3 seconds in (once the banner has gone). Its two strikes take turns, and it starts only a strike it can finish before it fades. Touching it hurts, as with any foe.
 - **ADM-4** **Broadside:** three lanes side by side light up for 1.2 seconds from the ghost to the ring, the middle one through the ship, with room for a ship between them. Then all three fire. Only one of them can hit.
@@ -709,7 +709,18 @@ The owner's idea: "Davy Jones" ("Poseidon, Leviathan, Davy Jones, a skeleton shi
 - **DAVY-4** **The Locker:** a red circle, 62 px, shows round him for 2.8 seconds, and all that time the water draws the ship to him at 40 px a second (the slowest ship sails 70). Then it slams shut.
 - **DAVY-5** **Dive:** he sinks for 1.8 seconds, out of reach and harmless. Then a red circle shows on the ship for 1.3 seconds: he comes up there. After that he lies open and harmless for 2 seconds: the time to hit him.
 - **DAVY-6** **Drowned sailors:** 2 come up with him (3 on leg 3) on the far side of the arena; bubbles show where. They swim straight at the ship and drop nothing (WHIRL-13). There are never more than 4. Each has 2% of his hit points.
-- **DAVY-7** The ring holds him and his sailors in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit.
+- **DAVY-7** The ring holds him and his sailors in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit. A ship that is already within about 40 px of him when the Locker opens can be drawn into touching him, but can always get clear of the slam.
+
+#### The fourth boss: the Giant Squid (0.6.1)
+
+The owner's idea: "a giant squid". Its trick is speed. It takes its strikes in turn, like Davy Jones (DAVY rules, introduction).
+
+- **SQUID-1** It can be drawn on any leg, for every captain. Its hit points are `whirl.bossHp` × 2, because it can be hit all the time.
+- **SQUID-2** Between strikes it swims round the arena, 70 px from the middle.
+- **SQUID-3** **Lash:** a slice lights up from the squid toward the ship for 1.1 seconds, and another follows 0.7 seconds later where the ship is by then (a third on leg 3).
+- **SQUID-4** **Ink** (from leg 2): five blots land round the ship. Ink slows it like seaweed for 5 seconds (as KRAK-5) and does no harm. A jet always comes next.
+- **SQUID-5** **Jet:** a lane lights up from the squid through the ship to the ring for 1.2 seconds. Then it shoots down that lane, touching the ship once at most and leaving a trail of ink for 4 seconds, and lies winded and harmless for 1.4 seconds: the time to hit it.
+- **SQUID-6** The ring holds it in. Data check, as ADM-8: the slowest ship gets out of every strike, also beside the ring and in ink, and one that stays still is hit.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -1016,6 +1027,43 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.davyJones.sailorShare` | 0.02 | `web/data/whirl.js` |
 | `whirlBosses.davyJones.sailorSpreadDeg` | 40 | `web/data/whirl.js` |
 | `whirlBosses.davyJones.sailorInPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.name` | "The Giant Squid" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.firstLeg` | 1 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.hpMult` | 2 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.says.jet` | "It takes aim!" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.says.ram` | "Out of its way!" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.says.ink` | "Ink! It slows you!" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.says.daze` | "Hit it now!" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.says.other` | "Hit the squid!" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.touchDamage` | 14 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.radiusPx` | 19 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.coverRadiusPx` | 23 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.sprite` | "giantSquid" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.order` | [["lash", "jet"], ["lash", "jet", "ink", "jet"], ["lash", "ink", "jet", "lash", "jet", "jet"]] | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.restSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.dazeSec` | 1.4 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.cruisePx` | 70 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.cruisePxPerSec` | 30 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashes` | [2, 2, 3] | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashEverySec` | 0.7 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashWarnSec` | 1.1 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashPx` | 112 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashDeg` | 40 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.lashDamage` | 15 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkCount` | 5 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkWarnSec` | 0.8 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkPx` | 24 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkSpreadPx` | 44 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkSlowPct` | 40 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.inkSec` | 5 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.jetWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.jetPxPerSec` | 210 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.trailEverySec` | 0.1 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.trailPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.giantSquid.trailSec` | 4 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

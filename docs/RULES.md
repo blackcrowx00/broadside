@@ -763,7 +763,7 @@ The owner's idea: "Poseidon", planned as the hardest. His trick is that he grows
 - **POS-1** He can be drawn on leg 3 only, for every captain. His hit points are `whirl.bossHp` × 2.
 - **POS-2** Between strikes he moves round the arena, 50 px from the middle.
 - **POS-3** **Tide:** the whole arena turns red for 1.8 seconds but for one open lane right across it, 50 px wide. Its edge is always 28 px from the ship, and it is never against the ring. Then both walls of water crash down. When angry he does it twice, the second lane turned 60 to 120 degrees. After it he is spent and harmless for 1.8 seconds: the time to hit him.
-- **POS-4** **Trident:** three lanes, 28 degrees apart, the middle one through the ship, for 1.2 seconds. He throws 2 times, 3 when angry, and aims anew each time; the next shows as the last one lands.
+- **POS-4** **Trident:** three lanes, 28 degrees apart, the middle one through the ship, for 1.2 seconds. Close to him they run together, and more than one can hit. He throws 2 times, 3 when angry, and aims anew each time; the next shows as the last one lands.
 - **POS-5** **Storm:** 3 rounds of lightning, 4 when angry, 0.7 seconds apart: 6 red circles a round, one where the ship is, the others anywhere in the arena. Each is struck after 1.1 seconds.
 - **POS-6** **Tritons:** 3 come up on the far side of the arena; bubbles show where for 1 second. They swim straight at the ship and drop nothing (WHIRL-13). There are never more than 6. Each has 2% of his hit points.
 - **POS-7** **Anger:** once he is down to 60% of his hit points, he grows angry as soon as his strike is over: the words say so for 1.5 seconds, and from then on his strikes are longer (above) and his rests half as long (0.5 seconds).

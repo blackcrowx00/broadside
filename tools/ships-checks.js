@@ -89,7 +89,8 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
       const x = b.x + b.width / 2, y = b.y + b.height / 2, touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
       await touch('touchStart', [{ x, y }]);
       for (let k = 1; k <= 10; k++) await touch('touchMove', [{ x: x - 20 * k, y }]);
-      await touch('touchEnd', []); await sleep(200);
+      await touch('touchEnd', []);
+      for (let was = -1, still = 0; still < 3;) { await sleep(60); const now = await at(); still = now === was ? still + 1 : 0; was = now; } // a tap while the row still glides only stops it
       ok(await at() > 100, `HULL-8 the row swipes along from ${q} (${await at()} px)`);
     }
     ok((await saved()).doubloons === 170 && (await saved()).hull === 'sloop', 'a swipe presses nothing');

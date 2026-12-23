@@ -118,7 +118,7 @@ test('GUN-6 GUN-8 (Jack\'s review) a blast event carries the weapon that set it 
   assert.ok(kb.every(c => ids[c] === 'powderKegs'), `keg sources: ${kb}`);
 });
 
-test('FOE-12 BOSS-3 (Jack\'s review) each foe shot carries the kind of foe that fired it', () => {
+test('FOE-12 BOSS-17 (Jack\'s review) each foe shot carries the kind of foe that fired it', () => {
   // A Pirate Sloop's ball.
   const s = run(d => { d.foes.sloop.speedPxPerSec = 0; });
   for (const g of s.guns) g.timer = 1e12;
@@ -126,19 +126,12 @@ test('FOE-12 BOSS-3 (Jack\'s review) each foe shot carries the kind of foe that 
   ticks(s, DATA.foes.sloop.shotSec * HZ + 2);
   assert.equal(s.foeShots.n, 1);
   assert.equal(s.types[s.foeShots.kind[0]], 'sloop');
-  // Fort Barnacle's volley.
-  const b = run(d => { d.leg.durationSec = 1; d.run.legs = 1; });
+  // Fort Barnacle's ring.
+  const b = run(d => { d.boss.stageAttacks = [['ring']]; }, { bossAge: 0, god: true });
   for (const g of b.guns) g.timer = 1e12;
-  for (let k = 0; k < 100000 && running(b) && b.phase === 'waves'; k++) {
-    step(b, b.mode === 'levelUp' ? { ...IDLE, cmd: 'skip' } : b.mode === 'chest' ? { ...IDLE, cmd: 'closeChest' } : IDLE);
-  }
-  b.ship.x = 0; b.ship.y = 0;
-  const i = bossIndex(b);
-  b.foes.x[i] = 0; b.foes.y[i] = -250;
-  b.foeShots.n = 0;
-  ticks(b, Math.round(DATA.boss.volleySec * HZ));
-  assert.equal(b.foeShots.n, DATA.boss.volleyShots);
-  for (let j = 0; j < b.foeShots.n; j++) assert.equal(b.types[b.foeShots.kind[j]], DATA.boss.id);
+  while (!b.foeShots.n) step(b, IDLE);
+  assert.equal(b.foeShots.n, DATA.boss.volleyShots - 1);
+  for (let k = 0; k < b.foeShots.n; k++) assert.equal(b.types[b.foeShots.kind[k]], DATA.boss.id);
 });
 
 test('?weapon= starts a (test) run with the weapons and levels asked for; unknown names, repeats and any past the slots are left out', () => {

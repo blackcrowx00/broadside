@@ -1,10 +1,11 @@
-// Fort Barnacle's anger, the squall and the warnings: BOSS-4, BOSS-6, BOSS-7
-// (BOSS-1 to BOSS-3 and BOSS-5 are in run.test.js).
+// Fort Barnacle: the arena, its attacks, its stages, fair play, the squall and the words (BOSS rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, bossIndex, bossAge, bossAngry, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
+import { createRun, step, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
+import { stageOf } from '../../web/engine/fort.js';
+import { under } from '../../web/engine/attacks.js';
 import { bossWords } from '../../web/js/hud.js';
 import { isTestRun } from '../../web/js/results.js';
 import { runStall } from '../../tools/stall.js';
@@ -12,66 +13,343 @@ import { run, ticks, near, data, sailToPort, countEvents, IDLE } from './helpers
 
 const HZ = DATA.sim.tickHz, B = DATA.boss;
 const T = sec => Math.round(sec * HZ);
-// A run at the boss, which has been alive `age` ticks; no waves, no guns, no crates, and the boss far off and out of the way.
-function atBoss(age, patch, opts = {}) {
-  const s = run(d => { d.flotsam.everySec = 0; d.foes.tuna.everySec = 0; d.foes.gull.everySec = 0; if (patch) patch(d); }, { bossAge: age / HZ, ...opts });
+const DEG = Math.PI / 180, SLOWEST = Object.entries(DATA.hulls).sort((a, b) => a[1].speedPxPerSec - b[1].speedPxPerSec)[0][0];
+// A run at the boss, which has been alive `age` ticks, in the arena; no guns. It attacks only if `fights`.
+function atBoss(age = 0, patch, { fights = false, ...opts } = {}) {
+  const s = run(patch, { bossAge: age / HZ, ...opts });
   for (const g of s.guns) g.timer = 1e12;
-  const i = bossIndex(s);
-  s.foes.x[i] = s.ship.x + 1e6; s.foes.y[i] = s.ship.y;
   assert.equal(bossAge(s), age);
+  if (!fights) { s.boss.phase = 'rest'; s.boss.rest = 1e12; s.data.boss.speedPxPerSec = 0; }
   return s;
 }
-const boss = s => { const i = bossIndex(s), f = s.foes; return { i, spd: f.spd[i], dmg: f.dmg[i] }; };
+const place = (s, dx, dy = 0) => { const A = s.boss.arena; s.ship.x = A.x + dx; s.ship.y = A.y + dy; s.ship.vx = s.ship.vy = 0; };
+// The next attack is `name`, at `stage` (0 to 2), its warning just begun; the boss in the middle, the ship at (dx, dy) from it.
+function attack(name, { stage = 0, dx = -80, dy = 0, patch, ...opts } = {}) {
+  const s = atBoss(0, d => { if (patch) patch(d); d.boss.stageAttacks = [0, 1, 2].map(() => [name]); }, { fights: true, ...opts });
+  const B = s.boss, i = bossIndex(s);
+  place(s, dx, dy);
+  B.stage = stage; B.phase = 'rest'; B.rest = 0; B.ticks = 0; s.foes.hp[i] = B.maxHp * (1 - stage / 3) - 1;
+  step(s, IDLE);
+  assert.deepEqual([B.phase, B.attack], ['warn', name]);
+  return s;
+}
+const until = (s, ok, input = IDLE, most = 1e4) => { let n = 0; while (!ok() && s.mode === 'sea' && n++ < most) step(s, typeof input === 'function' ? input(s) : input); assert.ok(n < most, 'it happens'); return n; };
 
-test('BOSS-4 from the exact tick boss.enrageAfterSec: touch and shots × boss.enrageDamageMult, speed × boss.enrageSpeedMult, once, and nothing grows after that', () => {
-  const at = T(B.enrageAfterSec);
-  assert.equal(bossAngry(DATA, at - 1), false);
-  assert.equal(bossAngry(DATA, at), true);
-  const s = atBoss(at - 2, null, { god: true });
-  const calm = () => { assert.equal(boss(s).spd, B.speedPxPerSec); assert.equal(boss(s).dmg, B.touchDamage); };
-  const angry = () => { assert.ok(near(boss(s).spd, B.speedPxPerSec * B.enrageSpeedMult, 1e-4)); assert.ok(near(boss(s).dmg, B.touchDamage * B.enrageDamageMult, 1e-4)); };
-  ticks(s, 1); calm(); // the last calm tick
-  const x = s.foes.x[boss(s).i];
-  ticks(s, 1); angry();
-  assert.ok(near(x - s.foes.x[boss(s).i], B.speedPxPerSec * B.enrageSpeedMult / HZ, 1e-6), 'it really sails faster');
-  // The same 30 s, 5 minutes and 10 minutes later.
-  for (const sec of [30, 270, 300]) { ticks(s, T(sec)); angry(); }
-  // A touch takes the angry damage off the hull, and a shot too.
-  const t = atBoss(at);
-  t.foes.x[boss(t).i] = t.ship.x + B.radiusPx + 1;
-  let hull = t.ship.hull;
-  ticks(t, 1);
-  assert.ok(near(hull - t.ship.hull, B.touchDamage * B.enrageDamageMult, 1e-3), `${hull - t.ship.hull}`);
-  const u = atBoss(at);
-  u.foes.x[boss(u).i] = u.ship.x + 100;
-  u.foes.aux[boss(u).i] = B.enrageVolleySec;
-  hull = u.ship.hull;
-  ticks(u, T(100 / B.shotSpeedPxPerSec));
-  assert.ok(near(hull - u.ship.hull, B.shotDamage * B.enrageDamageMult, 1e-3), `${hull - u.ship.hull}`);
+test('BOSS-8 at the leg\'s end: foes go with no drops, everything afloat is the ship\'s with its level-up and chest, and the two meet in the arena, still for boss.introSec', () => {
+  const s = run(d => { d.leg.durationSec = 1; }, { leg: DATA.run.legs, crew: [] });
+  for (const g of s.guns) g.timer = 1e12;
+  ticks(s, HZ - 1);
+  spawnFoe(s, 'raider', 100, 0); spawnFoe(s, 'seaSerpent', 160, 0);
+  const lvl = s.ship.level, hull0 = s.ship.maxHull; // (the chest may bring a bigger hull)
+  dropGem(s, 300, 0, s.ship.xpNext); dropCoin(s, -300, 0, 7); dropPack(s, 0, 250); dropCrate(s, 0, -250); dropChest(s, 500, 0);
+  s.ship.hull = 20;
+  const sunk = s.ship.sunk;
+  step(s, IDLE);
+  assert.equal(s.phase, 'boss');
+  assert.equal(s.ship.level, lvl + 1);
+  assert.ok(s.ship.gold >= 7);
+  assert.ok(near(s.ship.hull - (s.ship.maxHull - hull0), 20 + 2 * DATA.healthPack.hull), `the pack and the crate's pack: ${s.ship.hull}`);
+  assert.equal(s.mode, 'chest'); assert.equal(s.reveals.length, 1); assert.equal(s.pendingLevels, 1, 'its cards wait behind the chest');
+  assert.equal(s.ship.sunk, sunk);
+  for (const pool of ['gems', 'coins', 'packs', 'crates', 'chests', 'foeShots']) assert.equal(s[pool].n, 0, pool);
+  assert.equal(s.foes.n, 1, 'the boss alone');
+  const A = s.boss.arena, i = bossIndex(s);
+  assert.deepEqual([s.foes.x[i], s.foes.y[i]], [A.x, A.y], 'the boss in the middle');
+  assert.ok(near(A.x - s.ship.x, DATA.arena.startPx) && near(s.ship.y, A.y));
+  s.mode = 'sea'; s.reveals = []; s.pendingLevels = 0;
+  const x = s.ship.x;
+  ticks(s, T(B.introSec) - 1, { mx: 1, my: 0 });
+  assert.equal(s.ship.x, x, 'nobody moves');
+  assert.equal(s.foes.x[i], A.x);
+  assert.equal(s.warns.length, 0);
+  ticks(s, 2, { mx: 1, my: 0 });
+  assert.ok(s.warns.length > 0, 'then the first warning');
+  assert.ok(s.ship.x > x);
 });
 
-test('BOSS-4 the volley clock: a timer running when anger starts keeps its time and answers to boss.enrageVolleySec; shots already flying keep their damage', () => {
-  const at = 600, patch = d => { d.boss.enrageAfterSec = at / HZ; d.boss.volleySec = 5; d.boss.enrageVolleySec = 2; };
-  const volleyTicks = (s, n) => { const out = []; for (let k = 0; k < n; k++) { const b = countEvents(s, EV.VOLLEY); step(s, IDLE); if (countEvents(s, EV.VOLLEY) > b) out.push(bossAge(s)); } return out; };
-  // 1 s into its 5 s wait when it gets angry: the wait is now 2 s, so it fires 1 s later, then every 2 s.
-  const s = atBoss(at - 1, patch, { god: true });
-  s.foes.aux[boss(s).i] = (HZ - 1) / HZ;
-  assert.deepEqual(volleyTicks(s, 400), [at + HZ, at + 3 * HZ, at + 5 * HZ]);
-  // Already 4 s into it: the angry wait is over, so it fires on the tick it gets angry.
-  const t = atBoss(at - 1, patch, { god: true });
-  t.foes.aux[boss(t).i] = 4 - 1 / HZ;
-  assert.deepEqual(volleyTicks(t, 130), [at, at + 2 * HZ]);
-  // Calm, it keeps to volleySec.
-  assert.deepEqual(volleyTicks(atBoss(0, patch, { god: true }), 599), [5 * HZ]);
-  // With the real numbers the rhythm doesn't change when it gets angry.
-  assert.deepEqual(volleyTicks(atBoss(0, null, { god: true }), T(B.enrageAfterSec) + T(2 * B.enrageVolleySec)).slice(-3),
-    [0, B.enrageVolleySec, 2 * B.enrageVolleySec].map(x => T(B.enrageAfterSec) + T(x)));
-  // A shot fired on the tick before still does its calm damage.
-  const u = atBoss(at - 2, patch, { god: true });
-  u.foes.aux[boss(u).i] = 5;
-  ticks(u, 5);
-  assert.ok(u.foeShots.n > 0);
-  for (let k = 0; k < u.foeShots.n; k++) assert.ok(near(u.foeShots.dmg[k], B.shotDamage, 1e-4));
+test('BOSS-9 the ring stops the ship and the boss and never hurts; no rocks, islands or seaweed; the boss\'s shots end at the ring', () => {
+  const s = createRun(data(d => { d.boss.speedPxPerSec = 0; }), { seed: 3, bossAge: 0, waves: true }), A = s.boss.arena, R = DATA.hulls[s.hull].radiusPx;
+  s.boss.phase = 'rest'; s.boss.rest = 1e12;
+  assert.equal(A.r, DATA.arena.radiusPx);
+  assert.equal(s.terrain.all.length, 0);
+  const h = s.ship.hull;
+  ticks(s, 300, { mx: -1, my: 0 });
+  assert.ok(near(Math.hypot(s.ship.x - A.x, s.ship.y - A.y), A.r - R, 0.01));
+  assert.equal(s.ship.hull, h);
+  assert.equal(s.terrain.all.length, 0, 'none come later');
+  // The boss, chasing a ship at the ring, stops with its edge there.
+  const q = atBoss(0, d => { d.boss.touchDamage = 0; }), i = bossIndex(q);
+  q.data.boss.speedPxPerSec = 200; place(q, 121);
+  ticks(q, 200, { mx: 1, my: 0 });
+  assert.ok(q.foes.x[i] - q.boss.arena.x <= A.r - B.radiusPx + 1e-6);
+  const z = attack('ring', { god: true });
+  until(z, () => z.foeShots.n > 0);
+  let far = 0;
+  until(z, () => { for (let k = 0; k < z.foeShots.n; k++) far = Math.max(far, Math.hypot(z.foeShots.x[k] - z.boss.arena.x, z.foeShots.y[k] - z.boss.arena.y)); return !z.foeShots.n; });
+  assert.ok(far <= A.r && far > A.r - 3, `${far}`);
+});
+
+test('BOSS-10 HEAL-2 no waves, tuna, gulls, nests, elites, swarms or crates in the boss fight, and the crew\'s repairs go on', () => {
+  const s = run(d => { d.caps.enabled = false; d.terrain.enabled = true; }, { bossAge: 0, waves: true, god: true, crew: [{ id: 'carpenter', level: 3 }] });
+  for (const g of s.guns) g.timer = 1e12;
+  s.boss.phase = 'rest'; s.boss.rest = 1e12; s.ship.hull = 10;
+  const n = s.count.spawned, c = s.crateCount;
+  ticks(s, 130 * HZ);
+  assert.deepEqual([s.count.spawned - n, s.crateCount - c, s.foes.n], [0, 0, 1]);
+  assert.ok(s.ship.hull > 11);
+});
+
+test('BOSS-11 RUN-5 RUN-6 no time limit: far past the whirlpool\'s it goes on; sinking the boss is Victory, sinking is the end', () => {
+  const s = atBoss();
+  ticks(s, T(2 * DATA.whirl.fightSec));
+  assert.equal(s.mode, 'sea');
+  s.foes.hp[bossIndex(s)] = 0; step(s, IDLE);
+  assert.equal(s.ending, 'victory');
+  const t = atBoss();
+  t.ship.hull = 0; step(t, IDLE);
+  assert.equal(t.ending, 'sunk');
+});
+
+test('BOSS-12 one attack at a time: warning, landing, rest; still until the attack is over, then a drift at boss.speedPxPerSec; a warning never moves and none shows while old shots fly', () => {
+  const s = atBoss(0, null, { fights: true, god: true, seed: 4 }), f = s.foes, i = 0, seen = new Set();
+  s.foes.hp[i] = 1; // the last stage has every attack
+  let was = 'intro', x = f.x[i], y = f.y[i], shape = '';
+  for (let k = 0; k < 150 * HZ; k++) {
+    step(s, botInput(s)); s.ev.n = 0; f.hp[i] = 1;
+    if (s.mode !== 'sea') { s.mode = 'sea'; s.pendingLevels = 0; s.picker = null; }
+    const P = s.boss.phase, moved = Math.hypot(f.x[i] - x, f.y[i] - y);
+    if (P !== was) assert.ok(({ intro: ['warn'], warn: ['attack'], attack: ['rest', 'daze'], daze: ['rest'], rest: ['warn'] })[was].includes(P), `${was} to ${P}`);
+    if (P === 'warn') {
+      assert.equal(s.foeShots.n, 0, 'no old shots');
+      const now = JSON.stringify(s.warns.map(w => [w.x, w.y, w.a, w.r]));
+      if (was === 'warn' && s.warns.length) assert.equal(now, shape); else seen.add(s.boss.attack);
+      shape = now;
+    } else assert.equal(s.warns.length, 0);
+    if (P === 'warn' || P === 'daze' || (P === 'attack' && s.boss.attack !== 'charge')) assert.ok(moved < 1e-9 || P !== was, `still in ${P}`);
+    if (P === 'rest') assert.ok(moved <= B.speedPxPerSec / HZ + 1e-9);
+    was = P; x = f.x[i]; y = f.y[i];
+  }
+  assert.equal(seen.size, 5, [...seen].join());
+});
+
+test('BOSS-13 an attack and the boss\'s touch take at most boss.attackMaxDamage between two warnings, after CREW-7; crabs are not counted', () => {
+  // Sat on by the boss while a slam lands: 25 and 18, but 30 in all.
+  const s = attack('slams', { dx: 34 }), h = s.ship.maxHull;
+  until(s, () => s.boss.phase === 'rest');
+  s.data.boss.speedPxPerSec = 0;
+  ticks(s, 60);
+  assert.ok(near(h - s.ship.hull, B.attackMaxDamage), `${h - s.ship.hull}`);
+  // A crab on top of it all still bites.
+  spawnFoe(s, 'crab', s.ship.x + 15, s.ship.y);
+  ticks(s, 2);
+  assert.ok(near(h - s.ship.hull, B.attackMaxDamage + DATA.foes.crab.touchDamage), `${h - s.ship.hull}`);
+  // The next warning starts a new count.
+  s.foes.hp[s.foes.n - 1] = 0; s.ship.hull = 100;
+  s.boss.rest = 0; until(s, () => s.boss.phase === 'warn'); ticks(s, 40);
+  assert.ok(near(s.ship.hull, 100 - B.touchDamage), `${s.ship.hull}`);
+  // With the Iron Figurehead each hit is smaller, and the limit is on what is left.
+  const c = attack('slams', { dx: 34, crew: [{ id: 'ironFigurehead', level: 5 }] }), hc = c.ship.maxHull, m = c.stats.hitMult;
+  assert.ok(m < 1 && near(hc - c.ship.hull, B.touchDamage * m, 1e-6));
+  // Every attack in a long fight, against a ship that never moves.
+  const z = atBoss(0, d => { d.boss.crabCount = 0; }, { fights: true });
+  let from = 1e9, was = '';
+  z.foes.hp[0] = 1; z.ship.maxHull = z.ship.hull = 1e6;
+  for (let k = 0; k < 90 * HZ; k++) { step(z, IDLE); z.foes.hp[0] = 1; if (z.boss.phase === 'warn' && was !== 'warn') from = z.ship.hull; assert.ok(from - z.ship.hull <= B.attackMaxDamage + 1e-6 || from === 1e9); was = z.boss.phase; }
+});
+
+test('BOSS-14 the charge: a lane as wide as the boss from it through the ship to the ring; it rushes there, touches once, and lies dazed and harmless', () => {
+  const s = attack('charge', { dx: -80, dy: 30 }), w = s.warns[0], i = bossIndex(s), f = s.foes, A = s.boss.arena;
+  assert.equal(s.warns.length, 1);
+  assert.deepEqual([w.shape, w.wide, w.ticks], ['lane', 2 * B.radiusPx, T(B.chargeWarnSec)]);
+  assert.ok(near(w.a, Math.atan2(30, -80), 1e-9));
+  assert.ok(near(w.len, A.r, 1e-6), 'from the middle it reaches the ring');
+  const h = s.ship.hull;
+  until(s, () => s.boss.phase === 'attack');
+  assert.equal(s.ship.hull, h, 'the lane itself does nothing');
+  const x = f.x[i], y = f.y[i]; step(s, IDLE);
+  assert.ok(near(Math.hypot(f.x[i] - x, f.y[i] - y), B.chargeSpeedPxPerSec / HZ, 1e-6));
+  until(s, () => s.boss.phase === 'daze');
+  assert.ok(near(Math.hypot(f.x[i] - A.x, f.y[i] - A.y), A.r - B.radiusPx, 0.05), 'it met the ring');
+  assert.ok(near(h - s.ship.hull, B.touchDamage), 'one touch');
+  const often = attack('charge', { dx: -110, patch: d => { d.foe.touchCooldownSec = 0; } }); // not just because of FOE-3's wait
+  until(often, () => often.boss.phase === 'daze');
+  assert.ok(near(often.ship.maxHull - often.ship.hull, B.touchDamage), `${often.ship.maxHull - often.ship.hull}`);
+  s.ship.x = f.x[i] + 20; s.ship.y = f.y[i];
+  const at = [f.x[i], f.y[i]], h2 = s.ship.hull;
+  ticks(s, T(B.chargeDazeSec) - 2);
+  assert.equal(s.boss.phase, 'daze');
+  assert.deepEqual([f.x[i], f.y[i], s.ship.hull], [...at, h2], 'still and harmless');
+  ticks(s, 3);
+  assert.equal(s.boss.phase, 'rest');
+});
+
+test('BOSS-15 the slams: the first circle on the ship, the others from the six places round it inside the arena, by the stage; each does boss.slamDamage', () => {
+  for (const stage of [0, 1, 2]) for (let seed = 1; seed <= 12; seed++) {
+    const s = attack('slams', { stage, seed, dx: -80, dy: seed * 4 }), A = s.boss.arena, [first, ...more] = s.warns;
+    assert.ok(s.warns.every(w => w.shape === 'circle' && w.r === B.slamRadiusPx && w.ticks === T(B.slamsWarnSec) && w.dmg === B.slamDamage));
+    assert.deepEqual([first.x, first.y], [s.ship.x, s.ship.y]);
+    let fit = 0;
+    for (let k = 0; k < 6; k++) if (Math.hypot(first.x + Math.cos(k * 60 * DEG) * B.slamGapPx - A.x, first.y + Math.sin(k * 60 * DEG) * B.slamGapPx - A.y) < A.r) fit++;
+    assert.equal(more.length, Math.min(fit, B.slamCircles[stage] - 1));
+    for (const w of more) { assert.ok(near(Math.hypot(w.x - first.x, w.y - first.y), B.slamGapPx, 1e-6)); assert.ok(Math.hypot(w.x - A.x, w.y - A.y) < A.r); }
+    if (seed > 1) continue;
+    const h = s.ship.hull;
+    until(s, () => s.boss.phase === 'rest');
+    assert.ok(near(h - s.ship.hull, B.slamDamage));
+  }
+});
+
+test('BOSS-16 the crabs: bubbles at boss.crabCount places evenly round the ring, then a Crab at each, never more than boss.crabMax alive', () => {
+  const s = attack('crabs', { stage: 1, god: true }), A = s.boss.arena, spots = s.warns.map(w => [w.x, w.y]);
+  const crabs = () => { let n = 0; for (let i = 0; i < s.foes.n; i++) if (s.types[s.foes.type[i]] === 'crab') n++; return n; };
+  assert.equal(spots.length, B.crabCount);
+  assert.ok(s.warns.every(w => w.shape === 'bubbles' && w.ticks === T(B.crabsWarnSec) && w.dmg === 0));
+  const an = spots.map(([x, y]) => Math.atan2(y - A.y, x - A.x)).sort((a, b) => a - b);
+  for (let k = 1; k < an.length; k++) assert.ok(near(an[k] - an[k - 1], 2 * Math.PI / B.crabCount, 1e-6));
+  for (const [x, y] of spots) { const r = Math.hypot(x - A.x, y - A.y); assert.ok(r < A.r && r > A.r - 20); }
+  until(s, () => crabs() > 0);
+  assert.equal(crabs(), B.crabCount);
+  assert.ok(near(s.foes.hp[s.foes.n - 1], DATA.foes.crab.hp * DATA.leg.hpMult[2]), 'ordinary Crabs');
+  for (let k = 0; k < 3; k++) { s.boss.attack = ''; s.boss.phase = 'rest'; s.boss.rest = 0; until(s, () => s.boss.phase === 'warn'); until(s, () => s.boss.phase === 'rest'); }
+  assert.equal(crabs(), B.crabMax);
+});
+
+test('BOSS-17 the ring: boss.volleyShots even places less one, the gap 60 degrees to one side of the ship, drawn, and one shot straight at it', () => {
+  const sides = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = attack('ring', { seed, dx: -70, dy: 20 }), w = s.warns[0], i = bossIndex(s), at = Math.atan2(20, -70), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+    assert.deepEqual([w.shape, w.ticks], ['gap', T(B.ringWarnSec)]);
+    assert.ok(near(Math.abs(turn(w.a - at)), 60 * DEG, 1e-9));
+    assert.ok(near(w.spread, 60 * DEG, 1e-9));
+    sides.add(Math.sign(turn(w.a - at)));
+    until(s, () => s.foeShots.n > 0);
+    const fs = s.foeShots, an = [];
+    assert.equal(fs.n, B.volleyShots - 1);
+    for (let k = 0; k < fs.n; k++) {
+      an.push(turn(Math.atan2(fs.vy[k], fs.vx[k]) - w.a));
+      assert.ok(near(Math.hypot(fs.vx[k], fs.vy[k]), B.shotSpeedPxPerSec, 1e-6));
+      assert.deepEqual([fs.r[k], fs.dmg[k], fs.kind[k]], [B.shotRadiusPx, B.shotDamage, s.foes.type[i]]);
+      assert.ok(Math.abs(an[k]) > 30 * DEG - 1e-9, 'none in the gap');
+    }
+    an.sort((a, b) => a - b);
+    for (let k = 1; k < an.length; k++) assert.ok(near(an[k] - an[k - 1], k === an.length ? 0 : an[k - 1] < 0 && an[k] > 0 ? 60 * DEG : 30 * DEG, 1e-6));
+    assert.ok(an.some(a => near(Math.abs(turn(a + w.a - at)), 0, 1e-9)), 'one straight at the ship');
+  }
+  assert.equal(sides.size, 2, 'either side');
+});
+
+test('BOSS-18 the spiral: two opposite arms from 90 degrees to each side of the ship, a shot each every boss.spiralEverySec for boss.spiralSec, turning at boss.spiralDegPerSec the drawn way', () => {
+  const ways = new Set();
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = attack('spiral', { seed, stage: 2, god: true }), w = s.warns[0], fs = s.foeShots, fired = [];
+    assert.deepEqual([w.shape, w.ticks, w.dir], ['spin', T(B.spiralWarnSec), s.boss.dir]);
+    ways.add(w.dir);
+    // Count each shot as it leaves: it is still by the boss.
+    until(s, () => s.boss.phase === 'attack');
+    let t = 0;
+    const look = () => { for (let k = 0; k < fs.n; k++) if (fs.left[k] > B.shotRangePx - 1.6) { fired.push([t, Math.atan2(fs.vy[k], fs.vx[k])]); assert.equal(fs.dmg[k], B.spiralDamage); } };
+    look();
+    while (s.boss.phase === 'attack') { step(s, IDLE); t++; look(); }
+    const times = [...new Set(fired.map(x => x[0]))];
+    assert.equal(times.length, Math.ceil(B.spiralSec / B.spiralEverySec));
+    assert.equal(fired.length, 2 * times.length);
+    times.forEach((x, k) => assert.equal(x, k * T(B.spiralEverySec)));
+    for (const [x, a] of fired) {
+      const d = a - Math.PI - w.dir * B.spiralDegPerSec * DEG * x / HZ; // the ship is at 180 degrees
+      assert.ok(near(Math.abs(Math.sin(d)), 1, 1e-9), `${x} ${a}`);
+    }
+  }
+  assert.equal(ways.size, 2, 'either way round');
+});
+
+test('BOSS-19 the stage goes by the share of its health left, in thirds, and never back; an attack under way finishes first', () => {
+  assert.deepEqual([1, 0.7, 2 / 3 + 1e-6, 2 / 3, 0.5, 1 / 3 + 1e-6, 1 / 3, 0.01, 0].map(x => stageOf(DATA, x)), [0, 0, 0, 1, 1, 1, 2, 2, 2]);
+  assert.deepEqual(B.stageAttacks, [['charge', 'slams', 'ring'], ['charge', 'slams', 'ring', 'crabs'], ['charge', 'slams', 'ring', 'crabs', 'spiral']]);
+  const s = attack('ring', { god: true }), i = bossIndex(s);
+  s.foes.hp[i] = s.boss.maxHp / 2;
+  until(s, () => { assert.equal(s.boss.stage, 0); return s.boss.phase === 'rest'; });
+  step(s, IDLE);
+  assert.equal(s.boss.stage, 1);
+  s.foes.hp[i] = s.boss.maxHp;
+  ticks(s, 30);
+  assert.equal(s.boss.stage, 1, 'never back');
+  // The rest is as long as the stage says.
+  for (const stage of [0, 1, 2]) { const q = attack('slams', { stage, god: true }); until(q, () => q.boss.phase === 'rest'); assert.equal(until(q, () => q.boss.phase === 'warn'), T(B.restSec[stage])); }
+});
+
+test('BOSS-20 DET-3 the next attack is drawn from the stage\'s list, never the last one again, all from the boss stream', () => {
+  for (const stage of [0, 1, 2]) {
+    const s = atBoss(0, null, { fights: true, god: true, seed: 9 }), n = {}, before = JSON.stringify([s.rng.sea, s.rng.loot, s.rng.tavern, s.rng.whirl]);
+    s.boss.stage = stage;
+    let last = '';
+    for (let k = 0; k < 300; k++) {
+      s.boss.phase = 'rest'; s.boss.rest = 0; s.boss.ticks = 0; s.warns = []; s.foes.hp[bossIndex(s)] = s.boss.maxHp;
+      step(s, IDLE);
+      assert.notEqual(s.boss.attack, last); last = s.boss.attack; n[last] = (n[last] || 0) + 1;
+    }
+    assert.deepEqual(Object.keys(n).sort(), [...B.stageAttacks[stage]].sort());
+    for (const k in n) assert.ok(n[k] > 300 / B.stageAttacks[stage].length * 0.6, `${k} ${n[k]}`);
+    assert.equal(JSON.stringify([s.rng.sea, s.rng.loot, s.rng.tavern, s.rng.whirl]), before);
+  }
+});
+
+test('BOSS-21 BOSS-7 each new stage says so for boss.stageSaySec, and the next attack is at least boss.stageRestSec away', () => {
+  const s = atBoss(0, null, { fights: true, god: true });
+  s.boss.phase = 'rest'; s.boss.ticks = 0; s.boss.rest = 5; s.foes.hp[0] = s.boss.maxHp * 0.2; // an attack is nearly due
+  step(s, IDLE);
+  assert.equal(s.boss.stage, 2);
+  assert.equal(countEvents(s, EV.STAGE), 1);
+  assert.equal(until(s, () => s.boss.phase === 'warn'), T(B.stageRestSec));
+  const say = n => bossWords(DATA, 100, n);
+  assert.deepEqual([say(0), say(T(B.stageSaySec) - 1), say(T(B.stageSaySec)), say(Infinity)].map(w => w.text), ['Fort Barnacle is cracking!', 'Fort Barnacle is cracking!', B.name, B.name]);
+});
+
+// --- Fair play -------------------------------------------------------------------------
+
+// How long the slowest ship, from a standstill, takes to leave these shapes by the best way, in the engine.
+function escape(name, stage, from) {
+  let best = Infinity;
+  for (let k = 0; k < 24; k++) {
+    const s = attack(name, { stage, ...from, hull: SLOWEST, god: true }), W = s.warns.slice(), R = DATA.hulls[SLOWEST].radiusPx, a = k * 15 * DEG;
+    let n = 1;
+    while (n < 200 && W.some(w => under(w, s.ship.x, s.ship.y, R))) { step(s, { mx: Math.cos(a), my: Math.sin(a) }); n++; }
+    best = Math.min(best, n);
+  }
+  return best / HZ;
+}
+
+test('BOSS-22 data check: from a standstill the slowest hull leaves a charge lane or every slam circle with 0.2 s to spare, and no two circles can both reach a ship', () => {
+  assert.ok(DATA.hulls[SLOWEST].radiusPx === Math.max(...Object.values(DATA.hulls).map(h => h.radiusPx)), 'and it is the widest');
+  for (const from of [{ dx: -80 }, { dx: -50, dy: 40 }]) {
+    assert.ok(escape('charge', 0, from) <= B.chargeWarnSec - 0.2, `lane ${escape('charge', 0, from)}`);
+    for (const stage of [0, 1, 2]) for (let seed = 1; seed <= 6; seed++) assert.ok(escape('slams', stage, { ...from, seed }) <= B.slamsWarnSec - 0.2, `slams, stage ${stage + 1}`);
+  }
+  assert.ok(B.slamGapPx >= 2 * B.slamRadiusPx + 2 * Math.max(...Object.values(DATA.hulls).map(h => h.radiusPx)));
+});
+
+test('BOSS-23 data check: three attacks at the damage limit never sink a ship with full hull', () => {
+  assert.ok(3 * B.attackMaxDamage < Math.min(...Object.values(DATA.hulls).map(h => h.hull)));
+  assert.ok(B.attackMaxDamage >= Math.max(B.touchDamage, B.slamDamage, B.shotDamage));
+});
+
+test('BOSS-24 data check: the slowest hull keeps up with the spiral up to 100 px from the boss', () => {
+  assert.ok(DATA.hulls[SLOWEST].speedPxPerSec >= 100 * B.spiralDegPerSec * DEG);
+});
+
+test('BOSS-25 data check: a ship that stays still is hit by the ring at any distance, and the slowest hull reaches the gap untouched', () => {
+  for (const dx of [-45, -80, -120]) for (let seed = 1; seed <= 4; seed++) {
+    const s = attack('ring', { dx, seed, hull: SLOWEST }), h = s.ship.hull;
+    until(s, () => s.boss.phase === 'rest');
+    assert.ok(h - s.ship.hull >= B.shotDamage, `still at ${-dx}`);
+    // Round the boss to the gap's middle, at the same distance.
+    const g = attack('ring', { dx: Math.min(dx, -55), seed, hull: SLOWEST }), h2 = g.ship.hull, A = g.boss.arena, a = g.warns[0].a;
+    until(g, () => g.boss.phase === 'rest', q => {
+      const at = Math.atan2(q.ship.y - A.y, q.ship.x - A.x), d = Math.atan2(Math.sin(a - at), Math.cos(a - at)), out = (Math.max(-dx, 55) - Math.hypot(q.ship.x - A.x, q.ship.y - A.y)) / 6;
+      if (Math.abs(d) < 0.03) return IDLE;
+      return { mx: -Math.sin(at) * Math.sign(d) + Math.cos(at) * out, my: Math.cos(at) * Math.sign(d) + Math.sin(at) * out };
+    });
+    assert.equal(g.ship.hull, h2, `safe in the gap from ${-dx}, seed ${seed}`);
+  }
 });
 
 test('BOSS-6 the squall: from the exact tick boss.squallAfterSec the ship loses boss.squallDamagePerSec hull a second, and that much more every boss.squallStepSec', () => {
@@ -118,13 +396,13 @@ test('BOSS-6 RUN-6 the squall alone sinks the ship: a loss, with the right resul
   // On the very tick the boss sinks too, it is still a loss (RUN-6); a tick with hull to spare is a win.
   for (const [hull, ending] of [[0.001, 'sunk'], [50, 'victory']]) {
     const t = atBoss(T(B.squallAfterSec));
-    t.ship.hull = hull; t.foes.hp[boss(t).i] = 0;
+    t.ship.hull = hull; t.foes.hp[bossIndex(t)] = 0;
     step(t, IDLE);
     assert.equal(t.ending, ending);
   }
 });
 
-test('BOSS-4 BOSS-6 MOVE-10 the boss\'s age counts play ticks only: a picker, a chest reveal and port stop it, and the squall with it', () => {
+test('BOSS-6 MOVE-10 the boss\'s age counts play ticks only: a picker, a chest reveal and port stop it, and the squall with it', () => {
   const s = atBoss(T(B.squallAfterSec) + 5);
   for (const mode of ['levelUp', 'chest', 'port']) {
     const h = s.ship.hull, a = bossAge(s);
@@ -135,7 +413,7 @@ test('BOSS-4 BOSS-6 MOVE-10 the boss\'s age counts play ticks only: a picker, a 
   }
   ticks(s, 1);
   assert.equal(bossAge(s), T(B.squallAfterSec) + 6);
-  // A long stay in port, and long legs before it, bring no anger sooner: the clock starts when the boss comes.
+  // A long stay in port, and long legs before it, bring no squall sooner: the clock starts when the boss comes.
   const t = run(d => { d.leg.durationSec = 1; }, { leg: DATA.run.legs - 1, god: true });
   sailToPort(t);
   assert.equal(t.mode, 'port');
@@ -148,12 +426,12 @@ test('BOSS-4 BOSS-6 MOVE-10 the boss\'s age counts play ticks only: a picker, a 
   assert.equal(bossAge(t), 7);
 });
 
-test('BOSS-4 BOSS-6 DET-2 a whole fight through the anger and into the squall repeats tick for tick, and the boss\'s age is in the fingerprint', () => {
-  const quick = data(d => { d.boss.enrageAfterSec = 5; d.boss.squallAfterSec = 10; d.boss.squallStepSec = 2; d.boss.enrageVolleySec = 1; });
+test('BOSS-6 BOSS-20 DET-2 a whole fight through its attacks and into the squall repeats tick for tick, and the boss\'s age is in the fingerprint', () => {
+  const quick = data(d => { d.boss.squallAfterSec = 40; d.boss.squallStepSec = 2; d.boss.hp = 1e6; });
   const play = () => { const s = createRun(quick, { seed: 5, bossAge: 0 }), out = []; while (s.mode !== 'over' && out.length < 1e5) { step(s, botInput(s)); s.ev.n = 0; out.push(fingerprint(s)); } return { out, s }; };
   const a = play(), b = play();
   assert.equal(a.s.ending, 'sunk');
-  assert.ok(bossAge(a.s) > T(10), 'it got into the squall');
+  assert.ok(bossAge(a.s) > T(40), 'it got into the squall');
   assert.deepEqual(a.out, b.out);
   const s = atBoss(100), before = fingerprint(s);
   s.boss.born--;
@@ -169,16 +447,11 @@ test('BOSS-6 every fight ends: the ship built to stall (Frigate, all ranks, Carp
   assert.ok(u.bossSec > B.squallAfterSec && u.bossSec <= 600, `${u.bossSec} s`);
 });
 
-test('BOSS-7 the words that take the place of the boss\'s name, to the tick', () => {
-  const at = sec => bossWords(DATA, T(sec)), before = sec => bossWords(DATA, T(sec) - 1);
-  const E = B.enrageAfterSec, S = B.squallAfterSec;
-  const name = { text: B.name, kind: '', angry: false }, soon = { text: 'Getting angry!', kind: 'angry', angry: false }, angry = { text: 'ANGRY!', kind: 'angry', angry: true };
-  const storm = { text: 'Storm coming! Sink the fort!', kind: 'storm', angry: true }, squall = { text: 'Storm! Losing hull!', kind: 'storm', angry: true };
-  assert.deepEqual(at(0), name);
-  assert.deepEqual([before(E - B.enrageWarnSec), at(E - B.enrageWarnSec)], [name, soon]);
-  assert.deepEqual([before(E), at(E)], [soon, angry]);
-  assert.deepEqual([before(S - B.squallWarnSec), at(S - B.squallWarnSec)], [angry, storm]);
-  assert.deepEqual([before(S), at(S), at(S + 1000)], [storm, squall, squall]);
+test('BOSS-7 the squall\'s words in the place of the boss\'s name, to the tick; they beat the cracking once hull is going', () => {
+  const S = B.squallAfterSec, at = (n, since) => bossWords(DATA, n, since);
+  assert.deepEqual([at(0), at(T(S - B.squallWarnSec) - 1)], [{ text: B.name, kind: '' }, { text: B.name, kind: '' }]);
+  const soon = { text: 'Storm coming! Sink the fort!', kind: 'storm' }, now = { text: 'Storm! Losing hull!', kind: 'storm' };
+  assert.deepEqual([at(T(S - B.squallWarnSec)), at(T(S) - 1), at(T(S)), at(T(S + 1000)), at(T(S), 5)], [soon, soon, now, now, now]);
 });
 
 test('BOSS-7 a run started at a boss age (?boss=) is on the last leg at that age, and is never banked', () => {

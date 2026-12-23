@@ -5,15 +5,14 @@ import { portArrow } from '../art/sprites/port.js';
 // The drawn arrow's reach from its anchor, in game px: [left, right, top, bottom].
 export const ARROW_BOX = [portArrow.anchor[0], portArrow.w - portArrow.anchor[0], portArrow.anchor[1], portArrow.h - portArrow.anchor[1]];
 
-// BOSS-7: the words in the place of the boss's name, by its age in ticks (bossAge). `angry`
-// also shows the angry mark; `kind` picks the words' colours.
-export function bossWords(data, age) {
-  const b = data.boss, from = sec => age >= Math.round(sec * data.sim.tickHz), angry = from(b.enrageAfterSec);
-  if (from(b.squallAfterSec)) return { text: 'Storm! Losing hull!', kind: 'storm', angry };
-  if (from(b.squallAfterSec - b.squallWarnSec)) return { text: 'Storm coming! Sink the fort!', kind: 'storm', angry };
-  if (angry) return { text: 'ANGRY!', kind: 'angry', angry };
-  if (from(b.enrageAfterSec - b.enrageWarnSec)) return { text: 'Getting angry!', kind: 'angry', angry };
-  return { text: b.name, kind: '', angry };
+// BOSS-7, BOSS-21: the words in the place of the boss's name, by its age in ticks (bossAge) and the ticks
+// since it last cracked (Infinity: never). `kind` picks the words' colours.
+export function bossWords(data, age, sinceStage = Infinity) {
+  const b = data.boss, ticks = sec => Math.round(sec * data.sim.tickHz);
+  if (age >= ticks(b.squallAfterSec)) return { text: 'Storm! Losing hull!', kind: 'storm' };
+  if (sinceStage < ticks(b.stageSaySec)) return { text: `${b.name} is cracking!`, kind: 'angry' };
+  if (age >= ticks(b.squallAfterSec - b.squallWarnSec)) return { text: 'Storm coming! Sink the fort!', kind: 'storm' };
+  return { text: b.name, kind: '' };
 }
 
 // WHIRL-12, KRAK-4: the words above a whirlpool boss's bar: what to do, and the time left. `mind`

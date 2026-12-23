@@ -36,17 +36,55 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 
 ### The boss (how the last leg ends)
 
-- **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) spawns on the spawn ring instead of a Storm Front. Normal waves stop; escorts then spawn at `boss.escortRatePerSec` (1.0) using the leg's last-minute mix (WAVE-2), still under the caps (CAP rules).
-- **BOSS-2** The boss has `boss.hp` (9000) hit points, moves at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3) and has a body radius of `boss.radiusPx` (30).
-- **BOSS-3** Every `boss.volleySec` (3) the boss fires `boss.volleyShots` (12) shots, evenly spaced around itself. Each has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) for up to `boss.shotRangePx` (300) and deals `boss.shotDamage` (12) if it overlaps the ship, then disappears.
-- **BOSS-4** Once the boss has been alive for `boss.enrageAfterSec` (150), it is angry until the run ends. Its touch and shot damage are × `boss.enrageDamageMult` (1.3), its speed × `boss.enrageSpeedMult` (1.75), and it fires every `boss.enrageVolleySec` (3) instead of every `boss.volleySec`. It gets angry once; nothing grows after that. Time alive counts play ticks only. A volley timer already running keeps its time; shots already flying keep their damage.
+Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept into a round arena, alone with Fort Barnacle, and every attack lights up on the water before it lands. (BOSS-3 is now BOSS-17. BOSS-4, the anger, is gone: the stages of BOSS-19 replace it.)
+
+- **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) comes instead of a Storm Front (BOSS-8).
+- **BOSS-2** The boss has `boss.hp` (24000) hit points, drifts at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3, within BOSS-13) and has a body radius of `boss.radiusPx` (30).
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
-- **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 435 s, 3 from 450 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes.
+- **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 435 s, 3 from 450 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes. Time alive counts play ticks only.
 - **BOSS-7** Warnings, drawing only. Words take the place of the boss's name above its health bar; there is no banner.
-  - From `boss.enrageWarnSec` (5) before it gets angry: "Getting angry!"
-  - While it is angry: "ANGRY!". From then on, an angry-face mark also shows by the bar and above the fort, until the run ends.
   - From `boss.squallWarnSec` (10) before the squall: "Storm coming! Sink the fort!"
   - During the squall: "Storm! Losing hull!"
+
+#### Into the arena
+
+- **BOSS-8** On that tick, in this order:
+  1. Foes still afloat are gone, with no drops.
+  2. Every gem, coin, pack, crate and chest left on the sea is the ship's at once, with any level-up cards and chests, so nothing is lost.
+  3. The ship and the boss are put in the arena, the boss in the middle and the ship `arena.startPx` (95) to its left. For `boss.introSec` (3) the boss's banner shows and nobody moves. The banner is gone before the first warning.
+- **BOSS-9** The arena is the whirlpool's: `arena.radiusPx` (130), no rocks, islands or seaweed. The storm ring stops the ship and the boss and never hurts (the owner, 2026-12-22). The boss's shots end at the ring.
+- **BOSS-10** No waves, escorts, tuna, gulls, Crab Nests or new flotsam crates come (exceptions to HEAL-2, FOE-15, FOE-19 and FOE-24). The only other foes are the crabs of BOSS-16. Repairs from crew and level-ups work as usual, unlike in a whirlpool (WHIRL-13).
+- **BOSS-11** There is no time limit, unlike the whirlpool. Winning wins the run (RUN-5) and sinking ends it (RUN-6).
+
+#### Its attacks
+
+- **BOSS-12** One attack at a time: a **warning** on the water in the exact shape that will be hit, then it **lands**, then a **rest**. The boss holds still from the start of the warning until the attack is over; in the rest it drifts toward the ship. A warning never moves once it shows. The rest starts only when the attack's last shot has hit or reached the ring, so a new warning never shows while old shots are in the air.
+- **BOSS-13** The damage limit: from the start of one warning to the start of the next, the attack and the boss's own touch together take at most `boss.attackMaxDamage` (30) hull, after CREW-7. Crabs are not counted.
+- **BOSS-14** **Charge.** Warning, `boss.chargeWarnSec` (1.2): a red lane as wide as the boss, from the boss through where the ship is, to the ring. Then it rushes down the lane at `boss.chargeSpeedPxPerSec` (240) until it meets the ring. A touch does `boss.touchDamage`, once. Then it is dazed for `boss.chargeDazeSec` (1.5): it doesn't move, and touching it does no harm.
+- **BOSS-15** **Claw slams.** Warning, `boss.slamsWarnSec` (1.2): red circles of radius `boss.slamRadiusPx` (26), as many as the stage says. Each does `boss.slamDamage` (18). The first circle is on the ship. The others are drawn from the six places evenly round it, `boss.slamGapPx` (78) away, whose middle lies inside the arena; if fewer fit, fewer come.
+- **BOSS-16** **Call the crabs.** Warning, `boss.crabsWarnSec` (1): bubbles at `boss.crabCount` (4) places evenly round the ring. Then a Crab comes up at each, but never more than `boss.crabMax` (8) are alive. They drop gems as usual.
+- **BOSS-17** **Ring of shots.** Warning, `boss.ringWarnSec` (1): the boss glows, the water turns red, and the gap stays clear with a gold edge. Then it fires `boss.volleyShots` (12) evenly spaced shots less one, so the gap is 60 degrees. The gap's middle is 60 degrees to one side of the ship, left or right drawn, so one shot comes straight at a ship that stays still. Each shot has radius `boss.shotRadiusPx` (3), flies straight at `boss.shotSpeedPxPerSec` (90) and does `boss.shotDamage` (12) if it meets the ship, then disappears.
+- **BOSS-18** **Spiral.** Warning, `boss.spiralWarnSec` (1): the boss glows and shows which way it will turn. Then for `boss.spiralSec` (4) it fires two opposite arms, a shot from each every `boss.spiralEverySec` (0.15). They start 90 degrees to each side of where the ship was and turn at `boss.spiralDegPerSec` (40), in a drawn direction. The shots are BOSS-17's, but do `boss.spiralDamage` (8).
+
+#### Three stages
+
+- **BOSS-19** The stage goes by the boss's health and never goes back. An attack under way finishes first. Its shell shows the stage: whole, cracked, broken open.
+
+| Stage | Health | Attacks (`boss.stageAttacks`) | Slam circles (`boss.slamCircles`) | Rest (`boss.restSec`) |
+|---|---|---|---|---|
+| 1 | above two thirds | charge, slams, ring | 1 | 2.5 |
+| 2 | above one third | charge, slams, ring, crabs | 3 | 2 |
+| 3 | the rest | charge, slams, ring, crabs, spiral | 5 | 1.5 |
+
+- **BOSS-20** The next attack is drawn from the stage's list, never the same one twice running. That draw, the slam places, the gap's side and the spiral's direction come from their own random stream, **boss** (DET-3).
+- **BOSS-21** At each new stage the words "Fort Barnacle is cracking!" take the name's place for `boss.stageSaySec` (3), and the next attack comes at least `boss.stageRestSec` (2) later.
+
+#### Fair play (data checks, each a test)
+
+- **BOSS-22** From a standstill, the slowest hull can leave the middle of a charge lane, or every circle of a slam set, before it lands, with 0.2 s to spare. `boss.slamGapPx` is at least two circles and two hulls wide, so a ship fits between any two circles and none can be hit by two.
+- **BOSS-23** Three attacks in a row at the damage limit never sink a ship with full hull.
+- **BOSS-24** The slowest hull can keep up with the spiral up to 100 px from the boss.
+- **BOSS-25** The ring of shots makes you move and gives you time to: a ship that stays still is hit at any distance, and the slowest hull can reach the gap before the shots arrive.
 
 ## 2. Moving
 
@@ -156,7 +194,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-13** Whale charges: it heads slowly for the ship. Its charge timer starts at spawn. When `foes.whale.chargeEverySec` (6) is up and the ship is within `foes.whale.chargeRangePx` (150), it rushes in a straight line toward where the ship was, at its speed × `foes.whale.chargeSpeedMult` (3), for `foes.whale.chargeSec` (1), without turning; the timer restarts when the charge starts. If the ship is out of range, the charge stays ready (like GUN-1) and starts on the first tick the ship is in range. Its push on the ship is still limited by FOE-2.
 - **FOE-17** Timers in FOE-11 to FOE-13 carry over when a foe is recycled (FOE-6).
 - **FOE-14** Tuna is harmless: it deals no touch damage and never pushes the ship. It swims in a straight line toward where the ship was when it spawned, at its speed, and never turns, except along the edge of a rock or island (TERR-5). Tuna and other foes push each other apart like any foes (FOE-2); a pushed tuna keeps its heading and does not steer back to its old line. A tuna farther than `foe.recycleDistPx` from the ship swims away: it is removed with no drops instead of being recycled (FOE-6).
-- **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) each time the leg timer reaches a whole multiple of `foes.tuna.everySec` (50): at 50, 100, 150, 200 and 250 s, during surges and lulls alike. No tuna come once a Storm Front has begun. On the last leg the leg timer keeps counting through the boss fight (RUN-3: it counts play ticks), so tuna keep coming at 300, 350 s and so on until the run ends. Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
+- **FOE-15** Tuna don't come from the wave mix. One spawns on the spawn ring (sea stream) each time the leg timer reaches a whole multiple of `foes.tuna.everySec` (50): at 50, 100, 150, 200 and 250 s, during surges and lulls alike. No tuna come once a Storm Front has begun. None come in the boss fight (BOSS-10). Like elites, tuna ignore the caps but count toward them (CAP-5). Cannons target tuna like any other foe.
 - **FOE-16** A sunk tuna drops its gem and a health pack where it sank.
 - **FOE-18** Ghost Ship fades: it heads for the ship (FOE-2) and is solid for `foes.ghostShip.solidSec` (4), then faded for `foes.ghostShip.fadeSec` (2.5), and so on, starting solid. While faded it is out of reach both ways, like a diving Mermaid (FOE-11), and it sails straight through seaweed, rocks and islands (in place of TERR-3 to TERR-5). It never turns solid inside a rock or island: it stays faded until it is clear. It slips a harpoon when it fades.
 - **FOE-19** Thieving Gull steals gems: it is harmless like a tuna (no touch damage, no push) and flies over seaweed, rocks and islands. It goes for the nearest gem within `foes.gull.seekPx` (220) of itself that isn't already flying to the ship, and takes each one it reaches. With no gem in reach it follows the ship at `foes.gull.shyPx` (50). Once it carries `foes.gull.carryMax` (6) gems, or `foes.gull.huntSec` (12) after it came, it makes straight off, and past `foes.gull.escapePx` (280) from the ship it is gone with what it took. Sunk at any time, it drops everything it stole as one gem, on top of its own gem and coin. One comes on the spawn ring at each whole multiple of `foes.gull.everySec` (40) on the leg timer, by the same rules as tuna (FOE-15); when both are due on one tick, the tuna comes first, then the gull, then any nest, then any crate (HEAL-2).
@@ -169,7 +207,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 
 Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near the ship now and then; sail over it for a health pack):
 
-- **HEAL-2** One flotsam crate appears each time the leg timer reaches a whole multiple of `flotsam.everySec` (25): at 25, 50, 75 s and so on (not at 0), during surges and lulls alike. No crates appear once a Storm Front has begun (STORM-1). On the last leg the timer keeps counting through the boss fight (RUN-3), so crates keep coming there (at 275, 300 s and so on), like tuna (FOE-15). No ticks run in port (PORT-1), so none appear there. If a crate falls due on the tick the Storm Front begins, the storm comes first and no crate appears. If a tuna (FOE-15) and a crate fall due on the same tick, the tuna draws from the sea stream first.
+- **HEAL-2** One flotsam crate appears each time the leg timer reaches a whole multiple of `flotsam.everySec` (25): at 25, 50, 75 s and so on (not at 0), during surges and lulls alike. No crates appear once a Storm Front has begun (STORM-1). None appear in the boss fight (BOSS-10). No ticks run in port (PORT-1), so none appear there. If a crate falls due on the tick the Storm Front begins or the boss comes, that comes first and no crate appears. If a tuna (FOE-15) and a crate fall due on the same tick, the tuna draws from the sea stream first.
 - **HEAL-3** A crate appears at a point drawn from the sea stream: first a direction (any angle, evenly), then a distance from the ship between `flotsam.minDistPx` (48) and `flotsam.maxDistPx` (80), evenly. So it is never on the ship, and it is always inside the reference view (a data check keeps `flotsam.maxDistPx` below half of `view.refH`, 82.5). The one exception is a point inside a rock or island: the crate then goes to the nearest edge (TERR-6), which now and then is nearer the ship or just out of view. A crate stays where it appears: it doesn't drift, and nothing pushes it.
 - **HEAL-4** At most `flotsam.maxOnSea` (2) crates are on the sea. When a crate is due and the sea already holds that many, the oldest one is removed first (it leaves nothing) and the new one appears. Crates don't despawn any other way; a crate far behind the ship stays until it is replaced.
 - **HEAL-5** A crate opens when the ship's body (`ship.radiusPx`) overlaps it (`flotsam.radiusPx` 6): you sail over it. The pickup radius and the Lookout don't reach it. It leaves one health pack (HEAL-1) where it floated, which then flies in and repairs like any pack. At full hull sailing over a crate does nothing, and the crate stays for later. Crates can't be shot open: no weapon targets them, and cannonballs, Parrots, blasts and foe shots pass over them. Foes pass over them and never open them.
@@ -199,7 +237,7 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Snapper Turtle | 36 | 30 | 10 | 9 | 11 | medium | 30%, 2 gold | 2 |
 | Crab Nest (stays put) | 90 | 0 | 0 | 12 | 14 | large | 100%, 8 gold | 2 |
 | Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
-| Fort Barnacle (boss) | 9000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
+| Fort Barnacle (boss) | 24000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
 Changed in balance pass 2 (2026-12-22): the Sea Serpent's hit points (was 400) and gold (was 20), and the Fire Ship's and Pirate Sloop's gold (was 3 each).
 
@@ -377,7 +415,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Four seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards) and **whirl** (WHIRL-19). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Five seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19) and **boss** (BOSS-20). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -394,7 +432,7 @@ New data goes after the old in each file; new weapons and crew change the seeded
 Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 
 - **WAVE-10** Every leg has its own complete wave table, `waves.leg1`, `waves.leg2` and `waves.leg3`. This replaces WAVE-8: when it is built, legs 2 and 3 stop reusing leg 1's table and `waves.newcomers` is removed (with its row, and the newcomers part of the WAVE-9 data check, which then reads each leg's own table). WAVE-1 to WAVE-7, the caps, tuna and crates work as before.
-- **WAVE-11** The multipliers apply once each. The rate in a table is **before** `leg.rateMult`: foes per second in a surge = table rate × `leg.rateMult` (1.6 on leg 2, 1.7 on leg 3), as in WAVE-3. Hit points in the foe table are before `leg.hpMult` (RUN-4), swarms and elites included. Swarm counts, elite counts and `boss.escortRatePerSec` are never multiplied. The two multipliers kept their 0.2.0 values until balance pass 2 (2026-12-22).
+- **WAVE-11** The multipliers apply once each. The rate in a table is **before** `leg.rateMult`: foes per second in a surge = table rate × `leg.rateMult` (1.6 on leg 2, 1.7 on leg 3), as in WAVE-3. Hit points in the foe table are before `leg.hpMult` (RUN-4), swarms and elites included. Swarm counts and elite counts are never multiplied. The two multipliers kept their 0.2.0 values until balance pass 2 (2026-12-22).
 - **WAVE-12** Elites on legs 2 and 3 follow WAVE-5 and WAVE-6 with their own times, `waves.leg2.elitesAtSec` (120, 200) and `waves.leg3.elitesAtSec` (70, 200). The elite is the Sea Serpent on every leg.
 - **WAVE-13** Swarms: legs 2 and 3 each have one kind of swarm, `waves.leg2.swarm` and `waves.leg3.swarm`. At each of its `atSec` times, `count` foes of its type appear together:
   - One ring point is drawn (WAVE-1, sea stream); the swarm's centre is that point moved `swarm.outPx` (40) directly away from the ship. Member k (from 0) sits `gapPx` × √k from the centre at an angle of k × 137.5°. Nothing else is drawn.
@@ -421,7 +459,7 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 | 1 | 2.4 | 4.08 | 34 | 17 | 10 | 15 | 4 | | 12 | | 3 | 2 | 3 |
 | 2 | 3.2 | 5.44 | 26 | 17 | 8 | 20 | 2 | 4 | 12 | 1 | 3 | 3 | 4 |
 | 3 | 4.0 | 6.80 | 20 | 17 | 8 | 22 | 3 | 5 | 13 | 1 | 3 | 3 | 5 |
-| 4 (and the boss's escorts) | 4.7 | 7.99 | 15 | 17 | 8 | 25 | 4 | 5 | 14 | 1 | 3 | 3 | 5 |
+| 4 | 4.7 | 7.99 | 15 | 17 | 8 | 25 | 4 | 5 | 14 | 1 | 3 | 3 | 5 |
 
 Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds, bot, play pass): 52 wins (43%), sunk 0 / 25 / 43 by leg, level 21.2 at the end of leg 2 and 28.4 at the boss, worst coverage 30.6% on leg 2 and 33.8% on leg 3, 73 doubloons a run, 0 stuck. 0.2.0 was 67 wins (56%), 0 / 20 / 33, levels 21.5 and 28.7, 33.2% and 35.3%, 74 doubloons.
 
@@ -493,7 +531,7 @@ The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tou
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
-| Brigantine (`brigantine`) | 150 | 125 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
+| Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
@@ -554,7 +592,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
 - **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
-- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 9000.)
+- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
 
@@ -799,22 +837,38 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `flotsam.maxOnSea` | 2 (Skua's starting choice) | `web/data/flotsam.js` |
 | `flotsam.radiusPx` | 6 (Skua's starting choice; Heron updates it with the sprite) | `web/data/flotsam.js` |
 | `boss.id` | "fortBarnacle" | `web/data/enemies.js` |
-| `boss.hp` | 9000 (balance pass 1, 2026-12-21; was 6000) | `web/data/enemies.js` |
+| `boss.hp` | 24000 (0.4.3; was 9000, and 6000 before balance pass 1) | `web/data/enemies.js` |
 | `boss.speedPxPerSec` | 20 | `web/data/enemies.js` |
 | `boss.touchDamage` | 25 | `web/data/enemies.js` |
 | `boss.radiusPx`, `boss.coverRadiusPx` | 30, 32 | `web/data/enemies.js` |
-| `boss.volleySec` | 3 | `web/data/enemies.js` |
 | `boss.volleyShots` | 12 | `web/data/enemies.js` |
 | `boss.shotSpeedPxPerSec` | 90 | `web/data/enemies.js` |
-| `boss.shotRangePx` | 300 | `web/data/enemies.js` |
+| `boss.shotRangePx` | 300 (farther than across the arena, BOSS-9) | `web/data/enemies.js` |
 | `boss.shotRadiusPx` | 3 | `web/data/enemies.js` |
 | `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
-| `boss.escortRatePerSec` | 1.0 | `web/data/enemies.js` |
-| `boss.enrageAfterSec` | 150 (balance pass 2, 2026-12-22; was 120) | `web/data/enemies.js` |
-| `boss.enrageDamageMult` | 1.3 (0.3.1; replaces `enrageMult`) | `web/data/enemies.js` |
-| `boss.enrageSpeedMult` | 1.75 (0.3.1) | `web/data/enemies.js` |
-| `boss.enrageVolleySec` | 3 (0.3.1) | `web/data/enemies.js` |
-| `boss.enrageWarnSec` | 5 (0.3.1) | `web/data/enemies.js` |
+| `boss.introSec` | 3 (0.4.3, like every row down to `spiralDamage`; the draft said 2) | `web/data/enemies.js` |
+| `boss.attackMaxDamage` | 30 | `web/data/enemies.js` |
+| `boss.stageAttacks` | as in the stage table, BOSS-19 | `web/data/enemies.js` |
+| `boss.restSec` | [2.5, 2, 1.5] | `web/data/enemies.js` |
+| `boss.stageRestSec` | 2 | `web/data/enemies.js` |
+| `boss.stageSaySec` | 3 | `web/data/enemies.js` |
+| `boss.chargeWarnSec` | 1.2 | `web/data/enemies.js` |
+| `boss.chargeSpeedPxPerSec` | 240 | `web/data/enemies.js` |
+| `boss.chargeDazeSec` | 1.5 | `web/data/enemies.js` |
+| `boss.slamsWarnSec` | 1.2 | `web/data/enemies.js` |
+| `boss.slamRadiusPx` | 26 | `web/data/enemies.js` |
+| `boss.slamGapPx` | 78 | `web/data/enemies.js` |
+| `boss.slamDamage` | 18 | `web/data/enemies.js` |
+| `boss.slamCircles` | [1, 3, 5] | `web/data/enemies.js` |
+| `boss.crabsWarnSec` | 1 | `web/data/enemies.js` |
+| `boss.crabCount` | 4 | `web/data/enemies.js` |
+| `boss.crabMax` | 8 | `web/data/enemies.js` |
+| `boss.ringWarnSec` | 1 | `web/data/enemies.js` |
+| `boss.spiralWarnSec` | 1 | `web/data/enemies.js` |
+| `boss.spiralSec` | 4 | `web/data/enemies.js` |
+| `boss.spiralEverySec` | 0.15 | `web/data/enemies.js` |
+| `boss.spiralDegPerSec` | 40 | `web/data/enemies.js` |
+| `boss.spiralDamage` | 8 | `web/data/enemies.js` |
 | `boss.squallAfterSec` | 420 (0.3.1) | `web/data/enemies.js` |
 | `boss.squallDamagePerSec` | 1 (0.3.1; also how much is added each step) | `web/data/enemies.js` |
 | `boss.squallStepSec` | 15 (0.3.1) | `web/data/enemies.js` |
@@ -887,7 +941,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |
 | `meta.shipyard` | as in the Shipyard table, section 8 | `web/data/meta.js` |
 | `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
-| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 125, 175 (balance pass 2, 2026-12-22; was 100, 120, 180) | `web/data/hulls.js` |
+| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 150, 175 (0.4.3; the Brigantine was 125) | `web/data/hulls.js` |
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |

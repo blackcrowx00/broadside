@@ -127,7 +127,7 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `snapper`, `snapperShut` | 26×18 | 4 (swims), 2 (the shut shell rocks); one anchor |
 | | `crabNest` | 30×24 | 4 (a claw snaps, eyes blink); sits on an island |
 | | `gull` | 22×16 | 4 (flaps); it steals gems and is drawn over everything afloat |
-| `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left) |
+| `boss.js` | `fortBarnacle` | 56×56 | 4 (idle, claws up, looks right, looks left). `fortBarnacle1` and `fortBarnacle2` are the same crab with its shell cracked, then broken open with fire inside: the later stages of its fight (BOSS-19, 0.4.3) |
 | `pickups.js` | `gemSmall` / `gemMedium` / `gemLarge` | 8 / 12 / 16 | 3 each (sparkle) |
 | | `doubloon` | 12×12 | 4 (spin) |
 | | `cannonball` | 8×8 | 1 |
@@ -242,7 +242,7 @@ Drawn by `art/tools/icons-content.js` and `art/tools/arms-content.js`, built int
 | `effects.js` | `stormBolt` | 21×60 | 4, 14 (one-shot) | the foot of the bolt, on the foe struck |
 | | `slowed` | 7×9 | 2, 3 (loop) | bottom middle |
 | | `stopped` | 10×11 | 2, 3 (loop) | bottom middle |
-| | `angry` | 14×13 | 2, 3 (loop) | bottom middle. Over Fort Barnacle while it is angry (BOSS-7, 0.3.1, by Tern in Heron's style); placed like the other markers. `icons.js` has its first frame as `angryBoss`, for the health bar |
+| | `dazed` | 44×18 | 4 (loop) | bottom middle. Three stars circling over Fort Barnacle while it is dazed (BOSS-14, 0.4.3, by Tern in Heron's style). |
 
 **Layers.** Burning patches go on the water layer, right after the sea and under gems and foes: they are mostly clear, but they would hide a foe if drawn over it. Boarders go over their foe. Ropes, harpoons, shots and flares go over foes; blasts, the bolt and the markers go last.
 

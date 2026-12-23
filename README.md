@@ -10,6 +10,13 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.3: Fort Barnacle's new fight (2026-12-23)
+- At the end of leg 3 the sea sweeps you into a **round arena**, alone with Fort Barnacle. Everything still floating is yours first.
+- **Every attack shows on the water before it lands**: a red lane for its charge, red circles for its claws, a ring of shots with a gold gap to sail through, a turning spiral, and bubbles where crabs come up.
+- After a charge it is **dazed** (stars over its head): your moment to get close.
+- It gets harder as its shell cracks, twice, instead of getting angry after a while. No attack can take more than 30 hull (crab bites are extra).
+- The Brigantine is tougher: 150 hull, up from 125.
+
 ### 0.4.2: the whirlpool (2026-12-22)
 - Once on every leg a **whirlpool** opens for 30 seconds and swallows the loot and small enemies near it. An arrow points to it.
 - Sail in to fight the **Kraken** alone. Red water shows where it will strike. Sink its arms, then hit its head.

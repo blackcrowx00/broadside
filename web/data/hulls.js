@@ -9,7 +9,7 @@ export const hulls = {
     startWeapons: [{ id: 'deckCannons', level: 1 }],
   },
   brigantine: {
-    name: 'Brigantine', price: 150, hull: 125, speedPxPerSec: 76, turnDegPerSec: 360, radiusPx: 9,
+    name: 'Brigantine', price: 150, hull: 150, speedPxPerSec: 76, turnDegPerSec: 360, radiusPx: 9,
     startWeapons: [{ id: 'deckCannons', level: 1 }, { id: 'swivelGun', level: 1 }],
   },
   frigate: {

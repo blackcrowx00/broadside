@@ -169,10 +169,10 @@ let noticeFor = '', noticeLeft = 0;
 const syncNotice = () => { const off = !(noticeLeft > 0 && flow.mode === 'play'); if ($('legend').hidden !== off) $('legend').hidden = off; };
 function showNotice() {
   noticeFor = `${sim.seed}:${sim.leg}`;
-  noticeLeft = DATA.hud.noticeSec;
   const storm = sim.phase === 'storm';
+  noticeLeft = storm ? DATA.hud.noticeSec : DATA.boss.introSec; // gone before the first attack shows (BOSS-8)
   $('legendtitle').textContent = storm ? `Leg ${sim.leg} survived!` : `${DATA.boss.name}!`;
-  $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : `${DATA.boss.name} rises from the sea. Sink it to win the run.`;
+  $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : 'Stay out of the red water. Sink it to win the run!';
   $('legend').classList.toggle('boss', !storm);
   setIcon($('legendicon'), storm ? 'storm' : 'boss');
   syncNotice();
@@ -384,14 +384,12 @@ function hud() {
     for (let i = 0; i < sim.foes.n; i++) if (sim.foes.uid[i] === A.uid) hp = sim.foes.hp[i];
     $('bossname').textContent = w.text;
     $('bosshud').dataset.kind = w.kind;
-    $('bossclaw').hidden = false; $('bossangry').hidden = true;
     $('bossbar').style.width = `${Math.max(0, 100 * hp / A.maxHp)}%`;
   }
   if (b >= 0) {
-    const w = bossWords(DATA, bossAge(sim)); // BOSS-7
+    const w = bossWords(DATA, bossAge(sim), sim.boss.stageAt < 0 ? Infinity : sim.tick - sim.boss.stageAt); // BOSS-7, BOSS-21
     $('bossname').textContent = w.text;
     $('bosshud').dataset.kind = w.kind;
-    $('bossclaw').hidden = w.angry; $('bossangry').hidden = !w.angry;
     $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`;
   }
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;

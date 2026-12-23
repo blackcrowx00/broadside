@@ -1,4 +1,4 @@
-// Browser checks for Fort Barnacle's warnings (BOSS-7), at iPhone SE and iPhone 15 size
+// Browser checks for Fort Barnacle's words and warnings (BOSS-7, BOSS-14 to BOSS-21), at iPhone SE and iPhone 15 size
 // (with its notch and home bar), started with ?boss=<seconds alive>. `npm run
 // check:browser` runs it with the rest; on its own, for the pictures (boss-<message>-<phone>.png):
 //   node tools/boss-checks.js [--shots <folder>] [--legs 1,2,3]
@@ -16,13 +16,15 @@ const PHONES = [
   { name: 'se', width: 667, height: 375, safe: [0, 0, 0, 0] },
   { name: 'iphone15', width: 852, height: 393, safe: [59, 59, 0, 21] },
 ];
-// from: when the message starts (seconds alive); lasts: how long to look at most.
+// from: when the message starts (seconds alive); stage: the one it has just reached; attack: whose warning is on the water.
+const B3 = B.stageAttacks.length - 1;
 const MESSAGES = [
-  { key: 'calm', text: B.name, from: 20, angry: false, shot: false },
-  { key: 'getting-angry', text: 'Getting angry!', from: B.enrageAfterSec - B.enrageWarnSec, angry: false },
-  { key: 'angry', text: 'ANGRY!', from: B.enrageAfterSec, angry: true },
-  { key: 'storm-coming', text: 'Storm coming! Sink the fort!', from: B.squallAfterSec - B.squallWarnSec, angry: true },
-  { key: 'squall', text: 'Storm! Losing hull!', from: B.squallAfterSec, angry: true, losing: true },
+  ...B.stageAttacks[B3].map(k => ({ key: k, text: B.name, from: 20, attack: k })),
+  { key: 'cracking', text: `${B.name} is cracking!`, from: 20, stage: 1 },
+  { key: 'broken-open', text: `${B.name} is cracking!`, from: 20, stage: B3 },
+  { key: 'dazed', text: B.name, from: 20, daze: true },
+  { key: 'storm-coming', text: 'Storm coming! Sink the fort!', from: B.squallAfterSec - B.squallWarnSec },
+  { key: 'squall', text: 'Storm! Losing hull!', from: B.squallAfterSec, losing: true },
 ];
 
 export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.legs] }) {
@@ -37,41 +39,53 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { const k = `${c.width}x${c.height}`; window.__drawn[k] = (window.__drawn[k] || 0) + 1; return draw.call(this, c, ...a); };
     });
-    await page.goto(`${base}?seed=1000&hull=frigate&boss=${m.from - DATA.hud.noticeSec}`); // the banner is up first
+    await page.goto(`${base}?seed=1000&hull=frigate&boss=${m.from - B.introSec}`); // the banner is up first
     await page.click('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
-    // The fort in sight, no escorts, a hull that lasts, and big numbers in the readout; on another leg's sea if asked.
+    // The fort in sight, a hull that lasts, and big numbers in the readout; on another leg's sea if asked.
     await page.evaluate(async leg => {
       const { bossIndex } = await import('./engine/sim.js');
       const s = window.__game.sim, i = bossIndex(s);
-      s.waves = false; s.leg = leg; s.ship.gold = 1888; s.ship.sunk = 2888; s.ship.xpNext = 1e9; s.crates.n = 0; s.data = structuredClone(s.data); s.data.flotsam.everySec = 1e6;
+      s.leg = leg; s.boss.phase = 'rest'; s.boss.rest = 1e9; s.data = structuredClone(s.data); s.data.boss.speedPxPerSec = 0; // it waits
+      for (const g of s.guns) g.timer = 1e9;
+      s.boss.arena.x = s.ship.x + 60; s.boss.arena.y = s.ship.y; s.ship.gold = 1888; s.ship.sunk = 2888; s.ship.xpNext = 1e9;
       s.foes.x[i] = s.ship.x + 105; s.foes.y[i] = s.ship.y + 40;
     }, leg);
     await page.waitForFunction(from => { // not async: a promise would count as true
       const s = window.__game.sim;
       return s.tick - s.boss.born >= (from + 0.4) * s.data.sim.tickHz && window.__game.renderer.info.ready && document.getElementById('legend').hidden;
     }, m.from, { polling: 50 });
+    await page.evaluate(async ({ m, sec }) => {
+      const { bossIndex } = await import('./engine/sim.js');
+      const s = window.__game.sim, B = s.boss, i = bossIndex(s);
+      if (m.stage) s.foes.hp[i] = B.maxHp * (1 - m.stage / 3) - 1; // it cracks now
+      if (m.attack) { s.data.boss.stageAttacks = [[m.attack]]; s.data.boss[`${m.attack}WarnSec`] = sec; s.foes.hp[i] = B.maxHp; B.stage = 0; B.rest = 0; }
+      if (m.daze) { B.phase = 'daze'; B.ticks = -1e6; }
+    }, { m, sec: 3 });
+    await page.waitForTimeout(100);
     const late = await page.evaluate(() => { window.__drawn = {}; return window.__game.renderer.info.painted; });
     const h0 = await page.evaluate(() => window.__game.sim.ship.hull);
     await page.waitForTimeout(350);
     const see = await page.evaluate(() => {
       const box = id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { on: e.getClientRects().length > 0, l: r.left, r: r.right, t: r.top, b: r.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; };
       const info = window.__game.renderer.info, px = info.scale / devicePixelRatio;
-      const c = document.getElementById('bossangry'), ink = c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v > 0);
+      const s = window.__game.sim;
       const rr = document.querySelector('.readout').getBoundingClientRect();
       const size = 52; // the Frigate's sprite, the biggest ship
-      return { text: document.getElementById('bossname').textContent, name: box('bossname'), bar: box('bossbar'), hud: box('bosshud'), claw: box('bossclaw'), face: box('bossangry'), pause: box('pausebtn'), ink,
-        readoutBottom: rr.bottom, shipTop: innerHeight / 2 - (size / 2 + 6) * px, w: innerWidth, h: innerHeight, over: window.__drawn['14x13'] || 0, painted: window.__game.renderer.info.painted,
+      return { text: document.getElementById('bossname').textContent, name: box('bossname'), bar: box('bossbar'), hud: box('bosshud'), claw: box('bossclaw'), pause: box('pausebtn'), phase: s.boss.phase, stage: s.boss.stage, warns: s.warns.map(w => w.shape),
+        readoutBottom: rr.bottom, shipTop: innerHeight / 2 - (size / 2 + 6) * px, w: innerWidth, h: innerHeight, over: window.__drawn['44x18'] || 0, painted: window.__game.renderer.info.painted,
         hull: window.__game.sim.ship.hull };
     });
-    const at = `BOSS-7 ${phone.name}${legs.length > 1 ? ` leg ${leg}'s sea` : ''}, "${m.text}"`;
+    const at = `BOSS-7 ${phone.name}${legs.length > 1 ? ` leg ${leg}'s sea` : ''}, "${m.text}" (${m.key})`;
     ok(see.text === m.text && see.name.on && !see.name.cut, `${at}: the words are up ("${see.text}")`);
-    ok(see.face.on === m.angry && see.claw.on === !m.angry && (!m.angry || see.ink) && (see.over > 0) === m.angry, `${at}: the angry face is ${m.angry ? 'by the bar and over the fort' : 'nowhere'}`);
+    ok(see.claw.on && (see.over > 0) === !!m.daze, `${at}: the stars are ${m.daze ? 'over the dazed fort' : 'nowhere'}`);
+    if (m.attack) ok(see.phase === 'warn' && see.warns.length > 0 && see.warns.every(w => w === { charge: 'lane', slams: 'circle', crabs: 'bubbles', ring: 'gap', spiral: 'spin' }[m.attack]), `${at}: the ${m.attack} shows on the water (${see.warns})`);
+    if (m.stage) ok(see.stage === m.stage, `${at}: the shell is at stage ${see.stage + 1}`);
     ok(see.name.l >= l && see.name.r <= Math.min(phone.width - r, see.pause.l) && see.hud.t >= see.readoutBottom && see.name.b <= see.bar.t + 1 && see.hud.b < see.shipTop,
       `${at}: clear of the readout, the pause button, the notch and the ship (bar ends at ${see.hud.b.toFixed(0)}, the biggest ship starts at ${see.shipTop.toFixed(0)})`);
     ok(see.painted === late, `${at}: nothing painted late (${see.painted - late})`);
     if (m.losing) ok(see.hull < h0, `${at}: the hull is going down (${(h0 - see.hull).toFixed(2)})`);
-    if (shotsDir && m.shot !== false) await page.screenshot({ path: join(shotsDir, `boss-${m.key}-${phone.name}${legs.length > 1 ? `-leg${leg}` : ''}.png`) });
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `boss-${m.key}-${phone.name}${legs.length > 1 ? `-leg${leg}` : ''}.png`) });
     ok(page.errors.length === 0, `${at}: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
     await context.close();
   }
@@ -82,8 +96,8 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
   await page.waitForFunction(() => window.__game.sim.phase === 'boss');
-  await page.evaluate(sec => { const s = window.__game.sim; s.boss.born = s.tick - sec * s.data.sim.tickHz; }, B.enrageAfterSec + 1);
-  await page.waitForFunction(() => document.getElementById('bossname').textContent === 'ANGRY!');
+  await page.evaluate(sec => { const s = window.__game.sim; s.boss.born = s.tick - sec * s.data.sim.tickHz; }, B.squallAfterSec + 1);
+  await page.waitForFunction(() => document.getElementById('bossname').textContent === 'Storm! Losing hull!');
   await page.evaluate(() => { window.__game.sim.ship.hull = 0.001; window.__game.sim.boss.born -= 1e6; });
   await page.waitForFunction(() => [...document.querySelectorAll('[data-again]')].some(b => b.offsetParent));
   await page.evaluate(() => [...document.querySelectorAll('[data-again]')].find(b => b.offsetParent).click());

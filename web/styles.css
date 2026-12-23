@@ -182,7 +182,7 @@ canvas[hidden] { display: none !important; }
 
 /* The boss's hit points under the HUD readout. */
 #bosshud { display: flex; align-items: center; gap: 6px; margin-top: 4px; max-width: 460px; font-size: 12px; }
-#bosshud .mark { flex: none; display: grid; place-items: center; width: 28px; height: 26px; } /* the claw, or the angry face (BOSS-7) */
+#bosshud .mark { flex: none; display: grid; place-items: center; width: 28px; height: 26px; } /* the claw */
 #bosshud .life { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 #bosshud .life .bar { flex: none; align-self: stretch; box-sizing: border-box; height: 11px; }
 #bossname { line-height: 15px; padding: 0 1px; white-space: nowrap; }

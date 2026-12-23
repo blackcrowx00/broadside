@@ -31,10 +31,11 @@ import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
 import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
-import { inkMult } from './attacks.js';
+import { inkMult, updateWarnings } from './attacks.js';
+import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
 export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12 };
@@ -232,7 +233,7 @@ export function createRun(data, opts = {}) {
     s.leg = data.run.legs;
     refreshTerrain(s);
     s.legTick = toTicks(data, data.leg.durationSec) + age;
-    startBoss(s);
+    meetBoss(s);
     s.boss.born = s.tick - age;
   }
   return s;
@@ -462,7 +463,6 @@ const legTable = s => s.data.waves[`leg${s.leg}`]; // WAVE-10: every leg has its
 export const tickHz = s => s.data.sim.tickHz;
 function minuteOf(s) {
   const table = legTable(s), last = table.ratePerMin.length - 1;
-  if (s.phase === 'boss') return last; // BOSS-1: escorts use the leg's last-minute mix
   return Math.min(Math.floor(s.legTick / (60 * tickHz(s))), last);
 }
 
@@ -570,7 +570,7 @@ function spawner(s) {
     return;
   }
   if (!s.waves) return;
-  if (s.phase === 'storm') return; // STORM-1, FOE-15: no spawning (not even tuna) once the storm begins
+  if (s.phase === 'storm' || s.phase === 'boss') return; // STORM-1, FOE-15, BOSS-10: no spawning (not even tuna) once the storm or the boss comes
   const table = legTable(s);
   // WAVE-6, WAVE-5: elites at fixed leg times; one due in a lull waits for the surge. CAP-5: no caps.
   const at = table.elitesAtSec || [];
@@ -592,8 +592,7 @@ function spawner(s) {
     if (at) spawnFoe(s, type, at.x, at.y);
   }
   // WAVE-3: the spawn budget. CAP-4: a capped spawn is skipped, not saved.
-  // BOSS-1: in the boss fight, escorts at boss.escortRatePerSec from the leg's last-minute mix, under the caps.
-  s.budget += (s.phase === 'boss' ? d.boss.escortRatePerSec : rateNow(s)) / hz;
+  s.budget += rateNow(s) / hz;
   while (s.budget >= 1) {
     s.budget -= 1;
     if (capped(s)) { s.count.skipped++; continue; }
@@ -619,13 +618,13 @@ export function dropCrate(s, x, y) {
 
 // HEAL-2, HEAL-3: one crate at each whole multiple of flotsam.everySec on the leg
 // timer (not at 0), surges and lulls alike, never in a storm, and not on the tick
-// the storm begins (the storm comes first). On the last leg they keep coming
-// through the boss fight. HEAL-7: no cap stops one. It runs after the spawner, so
+// the storm or the boss comes (that comes first), nor in the boss fight (BOSS-10).
+// HEAL-7: no cap stops one. It runs after the spawner, so
 // a tuna due on the same tick draws from the sea stream first.
 function flotsamTick(s) {
   const d = s.data, hz = tickHz(s), ticks = Math.round(d.flotsam.everySec * hz);
-  if (s.phase === 'storm' || ticks <= 0 || s.legTick % ticks !== 0) return;
-  if (s.phase === 'waves' && s.leg < d.run.legs && s.legTick >= Math.round(d.leg.durationSec * hz)) return; // STORM-1 first
+  if (s.phase === 'storm' || s.phase === 'boss' || ticks <= 0 || s.legTick % ticks !== 0) return;
+  if (s.legTick >= Math.round(d.leg.durationSec * hz)) return; // STORM-1, BOSS-8 first
   const a = rand(s.rng.sea) * 2 * Math.PI; // HEAL-3: a direction, then a distance
   const r = d.flotsam.minDistPx + rand(s.rng.sea) * (d.flotsam.maxDistPx - d.flotsam.minDistPx);
   const x = s.ship.x + Math.cos(a) * r, y = s.ship.y + Math.sin(a) * r, o = pushOut(s, x, y, d.flotsam.radiusPx); // TERR-6
@@ -695,6 +694,7 @@ function moveShip(s, input) {
   let mx = Number(input && input.mx) || 0, my = Number(input && input.my) || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
+  if (s.boss && s.boss.phase === 'intro') mx = my = 0; // BOSS-8
   const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y) * inkMult(s); // TERR-3, KRAK-5
   let tvx = mx * top, tvy = my * top;
   // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
@@ -720,7 +720,8 @@ function moveShip(s, input) {
   }
   p.x += p.vx * dt; p.y += p.vy * dt;
   stopShip(s);
-  if (s.arena) { holdIn(s); return; } // WHIRL-13: no repairs in there
+  if (s.arena) { holdIn(s, s.arena); return; } // WHIRL-13: no repairs in there
+  if (s.boss) holdIn(s, s.boss.arena); // BOSS-9
   if (s.stats.hullRegenPerSec > 0 && p.hull > 0) p.hull = Math.min(p.maxHull, p.hull + s.stats.hullRegenPerSec * dt);
 }
 
@@ -732,6 +733,8 @@ function hurt(s, dmg, x, y) {
 
 // CREW-7: a hit (touch damage or a shot) after the Iron Figurehead's cut. The storm's damage isn't a hit.
 export const hitShip = (s, dmg, x, y) => hurt(s, dmg * s.stats.hitMult, x, y);
+// BOSS-13: the same for Fort Barnacle's own hits, which have a limit.
+export const hitByBoss = (s, dmg, x, y) => hurt(s, bossHit(s, dmg * s.stats.hitMult), x, y);
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
@@ -773,7 +776,7 @@ function spreadCrowd(s) {
 }
 
 // `kind` is the foe type (index into s.types) that fired it, for drawing.
-function fireFoeShot(s, x, y, ux, uy, def, kind) {
+export function fireFoeShot(s, x, y, ux, uy, def, kind) {
   const p = s.foeShots;
   if (p.n >= p.cap) return;
   const i = p.n++;
@@ -807,22 +810,10 @@ function updateBombs(s) {
 // How long the boss has been alive, in play ticks (0 with no boss). Whole ticks, so every edge is exact.
 export const bossAge = s => (s.boss ? s.tick - s.boss.born : 0);
 const toTicks = (data, sec) => Math.round(sec * data.sim.tickHz);
-// BOSS-4: is a boss this old (ticks) angry?
-export const bossAngry = (data, age) => age >= toTicks(data, data.boss.enrageAfterSec);
 // BOSS-6: the hull a second the squall takes at this boss age (ticks): 0, then one squallDamagePerSec more every squallStepSec.
 export function squallRate(data, age) {
   const b = data.boss, over = age - toTicks(data, b.squallAfterSec);
   return over < 0 ? 0 : b.squallDamagePerSec * (1 + Math.floor(over / toTicks(data, b.squallStepSec)));
-}
-
-// BOSS-3: volleyShots shots evenly spaced around the boss, the first straight at the ship.
-function bossVolley(s, x, y, ux, uy, def, mult, kind) {
-  const a0 = Math.atan2(uy, ux), shot = { shotSpeedPxPerSec: def.shotSpeedPxPerSec, shotRangePx: def.shotRangePx, shotDamage: def.shotDamage * mult, shotRadiusPx: def.shotRadiusPx };
-  for (let k = 0; k < def.volleyShots; k++) {
-    const a = a0 + k * 2 * Math.PI / def.volleyShots;
-    fireFoeShot(s, x, y, Math.cos(a), Math.sin(a), shot, kind);
-  }
-  emit(s, EV.VOLLEY, x, y);
 }
 
 // FOE-19: which way a gull flies. act: 0 looking for gems, 1 making off. aux: the XP it
@@ -960,12 +951,10 @@ function updateFoes(s) {
         vx = hx * f.spd[i]; vy = hy * f.spd[i];
         break;
       }
-      case MOVE.boss: { // BOSS-2 to BOSS-4: chase, a ring of shots every volleySec, angry from enrageAfterSec
-        const angry = bossAngry(d, bossAge(s)), hit = angry ? def.enrageDamageMult : 1;
-        f.spd[i] = def.speedPxPerSec * (angry ? def.enrageSpeedMult : 1); f.dmg[i] = def.touchDamage * hit;
-        vx = ux * f.spd[i]; vy = uy * f.spd[i];
-        f.aux[i] += dt;
-        if (f.aux[i] >= (angry ? def.enrageVolleySec : def.volleySec) - EPS) { bossVolley(s, x, y, ux, uy, def, hit, f.type[i]); f.aux[i] = 0; }
+      case MOVE.boss: { // BOSS-12: fort.js says what it does (one a test placed alone just chases)
+        if (!s.boss) { vx = ux * f.spd[i]; vy = uy * f.spd[i]; break; }
+        [vx, vy] = bossMind(s, i, ux, uy);
+        harmless = bossHarmless(s); clamp = !bossRushing(s); s.pushX[i] = 0; s.pushY[i] = 0;
         break;
       }
       case MOVE.fixed: // KRAK-1: it stays where it rose; under water it can't touch the ship
@@ -1004,7 +993,7 @@ function updateFoes(s) {
     const reach = f.r[i] + R;
     // FOE-3, FOE-4: touch damage, at most once per touchCooldownSec for each foe.
     if (nd <= reach + slack && f.dmg[i] > 0 && f.touchCd[i] <= EPS) {
-      hitShip(s, f.dmg[i], p.x, p.y);
+      if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else hitShip(s, f.dmg[i], p.x, p.y);
       f.touchCd[i] = d.foe.touchCooldownSec;
       if (ram) ramFoe(s, ram, i);
       if (def.explodes) f.hp[i] = 0;
@@ -1018,7 +1007,7 @@ function updateFoes(s) {
   }
   const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
   if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
-  if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
+  if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); if (s.boss) holdIn(s, s.boss.arena); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
 }
 
 // --- Cannons (GUN-1, GUN-3) -------------------------------------------------
@@ -1307,8 +1296,8 @@ function updateFoeShots(s) {
     fs.left[i] -= Math.hypot(sx, sy);
     const reach = fs.r[i] + R;
     const dx = fs.x[i] - p.x, dy = fs.y[i] - p.y;
-    if (dx * dx + dy * dy <= reach * reach) { hitShip(s, fs.dmg[i], fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
-    if (fs.left[i] <= EPS || solidAt(s, fs.x[i], fs.y[i], 0)) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
+    if (dx * dx + dy * dy <= reach * reach) { (s.boss && s.defs[fs.kind[i]].move === 'boss' ? hitByBoss : hitShip)(s, fs.dmg[i], fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
+    if (fs.left[i] <= EPS || solidAt(s, fs.x[i], fs.y[i], 0) || outsideArena(s, fs.x[i], fs.y[i])) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
   }
 }
 
@@ -1513,16 +1502,20 @@ function endLeg(s) {
 
 // --- The boss (BOSS rules) ----------------------------------------------------
 
-// BOSS-1: on the last leg the boss comes instead of a storm; normal waves stop (escorts follow).
-function startBoss(s) {
+// BOSS-1: on the last leg the boss comes instead of a storm. The fight itself is in fort.js.
+function meetBoss(s) {
   closeWhirl(s); // WHIRL-3
-  s.phase = 'boss';
-  s.pendingElites = 0;
-  s.budget = 0;
-  const [x, y] = ringPoint(s);
-  const uid = spawnFoe(s, s.data.boss.id, x, y); // BOSS-5: no cap stops it
-  s.boss = { uid, maxHp: s.data.boss.hp, born: s.tick }; // its age counts play ticks from here (bossAge)
-  emit(s, EV.BOSS, x, y);
+  startBoss(s);
+}
+
+// BOSS-8: foes go with no drops, and everything afloat is the ship's at once, with its level-ups and chests.
+export function collectSea(s) {
+  const p = s.ship;
+  s.foes.n = 0;
+  openCrates(s, true);
+  for (const pool of [s.gems, s.coins, s.packs, s.chests]) for (let i = 0; i < pool.n; i++) { pool.x[i] = p.x; pool.y[i] = p.y; pool.pull[i] = 1; }
+  pickups(s);
+  levelUps(s);
 }
 
 // BOSS-6: like the storm's, this damage is not a hit (CREW-7). It has no HURT event: that would
@@ -1767,13 +1760,14 @@ export function step(s, input) {
   s.tick++;
   if (sea) s.legTick++;
   for (const g of s.guns) s.dmgTicks[g.code]++; // RUN-9: time each weapon was aboard
-  if (sea) refreshTerrain(s);
+  if (sea && !s.boss) refreshTerrain(s); // BOSS-9: open water in the arena
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
   if (sea) { spawner(s); flotsamTick(s); }
   updateFoes(s);
   if (s.phase === 'waves') updateWhirl(s);
   if (!sea) updateArena(s);
+  if (s.boss) updateWarnings(s);
   fireGuns(s);
   updateShots(s);
   updateKegs(s);
@@ -1795,7 +1789,7 @@ export function step(s, input) {
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
   if (s.phase === 'waves' && s.legTick >= Math.round(d.leg.durationSec * tickHz(s))) {
-    if (s.leg < d.run.legs) startStorm(s); else startBoss(s);
+    if (s.leg < d.run.legs) startStorm(s); else meetBoss(s);
   } else if (s.phase === 'storm' && Math.hypot(s.ship.x - s.storm.bx, s.ship.y - s.storm.by) <= d.storm.buoyRadiusPx) endLeg(s); // STORM-6
   // CHEST-4: play pauses for a reveal (a level-up waits behind it); LVL-1: then the picker. A leg
   // that just ended at the buoy shows them first, then goes to port (PORT-1).
@@ -1831,8 +1825,9 @@ export function fingerprint(s) {
   for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) mix(c.level);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
-  for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.boss ? s.boss.uid : 0, s.boss ? s.boss.born : 0, s.mode.length]) mix(v);
+  for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
   mixWhirl(s, mix);
+  mixBoss(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

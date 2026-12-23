@@ -1,4 +1,4 @@
-// Boss: Fort Barnacle, 56 x 56, 4 frames.
+// Boss: Fort Barnacle, 56 x 56, 4 frames, in three looks: whole, cracked, and broken open (BOSS-19).
 // Pass 2 redraw: one creature, not a tower on a crab. The hermit crab's shell
 // IS the fort: a spiral of stonework whorls that winds up to a little
 // watchtower, with battlements along its ridge and cannons in its sides. The
@@ -27,7 +27,7 @@ function masonry(cx, cy) {
   };
 }
 
-function shellParts(bob) {
+function shellParts(bob, stage) {
   const P = [];
   const Y = bob;
   // the whorls, biggest at the front, winding up and back to the left
@@ -46,12 +46,14 @@ function shellParts(bob) {
       return masonry(24, 30 + Y)(x, y, hit);
     },
   }));
-  // the watchtower at the tip of the spiral
+  // the watchtower at the tip of the spiral (it falls at the last stage, BOSS-19)
+  if (stage < 2) {
   P.push(tube('tower', [15, 13 + Y, -2], [15, 6 + Y, -2], 3.4, 3.2, STONE, { paint: masonry(15, 10 + Y) }));
   P.push(ell('towertop', [15, 6 + Y, -2], [3.2, 1.3, 1], ['M', 'm'], { bias: 2 }));
   for (const mx of [12.5, 15, 17.5]) P.push(tube('merlon', [mx, 6 + Y, 0], [mx, 4 + Y, 0], 0.9, 0.9, STONE, { bias: 0.5 }));
+  }
   // battlements along the ridge of the big whorl
-  for (const mx of [26, 31, 36, 41]) {
+  for (const mx of [[26, 31, 36, 41], [26, 31, 41], [31]][stage]) {
     const top = W0.c[1] - W0.r[1] * Math.sqrt(Math.max(0, 1 - ((mx - W0.c[0]) / W0.r[0]) ** 2));
     P.push(tube('merlon', [mx, top + 2.4, 6], [mx, top - 1.4, 6], 1.5, 1.4, STONE));
   }
@@ -103,18 +105,23 @@ const POSES = [
   { bob: 0, look: -1, eyeUp: 0, legs: 1, big: { x: 39, y: 41, open: 1.2 }, small: { x: 21, y: 44, open: 0.6 } },
 ];
 
-export function boss() {
+// Cracks by stage: each a line of points down the stone; at the last one a fire shows through them.
+const CRACKS = [[[34, 26], [32, 28], [34, 30], [31, 33]], [[14, 22], [17, 24], [15, 27], [18, 30]], [[43, 32], [40, 34], [42, 37], [39, 40]], [[20, 32], [17, 35], [20, 37], [16, 41]], [[13, 14], [16, 16], [14, 18], [17, 20]], [[27, 27], [25, 30], [28, 32]]];
+
+export function boss(stage = 0) {
   return POSES.map((pose, f) => {
-    const { P } = shellParts(pose.bob);
+    const { P } = shellParts(pose.bob, stage);
     P.push(...crabParts(pose, pose.bob));
     const S = sculpt(56, 56, P, { water: WL });
     const g = finish(S, { lines: { w0: 'm', w1: 'm', w2: 'm', tower: 'm', merlon: 'm', body: 'r', claw: 'r', claw2: 'r', arm: 'r', leg: 'r', stalk: 'r' }, gap: 1.2, noLine: ['towertop'] });
     const Y = pose.bob;
     // the flag on the watchtower: the pole, then a pennant that flaps
-    for (let y = 0; y <= 3 + Y; y++) set(g, 15, y, 'd');
     const flap = f % 2;
+    if (stage < 2) {
+    for (let y = 0; y <= 3 + Y; y++) set(g, 15, y, 'd');
     for (const [x, y] of [[16, 0], [17, 0], [18, 0], [19, flap], [16, 1], [17, 1], [18, 1], [19, 1 + flap], [20, 1 + flap], [16, 2], [17, 2]]) set(g, x, y, 'R');
     set(g, 16, 0, 'q'); set(g, 17, 0, 'q');
+    }
     // arrow slits in the stone
     for (const [x, y] of [[15, 9], [15, 10], [23, 20], [23, 21], [12, 33], [12, 34]]) set(g, x, y + Y, 'O');
     // barnacles on the stone and on the claws: one cluster shape, light on the top left
@@ -131,6 +138,16 @@ export function boss() {
       const here = get(g, xx, yy);
       if (here === '.' || here === 'O' || here === 'o') continue;
       set(g, xx, yy, i < 2 ? 'V' : i < len - 2 ? 'v' : 'G');
+    }
+    for (const line of CRACKS.slice(0, [0, 3, 6][stage])) for (let k = 1; k < line.length; k++) {
+      const [x0, y0] = line[k - 1], [x1, y1] = line[k], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let j = 0; j <= n; j++) {
+        const x = Math.round(x0 + (x1 - x0) * j / n), y = Math.round(y0 + (y1 - y0) * j / n) + Y;
+        if (!'mMnNEVvG'.includes(get(g, x, y)) || get(g, x, y) === '.') continue;
+        set(g, x, y, stage < 2 ? 'O' : (j + k + f) % 3 ? 'f' : 'F');
+        if ('mMnN'.includes(get(g, x + 1, y))) set(g, x + 1, y, 'O');
+        if ('mMnN'.includes(get(g, x - 1, y))) set(g, x - 1, y, stage < 2 ? 'E' : 'O'); // a lit edge, so the crack stands out
+      }
     }
     // foam where the boss meets the sea
     for (let x = 0; x < 56; x++) if (get(g, x, WL) === '.' && get(g, x, WL - 1) !== '.') set(g, x, WL, (x + f) % 3 ? 'L' : 'a');

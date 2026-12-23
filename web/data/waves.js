@@ -35,7 +35,7 @@ export const waves = {
       { raider: 34, shark: 17, crab: 10, fireShip: 15, squid: 4, sloop: 12, ghostShip: 3, drummer: 2, barge: 3 },
       { raider: 26, shark: 17, crab: 8, fireShip: 20, squid: 2, mermaid: 4, sloop: 12, whale: 1, ghostShip: 3, drummer: 3, barge: 4 },
       { raider: 20, shark: 17, crab: 8, fireShip: 22, squid: 3, mermaid: 5, sloop: 13, whale: 1, ghostShip: 3, drummer: 3, barge: 5 },
-      { raider: 15, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1, ghostShip: 3, drummer: 3, barge: 5 }, // and the boss's escorts (BOSS-1)
+      { raider: 15, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1, ghostShip: 3, drummer: 3, barge: 5 },
     ],
     elitesAtSec: [70, 200],
     elite: 'seaSerpent',

@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.3: swords and gear in the cave (2026-12-23)
+
+- **Three real swords.** Every trip starts with the Rusty Cutlass. The Steel Sabre waits from level 10 and the Kraken's Tooth from level 20, in the first chest you open there.
+- **You see your sword** in the pirate's hand, resting and swinging.
+- **Gear in the other chests:** boots, a coat, a powder pouch and a lucky charm. They last for the trip, and each can be found up to three times. Pause to see what you have.
+
 ### 0.7.2: 25 levels of caves (2026-12-23)
 
 - **The cave goes down 25 levels now,** through five places: the Sandy Caves, the Mossy Grotto, the Crypt, the Crystal Halls and the Fire Deep. Foes get tougher all the way, and swords go up to level 10.

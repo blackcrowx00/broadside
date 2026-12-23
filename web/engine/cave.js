@@ -17,7 +17,7 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
     data, seed: seed >>> 0, hz: data.sim.tickHz, god, gun, mode: 'walk', ending: '', tick: 0, uid: 0,
     loot: makeRng(streamSeed(seed, 'cave loot')), mind: makeRng(streamSeed(seed, 'cave foes')),
     me: { x: 0, y: 0, r: data.foot.radiusPx, hp: C.health, maxHp: C.health, face: Math.PI / 2, moving: false, swingAt: -99, swingFace: 0, hurtAt: -999, firedAt: -999 },
-    sword: 1, shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, deepest: 0, ev: [],
+    sword: 1, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, deepest: 0, ev: [],
   };
   arrive(s, Math.min(Math.max(level | 0, 1), C.levels));
   return s;
@@ -66,8 +66,8 @@ const over = (s, ending) => { s.mode = 'over'; s.ending = ending; };
 
 // CAVE-12: what a finished trip brought up. Nothing unless you climbed out.
 export function caveResults(s) {
-  const out = s.ending === 'out';
-  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : 0, treasure: s.treasure, sword: s.sword, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
+  const out = s.ending === 'out', C = s.data.cave;
+  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : 0, treasure: s.treasure, sword: C.swords[s.sword - 1].name, gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
 }
 
 export function caveStep(s, input) {
@@ -87,7 +87,7 @@ export function caveStep(s, input) {
 }
 
 function walk(s, { mx = 0, my = 0 }) {
-  const m = s.me, d = Math.hypot(mx, my), v = s.data.foot.speedPxPerSec / s.hz / Math.max(1, d);
+  const m = s.me, d = Math.hypot(mx, my), v = s.data.foot.speedPxPerSec * (1 + s.gear.boots * s.data.cave.gear.boots.pct / 100) / s.hz / Math.max(1, d);
   m.moving = d > 0;
   if (!(d > 0)) return;
   m.face = Math.atan2(my, mx);
@@ -96,7 +96,7 @@ function walk(s, { mx = 0, my = 0 }) {
 
 // CAVE-5: the sword swings by itself at a foe in reach on any side, or at something to smash ahead.
 function swing(s) {
-  const m = s.me, W = s.data.cave.sword;
+  const m = s.me, W = s.data.cave.swords[s.sword - 1];
   if (s.tick - m.swingAt < ticks(s, W.everySec)) return;
   let at = null, near = Infinity;
   for (const f of s.foes) {
@@ -108,7 +108,7 @@ function swing(s) {
     if (d <= W.reachPx && d < near && turnBetween(Math.atan2(y - m.y, x - m.x), m.face) < 1.1) { near = d; at = [x, y]; }
   }
   if (!at) return;
-  const face = Math.atan2(at[1] - m.y, at[0] - m.x), half = W.arcDeg * Math.PI / 360, dmg = W.damage[s.sword - 1];
+  const face = Math.atan2(at[1] - m.y, at[0] - m.x), half = W.arcDeg * Math.PI / 360, dmg = W.damage;
   m.swingAt = s.tick; m.swingFace = face;
   say(s, 'swing', m.x, m.y, { face });
   const inArc = (x, y, r) => Math.hypot(x - m.x, y - m.y) - r <= W.reachPx && turnBetween(Math.atan2(y - m.y, x - m.x), face) <= half;
@@ -197,7 +197,7 @@ function hitThing(s, o, damage) {
 
 function drop(s, from, x, y) {
   const C = s.data.cave;
-  let roll = rand(s.loot) * 100;
+  let roll = rand(s.loot) * 100 / (1 + s.gear.charm * C.gear.charm.pct / 100);
   for (const [kind, pct] of Object.entries(C.drops[from])) {
     roll -= pct;
     if (roll < 0) { s.drops.push({ kind, x, y, n: kind === 'gold' ? s.is.goldEach : 0, at: s.tick }); return; }
@@ -227,8 +227,9 @@ function hurtMe(s, damage) {
   const m = s.me;
   if (s.tick - m.hurtAt < ticks(s, s.data.cave.safeSec)) return; // CAVE-4
   m.hurtAt = s.tick;
-  if (!s.god) m.hp -= damage;
-  say(s, 'ouch', m.x, m.y, { n: damage });
+  const n = Math.max(1, Math.round(damage * (1 - s.gear.coat * s.data.cave.gear.coat.pct / 100))); // CAVE-16
+  if (!s.god) m.hp -= n;
+  say(s, 'ouch', m.x, m.y, { n });
 }
 
 // CAVE-9: crabs scuttle, slimes hop, snakes strike and skeletons throw; strikes and throws show first.
@@ -292,12 +293,12 @@ function pickUp(s) {
   for (const o of s.drops) {
     const d = Math.hypot(m.x - o.x, m.y - o.y);
     if (s.tick - o.at < ticks(s, 0.25) || d > C.pickupPx) continue;
-    if ((C.heals[o.kind] && m.hp >= m.maxHp) || (o.kind === 'powder' && s.shots >= C.shotsMax)) continue; // it waits for you
+    if ((C.heals[o.kind] && m.hp >= m.maxHp) || (o.kind === 'powder' && s.shots >= shotsMost(s))) continue; // it waits for you
     if (d > 6) { o.x += (m.x - o.x) / d * 2.4; o.y += (m.y - o.y) / d * 2.4; continue; }
     o.got = true;
     if (o.kind === 'gold') s.gold += o.n;
     else if (C.heals[o.kind]) m.hp = Math.min(m.maxHp, m.hp + C.heals[o.kind]);
-    else s.shots = Math.min(C.shotsMax, s.shots + C.powderShots);
+    else s.shots = Math.min(shotsMost(s), s.shots + C.powderShots);
     say(s, 'got', m.x, m.y, { kind: o.kind });
   }
   s.drops = s.drops.filter(o => !o.got);
@@ -306,6 +307,8 @@ function pickUp(s) {
   if (Math.hypot(x - m.x, y - m.y) <= 12) openChest(s, x, y);
 }
 
+export const shotsMost = s => s.data.cave.shotsMax + s.gear.pouch * s.data.cave.gear.pouch.shots;
+
 // CAVE-11: a small prize on the way down, the treasure at the bottom.
 function openChest(s, x, y) {
   const C = s.data.cave;
@@ -313,11 +316,12 @@ function openChest(s, x, y) {
   let prize;
   if (s.level === C.levels) { prize = 'treasure'; s.gold += C.treasureGold; s.treasure = true; }
   else {
-    prize = pickWeighted(s.loot, C.chest.mix);
-    if (prize === 'sword' && s.sword >= C.sword.damage.length) prize = 'health';
-    if (prize === 'sword') s.sword++;
-    else if (prize === 'health') { s.me.maxHp += C.chest.maxHealth; s.me.hp = Math.min(s.me.maxHp, s.me.hp + C.chest.maxHealth * 2); }
-    else s.shots = C.shotsMax;
+    const due = C.swords.filter(w => w.level <= s.level).length; // CAVE-15: a fall past its level doesn't lose it
+    if (due > s.sword) { prize = 'sword'; s.sword = due; }
+    else prize = pickWeighted(s.loot, Object.fromEntries(Object.entries(C.chest.mix).filter(([k]) => !C.gear[k] || s.gear[k] < C.gear[k].most)));
+    if (C.gear[prize]) s.gear[prize]++;
+    if (prize === 'health') { s.me.maxHp += C.chest.maxHealth; s.me.hp = Math.min(s.me.maxHp, s.me.hp + C.chest.maxHealth * 2); }
+    else if (prize === 'pouch') s.shots = shotsMost(s);
   }
   s.chest.prize = prize;
   say(s, 'chest', x, y, { prize });

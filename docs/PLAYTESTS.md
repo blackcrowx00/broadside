@@ -2,6 +2,10 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: swords and gear (0.7.3)
+
+By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 37 came out with the treasure with the Swivel Gun, 36 with Grapeshot and 49 with the Powder Keg, in about 4:50. None got stuck. That is a little easier than 0.7.2 (about half). Not tried on a real iPhone.
+
 ## 2026-12-23: the cave to 25 levels (0.7.2)
 
 By Corvin, the cave bot, 80 trips with each gun (seeds 1 to 80). It knows where the chests are and never gets lost, so a person takes several times as long.

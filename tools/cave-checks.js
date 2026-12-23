@@ -118,6 +118,16 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
       [c.me.x, c.me.y] = at; return out;
     });
     ok(clear.every(Boolean), `${w} x ${h}: the pirate is mid-screen in every corner ${clear}`);
+    // Each sword is in the pirate's hand (CAVE-15): its own colours show around them.
+    const blades = await page.evaluate(async () => {
+      const c = window.__game.cave, out = [], was = c.sword, face = c.me.face; c.me.face = 0; c.me.swingAt = -999;
+      const near = () => { const g = document.getElementById('game'), p = g.getContext('2d').getImageData(g.width / 2 - 60, g.height / 2 - 90, 120, 140).data, n = {}; for (let i = 0; i < p.length; i += 4) { const k = `${p[i]},${p[i + 1]},${p[i + 2]}`; n[k] = (n[k] || 0) + 1; } return n; };
+      const seen = [];
+      for (const k of [1, 2, 3]) { c.sword = k; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); seen.push(JSON.stringify(near())); }
+      c.sword = was; c.me.face = face; return new Set(seen).size;
+    });
+    ok(blades === 3, `${w} x ${h}: each of the three swords looks different in the hand (${blades})`);
+    await page.evaluate(() => { const c = window.__game.cave; c.sword = 3; for (const k in c.gear) c.gear[k] = 3; });
     for (const [id, open] of [['cavestart', 'caveStart'], ['caveask', 'caveAsk'], ['cavepause', 'cavePaused'], ['caveover', 'caveOver']]) {
       await page.evaluate(m => { window.__game.flow.mode = m; }, open);
       await page.waitForSelector(`#${id}:not([hidden])`);

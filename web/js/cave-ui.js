@@ -7,7 +7,7 @@ import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, caveSays, askWords, caveResultWords } from './cave.js';
+import { nearWords, caveSays, askWords, gearWords, caveResultWords } from './cave.js';
 import { setIcon } from './icons.js';
 
 const SAY_SEC = 2.6;
@@ -72,7 +72,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     text('cavehpno', `${Math.ceil(m.hp)}/${m.maxHp}`);
     text('cavelevel', `Level ${s.level} of ${data.cave.levels}`);
     text('cavegold', `${s.gold}`);
-    text('cavesword', `Sword ${s.sword}`);
+    text('cavesword', data.cave.swords[s.sword - 1].name);
     text('caveshots', `${s.shots} left`);
     $('cavefire').classList.toggle('empty', s.shots <= 0);
     $('cavedo').hidden = !near;
@@ -101,6 +101,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
       const walking = mode === 'cave';
       $('cavehud').hidden = !(walking || mode === 'caveAsk' || mode === 'cavePaused');
       $('cavefire').hidden = !walking;
+      if (mode === 'cavePaused') $('cavegear').textContent = [data.cave.swords[s.sword - 1].name, gearWords(data, s.gear)].filter(Boolean).join(' · ');
       if (!walking) { $('cavedo').hidden = true; held = false; }
       if (walking && document.activeElement) document.activeElement.blur(); // so Space fires, not the last button
       if (mode === 'caveStart' || mode === 'caveAsk' || mode === 'cavePaused' || mode === 'caveOver') focusFirst({ caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' }[mode]);

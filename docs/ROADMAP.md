@@ -121,12 +121,12 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.0 Three foes: Ghost Ship, Thieving Gull, Moon Jelly (FOE-18 to FOE-20; branch `agent/tern/ghost-gull-jelly`).
       Also from the owner's 0.3.3 playtest: turning keeps speed (MOVE-11), 4 buys a port (SHOP-7).
 - [x] 0.4.1 Four foes: War Drummer, Bomb Barge, Snapper Turtle, Crab Nest (FOE-21 to FOE-24; branch `agent/tern/four-foes`).
-- [ ] 0.4.2 The boss fight, rebuilt for Fort Barnacle (the owner, 2026-12-22). Skua writes the rules first:
+- [x] 0.4.2 The whirlpool, with the Kraken as its first boss, and the round arena and boss attacks the next fight will share (WHIRL and KRAK rules; branch `agent/tern/whirlpool`). Fort Barnacle stays the last boss.
+- [ ] 0.4.3 The boss fight, rebuilt for Fort Barnacle (the owner, 2026-12-22). Rules, ready to build: `docs/fort-barnacle-rules.md`. In short:
   - Its own arena: a short "the boss is here" moment, then the ship and the boss alone in a round pool ringed by storm, with no leftover foes.
   - Each attack shows on the water first (a red lane, circle or ring), then lands, then leaves a gap to hit back.
   - Attacks: a charge down a lit lane; claw slams in lit circles; the ring of shots it has now, with a gap to sail through; a turning spiral of shots; a call for a few crabs.
   - Three stages by health left: more attacks and shorter gaps as it weakens. BOSS-4 (angry) and BOSS-6 (squall) are looked at again then.
-- [ ] 0.4.3 The whirlpool, with the Kraken as its first boss, on the same arena and attack system (the owner, 2026-12-22). Rules draft: `docs/whirlpool-rules.md`. Fort Barnacle stays the last boss.
 - [ ] Then the Ghost Admiral (may become Davy Jones), as a whirlpool boss.
 - [ ] 0.4.4 Schooner, Bomb Ketch and ship levels.
 - [ ] 0.4.5 Junkyard Raft, Turtle Ship and more Shipyard ranks.

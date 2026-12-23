@@ -9,6 +9,7 @@ import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK } from './fleet.js
 import * as E from './enemies.js';
 import * as C from './creatures.js';
 import { boss } from './boss.js';
+import * as K from './kraken.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
 import * as I3 from './icons.js';
@@ -162,6 +163,10 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
 
 writeFile('boss.js', 'Bosses.', [
   ['fortBarnacle', { w: 56, h: 56, anchor: [28, 52], fps: 3, frames: boss() }, 'Fort Barnacle, 56 x 56: a giant hermit crab whose shell is a spiral stone fort. Idle, claws up, looks right, looks left.'],
+  ['whirlpool', { w: 88, h: 88, anchor: [44, 44], fps: 9, frames: K.whirlpool() }, 'The whirlpool, 88 x 88 (WHIRL-2).'],
+  ['krakenHead', { w: 64, h: 56, anchor: [32, 42], fps: 4, frames: K.krakenHead() }, "The Kraken's head, 64 x 56 (KRAK-4)."],
+  ['krakenArm', { w: 30, h: 46, anchor: [14, 38], fps: 5, frames: K.krakenArm() }, "A Kraken arm standing up, 30 x 46 (KRAK-1)."],
+  ...[6, 4.5, 3, 2].map((r, i) => { const { n, frames } = K.armPiece(r); return [`armPiece${i}`, { w: n, h: n, anchor: [n >> 1, n >> 1], fps: 1, frames }, `A piece of an arm lying on the water, ${i ? 'thinner' : 'the thickest'} (KRAK-2).`]; }),
 ]);
 
 writeFile('pickups.js', 'Pickups.', [

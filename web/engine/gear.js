@@ -247,5 +247,5 @@ export function stormBolt(s, g) {
       g.timer = g.boltSec;
     } else g.timer = 0;
   }
-  if (--g.gatherIn <= 0) { s.gems.pull.fill(1, 0, s.gems.n); g.gatherIn = ticksOf(s, g.gatherSec); }
+  if (!s.arena && --g.gatherIn <= 0) { s.gems.pull.fill(1, 0, s.gems.n); g.gatherIn = ticksOf(s, g.gatherSec); }
 }

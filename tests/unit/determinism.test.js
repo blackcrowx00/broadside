@@ -54,7 +54,8 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
 
 test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, a full-length leg 1 on the real data)', () => {
   // The real 270 s leg 1: wave minutes 1 to 4, surges and lulls, elites and tuna.
-  const maxTicks = DATA.leg.durationSec * DATA.sim.tickHz + 10;
+  // The leg timer waits during a whirlpool fight (WHIRL-9), so there is time for one on top.
+  const maxTicks = (DATA.leg.durationSec + DATA.whirl.fightSec) * DATA.sim.tickHz + 10;
   for (const seed of [1, 2, 3, 42, 9001]) {
     const a = botRun(seed, maxTicks, DATA), b = botRun(seed, maxTicks, DATA);
     assert.ok(a.mode === 'over' || a.leg > 1 || a.legTick >= DATA.leg.durationSec * DATA.sim.tickHz,
@@ -88,15 +89,16 @@ test('DET-2 the fingerprint sees the evolutions\' own state: gather and ram cloc
   sees(flare, 'star', () => { flare.flares.star[0] += 1; });
 });
 
-test('DET-3 three streams (sea, loot, tavern) seeded from the run seed and the stream name', () => {
+test('DET-3 WHIRL-19 four streams (sea, loot, tavern, whirl) seeded from the run seed and the stream name', () => {
   const s = run(null, { seed: 7 });
-  assert.deepEqual(Object.keys(s.rng).sort(), ['loot', 'sea', 'tavern']);
-  const seeds = ['sea', 'loot', 'tavern'].map(n => streamSeed(7, n));
-  assert.equal(new Set(seeds).size, 3, 'each stream has its own seed');
+  assert.deepEqual(Object.keys(s.rng).sort(), ['loot', 'sea', 'tavern', 'whirl']);
+  const seeds = ['sea', 'loot', 'tavern', 'whirl'].map(n => streamSeed(7, n));
+  assert.equal(new Set(seeds).size, 4, 'each stream has its own seed');
   assert.notEqual(streamSeed(7, 'sea'), streamSeed(8, 'sea'), 'the run seed changes the stream');
   assert.equal(s.rng.sea.s, streamSeed(7, 'sea'));
   assert.equal(s.rng.loot.s, streamSeed(7, 'loot'));
   assert.equal(s.rng.tavern.s, streamSeed(7, 'tavern'));
+  assert.equal(run(d => { d.whirl.enabled = false; }, { seed: 7 }).rng.whirl.s, streamSeed(7, 'whirl'));
 });
 
 test('DET-4 drawing more numbers from one stream never changes another stream', () => {

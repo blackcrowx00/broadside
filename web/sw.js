@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -37,17 +37,21 @@ const FILES = [
   'data/terrain.js',
   'data/waves.js',
   'data/weapons.js',
+  'data/whirl.js',
   'data/xp.js',
   'engine/arms.js',
+  'engine/attacks.js',
   'engine/bot.js',
   'engine/gear.js',
   'engine/grid.js',
   'engine/hulls.js',
+  'engine/kraken.js',
   'engine/rng.js',
   'engine/shipyard.js',
   'engine/sim.js',
   'engine/tavern.js',
   'engine/terrain.js',
+  'engine/whirl.js',
   'index.html',
   'js/chest.js',
   'js/flow.js',

@@ -30,10 +30,10 @@ const PHONES = [
   { name: 'iPhone 15', width: 852, height: 393, dsf: 3, safe: [59, 59, 0, 21] },
   { name: 'iPhone 15 Pro Max', width: 932, height: 430, dsf: 3, safe: [59, 59, 0, 21] },
 ];
-// The busiest spell of 60 leg 3 starts, looked for in Chromium itself on balance pass 2's numbers
-// (docs/PLAYTESTS.md, "Playing the Content build"): 25% to 29% covered, about 235 foes. New numbers
+// The busiest spell of 32 leg 3 starts at sea (not in a whirlpool's arena), looked for in Node on
+// 0.4.2's numbers: at least 22% covered for 6 s, about 237 foes. New numbers
 // change every run, so the check below fails if this screen is no longer busy: then pick a new seed.
-const BUSY = { seed: 40595, leg: 3, sec: 104, minFoes: 150 };
+const BUSY = { seed: 40595, leg: 3, sec: 197, minFoes: 150 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let server, browser, base;

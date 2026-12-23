@@ -24,7 +24,7 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14 };
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
 const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
@@ -81,7 +81,7 @@ export function createRenderer(canvas, data) {
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
     return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
-      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u],
+      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], ink: PALETTES[name].colors[LEGEND.O],
       shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
   };
   // Every sprite a leg can draw, to paint ahead. A sprite drawn below belongs in this list
@@ -105,6 +105,7 @@ export function createRenderer(canvas, data) {
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.angry, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
+  for (const spr of [BOSS.whirlpool, ...ARM_PIECES]) need(spr); // WHIRL-2, KRAK-2
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
@@ -174,6 +175,7 @@ export function createRenderer(canvas, data) {
       else if (t === EV.BOLT) pushFx(FX.BOLT, ev.x[i], ev.y[i]);
       else if (t === EV.WHIP) pushFx(FX.WHIP, ev.x[i], ev.y[i], ev.v[i]);
       else if (t === EV.STAR) pushFx(FX.STAR, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.SLAM) { shake = Math.max(shake, 0.12); pushFx(FX.SPLASH, ev.x[i], ev.y[i]); }
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
     ev.n = 0;
@@ -221,6 +223,9 @@ export function createRenderer(canvas, data) {
       if (t.x + far < camX || t.x - far > camX + bufW || t.y + far < camY || t.y - far > camY + bufH) continue;
       for (const q of layout(t)) bank.draw(b, q.spr, q.spr.frames[q.sway ? q.at + Math.floor(time * q.spr.fps + q.sway) % 2 : q.at < 0 ? bank.frameAt(q.spr, time) : q.at], t.x + q.x, t.y + q.y);
     }
+
+    if (s.whirl && s.whirl.open) drawWhirl(s.whirl);
+    if (s.arena) drawInk(s);
 
     // Signal Flares' burning patches (GUN-17) lie on the water, under everything afloat; then each burns out.
     const fl = s.flares;
@@ -279,6 +284,8 @@ export function createRenderer(canvas, data) {
       b.globalAlpha = 1; ring(bm.x[i], bm.y[i], bm.r[i], 2);
     }
 
+    for (const w of s.warns) drawWarning(w); // attacks.js
+
     // Foes, back to front.
     const f = s.foes;
     let n = 0;
@@ -295,6 +302,7 @@ export function createRenderer(canvas, data) {
       drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
     const drawFoe = i => {
+      if (f.mv[i] === MOVE.fixed && f.aux[i] === 2 && f.hp[i] > 0) { drawDownArm(s, i); return; } // KRAK-2
       const spr = (f.mv[i] === MOVE.shell && f.act[i] && shutSprites[f.type[i]]) || foeSprites[f.type[i]];
       const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
       const t = (stopped ? 0 : time) + (f.uid[i] % 7) * 0.13;
@@ -369,6 +377,7 @@ export function createRenderer(canvas, data) {
 
     // The storm wall (STORM-4): everything behind the line is under the storm.
     if (s.storm) drawStorm(s.storm, camX, camY);
+    if (s.arena) drawArenaWall(s.arena, camX, camY);
 
     // Flashes and hit sparks on top.
     for (let i = 0; i < fx.n; i++) {
@@ -418,11 +427,13 @@ export function createRenderer(canvas, data) {
     }
 
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
-    if (s.storm && s.mode !== 'over') {
+    // The same arrow points to an open whirlpool (WHIRL-2).
+    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : null;
+    if (goal && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
       const k = dpr / scale; // game px per CSS px
       const a = buoyArrow({ w: canvas.width / scale, h: canvas.height / scale, cx: p.x - camX, cy: p.y - camY,
-        bx: s.storm.bx - camX, by: s.storm.by - camY, safe: safe.map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
+        bx: goal.x - camX, by: goal.y - camY, safe: safe.map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
       if (a.show) {
         const ar = PORT.portArrow, frames = ar.frames[dirIndex(a.angle, ar.dirs)];
         hudBank.draw(b, ar, frames[hudBank.frameAt(ar, time)], a.x + camX, a.y + camY);
@@ -445,6 +456,71 @@ export function createRenderer(canvas, data) {
     cx = Math.round(cx); cy = Math.round(cy);
     const n = Math.ceil(r * 6);
     for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; b.fillRect(cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), w, w); }
+  }
+
+  // WHIRL-2, WHIRL-4: the whirlpool, and flecks of foam that show how far it pulls.
+  function drawWhirl(w) {
+    const spr = BOSS.whirlpool, reach = data.whirl.pullPx;
+    b.fillStyle = sea.foam; b.globalAlpha = 0.55;
+    for (let k = 0; k < 42; k++) {
+      const u = (time * 0.28 + k * 0.381966) % 1, d = reach - (reach - 34) * u, a = k * 2.399963 + time * 0.5 + 2.6 * u;
+      const x = Math.round(w.x + Math.cos(a) * d), y = Math.round(w.y + Math.sin(a) * d);
+      b.fillRect(x, y, u > 0.5 ? 3 : 2, 1);
+    }
+    b.globalAlpha = 1;
+    bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], w.x, w.y);
+  }
+
+  // Attacks show on the water first: a red shape that fills up until it lands.
+  function drawWarning(w) {
+    const u = Math.min(1, w.age / w.ticks);
+    const path = k => {
+      b.beginPath();
+      if (w.shape === 'lane') {
+        const c = Math.cos(w.a), n = Math.sin(w.a), h = w.wide / 2, L = w.len * k;
+        b.moveTo(w.x - n * h, w.y + c * h); b.lineTo(w.x + c * L - n * h, w.y + n * L + c * h);
+        b.lineTo(w.x + c * L + n * h, w.y + n * L - c * h); b.lineTo(w.x + n * h, w.y - c * h);
+      } else if (w.shape === 'arc') { b.moveTo(w.x, w.y); b.arc(w.x, w.y, w.r * k, w.a - w.spread / 2, w.a + w.spread / 2); } else b.arc(w.x, w.y, w.r * k, 0, 2 * Math.PI);
+      b.closePath();
+    };
+    b.fillStyle = w.ink ? sea.ink : sea.red; b.strokeStyle = w.ink ? sea.ink : sea.red; b.lineWidth = 2;
+    b.globalAlpha = 0.16; path(1); b.fill();
+    b.globalAlpha = 0.34; path(u); b.fill();
+    b.globalAlpha = 1; path(1); b.stroke();
+  }
+
+  function drawInk(s) { // KRAK-5
+    b.fillStyle = sea.ink;
+    for (const k of s.inks) {
+      b.globalAlpha = Math.min(0.7, k.left / 40);
+      disc(k.x, k.y, k.r);
+      for (let j = 0; j < 7; j++) { const a = j * 0.9 + k.x; disc(k.x + Math.cos(a) * k.r * 0.86, k.y + Math.sin(a) * k.r * 0.86, 5); }
+    }
+    b.globalAlpha = 1;
+  }
+
+  // KRAK-2: an arm lying where it slammed, thick at the root, with a slow ripple.
+  function drawDownArm(s, i) {
+    const f = s.foes, a = f.hy[i], len = data.whirlBosses[s.arena.boss].reachPx, white = f.flash[i] > 0;
+    const c = Math.cos(a), n = Math.sin(a);
+    for (let pass = 0; pass < 2; pass++) for (let d = len - 3; d >= 0; d -= 3) {
+      const u = d / len, spr = ARM_PIECES[Math.min(3, Math.floor(u * 4))], side = Math.sin(d * 0.13 + time * 5) * 2.4 * u;
+      bank.draw(b, spr, spr.frames[pass ? 1 + (Math.round(d / 3) % 3 === 0 ? 1 : 0) : 0], f.x[i] + c * d - n * side, f.y[i] + n * d + c * side, false, white);
+    }
+  }
+
+  // WHIRL-9: the storm all round the arena.
+  function drawArenaWall(A, camX, camY) {
+    b.globalAlpha = 0.86;
+    b.fillStyle = sea.storm[Math.floor(time * EFFECTS.stormCloud.fps) % sea.storm.length];
+    b.beginPath(); b.rect(camX, camY, bufW, bufH); b.arc(A.x, A.y, A.r + 4, 0, 2 * Math.PI, true); b.fill('evenodd');
+    b.globalAlpha = 1;
+    const puff = EFFECTS.stormPuff, nf = puff.frames.length, n = Math.round(2 * Math.PI * A.r / LOOK.stormPuffGapPx);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 2 * Math.PI + time * 0.05, r = A.r + 5 + (k * 7) % 3 * 2, x = A.x + Math.cos(a) * r, y = A.y + Math.sin(a) * r;
+      if (x < camX - 16 || x > camX + bufW + 16 || y < camY - 16 || y > camY + bufH + 16) continue;
+      bank.draw(b, puff, puff.frames[(Math.floor(time * puff.fps) + k) % nf], x, y);
+    }
   }
 
   // The ship's shots: `chains` picks the Chain Shot's, or all the others.

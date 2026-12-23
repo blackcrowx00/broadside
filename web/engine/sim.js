@@ -25,7 +25,7 @@
 import { makeStreams, rand, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
-import { knownHull, hullBase, startingWeapons } from './hulls.js';
+import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel } from './hulls.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
@@ -165,12 +165,13 @@ export function createRun(data, opts = {}) {
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
   const dmgIds = dmgIdsOf(data);
-  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull);
+  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
     data, seed, leg,
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
+    hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,
@@ -185,7 +186,7 @@ export function createRun(data, opts = {}) {
     rng: makeStreams(seed),
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
     // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
-    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, whirlBoss: data.whirlBosses[opts.whirlBoss] ? opts.whirlBoss : null,
+    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, whirlBoss: typeof opts.whirlBoss === 'string' && Object.hasOwn(data.whirlBosses, opts.whirlBoss) ? opts.whirlBoss : null,
     types, defs, typeIndex,
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
@@ -226,7 +227,7 @@ export function createRun(data, opts = {}) {
   };
   refreshTerrain(s);
   planWhirl(s);
-  s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls; // RUN-2, LVL-7
+  s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
   if (opts.bossAge != null) {
@@ -248,12 +249,12 @@ export function createRun(data, opts = {}) {
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
   const d = s.data, base = hullBase(d, s.hull); // HULL-3
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
   }
-  for (const k in sum) sum[k] += s.shipyard[k] || 0;
+  for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0);
   const st = s.stats;
   st.damageMult = 1 + sum.damagePct / 100;
   st.cooldownMult = Math.max(d.stats.minCooldownMult, 1 - sum.cooldownCutPct / 100); // CREW-3
@@ -266,6 +267,7 @@ export function recomputeStats(s) {
   st.hitMult = Math.max(0, 1 - sum.hitCutPct / 100); // CREW-7
   st.goldPct = sum.goldPct; // CREW-8
   st.xpPct = sum.xpPct; // CREW-9
+  st.blastMult = 1 + sum.blastPct / 100; // HULL-7
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
@@ -276,6 +278,7 @@ export function recomputeStats(s) {
     else Object.assign(g, weaponStats(d, w.id, w.level));
     if (g.gatherSec && g.gatherIn < 0) g.gatherIn = Math.round(g.gatherSec * d.sim.tickHz); // EVO-8: counted from when it evolves
     for (const k of REACH) if (g[k]) g[k] *= st.reachMult; // CREW-6
+    if (g.blastPx) g.blastPx *= st.blastMult; // HULL-7: kegs and shells
     g.level = w.level;
     g.kind = d.weapons[w.from || w.id].kind;
     g.code = s.dmgIds.indexOf(w.id); // RUN-9: whose damage it is
@@ -1696,7 +1699,7 @@ export function results(s) {
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     doubloons: doubloonsFor(d, s.goldEarned, win),
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, damage, // DET-7, HULL-6: a replay needs the seed, the inputs, the ranks and the hull
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, damage, // DET-7, HULL-6, SHIP-7: a replay needs the seed, the inputs, the ranks, the hull and its level
   };
 }
 

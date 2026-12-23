@@ -54,6 +54,7 @@ export const boss = {
   radiusPx: 30,
   coverRadiusPx: 32,
   introSec: 3,             // BOSS-8: nobody moves, and the banner shows
+  attackMaxShare: 0.3,     // BOSS-13: or this share of the ship class's own hull, if that is less (the Schooner)
   attackMaxDamage: 30,     // BOSS-13: the most one attack and the boss's touch can take
   stageAttacks: [          // BOSS-19: by stage; equal shares of its health
     ['charge', 'slams', 'ring'],

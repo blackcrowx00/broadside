@@ -193,7 +193,7 @@ test('TERR-4 a whole sea of bot sailing: the ship and foes are never inside a ro
     for (let k = 0; k < 60 * HZ; k++) {
       step(s, botInput(s)); s.ev.n = 0;
       assert.ok(!solidAt(s, s.ship.x, s.ship.y, R2 - 1e-6), `ship, tick ${k}`);
-      if (s.mode === 'sea') for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] !== MOVE.thief && !isDiving(s, i)) assert.ok(!solidAt(s, s.foes.x[i], s.foes.y[i], s.foes.r[i] - 1e-6), `foe ${i}, tick ${k}`);
+      if (s.mode === 'sea') for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] !== MOVE.thief && s.foes.mv[i] !== MOVE.nest && !isDiving(s, i)) assert.ok(!solidAt(s, s.foes.x[i], s.foes.y[i], s.foes.r[i] - 1e-6), `foe ${i}, tick ${k}`);
     }
   }
 });

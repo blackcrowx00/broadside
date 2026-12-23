@@ -19,7 +19,7 @@ The review page uses ES modules, so it needs a web server. Opening the file dire
 
 The page shows:
 - a live sea scene at the game's pass 2 view, 360 × 165 game pixels, with a style switcher;
-- your ship: the three hull classes, sail and trim colours, sail patterns and upgrade parts, turning through 16 directions;
+- your ship: the five hull classes, sail and trim colours, sail patterns and upgrade parts, turning through 16 directions;
 - the new enemies, the health pack, the port buoy and the off-screen arrow;
 - Fort Barnacle from the concept, pass 1 and pass 2, and other sprites next to the Lab concept;
 - every sprite sheet;
@@ -165,7 +165,7 @@ Most foes in `docs/RULES.md` use the same id as their sprite. These don't, so ma
 ### What pass 2 changed
 
 - **Fort Barnacle** is redrawn as one creature: the hermit crab's shell is the fort, a spiral of stone whorls winding up to a watchtower, with battlements and cannons. The crab looks out of the shell's mouth with its claws in front. Every part is sculpted in one space with one light, one depth test and one outline (`art/tools/sculpt.js`), and barnacles, red coral and weed spread over stone and claws alike. Pass 1's drawing is kept in `art/review/boss-pass1.js` for the before-and-after only.
-- **The player's ships**: three hull classes from one model (`art/tools/fleet.js`), with rigging, a planked deck, hatches, gun ports, a cabin with lit stern windows and a lantern, a flag and a wake. 16 directions, all drawn, with cleaner diagonals (tidier inner lines and outline).
+- **The player's ships**: five hull classes from one model (`art/tools/fleet.js`), with rigging, a planked deck, hatches, gun ports, a cabin with lit stern windows and a lantern, a flag and a wake. 16 directions, all drawn, with cleaner diagonals (tidier inner lines and outline).
 - **Seven new enemies**, sculpted with the same light as the boss: squid, crab, mermaid, sea horse, whale, tuna, and the pirate sloop (the player's model with a black-sailed, tarred, red-trimmed look).
 - **Smaller smoke** that fades fast and sits under the ships.
 

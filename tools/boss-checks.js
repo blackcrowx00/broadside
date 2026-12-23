@@ -111,7 +111,7 @@ const MOMENTS = [
   { key: 'broadside', text: 'Hit the ghost!', shapes: ['lane', 'lane', 'lane'], set: m => { m.strikes = 0; m.next = m.ticks + 1; } },
   { key: 'shells', text: 'Hit the ghost!', shapes: ['circle'], set: m => { m.strikes = 1; m.next = m.ticks + 1; } },
   { key: 'return', text: 'It fades!', shapes: ['circle', 'bubbles', 'bubbles', 'bubbles'], set: m => { m.phase = 'fade'; m.ticks = 59; } },
-  { key: 'ram', text: 'It fades!', shapes: ['lane', 'bubbles', 'bubbles', 'bubbles'], set: m => { m.sets = 1; m.phase = 'fade'; m.ticks = 59; } },
+  { key: 'ram', text: 'It rams!', shapes: ['lane', 'bubbles', 'bubbles', 'bubbles'], set: m => { m.sets = 1; m.phase = 'fade'; m.ticks = 59; } },
   { key: 'dazed', text: 'Hit it now!', shapes: [], set: m => { m.phase = 'daze'; m.ticks = -1e6; } },
 ];
 export async function checkAdmiral({ browser, base, ok, shotsDir }) {

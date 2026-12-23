@@ -338,12 +338,13 @@ canvas[hidden] { display: none !important; }
 #titleship { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .titlehead { display: flex; align-items: center; justify-content: center; gap: 14px; }
 
-/* The Ships screen (HULL and LOOK rules): three hulls in a row, then the paint, or the
+/* The Ships screen (HULL, SHIP and LOOK rules): the hulls in a row to swipe along, then the paint, or the
    confirm step in its place. */
-#ships { gap: 6px; }
-#hullcards { flex: 1; min-height: 0; flex-wrap: nowrap; gap: 8px; align-self: stretch; }
+#ships { gap: 6px; justify-content: flex-start; overflow: hidden auto; touch-action: pan-y; scroll-padding: 12px 0 max(12px, var(--safe-b)); } /* a short screen (a Safari tab) scrolls, so no card is ever cut */
+#hullcards { flex: 1 0 auto; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; align-self: stretch; overflow-x: auto; overflow-y: hidden; touch-action: pan-x pan-y; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+#ships button { touch-action: pan-x pan-y; }
 #hullcards .hullcard {
-  display: grid; grid-template: auto auto auto 1fr / 96px 1fr; align-items: start; column-gap: 8px; row-gap: 1px; flex: 1 1 0; min-width: 0; max-width: 260px; padding: 6px 8px 8px;
+  display: grid; grid-template: auto auto auto auto 1fr / 96px 1fr; align-items: start; column-gap: 8px; row-gap: 1px; flex: 0 0 236px; padding: 6px 8px 8px;
   color: var(--ink); background: linear-gradient(var(--sail) 0 60%, var(--sand)); border: 3px solid var(--wood-d); border-radius: 4px;
   box-shadow: inset 0 0 0 2px var(--wood-xl), inset 0 0 0 4px var(--sail), 0 4px 0 var(--ink);
 }
@@ -352,11 +353,20 @@ canvas[hidden] { display: none !important; }
 #hullcards .words { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }
 #hullcards b { font-size: 15px; font-weight: 900; line-height: 1.1; }
 #hullcards .what { font-size: 12px; line-height: 1.2; font-weight: 600; }
-@media (max-width: 740px) { #hullcards .what { font-size: 11px; } #hullcards .hullcard { column-gap: 5px; } } /* an iPhone SE: one line each */
-#hullcards .guns { grid-column: 1 / -1; }
+@media (max-width: 740px) { #hullcards .what { font-size: 11px; } #hullcards .hullcard { column-gap: 5px; flex-basis: 214px; } } /* an iPhone SE: one line each */
+#hullcards .guns, #hullcards .special { grid-column: 1 / -1; min-height: 1.2em; white-space: nowrap; }
+#hullcards .special:empty { display: none; }
+#hullcards .special { color: var(--green-d); font-weight: 800; }
+#hullcards .under { justify-self: center; }
+#hullcards .pips { display: flex; gap: 3px; padding-top: 2px; }
+#hullcards .pip { width: 9px; height: 9px; border: 2px solid var(--ink); background: var(--sail-s); }
+#hullcards .pip.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-l); }
 #hullcards .cost { font-size: 12px; font-weight: 800; color: var(--green-d); }
-#hullcards .buy { grid-column: 1 / -1; align-self: end; padding: 0 4px; font-size: 14px; border-width: 2px; }
-#hullcards .buy:not(:disabled) { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
+#hullcards .acts { grid-column: 1 / -1; align-self: end; justify-self: stretch; display: flex; gap: 6px; }
+#hullcards .buy, #hullcards .level { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 14px; border-width: 2px; }
+#hullcards .level { flex: 1.9 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; line-height: 1.15; white-space: nowrap; }
+#hullcards .gives { font-size: 11px; font-weight: 700; }
+#hullcards .buy:not(:disabled), #hullcards .level:not(:disabled) { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
 #ships #shipsmsg { max-width: none; font-size: 13px; } /* one line, so the cards keep their size */
 #ships #shipsmsg.failed { padding: 0 8px; font-size: 12px; font-weight: 800; background: var(--red-d); border: 2px solid var(--red-l); }
 #paints { display: flex; flex-direction: column; gap: 5px; align-self: stretch; }
@@ -369,8 +379,8 @@ canvas[hidden] { display: none !important; }
 .swatch .dye { width: 30px; height: 16px; border: 2px solid var(--ink); }
 #paints .swatch.on { background: var(--gold-l); box-shadow: inset 0 0 0 3px var(--gold-d); }
 .swatch.on span:last-child::before { content: "\2713 "; }
-#shipsask { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 118px; }
+#shipsask { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 110px; }
 #shipsask p { flex: 1; text-align: left; font-size: 16px; font-weight: 700; }
 #shipsask button { flex: none; }
 /* `display` above would win over the hidden attribute. */
-#paints[hidden], #shipsask[hidden], #shipsmsg[hidden] { display: none; }
+#hullcards [hidden], #paints[hidden], #shipsask[hidden], #shipsmsg[hidden] { display: none; }

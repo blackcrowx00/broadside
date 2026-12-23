@@ -1,5 +1,6 @@
 // The save on the phone (META-6, META-7), with a version number, in localStorage:
 //   { version: 2, doubloons, ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
+//     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     paint: { sail, trim }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10).
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
@@ -9,7 +10,7 @@
 // in Node tests); a storage that throws (private browsing) never stops the game.
 
 import { cleanRanks, cleanPaid, buyRank, refundAll } from '../engine/shipyard.js';
-import { cleanHulls, pickedHull, buyHull, pickHull } from '../engine/hulls.js';
+import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanPaint, setPaint } from './looks.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -26,8 +27,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
+  const { hullLevels, ...rest } = raw, levels = cleanHullLevels(data, hullLevels);
   return {
-    ...raw, version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(Object.keys(levels).length ? { hullLevels: levels } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -103,10 +105,10 @@ export function changeShipyard(storage, data, cmd, id) {
 }
 
 // HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
-// like changeShipyard: 'buy' or 'pick' a hull, or paint the 'sail' or the 'trim'.
+// like changeShipyard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
-  const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : setPaint(data, before, cmd, id);
+  const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : setPaint(data, before, cmd, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };

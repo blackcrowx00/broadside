@@ -2,6 +2,35 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: Schooner, Bomb Ketch and ship levels (0.4.5)
+
+By Corvin, the plain bot. Whole runs, `npm run playtest -- --setups caps --seeds <n> --passes play --hull <hull> --level <0 or 5>`, no Shipyard ranks. No stuck runs.
+
+| Ship | Level 0 | Level 5 (30 runs) | Doubloons a run, level 0 and 5 |
+|---|---|---|---|
+| Sloop | 40% (0.4.4) | 60% (18 of 30) | 82, 118 |
+| Brigantine | 60% (0.4.4) | 77% (23) | 98, 134 |
+| Frigate | 67% (0.4.4) | 90% (27) | 134, 171 |
+| Schooner | **45%** (27 of 60) | 77% (23) | 94, 127 |
+| Bomb Ketch | **58%** (35 of 60) | 77% (23) | 111, 145 |
+
+60 runs can be off by about 13 points either way, 30 runs by about 18.
+
+What was tried first (24 to 30 runs each):
+
+| Ship | Tried | Wins |
+|---|---|---|
+| Schooner | Harpoon Line level 1 (the draft) | 5 of 24 |
+| Schooner | **Harpoon Line level 3 (kept)** | 16 of 30 |
+| Schooner | Harpoon Line level 2, 95 hull, speed 94 | 11 of 30 |
+| Bomb Ketch | 130 hull (the draft) | 9 of 24 |
+| Bomb Ketch | **160 hull (kept)** | 18 of 30 |
+| Bomb Ketch | 150 hull, both guns at level 2 | 22 of 30 |
+
+- The Bomb Ketch sinks mostly on leg 2 (21 of 60), the Schooner on legs 2 and 3.
+- For the balance pass: a Frigate with every level wins 9 of 10, before any Shipyard ranks. The owner wants levels to feel like a reward, so nothing is changed here.
+- The bot doesn't use the Schooner's speed on purpose. A person may do better with it.
+
 ## 2026-12-23: The Ghost Admiral (0.4.4)
 
 By Corvin, the plain bot. Whole runs, `npm run playtest -- --setups caps --seeds 60 --passes play --hull <hull>`:

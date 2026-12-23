@@ -3,17 +3,39 @@
 // those is the one a new save picks. The Sloop's numbers are the same as in
 // ship.js and run.startWeapon, which is where a run reads them (HULL-3; a test
 // checks they agree). The key is also the ship's sprite (web/art/sprites/player.js).
+// `special` (HULL-7) always counts while sailing the ship; `top` is what its last level
+// adds (SHIP-4). Both hold crew-style effect keys (crew.js), `rerolls`, or `blastPct`
+// (percent on every blastPx); `top.weapon` is a starting weapon that begins one level up.
 export const hulls = {
   sloop: {
     name: 'Sloop', price: 0, hull: 100, speedPxPerSec: 80, turnDegPerSec: 360, radiusPx: 8,
     startWeapons: [{ id: 'deckCannons', level: 1 }],
+    top: { rerolls: 1 },
   },
   brigantine: {
     name: 'Brigantine', price: 150, hull: 150, speedPxPerSec: 76, turnDegPerSec: 360, radiusPx: 9,
     startWeapons: [{ id: 'deckCannons', level: 1 }, { id: 'swivelGun', level: 1 }],
+    top: { weapon: 'swivelGun' },
   },
   frigate: {
     name: 'Frigate', price: 350, hull: 175, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 9,
     startWeapons: [{ id: 'deckCannons', level: 2 }],
+    top: { weapon: 'deckCannons' },
   },
+  schooner: {
+    name: 'Schooner', price: 250, hull: 80, speedPxPerSec: 90, turnDegPerSec: 360, radiusPx: 8,
+    startWeapons: [{ id: 'harpoonLine', level: 3 }],
+    special: { pickupPct: 30 }, top: { pickupPct: 20 },
+  },
+  bombKetch: {
+    name: 'Bomb Ketch', price: 400, hull: 160, speedPxPerSec: 72, turnDegPerSec: 300, radiusPx: 9,
+    startWeapons: [{ id: 'mortar', level: 1 }, { id: 'powderKegs', level: 1 }],
+    special: { blastPct: 25 }, top: { blastPct: 15 },
+  },
+};
+
+// Ship levels (SHIP rules), the same for every ship but for the last one's `top`.
+export const hullLevels = {
+  costs: [60, 120, 180, 240, 300], // SHIP-2: what level 1, 2, ... costs
+  gives: [{ maxHull: 10 }, { speedPct: 3 }, { damagePct: 5 }, { maxHull: 10 }], // SHIP-3: levels 1 to 4
 };

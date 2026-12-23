@@ -48,7 +48,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
       c.buy.disabled = !v.canBuy;
       c.buy.setAttribute('aria-label', v.canBuy ? `Buy ${v.name} rank ${v.rank + 1} for ${coins(v.cost)}` : `${v.name}: ${buyWords(v)}`);
     });
-    $('yardmsg').textContent = asking ? `Refund every rank? You get ${coins(back)} back.` : message || 'Ranks last for good and help every new run.';
+    $('yardmsg').textContent = asking ? `Refund every rank and ship level? You get ${coins(back)} back.` : message || 'Ranks last for good and help every new run.';
     $('yardmsg').classList.toggle('failed', failed && !asking);
     $('yardrefund').hidden = asking;
     $('yardrefund').disabled = !back;

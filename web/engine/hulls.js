@@ -1,4 +1,4 @@
-// Hull classes (docs/RULES.md, "Hull classes": HULL-1 to HULL-6). Pure, like
+// Hull classes and ship levels (docs/RULES.md, "Hull classes": HULL and SHIP rules). Pure, like
 // shipyard.js: every function takes the bank ({ doubloons, hulls, hull, paid, ... })
 // and returns a new one. The numbers are in web/data/hulls.js; web/js/save.js
 // writes the result.
@@ -13,9 +13,62 @@ export const knownHull = (data, id) => (has(data, id) ? id : firstHull(data));
 
 // HULL-3: a hull's base max hull, speed, turn rate and body radius. The Sloop's are the ship.* values.
 export const hullBase = (data, id) => (has(data, id) && id !== firstHull(data) ? data.hulls[id] : data.ship);
-export const startingWeapons = (data, id) => (hullBase(data, id) === data.ship
-  ? [{ id: data.run.startWeapon, level: 1 }]
-  : data.hulls[id].startWeapons.map(w => ({ id: w.id, level: w.level })));
+// SHIP-4: with every level bought, the ship's `top.weapon` begins one level up.
+export function startingWeapons(data, id, level = 0) {
+  const top = cleanLevel(data, level) === topLevel(data) ? data.hulls[knownHull(data, id)].top.weapon : null;
+  const list = hullBase(data, id) === data.ship ? [{ id: data.run.startWeapon, level: 1 }] : data.hulls[id].startWeapons;
+  return list.map(w => ({ id: w.id, level: w.level + (w.id === top ? 1 : 0) }));
+}
+
+// --- Ship levels (SHIP rules) ---
+export const topLevel = data => data.hullLevels.costs.length;
+export const cleanLevel = (data, n) => (Number.isFinite(Number(n)) ? Math.min(topLevel(data), Math.max(0, Math.floor(Number(n)))) : 0);
+
+// HULL-7, SHIP-3, SHIP-4: what a ship at this level adds to a run, as crew-style effect keys (CREW-2).
+export function hullBonus(data, id, level = 0) {
+  const h = data.hulls[knownHull(data, id)], n = cleanLevel(data, level), out = {};
+  for (const part of [h.special, ...data.hullLevels.gives.slice(0, n), n === topLevel(data) ? h.top : null]) {
+    for (const k in part || {}) if (typeof part[k] === 'number') out[k] = (out[k] || 0) + part[k];
+  }
+  return out;
+}
+
+// SHIP-6: the save's `hullLevels` is { hullId: [doubloons paid for level 1, 2, ...] }, so one
+// record says both the level and what Refund All owes. Made safe here: a price that can't be read
+// becomes today's, ships with no level are left out, and a newer game's ships are kept as they are.
+export function cleanHullLevels(data, v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const id of Object.keys(v)) {
+    if (!has(data, id)) out[id] = v[id];
+    else if (Array.isArray(v[id]) && v[id].length) out[id] = v[id].map((c, k) => (Number.isSafeInteger(c) && c >= 0 ? c : data.hullLevels.costs[k] || 0));
+  }
+  return out;
+}
+const levelsPaid = (data, bank, id) => cleanHullLevels(data, bank.hullLevels)[id] || [];
+export const levelOf = (data, bank, id) => (has(data, id) ? cleanLevel(data, levelsPaid(data, bank, id).length) : 0);
+
+// SHIP-1, SHIP-2: buy an owned ship's next level. { bank, cost, level } or { error }:
+// 'unknown', 'notOwned', 'max' or 'short' (with how many doubloons are missing).
+export function buyLevel(data, bank, id) {
+  if (!has(data, id)) return { error: 'unknown' };
+  if (!ownsHull(data, bank, id)) return { error: 'notOwned' };
+  const level = levelOf(data, bank, id) + 1;
+  if (level > topLevel(data)) return { error: 'max' };
+  const cost = data.hullLevels.costs[level - 1];
+  if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
+  const hullLevels = { ...cleanHullLevels(data, bank.hullLevels), [id]: [...levelsPaid(data, bank, id), cost] };
+  return { bank: { ...bank, doubloons: bank.doubloons - cost, hullLevels }, cost, level };
+}
+
+// SHIP-5: what was paid for the levels, and the bank with every ship back to level 0.
+export const paidForLevels = (data, bank) => Object.keys(data.hulls).reduce((sum, id) => sum + levelsPaid(data, bank, id).reduce((a, c) => a + c, 0), 0);
+export function returnLevels(data, bank) {
+  const left = cleanHullLevels(data, bank.hullLevels), next = { ...bank };
+  for (const id in data.hulls) delete left[id];
+  if (Object.keys(left).length) next.hullLevels = left; else delete next.hullLevels;
+  return next;
+}
 
 // META-7: the owned hulls in a save, made safe: always the free ones, each once. A
 // hull this version doesn't know (a newer save) can't be picked but is kept.
@@ -66,6 +119,8 @@ export function shipsView(data, bank) {
   const picked = pickedHull(data, bank);
   return Object.entries(data.hulls).map(([id, h]) => {
     const owned = ownsHull(data, bank, id), short = owned ? 0 : Math.max(0, h.price - bank.doubloons);
-    return { id, name: h.name, price: h.price, owned, picked: id === picked, canBuy: !owned && !short, why: short ? 'short' : null, short };
+    const level = levelOf(data, bank, id), cost = owned && level < topLevel(data) ? data.hullLevels.costs[level] : null;
+    return { id, name: h.name, price: h.price, owned, picked: id === picked, canBuy: !owned && !short, why: short ? 'short' : null, short,
+      level, levelCost: cost, levelShort: cost == null ? 0 : Math.max(0, cost - bank.doubloons) }; // SHIP-1: levelCost is null when there is none to buy
   });
 }

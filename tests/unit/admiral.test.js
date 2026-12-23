@@ -204,5 +204,37 @@ test('ADM-2 ADM-7 the words on screen follow the fight', () => {
   const s = meet(), say = phase => { mind(s).phase = phase; return arenaWords(DATA, s.arena, 60).text; };
   assert.equal(whirlNotice(DATA, s).title, 'The Ghost Admiral!');
   assert.deepEqual(['solid', 'fade', 'show', 'ram', 'daze'].map(say), ['Hit the ghost! 60s', 'It fades! 60s', 'It fades! 60s', 'It rams! 60s', 'Hit it now! 60s']);
+  mind(s).ramming = true; assert.equal(say('show'), 'It rams! 60s', 'as soon as its lane shows');
   assert.ok(isTestRun({ whirlBoss: 'ghostAdmiral' }));
+});
+
+test('WHIRL-10 an unknown boss name in the test address is ignored, whatever word it is', () => {
+  for (const whirlBoss of ['constructor', 'toString', '__proto__', 'davyJones', '', 3, null, {}]) {
+    const s = run(d => { d.whirl.enabled = true; }, { waves: true, whirlSec: 0, whirlBoss });
+    assert.equal(s.whirlBoss, null, String(whirlBoss));
+    while (!s.whirl.open) step(s, IDLE);
+    s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE);
+    assert.equal(s.arena.boss, 'kraken');
+  }
+});
+
+test('WHIRL-14 WHIRL-15 no warning is left on the water once the arena is gone, won or lost', () => {
+  for (const won of [true, false]) {
+    const s = strike(0); assert.ok(s.warns.length > 0);
+    if (won) s.arena.sunk = true; else s.ship.hull = 0.001, s.warns.forEach(w => { w.dmg = 1e6; }), put(s, 0, 0);
+    until(s, () => !s.arena);
+    assert.equal(s.warns.length, 0, won ? 'won' : 'lost');
+  }
+});
+
+test('BOSS-9 WHIRL-13 the ring holds the ship when a whirlpool boss pushes it, and the ghost too, all fight long', () => {
+  const s = meet({ leg: 3, sails: true, god: true }), A = s.arena, R = DATA.hulls.sloop.radiusPx;
+  for (let k = 0; k < 60 * HZ && s.arena; k++) {
+    const i = boss(s), a = Math.atan2(s.ship.y - A.y, s.ship.x - A.x);
+    if (i >= 0 && k % 30 === 0 && mind(s).phase === 'solid') { s.foes.x[i] = s.ship.x - Math.cos(a) * 20; s.foes.y[i] = s.ship.y - Math.sin(a) * 20; } // between the ship and the middle
+    step(s, { mx: Math.cos(a), my: Math.sin(a) });
+    if (!s.arena) break;
+    assert.ok(Math.hypot(s.ship.x - A.x, s.ship.y - A.y) <= A.r - R + 1e-6, `ship, tick ${k}`);
+    const j = boss(s); if (j >= 0) assert.ok(Math.hypot(s.foes.x[j] - A.x, s.foes.y[j] - A.y) <= A.r - s.foes.r[j] + 1e-6, `ghost, tick ${k}`);
+  }
 });

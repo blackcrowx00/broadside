@@ -1,5 +1,5 @@
 // The ships as flat faces (see poly3d.js): the player's three hull classes
-// (sloop, brigantine, frigate) and the enemy pirate sloop, from any heading.
+// (sloop, brigantine, frigate, schooner, bomb ketch) and the enemy pirate sloop, from any heading.
 //
 // One parametric model draws every class. The upgrade parts (figurehead,
 // armour plating, extra cannons, sail patterns) are switches on the model, so
@@ -66,6 +66,39 @@ export const CLASSES = {
     ],
     jibs: [{ from: 'tip', to: 0, zTop: 27.6, foot: 9.0 }],
     swivels: [[11.6, 1], [-12.6, 1]],
+  },
+  // long, low and narrow, two raked fore-and-aft sails and two jibs
+  schooner: {
+    size: 44, anchor: [22, 27],
+    xs: -14.5, xb: 15, beam: 4.5, fb: 4.8, sheer: 1.3,
+    guns: [-5.5, -1.5, 2.5], gunZ: 2.7,
+    cabin: { x0: -13.8, x1: -10.6, w: 2.6, h: 0.8 },
+    hatches: [[0.6, 2.8]],
+    bowsprit: [[12.0, 5.4], [21.2, 7.4]],
+    masts: [
+      { x: 4.6, top: 27.0, sails: [{ type: 'gaff', zB: 7.0, zT: 22.0, len: 7.4, peak: 2.6 }] },
+      { x: -4.6, top: 29.6, sails: [{ type: 'gaff', zB: 7.0, zT: 24.4, len: 10.6, peak: 3.0 }], flag: true },
+    ],
+    jibs: [{ from: 'tip', to: 0, zTop: 23.6, foot: 6.6 }],
+    swivels: [[8.6, 1], [-9.6, 1]],
+  },
+  // broad and heavy, no mast forward: a big mortar in its well there instead
+  bombKetch: {
+    size: 48, anchor: [24, 29],
+    xs: -14.5, xb: 14.5, beam: 7.0, fb: 6.0, sheer: 1.0,
+    guns: [-7.0, -2.5], gunZ: 3.4, mortar: 7.0,
+    cabin: { x0: -13.8, x1: -10.4, w: 4.4, h: 1.2 },
+    hatches: [[-5.0, -3.0]],
+    bowsprit: [[11.8, 6.2], [19.4, 8.4]],
+    masts: [
+      { x: -0.6, top: 31.0, sails: [
+        { type: 'square', zB: 11.4, zT: 20.0, hw: 7.6, foot: 8.4, bulge: 3.0 },
+        { type: 'square', zB: 20.8, zT: 27.8, hw: 5.6, foot: 6.6, bulge: 2.2 },
+      ], flag: true, brace: 0.5 },
+      { x: -9.4, top: 23.0, sails: [{ type: 'gaff', zB: 9.0, zT: 20.0, len: 6.4, peak: 2.0 }] },
+    ],
+    jibs: [], // the mortar needs a clear sky
+    swivels: [[10.6, 1], [-10.8, 1]],
   },
 };
 
@@ -211,6 +244,13 @@ export function shipFaces(K, opt = {}) {
   if (K.gunRow2) gunRow(K.gunRow2, K.gunZ2);
   // chasers at bow and stern
   F.push(...beam([XB - 2.2, 0, DECK(XB - 2.2) + 0.6], [XB + 0.4, 0, DECK(XB - 2.2) + 0.9], 0.36, IRON, 'guns'));
+  // a bomb ketch's mortar: a timber bed on the foredeck and a fat barrel tipped up and forward
+  if (K.mortar) {
+    const mx = K.mortar, mz = RAIL(mx);
+    F.push(...box([mx, 0, mz], 2.6, 2.6, 0.5, WOOD, 'mortar', { bias: 0.2 }));
+    F.push(...beam([mx - 1.2, 0, mz + 0.6], [mx + 1.8, 0, mz + 4.0], 1.6, IRON, 'mortar', { bias: 0.4 }));
+    F.push(...beam([mx + 1.6, 0, mz + 3.8], [mx + 1.9, 0, mz + 4.1], 1.0, () => 'o', 'mortar', { bias: 0.8 }));
+  }
   // bowsprit
   const [bs0, bs1] = K.bowsprit;
   F.push(...beam([bs0[0], 0, bs0[1]], [bs1[0], 0, bs1[1]], 0.34, WOOD, 'spar'));
@@ -350,7 +390,7 @@ export function shipFaces(K, opt = {}) {
   return { faces: F, ropes, W };
 }
 
-const LINE = { hull: 'o', cabin: 'o', spar: 'd', guns: 'm', guns2: 'm', flag: null, win: null, fig: 'y', armour: 'm', jib: 'c' };
+const LINE = { hull: 'o', cabin: 'o', spar: 'd', guns: 'm', guns2: 'm', mortar: 'o', flag: null, win: null, fig: 'y', armour: 'm', jib: 'c' };
 const lineFor = (g, look) => g.startsWith('sail') ? look.sail[0] : g.startsWith('emblem') ? null : (g in LINE ? LINE[g] : 'o');
 
 // Draw one ship. Returns rows of codes: the ship only, no foam.

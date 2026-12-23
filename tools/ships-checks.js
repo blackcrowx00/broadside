@@ -14,7 +14,7 @@ const IPHONE_15 = { width: 852, height: 393 }, SAFE = ':root { --safe-l: 59px; -
 const LOCK = 450; // a screen ignores taps for its first 0.4 s
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const KEY = 'broadside.save';
-const PAINTS = [['sloop', 1, 'crimson', 'gold'], ['brigantine', 2, 'sunflower', 'red'], ['frigate', 3, 'royal', 'white']];
+const PAINTS = [['sloop', 1, 'crimson', 'gold'], ['brigantine', 2, 'sunflower', 'red'], ['frigate', 3, 'royal', 'white'], ['schooner', 1, 'emerald', 'gold'], ['bombKetch', 2, 'violet', 'white']];
 
 export async function checkShips({ browser, base, ok, shotsDir }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -72,6 +72,30 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await shot(page, 'painted');
     await sleep(LOCK);
     await page.tap(btn('sloop'));
+    await sleep(LOCK);
+    // SHIP-1: a level for the ship, by touch; a double tap buys only one.
+    const up = id => `.hullcard:has([data-hull="${id}"]) .level`;
+    ok(await page.isDisabled(up('sloop')) && await page.textContent(up('sloop')) === 'Need 10 more+10 hull' && !await page.isVisible(up('frigate')), 'SHIP-1 the level button says why not, and a ship not owned has none');
+    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.doubloons = 230; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.tap('#shipsback'); await page.tap('#title [data-ships]'); await sleep(LOCK);
+    await page.evaluate(q => { document.querySelector(q).click(); document.querySelector(q).click(); }, up('sloop'));
+    s = await saved();
+    ok(s.doubloons === 170 && s.hullLevels.sloop.join() === '60' && /level 1: \+10 hull/.test(await page.textContent('#shipsmsg')) && (await page.$$('.hullcard:has([data-hull="sloop"]) .pip.on')).length === 1, `SHIP-1 a level is bought once and saved at once (${s.doubloons})`);
+    // HULL-8: a finger swipes the row along, starting on a button too, and buys nothing.
+    const cdp = await context.newCDPSession(page);
+    for (const q of ['.hullcard:nth-child(2) .icon', '.hullcard:nth-child(2) .buy']) {
+      await page.evaluate(() => { document.getElementById('hullcards').scrollLeft = 0; });
+      const b = await (await page.$(q)).boundingBox(), at = () => page.evaluate(() => document.getElementById('hullcards').scrollLeft);
+      const x = b.x + b.width / 2, y = b.y + b.height / 2, touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await touch('touchStart', [{ x, y }]);
+      for (let k = 1; k <= 10; k++) await touch('touchMove', [{ x: x - 20 * k, y }]);
+      await touch('touchEnd', []); await sleep(200);
+      ok(await at() > 100, `HULL-8 the row swipes along from ${q} (${await at()} px)`);
+    }
+    ok((await saved()).doubloons === 170 && (await saved()).hull === 'sloop', 'a swipe presses nothing');
+    await shot(page, 'swiped');
+    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.doubloons = 50; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.tap('#shipsback'); await page.tap('#title [data-ships]');
     ok((await saved()).hull === 'sloop' && await text('sloop') === 'Picked' && await text('brigantine') === 'Pick', 'HULL-2 an owned ship is picked');
     await sleep(LOCK);
     await page.tap(btn('brigantine'));
@@ -89,7 +113,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.waitForSelector('#shipyard:not([hidden])');
     await page.tap('#yardrefund'); await sleep(LOCK); await page.tap('#yardyes');
     s = await saved();
-    ok(s.doubloons === 100 && s.hull === 'brigantine' && s.hulls.length === 2, 'HULL-5 Refund All gives back the ranks and leaves the ship');
+    ok(s.doubloons === 160 && !s.hullLevels && s.hull === 'brigantine' && s.hulls.length === 2, 'HULL-5 SHIP-5 Refund All gives back the ranks and levels and leaves the ship');
     await page.tap('#yardback');
     // The next run sails it, and the results name it.
     await page.tap('[data-leg="1"]');
@@ -101,6 +125,71 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok(/^Run seed \d+ · Brigantine$/.test(await page.textContent('#overseed')), 'HULL-6 the results name the ship by the seed');
     await shot(page, 'results');
     errors(page, 'Ships screen');
+    await context.close();
+  }
+
+  // HULL-8 on every screen, short ones too (an iPhone mini; Safari tabs, whose bars take height; the smallest
+  // iPhone): each ship's card and buttons can be brought wholly into view, and so can the paint and the confirm step.
+  const ALL = Object.keys(DATA.hulls), COSTS = DATA.hullLevels.costs;
+  for (const [w, h, notch] of [[812, 375, 1], [852, 393, 1], [852, 343, 1], [667, 375, 0], [667, 331, 0], [568, 320, 0]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    if (notch) await page.addInitScript(css => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }); }, SAFE);
+    for (const [what, save] of [['none owned', { version: 2, doubloons: 9999 }], ['all owned', { version: 2, doubloons: 9999, hulls: ALL, hull: 'bombKetch', hullLevels: Object.fromEntries(ALL.map(id => [id, COSTS.slice(0, 4)])) }]]) {
+      await page.goto(base);
+      await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, save]);
+      await page.reload();
+      await page.tap('#title [data-ships]'); await sleep(LOCK);
+      const cut = await page.evaluate(b => {
+        const bad = [], W = innerWidth, H = innerHeight - b;
+        const whole = (e, name) => {
+          const r = e.getBoundingClientRect();
+          for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') { const q = a.getBoundingClientRect(); if (r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1) bad.push(`${name} is cut off`); }
+          if (r.top < -1 || r.left < -1 || r.right > W + 1 || r.bottom > H + 1) bad.push(`${name} is off screen`);
+          if (e.tagName === 'BUTTON' && (r.height < 43.9 || r.width < 43.9)) bad.push(`${name} is ${r.width} x ${r.height}`);
+        };
+        for (const c of document.querySelectorAll('.hullcard')) {
+          c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const id = c.querySelector('canvas').dataset.hull; whole(c, id);
+          for (const x of c.querySelectorAll('button')) if (x.offsetParent) { whole(x, `${id} ${x.className}`); if (x.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom - 3) bad.push(`${id} ${x.className} spills out`); }
+        }
+        for (const x of document.querySelectorAll('.swatch')) { x.scrollIntoView({ block: 'nearest' }); whole(x, x.dataset.paint); }
+        document.getElementById('shipsback').scrollIntoView(); whole(document.getElementById('shipsback'), 'Back');
+        return bad;
+      }, notch ? 21 : 0);
+      ok(!cut.length, `HULL-8 ${w} x ${h}, ${what}: every card, button and colour can be seen whole ${cut.slice(0, 4).join('; ')}`);
+      if (what === 'none owned') {
+        await page.tap('.hullcard:has([data-hull="bombKetch"]) .buy'); await sleep(50);
+        ok(await page.evaluate(b => ['shipsno', 'shipsyes'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - b + 1 && r.height >= 43.9; }), notch ? 21 : 0), `HULL-1 ${w} x ${h}: the confirm step is in view as soon as it is asked`);
+      }
+      if (h < 350) await shot(page, `${w}x${h}-${what.split(' ')[0]}`);
+    }
+    if (w === 667 && h === 331) { // a finger scrolls down to the paint; tabbing brings each card in whole
+      await page.reload(); await page.tap('#title [data-ships]'); await sleep(LOCK);
+      const b = await (await page.$('.hullcard.on .icon')).boundingBox(), cdp = await context.newCDPSession(page), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await touch('touchStart', [{ x: b.x + 20, y: b.y + 60 }]);
+      for (let k = 1; k <= 8; k++) await touch('touchMove', [{ x: b.x + 20, y: b.y + 60 - 12 * k }]);
+      await touch('touchEnd', []); await sleep(200);
+      ok(await page.evaluate(() => document.getElementById('ships').scrollTop) > 20, 'HULL-8 a short screen scrolls down with a finger on a card');
+      await page.focus('#shipsback');
+      const off = [];
+      for (let k = 0; k < 9; k++) { await page.keyboard.press('Tab'); const o = await page.evaluate(() => { const c = document.activeElement.closest('.hullcard'); if (!c) return null; const r = c.getBoundingClientRect(), q = document.getElementById('hullcards').getBoundingClientRect(); return r.left < q.left - 1 || r.right > q.right + 1; }); off.push(o); }
+      ok(off.filter(o => o === false).length >= 8 && !off.includes(true), `HULL-8 tabbing shows each card whole (${off.join()})`);
+    }
+    errors(page, `Ships at ${w} x ${h}`);
+    await context.close();
+  }
+
+  { // SHIP-1, SHIP-7: the level in the save reaches the real run and its results, and banking keeps it.
+    const save = { version: 2, doubloons: 0, hulls: ['sloop', 'brigantine'], hull: 'brigantine', hullLevels: { brigantine: COSTS, sloop: [60] } };
+    const { context, page } = await open('', save);
+    await page.tap('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hullLevel, sim.ship.maxHull, sim.weapons.map(w => w.id + w.level).join()].join(' '); });
+    ok(r === `5 ${DATA.hulls.brigantine.hull + 20} deckCannons1,swivelGun2`, `SHIP-1 a run sails at the level bought (${r})`);
+    await page.tap('#pausebtn'); await page.tap('#quit');
+    await page.waitForSelector('#over:not([hidden])');
+    ok(/· Brigantine level 5$/.test(await page.textContent('#overseed')) && await page.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).hullLevels), KEY) === JSON.stringify(save.hullLevels), 'SHIP-7 the results show the level, and banking keeps every level');
+    errors(page, 'a run with ship levels');
     await context.close();
   }
 

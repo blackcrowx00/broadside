@@ -59,7 +59,7 @@ Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept in
 #### Its attacks
 
 - **BOSS-12** One attack at a time: a **warning** on the water in the exact shape that will be hit, then it **lands**, then a **rest**. The boss holds still from the start of the warning until the attack is over; in the rest it drifts toward the ship. A warning never moves once it shows. The rest starts only when the attack's last shot has hit or reached the ring, so a new warning never shows while old shots are in the air.
-- **BOSS-13** The damage limit: from the start of one warning to the start of the next, the attack and the boss's own touch together take at most `boss.attackMaxDamage` (30) hull, after CREW-7. Crabs are not counted.
+- **BOSS-13** The damage limit: from the start of one warning to the start of the next, the attack and the boss's own touch together take at most `boss.attackMaxDamage` (30) hull, or `boss.attackMaxShare` (0.3) of the ship class's own hull if that is less (24 for the Schooner), after CREW-7. Crabs are not counted.
 - **BOSS-14** **Charge.** Warning, `boss.chargeWarnSec` (1.2): a red lane as wide as the boss, from the boss through where the ship is, to the ring. Then it rushes down the lane at `boss.chargeSpeedPxPerSec` (240) until it meets the ring. A touch does `boss.touchDamage`, once. Then it is dazed for `boss.chargeDazeSec` (1.5): it doesn't move, and touching it does no harm.
 - **BOSS-15** **Claw slams.** Warning, `boss.slamsWarnSec` (1.2): red circles of radius `boss.slamRadiusPx` (26), as many as the stage says. Each does `boss.slamDamage` (18). The first circle is on the ship. The others are drawn from the six places evenly round it, `boss.slamGapPx` (78) away, whose middle lies inside the arena; if fewer fit, fewer come.
 - **BOSS-16** **Call the crabs.** Warning, `boss.crabsWarnSec` (1): bubbles at `boss.crabCount` (4) places evenly round the ring. Then a Crab comes up at each, but never more than `boss.crabMax` (8) are alive. They drop gems as usual.
@@ -397,7 +397,7 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 - **META-2** Doubloons are the only thing kept between runs, and they can only be earned by playing.
 - **META-3** The Shipyard sells permanent ranks. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
-- **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank, so no choice is a mistake.
+- **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
 - **META-6** The save holds doubloons and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated, never wiped.
 
@@ -526,22 +526,34 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 
 ### Hull classes
 
-The three hulls Heron drew. Each bought hull starts one upgrade ahead and is tougher, slower and easier to hit; the Sloop stays a fair choice.
+The Sloop is free. The Brigantine and Frigate are tougher, slower and easier to hit, and start one upgrade ahead. The Schooner and Bomb Ketch (0.4.5) each have a special of their own.
 
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
 | Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
+| Schooner (`schooner`) | 250 | 80 | 90 | 360°/s | 8 | Harpoon Line level 3 |
+| Bomb Ketch (`bombKetch`) | 400 | 160 | 72 | 300°/s | 9 | Mortar and Powder Kegs, both level 1 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
 
 - **HULL-1** The Sloop is owned from the start. The others are bought once, for good, with doubloons in the Shipyard, in any order. The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
 - **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked.
-- **HULL-3** A run's hull sets the base max hull, speed, turn rate and body radius (in place of `ship.hull`, `ship.speedPxPerSec`, `ship.turnDegPerSec` and `ship.radiusPx`) and the starting weapons (in place of `run.startWeapon` at level 1, RUN-2). The `ship.*` values and `run.startWeapon` stay as the Sloop's. Everything else is the same for all hulls, and Shipyard ranks and crew add to the hull's base (CREW-2). Every rule that says `ship.radiusPx` means this hull's.
-- **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 72 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3).
-- **HULL-5** Refund All (META-4) does not include hulls: it refunds the doubloons spent on ranks and resets the ranks. Owned hulls stay owned.
+- **HULL-3** A run's hull sets the base max hull, speed, turn rate and body radius (in place of `ship.hull`, `ship.speedPxPerSec`, `ship.turnDegPerSec` and `ship.radiusPx`) and the starting weapons (in place of `run.startWeapon` at level 1, RUN-2). The `ship.*` values and `run.startWeapon` stay as the Sloop's. Everything else but HULL-7's special is the same for all hulls, and Shipyard ranks and crew add to the hull's base (CREW-2). Every rule that says `ship.radiusPx` means this hull's.
+- **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 70 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3).
+- **HULL-5** Refund All (META-4) does not include hulls: it refunds the doubloons spent on ranks and ship levels (SHIP-5) and resets those. Owned hulls stay owned.
 - **HULL-6** The hull, like the ranks, is part of how a run starts: a replay (DET-7) needs the seed, the inputs, the ranks and the hull. The results show the hull's name by the seed.
+- **HULL-7** A ship can have a `special`: effects that always count while sailing it, added to those of crew and Shipyard (CREW-2). The Schooner picks up from 30% further away (`pickupPct`). The Bomb Ketch's kegs and shells have a blast radius 25% bigger (`blastPct`, on every weapon's `blastPx`, evolutions too).
+- **HULL-8** The Ships screen shows the ships as a row of cards to swipe along, opened with the picked ship in view. Each card says what is special about its ship. On a short screen the whole screen scrolls, so every card and button stays whole.
+- **SHIP-1** Every ship, the Sloop too, has levels 0 to 5, bought one at a time with doubloons on the Ships screen. Only an owned ship's level can be bought, never for more doubloons than are banked. A level counts only while sailing that ship, from the next run on.
+- **SHIP-2** Levels 1 to 5 cost `hullLevels.costs` (60, 120, 180, 240, 300): 900 for a whole ship. There is no confirm step, as SHIP-5 gives it all back.
+- **SHIP-3** Levels 1 to 4 are the same for every ship (`hullLevels.gives`): +10 hull, +3% speed, +5% damage, +10 hull. They add to Shipyard ranks and crew.
+- **SHIP-4** Level 5 adds the ship's `top`: the Sloop one more reroll a run (LVL-7), the Brigantine's Swivel Gun and the Frigate's Deck Cannons start one level higher (2 and 3), the Schooner 20 more points of pickup reach (50% in all), the Bomb Ketch 15 more points of blast radius (40% in all).
+- **SHIP-5** Refund All (META-4) gives back what was paid for ship levels too, and every ship goes back to level 0. The ships stay owned (HULL-5).
+- **SHIP-6** The save's `hullLevels` holds, for each ship with a level, the list of what was paid for each: its length is the level. It is there only once a level is bought, so `save.version` stays 2 and older saves lose nothing.
+- **SHIP-7** A replay needs the ship's level too (HULL-6). The results show it after the hull's name.
+- **SHIP-8** The sea doesn't get harder for a levelled-up ship (the owner, 2026-12-23): the levels are the reward for the grind.
 - **META-7** The save (META-6) becomes `save.version` 2 and also holds the owned hulls, the picked hull and the paint: `hulls` (a list), `hull`, `paint` { `sail`, `trim` }. It also records what was paid, `paid` { `ranks`, `hulls` }, so Refund All (META-4) gives back what was spent even if prices change; a damaged save whose list of hulls is missing gets its bought hulls back from that record. It is also written after buying or picking a hull or changing paint. A version 1 save keeps its doubloons and ranks and gets the Sloop owned and picked, sails "canvas" and trim "blue". An unknown or unowned picked hull becomes the Sloop and an unknown colour the default; nothing else is touched. Test runs still bank nothing.
 
 ### Looks and paint
@@ -651,7 +663,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
 - A Mortar evolution, and two-weapon unions.
 - Elites other than the Sea Serpent.
-- Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint, more hulls.
+- Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
@@ -913,6 +925,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
 | `boss.introSec` | 3 (0.4.3, like every row down to `spiralDamage`; the draft said 2) | `web/data/enemies.js` |
 | `boss.attackMaxDamage` | 30 | `web/data/enemies.js` |
+| `boss.attackMaxShare` | 0.3 | `web/data/enemies.js` |
 | `boss.stageAttacks` | as in the stage table, BOSS-19 | `web/data/enemies.js` |
 | `boss.restSec` | [2.5, 2, 1.5] | `web/data/enemies.js` |
 | `boss.stageRestSec` | 2 | `web/data/enemies.js` |
@@ -1010,7 +1023,17 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |
-| `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2 | `web/data/hulls.js` |
+| `hulls.*.startWeapons` | sloop: deckCannons 1; brigantine: deckCannons 1, swivelGun 1; frigate: deckCannons 2; schooner: harpoonLine 3; bombKetch: mortar 1, powderKegs 1 | `web/data/hulls.js` |
+| `hulls.schooner.price`, `hulls.bombKetch.price` | 250, 400 | `web/data/hulls.js` |
+| `hulls.schooner.hull`, `hulls.bombKetch.hull` | 80, 160 | `web/data/hulls.js` |
+| `hulls.schooner.speedPxPerSec`, `hulls.bombKetch.speedPxPerSec` | 90, 72 | `web/data/hulls.js` |
+| `hulls.schooner.turnDegPerSec`, `hulls.bombKetch.turnDegPerSec` | 360, 300 | `web/data/hulls.js` |
+| `hulls.schooner.radiusPx`, `hulls.bombKetch.radiusPx` | 8, 9 | `web/data/hulls.js` |
+| `hulls.schooner.special.pickupPct`, `hulls.bombKetch.special.blastPct` | 30, 25 | `web/data/hulls.js` |
+| `hulls.sloop.top.rerolls`, `hulls.schooner.top.pickupPct`, `hulls.bombKetch.top.blastPct` | 1, 20, 15 | `web/data/hulls.js` |
+| `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons | `web/data/hulls.js` |
+| `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
+| `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
 | `save.version` | 2 (was 1) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
 | `look.stripesAtSailmaker`, `look.emblemAtSailmaker` | 1, 3 | `web/data/looks.js` |

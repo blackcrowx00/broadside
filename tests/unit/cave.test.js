@@ -101,6 +101,7 @@ test('CAVE-13 five places of five levels, each with its own look, foes and name'
   for (let level = 1; level <= C.levels; level++) assert.equal(levelNumbers(C, level).band, C.bands[Math.floor((level - 1) / 5)]);
   assert.equal(new Set(C.bands.map(b => b.look)).size, 5);
   assert.equal(caveSays(DATA, createCave(DATA, { level: 6 }), { k: 'arrive' }), 'Level 6, the Mossy Grotto');
+  assert.equal(caveSays(DATA, createCave(DATA, { level: 12 }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
   for (const { look } of C.bands) for (const part of ['Floor', 'Face', 'Top']) assert.ok(FOOT[look + part], look + part);
   for (const { foeMix } of C.bands) { assert.equal(Object.values(foeMix).reduce((a, b) => a + b), 100); for (const k of Object.keys(foeMix)) assert.ok(C.foes[k] && FOOT[k], k); }
 });

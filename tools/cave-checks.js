@@ -106,6 +106,18 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
       return out;
     }, [side, low]);
     ok(!bad.length, `${w} x ${h}: buttons in reach, none over another ${bad.join(', ')}`);
+    // In a level's corners the pirate is still in the middle of the screen, clear of every button.
+    const clear = await page.evaluate(async () => {
+      const c = window.__game.cave, at = [c.me.x, c.me.y], out = [];
+      for (const [x, y] of [[24, 40], [c.map.w * 16 - 24, 40], [24, c.map.h * 16 - 24], [c.map.w * 16 - 24, c.map.h * 16 - 24]]) {
+        [c.me.x, c.me.y] = [x, y]; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const g = document.getElementById('game'), p = g.getContext('2d').getImageData(g.width / 2 - 30, g.height / 2 - 60, 60, 80).data, seen = new Set();
+        for (let i = 0; i < p.length; i += 4) seen.add(`${p[i]},${p[i + 1]},${p[i + 2]}`);
+        out.push(seen.has('47,91,216')); // the pirate's blue coat
+      }
+      [c.me.x, c.me.y] = at; return out;
+    });
+    ok(clear.every(Boolean), `${w} x ${h}: the pirate is mid-screen in every corner ${clear}`);
     for (const [id, open] of [['cavestart', 'caveStart'], ['caveask', 'caveAsk'], ['cavepause', 'cavePaused'], ['caveover', 'caveOver']]) {
       await page.evaluate(m => { window.__game.flow.mode = m; }, open);
       await page.waitForSelector(`#${id}:not([hidden])`);

@@ -37,7 +37,7 @@ export function createCaveRenderer(view, data) {
     time += dt;
     events(s);
     const { map, me } = s, look = s.is.band.look, px = map.px;
-    const [cx, cy] = view.camera(map, me.x, me.y), sec = s.tick / hz;
+    const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
     const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || map.block[ty * map.w + tx] === WALL;

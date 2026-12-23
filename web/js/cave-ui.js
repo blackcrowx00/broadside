@@ -26,6 +26,8 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     $('caveguns').append(b);
   }
 
+  $('cavelevels').textContent = data.cave.levels;
+
   function go() {
     const o = getOpts();
     if (flow.mode === 'title') flowEvent(flow, 'cave');

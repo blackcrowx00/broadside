@@ -8,7 +8,7 @@ export const prizeWords = (data, s) => ({
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
   if (e.k === 'arrive') return s.level === data.cave.levels ? `Level ${s.level}, the bottom. The treasure is here somewhere.` : `Level ${s.level}, ${s.is.band.name}`;
-  if (e.k === 'fell') return `You fell ${e.n} levels!`;
+  if (e.k === 'fell') return `You fell ${e.n} levels, to level ${s.level}, ${s.is.band.name}!`;
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'chest') return prizeWords(data, s);
   return '';

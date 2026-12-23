@@ -30,10 +30,10 @@ const PHONES = [
   { name: 'iPhone 15', width: 852, height: 393, dsf: 3, safe: [59, 59, 0, 21] },
   { name: 'iPhone 15 Pro Max', width: 932, height: 430, dsf: 3, safe: [59, 59, 0, 21] },
 ];
-// The busiest spell of 32 leg 3 starts at sea (not in a whirlpool's arena), looked for in Node on
-// 0.5.2's numbers: at least 240 foes for 12 s. New numbers
-// change every run, so the check below fails if this screen is no longer busy: then pick a new seed.
-const BUSY = { seed: 143542, leg: 3, sec: 184, minFoes: 150 };
+// A crowded spell of leg 3 at sea, found by `node tools/busy-seed.js`: of 32 runs played in Chromium, the one
+// with the most of its screen covered for 6 s on end. New numbers change every run, so the check below
+// fails if this screen is no longer crowded: then run the tool again.
+const BUSY = { seed: 183137, leg: 3, sec: 128, minFoes: 150, minDrawn: 0.05 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let server, browser, base;
@@ -158,6 +158,7 @@ test('busy leg 3 run: drawn coverage and frames per second (iPhone 15)', async (
     + ` ${samples.map(x => x.foes).join(', ')} foes; ${fps.join(', ')} fps`);
   assert.ok(samples.at(-1).tick > samples[0].tick, 'the run keeps going');
   assert.ok(samples[0].foes >= BUSY.minFoes, `a busy screen: ${samples[0].foes} foes, at least ${BUSY.minFoes} wanted (choose a new BUSY seed)`);
+  assert.ok(Math.max(...samples.map(x => x.drawn)) >= BUSY.minDrawn, 'a crowded screen: every sample is under BUSY.minDrawn (choose a new BUSY seed)');
   assert.ok(samples.every(x => Number.isFinite(x.drawn) && x.drawn >= 0 && x.drawn <= 1), 'drawn coverage is a real number');
   assert.ok(Math.min(...fps) > 0, 'frames are drawn');
   assert.deepEqual(page.errors, [], 'no page or console errors');

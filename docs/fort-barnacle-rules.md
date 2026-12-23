@@ -15,7 +15,7 @@ Skua and Corvin, 2026-12-22, from the owner's playtest of 0.3.3. When it is buil
   2. Every gem, coin, pack, crate and chest left on the sea comes to the ship, with any level-up cards and chests, so nothing is lost.
   3. The ship and the boss are put in the arena, the boss in the middle and the ship `arena.startPx` (95) to its left. The boss's name shows for `boss.introSec` (2); nobody moves.
 - **BOSS-9** The arena is the whirlpool's: `arena.radiusPx` (130), no rocks, islands or seaweed. The storm ring stops the ship and the boss and never hurts (the owner). Shots end at the ring.
-- **BOSS-10** No waves, no escorts, no tuna and no new flotsam crates (exceptions to HEAL-2 and FOE-15). `boss.escortRatePerSec` goes away. The only other foes are the crabs of BOSS-16. Repairs from crew and level-ups work as usual, unlike in a whirlpool (WHIRL-13).
+- **BOSS-10** No waves, no escorts, no tuna, gulls, Crab Nests or new flotsam crates (exceptions to HEAL-2, FOE-15, FOE-19 and FOE-24). `boss.escortRatePerSec` goes away. The only other foes are the crabs of BOSS-16. Repairs from crew and level-ups work as usual, unlike in a whirlpool (WHIRL-13).
 - **BOSS-11** There is no time limit, unlike the whirlpool. Winning wins the run (RUN-5) and sinking ends it (RUN-6), as now.
 
 ## Attacks
@@ -26,9 +26,9 @@ Skua and Corvin, 2026-12-22, from the owner's playtest of 0.3.3. When it is buil
 | ID | Attack | Warning | What lands |
 |---|---|---|---|
 | **BOSS-14** | **Charge** | 1.2 s: a red lane as wide as the boss, from the boss through where the ship is, to the ring | It rushes down the lane at 240 px a second until it meets the ring. A touch does 25, once. Then it is dazed for 1.5 s: it doesn't move, and touching it does no harm. |
-| **BOSS-15** | **Claw slams** | 1.2 s: red circles, radius 26 | 18 damage. The first circle is on the ship. The others are drawn from the six places evenly round it, `boss.slamGapPx` (78) away, that lie inside the arena; if fewer fit, fewer come. |
+| **BOSS-15** | **Claw slams** | 1.2 s: red circles, radius 26 | 18 damage. The first circle is on the ship. The others are drawn from the six places evenly round it, `boss.slamGapPx` (78) away, whose middle lies inside the arena; if fewer fit, fewer come. |
 | **BOSS-16** | **Call the crabs** | 1 s: bubbles at 4 places evenly round the ring | A Crab at each, but never more than 8 alive. They drop gems as usual. |
-| **BOSS-17** | **Ring of shots** | 1 s: the boss glows and the gap is marked | 12 evenly spaced shots less one, so the gap is 60 degrees. The gap's middle is 45 degrees to one side of the ship, left or right drawn. Speed 90, damage 12 a shot (BOSS-3's numbers). |
+| **BOSS-17** | **Ring of shots** | 1 s: the boss glows and the gap is marked | 12 evenly spaced shots less one, so the gap is 60 degrees. The gap's middle is 60 degrees to one side of the ship, left or right drawn, so one shot comes straight at a ship that stays still. Speed 90, damage 12 a shot (BOSS-3's numbers). |
 | **BOSS-18** | **Spiral** | 1 s: the boss glows and turns | For 4 s, two opposite arms, a shot from each every 0.15 s. They start 90 degrees to each side of the ship and turn at 40 degrees a second, in a drawn direction. Speed 90, damage 8 a shot. You sail round with them, close in. |
 
 ## Three stages
@@ -57,6 +57,7 @@ Skua and Corvin, 2026-12-22, from the owner's playtest of 0.3.3. When it is buil
   - Slams: `boss.slamGapPx` is at least two circles and two hulls wide (2 × 26 + 2 × 9 = 70), so circles never overlap, a ship fits between any two, and none can be hit by two.
 - **BOSS-23** Three attacks in a row at the damage limit never sink a ship with full hull: 3 × 30 = 90, and the weakest hull has 100. (The owner asked for a limit on how hard the boss can hit, 0.3.1.)
 - **BOSS-24** The slowest hull (70) can keep up with the spiral up to 100 px from the boss: 40 degrees a second there is 70 px a second.
+- **BOSS-25** The ring of shots makes you move, and gives you time to: a ship that stays still is hit at any distance, and the slowest hull can reach the gap before the shots arrive.
 
 ## Building it
 

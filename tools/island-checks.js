@@ -1,0 +1,95 @@
+// The start island (ISLE rules) in Chromium: walking there with a real touch, every place's button and the way back,
+// the ship at the pier (ISLE-4), a run that ends at home, and that its buttons and signs fit small and large phones.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { newPage } from './browser-kit.js';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+export async function checkIsland({ browser, base, ok, shotsDir }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+  await page.goto(base);
+  await page.waitForFunction(() => window.__game);
+  await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, hull: 'sloop', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 321 })));
+  await page.reload(); await page.waitForFunction(() => window.__game);
+  const mode = () => page.evaluate(() => window.__game.flow.mode), home = () => page.waitForFunction(() => window.__game.flow.mode === 'island' && !document.getElementById('isleback').hidden);
+  ok(await page.isHidden('#isle') && await page.isHidden('#isleback') && await page.isHidden('#isledo'), 'the title shows none of the island\'s buttons');
+  await page.tap('#ashore'); await home();
+  ok(await page.textContent('#islebank') === '321 doubloons', 'the bank shows');
+  ok(await page.isHidden('#isledo') && await page.isHidden('#hud') && await page.isHidden('#pausebtn'), 'no button away from a place, and none of the sea\'s');
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island.png') });
+  const cdp = await context.newCDPSession(page), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const at = () => page.evaluate(() => [window.__game.island.me.x, window.__game.island.me.y]);
+  const from = await at();
+  await touch('touchStart', [{ x: 300, y: 250, id: 1 }]); await touch('touchMove', [{ x: 360, y: 250, id: 1 }]); await sleep(300); await touch('touchEnd', []);
+  await sleep(60); const now = await at(); await sleep(200);
+  ok(now[0] > from[0] + 8 && JSON.stringify(await at()) === JSON.stringify(now), 'a thumb walks the pirate, and lifting it stops');
+  const stand = async id => { await page.evaluate(id => { const s = window.__game.island, p = s.data.island.places[id]; [s.me.x, s.me.y] = p.at.map(v => v * 16); }, id); await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id); };
+  for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback']]) {
+    await stand(id); const was = await at();
+    await page.tap('#isledo'); await page.waitForSelector(`#${screen}:not([hidden])`);
+    ok(await page.isHidden('#isle') && await page.isHidden('#isledo'), `${id} opens its screen`);
+    await page.tap(`#${back}`); await home();
+    ok(JSON.stringify(await at()) === JSON.stringify(was), `${id}: and back to the same spot`);
+  }
+  // With the walking thumb still down: once, and nothing on the screen it opens (tap.js).
+  await stand('voyage');
+  const b = await page.locator('#isledo').boundingBox(), thumb = { x: 300, y: 250, id: 1 };
+  await touch('touchStart', [thumb]); await touch('touchStart', [thumb, { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 }]); await sleep(80); await touch('touchEnd', []); await sleep(500);
+  ok(await mode() === 'voyage', 'a place\'s button works with the walking thumb down');
+  await page.tap('#voyageback'); await home();
+  // A held Enter opens a place and stops there.
+  for (const [id, screen, back] of [['voyage', 'voyage', 'voyageback'], ['cave', 'caveStart', 'caveback']]) {
+    await stand(id);
+    for (let k = 0; k < 8; k++) { await page.keyboard.down('Enter'); await sleep(40); }
+    await page.keyboard.up('Enter');
+    ok(await mode() === screen, `${id}: a held Enter opens it and no more`);
+    await page.tap(`#${back}`); await home();
+  }
+  // ISLE-4: the ship at the pier is the picked one.
+  await stand('sail'); await sleep(100);
+  const picture = () => page.evaluate(() => { const c = document.getElementById('game'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.reduce((a, v, i) => (a * 31 + v * (i % 7 + 1)) >>> 0, 7); });
+  const look = async () => { const seen = new Set(); for (let k = 0; k < 8; k++) { seen.add(await picture()); await sleep(130); } return seen; };
+  const sloop = await look();
+  await stand('ships'); await page.tap('#isledo'); await page.waitForSelector('#ships:not([hidden])'); await sleep(450);
+  await page.evaluate(() => document.querySelector('.hullcard:has([data-hull="galleon"]) .buy').click());
+  ok(await page.evaluate(() => window.__game.save.hull) === 'galleon', 'the Galleon is picked');
+  await page.tap('#shipsback'); await home(); await stand('sail'); await sleep(100);
+  const galleon = await look();
+  ok(![...galleon].some(v => sloop.has(v)), 'and lies at the pier in place of the Sloop');
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island-pier.png') });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
+  ok(await page.evaluate(() => window.__game.sim.hull) === 'galleon' && await page.isVisible('#hud') && await page.isHidden('#isle'), 'Enter at the pier sets sail in it');
+  await page.tap('#pausebtn'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); await page.tap('[data-again]'); await home();
+  ok(await mode() === 'island', 'after the run, home to the island');
+  await page.tap('#isleback'); await page.waitForSelector('#title:not([hidden])');
+  await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.tap('#pausebtn'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); await page.tap('[data-again]'); await page.waitForSelector('#title:not([hidden])');
+  ok(true, 'a run from the title ends on the title');
+  ok(page.errors.length === 0 && page.remote.length === 0, `no page errors, nothing leaves the server ${page.errors.join(' | ')}`);
+  await context.close();
+  for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
+    const { context, page } = await newPage(browser, 2, { width: w, height: h });
+    await page.goto(base); await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
+    await page.waitForFunction(() => window.__game);
+    const cut = await page.evaluate(([side, low]) => [...document.querySelectorAll('#title button, #title p, #title h1')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight - low || r.left < side || r.right > innerWidth - side); }).map(e => e.id || e.textContent.slice(0, 20)), [side, low]);
+    ok(!cut.length, `${w} x ${h}: the title fits ${cut.join(', ')}`);
+    await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(100);
+    const signs = await page.evaluate(() => [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(), t = document.getElementById('isleback').getBoundingClientRect(); return (r.right > t.left && r.left < t.right && r.top < t.bottom) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
+    ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
+    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave']) {
+      await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
+      await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id);
+      const bad = await page.evaluate(([side, low]) => {
+        const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), c = document.querySelector('#isle .chip').getBoundingClientRect();
+        for (const [n, r] of [['button', a], ['Title', b], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);
+        for (const [n, r] of [['button', a], ['Title', b]]) if (r.width < 44 || r.height < 44) out.push(`${n} too small`);
+        const over = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; if (over(a, b) || over(b, c)) out.push('overlap');
+        return out;
+      }, [side, low]);
+      ok(!bad.length, `${w} x ${h}: at ${id} ${bad.join(', ')}`);
+    }
+    await context.close();
+  }
+}

@@ -15,11 +15,11 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.waitForFunction(() => window.__game);
     ok(await page.isHidden('#cavefire') && await page.isHidden('#cavedo') && await page.isHidden('#cavehud'), 'the title shows none of the cave\'s buttons');
     const save = await page.evaluate(() => JSON.stringify(localStorage));
-    await page.tap('[data-cave]');
-    await page.waitForSelector('#cavestart:not([hidden])');
+    const toCave = async () => { await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = [18.5 * 16, 7.4 * 16]; }); await page.waitForSelector('#isledo:not([hidden])'); await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); };
+    await page.tap('#ashore'); await toCave();
     ok(await page.locator('.cavegun').count() === 3, 'three guns to choose from');
-    await page.tap('#caveback'); await page.waitForSelector('#title:not([hidden])');
-    await page.tap('[data-cave]'); await page.tap('[data-gun="grape"]');
+    await page.tap('#caveback'); await page.waitForSelector('#isleback:not([hidden])');
+    await toCave(); await page.tap('[data-gun="grape"]');
     await page.waitForSelector('#cavefire:not([hidden])');
     ok(await page.evaluate(() => window.__game.cave.gun === 'grape' && window.__game.cave.level === 1), 'down on level 1 with the grapeshot');
     // One thumb walks while the other fires.
@@ -82,7 +82,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.tap('#caveagain'); await page.waitForSelector('#cavefire:not([hidden])');
     ok(await page.evaluate(() => window.__game.cave.level === 1 && window.__game.cave.gold === 0), 'Go again starts afresh');
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
-    await page.tap('#cavehome'); await page.waitForSelector('#title:not([hidden])');
+    await page.tap('#cavehome'); await page.waitForSelector('#isleback:not([hidden])'); await page.tap('#isleback'); await page.waitForSelector('#title:not([hidden])');
     // The sea still works after it.
     await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.tick > 20);
     ok(await page.isHidden('#cavehud') && await page.isHidden('#cavefire') && await page.isVisible('#hud'), 'and then the sea, with its own HUD');

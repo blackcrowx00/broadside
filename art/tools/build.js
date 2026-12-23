@@ -328,6 +328,13 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ['heart', one(9, 8, [4, 5], FT.heart()), 'A heart: health.'],
   ['powder', one(9, 9, [4, 5], FT.powder()), 'Powder: shots for the gun.'],
   ['torch', one(8, 12, [4, 6], FT.torch(), 7), 'A torch on a wall.'],
+  ['yardHut', one(54, 50, [27, 44], FT.yardHut()), "The Shipyard's hut on the start island, 54 x 50 (ISLE-3)."],
+  ['boatShed', one(54, 46, [27, 40], FT.boatShed()), 'The boat shed: the Ships screen.'],
+  ['caveMouth', one(54, 48, [27, 42], FT.caveMouth()), 'The way into the cave.'],
+  ['noticeBoard', one(26, 28, [13, 25], FT.noticeBoard()), 'The notice board: the Voyage log.'],
+  ['pier', one(16, 16, [0, 0], FT.pier()), "The pier's planks."],
+  ['pierPost', one(5, 9, [2, 4], FT.pierPost()), 'A post at its side.'],
+  ['barrel', one(14, 14, [7, 9], FT.barrel()), 'A barrel.'],
   ...FT.LOOK_NAMES.flatMap(look => { const t = FT.caveTiles(look); return [
     [`${look}Floor`, one(16, 16, [0, 0], t.floor), `${look}: four floors, not an animation.`],
     [`${look}Face`, one(16, 16, [0, 0], t.face), `${look}: the face of a wall, two of them.`],

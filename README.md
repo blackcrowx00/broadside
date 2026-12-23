@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.1: the start island (2026-12-23)
+
+- **"Go ashore" on the title.** Walk about a little island with your pirate. The boat shed has your ships, the hut is the Shipyard, the notice board is your Voyage log, and the cave to try is there too (its button has left the title). Your own ship waits at the pier, in its own paint: walk out and set sail.
+- After a voyage or a cave trip that began on the island, you come home to it. In a hurry? "Set sail" is still on the title.
+
 ### 0.7.0: a cave to try, on foot (2026-12-23)
 
 - **"Cave (test)" on the title.** Leave the ship and climb down five levels with a sword and one gun of your choice. The sword swings by itself; Fire is under your right thumb. Smash rocks, crates and pots and beat crabs, slimes, snakes and skeletons to find the way down: a ladder, or a hole that drops you two or three levels.

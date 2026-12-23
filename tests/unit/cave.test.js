@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost } from '../../web/engine/cave.js';
-import { makeLevel, levelNumbers, layoutOf, WALL, THING } from '../../web/engine/cavegen.js';
+import { makeLevel, levelNumbers, layoutOf, specialOf, WALL, THING } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { caveSays, askWords, gearWords, caveResultWords, nearWords } from '../../web/js/cave.js';
+import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords } from '../../web/js/cave.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
 const C = DATA.cave, HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
@@ -83,8 +83,9 @@ test('CAVE-3 every level: the ladder, the chest, the foes and every thing to sma
     assert.ok(w >= C.size.w[0] + more && w <= C.size.w[1] + more && h >= C.size.h[0] + (more >> 1) && h <= C.size.h[1] + (more >> 1), `${what}: ${w} x ${h}`);
     const d = steps(L.map, L.up, t => block[t] !== WALL);
     for (let t = 0; t < block.length; t++) { assert.equal(d[t] >= 0, block[t] !== WALL, what); if (t % w === 0 || t % w === w - 1 || t < 2 * w || t >= w * (h - 1)) assert.equal(block[t], WALL, `${what}: closed all round`); }
-    assert.equal(L.things.length, is.smash, what);
-    assert.equal(L.foes.length, is.foeCount, what);
+    const P = C.special[L.special] || { foeTimes: 1, smashTimes: 1 }; // CAVE-17
+    assert.equal(L.things.length, Math.floor(is.smash * P.smashTimes), what);
+    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes), what);
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
     for (const f of L.foes) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
     const spots = [L.up, L.chest, ...L.things.map(o => o.t)];
@@ -363,10 +364,56 @@ test('CAVE-16 gear helps for the rest of the trip, stops at its most, and is lis
   p.drops = [{ kind: 'powder', x: 165, y: 160, n: 1, at: -99 }]; go(p, 20); assert.equal(p.shots, C.shotsMax + C.powderShots);
   const dropped = n => { let k = 0; const q = hall(); q.gear.charm = n; for (let i = 0; i < 900; i++) { q.drops = []; q.foes = []; q.me.swingAt = -99; foe(q, 'caveCrab', 175, 160, { hp: 1, ready: 1e9 }); go(q, 1); k += q.drops.length; } return k; };
   assert.ok(dropped(3) > dropped(0) * 1.1);
+  const q = hall(); q.gear.charm = 3; let none = 0; for (let i = 0; i < 400; i++) { q.drops = []; q.foes = []; q.me.swingAt = -99; foe(q, 'snake', 175, 160, { hp: 1, ready: 1e9 }); go(q, 1); none += !q.drops.length; } assert.ok(none > 20, 'never every foe, even a snake');
   for (let seed = 1; seed <= 40; seed++) { // all gear at its most: only health is left
     const s = hall({ seed }); for (const k in C.gear) s.gear[k] = C.gear[k].most;
     [s.me.x, s.me.y] = middle(s.map, s.chest.t); go(s, 1); assert.equal(s.chest.prize, 'health');
   }
   assert.equal(gearWords(DATA, { boots: 2, coat: 0, pouch: 1, charm: 0 }), 'Boots 2 · Powder pouch 1');
   const r = createCave(DATA, {}); r.gear.coat = 1; assert.match(caveResultWords(DATA, { ...caveResults(r), ending: 'dead' }).count, /Rusty Cutlass · Coat 1$/);
+});
+
+test('CAVE-17 each place has its special levels: infested, dark, and now and then a treasure room; never its first level, nor the bottom', () => {
+  const rooms = [];
+  for (let seed = 1; seed <= 200; seed++) for (let place = 0; place < C.levels / C.bandLevels; place++) {
+    const kinds = Array.from({ length: C.bandLevels }, (_, i) => specialOf(C, seed, place * C.bandLevels + i + 1));
+    assert.equal(kinds[0], ''); assert.deepEqual(['infested', 'dark'].map(k => kinds.filter(x => x === k).length), [1, 1]);
+    rooms.push(kinds.filter(k => k === 'treasure').length);
+  }
+  assert.equal(Math.max(...rooms), 1); const n = rooms.reduce((a, b) => a + b) / rooms.length * 100; assert.ok(Math.abs(n - C.special.treasure.pct) < 6, `${n}`);
+  for (let seed = 1; seed <= 200; seed++) assert.equal(specialOf(C, seed, C.levels), '');
+  const at = kind => { for (let seed = 1; ; seed++) for (let l = 2; l < 10; l++) if (specialOf(C, seed, l) === kind) return createCave(DATA, { seed, level: l }); };
+  const room = at('treasure'), full = at('infested');
+  assert.equal(room.foes.length, 0); assert.ok(room.things.length > levelNumbers(C, room.level).smash);
+  assert.ok(full.foes.length > levelNumbers(C, full.level).foeCount);
+  assert.match(levelWords(DATA, full), / to beat$/); assert.equal(levelWords(DATA, room), `Level ${room.level} of 25`);
+  for (const s of [room, full, at('dark')]) for (const k of ['arrive', 'fell']) assert.ok(caveSays(DATA, s, { k, n: 2 }).includes(C.special[s.special].say));
+  // Infested: smashing uncovers nothing, and the last foe always does, whatever is left to smash.
+  const s = hall(); s.special = 'infested'; s.tried = 99; foe(s, 'skeleton', 40, 260, { awake: false }); s.map.block[16 * 20 + 2] = 0;
+  s.me.x = 170; for (let i = 0; i < 30; i++) { thing(s, 'pot', 176, 160); s.me.face = 0; s.me.swingAt = -99; go(s, 1); s.foes[0].awake = false; }
+  assert.ok(s.smashed >= 30 && !s.way); thing(s, 'pot', 40, 40);
+  s.foes[0].hp = 1; Object.assign(s.foes[0], { x: 175, y: 160 }); s.me.swingAt = -99; go(s, 1); assert.ok(s.way, 'the last foe');
+  // Twice the gold in the dark.
+  const d = hall(); d.special = 'dark'; d.me.x = 170; for (let i = 0; i < 40 && !d.drops.some(o => o.kind === 'gold'); i++) { thing(d, 'pot', 176, 160); d.me.swingAt = -99; d.me.face = 0; go(d, 1); }
+  assert.equal(d.drops.find(o => o.kind === 'gold').n, d.is.goldEach * 2);
+});
+
+test('CAVE-18 each place has a foe of its own: bats fly over rocks, ghosts drift through walls, puffcaps and golems burst in a ring, fire slimes leave fire', () => {
+  const own = C.bands.map(b => Object.keys(b.foeMix)); for (const [i, k] of ['bat', 'puffcap', 'ghost', 'golem', 'fireSlime'].entries()) assert.ok(own[i].includes(k));
+  const wallAt = (s, v) => { for (let y = 1; y < 19; y++) { s.map.block[y * 20 + 12] = v; s.air.block[y * 20 + 12] = v === WALL ? WALL : 0; } };
+  const cross = (kind, v) => { const s = hall(); s.air = { ...s.map, block: s.map.block.slice() }; s.haze = { ...s.map, block: s.map.block.slice() }; wallAt(s, v); s.god = true; const f = foe(s, kind, 230, 160, { left: 99999, ready: 1e9 }); s.data = { ...DATA, cave: { ...C, swords: C.swords.map(w => ({ ...w, damage: 0 })) } }; let least = 999; for (let i = 0; i < 400; i++) { go(s, 1); least = Math.min(least, f.x); } return least; };
+  assert.ok(cross('bat', THING) < 192, 'over rocks'); assert.ok(cross('bat', WALL) > 200, 'not through a wall');
+  assert.ok(cross('ghost', WALL) < 192, 'through a wall'); assert.ok(cross('skeleton', WALL) > 200);
+  for (const kind of ['puffcap', 'golem']) {
+    const B = C.foes[kind].burst, hit = dist => { const s = hall(); s.me.swingAt = 1e9; const f = foe(s, kind, 160 + 25, 160, { ready: 0 }); go(s, 1); assert.equal(f.phase, 'warn'); assert.equal(s.me.hp, C.health, 'it shows first'); s.me.x = f.x - dist; go(s, Math.round(B.warnSec * HZ)); return C.health - s.me.hp; };
+    assert.equal(hit(25), B.damage, kind); assert.equal(hit(B.radiusPx + 8), 0, 'outside the ring');
+    const s = hall(), f = foe(s, kind, 180, 160, { ready: 1e9, phase: 'go', awake: true }), x = f.x; go(s, 1); assert.ok(f.x <= x, 'too heavy to push');
+  }
+  const s = hall(); s.me.swingAt = 1e9; foe(s, 'fireSlime', 220, 160, { left: 1, ready: 1e9 }); go(s, 1); assert.equal(s.flames.length, 1);
+  [s.me.x, s.me.y] = [220, 160]; s.foes.length = 0; go(s, 1); assert.equal(s.me.hp, C.health - C.foes.fireSlime.flame.damage);
+  go(s, Math.round(C.foes.fireSlime.flame.sec * HZ)); assert.equal(s.flames.length, 0, 'it burns out');
+  // Asleep, nothing is nudged into a wall, where it would never wake.
+  const g = hall(); g.haze = { ...g.map, block: new Uint8Array(400) }; const a = foe(g, 'ghost', 22.5, 100, { awake: false }), b = foe(g, 'ghost', 24, 100, { awake: false }); go(g, 60);
+  for (const o of [a, b]) assert.ok(!blocked(g.map, o.x, o.y));
+  for (const k of ['bat', 'puffcap', 'ghost', 'golem', 'fireSlime', 'flame']) assert.ok(FOOT[k].frames.length >= 2, k);
 });

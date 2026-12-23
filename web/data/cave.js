@@ -11,17 +11,23 @@ export const cave = {
   levels: 25,
   bandLevels: 5, // CAVE-13: a new place every so many levels
   bands: [
-    { name: 'the Sandy Caves', look: 'sand', foeMix: { caveCrab: 50, slime: 35, snake: 15 } },
-    { name: 'the Mossy Grotto', look: 'moss', foeMix: { caveCrab: 20, slime: 40, snake: 40 } },
-    { name: 'the Crypt', look: 'crypt', foeMix: { slime: 20, snake: 30, skeleton: 50 } },
-    { name: 'the Crystal Halls', look: 'crystal', foeMix: { caveCrab: 30, slime: 25, snake: 25, skeleton: 20 } },
-    { name: 'the Fire Deep', look: 'ember', foeMix: { slime: 20, snake: 35, skeleton: 45 } },
+    { name: 'the Sandy Caves', look: 'sand', foeMix: { caveCrab: 42, slime: 28, snake: 12, bat: 18 } },
+    { name: 'the Mossy Grotto', look: 'moss', foeMix: { caveCrab: 15, slime: 30, snake: 30, puffcap: 25 } },
+    { name: 'the Crypt', look: 'crypt', foeMix: { slime: 12, snake: 20, skeleton: 38, bat: 10, ghost: 20 } },
+    { name: 'the Crystal Halls', look: 'crystal', foeMix: { caveCrab: 22, slime: 18, snake: 18, skeleton: 15, bat: 10, golem: 17 } },
+    { name: 'the Fire Deep', look: 'ember', foeMix: { snake: 24, skeleton: 32, ghost: 12, fireSlime: 32 } },
   ],
+  // CAVE-17: each place has one level of each kind, never its first level nor the bottom; `pct` is how often it does.
+  special: {
+    infested: { say: 'Infested! Beat every foe to go on.', pct: 100, foeTimes: 1.5, smashTimes: 1, goldTimes: 1 },
+    dark: { say: 'Pitch dark! Twice the gold here.', pct: 100, foeTimes: 1, smashTimes: 1, goldTimes: 2, seePx: [34, 84] },
+    treasure: { say: 'A treasure room! No foes here.', pct: 35, foeTimes: 0, smashTimes: 1.4, goldTimes: 2, smashMix: { rock: 0, crate: 35, pot: 65 } },
+  },
   // Level 1, and what each level below it adds.
   smash: { first: 20, each: 0.3 },
   foeCount: { first: 7, each: 0.55 },
-  foeHp: { first: 1, each: 0.14 },   // times a foe's hp; the gun's damage grows with it (CAVE-8)
-  foeHurt: { first: 1, each: 0.09 }, // times what a foe's touch or bone takes
+  foeHp: { first: 1, each: 0.12 },   // times a foe's hp; the gun's damage grows with it (CAVE-8)
+  foeHurt: { first: 1, each: 0.08 }, // times what a foe's touch or bone takes
   goldEach: { first: 2, each: 0.3 },
   size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
   // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
@@ -33,9 +39,9 @@ export const cave = {
   health: 60, safeSec: 0.8, // CAVE-4
   // CAVE-15: every trip starts with the first; each other one waits in the first chest opened on its level or below.
   swords: [
-    { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },
-    { name: 'Steel Sabre', level: 10, art: 'swordSteel', damage: 24, reachPx: 23, arcDeg: 150, everySec: 0.36, pushPx: 9 },
-    { name: "Kraken's Tooth", level: 20, art: 'swordKraken', damage: 42, reachPx: 26, arcDeg: 190, everySec: 0.42, pushPx: 14 },
+    { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', sweep: 'slash', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },
+    { name: 'Steel Sabre', level: 10, art: 'swordSteel', sweep: 'slashSteel', damage: 24, reachPx: 23, arcDeg: 150, everySec: 0.36, pushPx: 9 },
+    { name: "Kraken's Tooth", level: 20, art: 'swordKraken', sweep: 'slashKraken', damage: 42, reachPx: 26, arcDeg: 190, everySec: 0.42, pushPx: 14 },
   ],
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
@@ -58,8 +64,15 @@ export const cave = {
     slimelet: { name: 'Slimelet', hp: 8, touch: 4, speedPxPerSec: 84, radiusPx: 4, goSec: 0.28, restSec: 0.45 },
     snake: { name: 'Snake', hp: 18, touch: 9, speedPxPerSec: 30, radiusPx: 5, goSec: 1, restSec: 0, strike: { rangePx: 66, warnSec: 0.55, speedPxPerSec: 170, sec: 0.38, everySec: 2.2 } },
     skeleton: { name: 'Skeleton', hp: 30, touch: 8, speedPxPerSec: 26, radiusPx: 5, goSec: 1, restSec: 0, throws: { rangePx: 100, warnSec: 0.6, speedPxPerSec: 85, damage: 9, radiusPx: 3, everySec: 2.6 } },
+    // CAVE-18: one more for each place. `moves` 'flies' goes over things to smash, 'drifts' through walls too.
+    bat: { name: 'Bat', hp: 10, touch: 5, speedPxPerSec: 74, radiusPx: 5, goSec: 1.3, restSec: 0.5, moves: 'flies', weave: 1 },
+    puffcap: { name: 'Puffcap', hp: 24, touch: 4, speedPxPerSec: 0, radiusPx: 6, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 34, warnSec: 0.75, radiusPx: 38, damage: 10, everySec: 2.4 } },
+    ghost: { name: 'Ghost', hp: 20, touch: 8, speedPxPerSec: 34, radiusPx: 6, goSec: 1, restSec: 0, moves: 'drifts', weave: 0.4 },
+    golem: { name: 'Crystal golem', hp: 52, touch: 9, speedPxPerSec: 22, radiusPx: 7, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 30, warnSec: 0.85, radiusPx: 42, damage: 13, everySec: 2.8 } },
+    fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },
   },
-  drops: { smash: { gold: 30, pack: 6, powder: 10 }, foe: { gold: 48, pack: 14, powder: 18 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
+  drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 30, pack: 6, powder: 10 }, foe: { gold: 48, pack: 14, powder: 18 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
+  mostDropPct: 90, // however many lucky charms (CAVE-16)
   heals: { pack: 20, meat: 12 }, powderShots: 2, pickupPx: 24,
   chest: { mix: { health: 32, boots: 14, coat: 22, pouch: 18, charm: 14 }, maxHealth: 15 }, // CAVE-11
   treasureGold: 500,

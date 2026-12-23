@@ -2,7 +2,7 @@
 // Pure and seeded like the sea: caveStep(s, input) moves it on by one tick, and the same seed and inputs
 // give the same trip. input: { mx, my, fire }.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
-import { makeLevel, levelNumbers } from './cavegen.js';
+import { makeLevel, levelNumbers, WALL } from './cavegen.js';
 import { moveBody, tileAt, middle, steps, downhill, clearLine, blocked } from './walk.js';
 
 const TAU = Math.PI * 2;
@@ -25,7 +25,10 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
 
 function arrive(s, level) {
   const L = makeLevel(s.data, s.seed, level);
-  Object.assign(s, { level, is: levelNumbers(s.data.cave, level), layout: L.layout, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], way: null, tried: 0, levelAt: s.tick });
+  Object.assign(s, { level, is: levelNumbers(s.data.cave, level), layout: L.layout, special: L.special, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], flames: [], way: null, tried: 0, levelAt: s.tick });
+  // What flies goes over the things to smash; what drifts goes through walls too, but never off the map (CAVE-18).
+  s.air = { ...L.map, block: L.map.block.map(v => (v === WALL ? WALL : 0)) };
+  s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
@@ -34,6 +37,9 @@ function arrive(s, level) {
   s.near = -1;
   say(s, 'arrive', s.me.x, s.me.y);
 }
+
+const landOf = (s, f) => ({ flies: s.air, drifts: s.haze })[s.data.cave.foes[f.kind].moves] || s.map;
+const goldOf = s => s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : 1);
 
 function addFoe(s, kind, x, y) {
   const f = s.data.cave.foes[kind], hp = Math.round(f.hp * s.is.foeHp);
@@ -74,11 +80,12 @@ export function caveStep(s, input) {
   if (s.mode !== 'walk') return s;
   s.tick++;
   walk(s, input);
-  if (s.tick % 6 === 1 || s.near !== tileAt(s.map, s.me.x, s.me.y)) { s.near = tileAt(s.map, s.me.x, s.me.y); s.field = steps(s.map, s.near); }
+  if (s.tick % 6 === 1 || s.near !== tileAt(s.map, s.me.x, s.me.y)) { s.near = tileAt(s.map, s.me.x, s.me.y); s.field = steps(s.map, s.near); s.airField = steps(s.air, s.near); }
   swing(s);
   if (input.fire) fire(s);
   moveBalls(s);
   for (const f of s.foes) moveFoe(s, f);
+  burn(s);
   spread(s);
   touch(s);
   pickUp(s);
@@ -101,7 +108,7 @@ function swing(s) {
   let at = null, near = Infinity;
   for (const f of s.foes) {
     const d = Math.hypot(f.x - m.x, f.y - m.y) - f.r;
-    if (d <= W.reachPx && d < near && clearLine(s.map, m.x, m.y, f.x, f.y)) { near = d; at = [f.x, f.y]; }
+    if (d <= W.reachPx && d < near && clearLine(landOf(s, f), m.x, m.y, f.x, f.y)) { near = d; at = [f.x, f.y]; }
   }
   if (!at) for (const o of s.things) {
     const [x, y] = middle(s.map, o.t), d = Math.hypot(x - m.x, y - m.y);
@@ -112,7 +119,7 @@ function swing(s) {
   m.swingAt = s.tick; m.swingFace = face;
   say(s, 'swing', m.x, m.y, { face });
   const inArc = (x, y, r) => Math.hypot(x - m.x, y - m.y) - r <= W.reachPx && turnBetween(Math.atan2(y - m.y, x - m.x), face) <= half;
-  for (const f of [...s.foes]) if (inArc(f.x, f.y, f.r) && clearLine(s.map, m.x, m.y, f.x, f.y)) hurtFoe(s, f, dmg, Math.atan2(f.y - m.y, f.x - m.x), W.pushPx);
+  for (const f of [...s.foes]) if (inArc(f.x, f.y, f.r) && clearLine(landOf(s, f), m.x, m.y, f.x, f.y)) hurtFoe(s, f, dmg, Math.atan2(f.y - m.y, f.x - m.x), W.pushPx);
   for (const o of [...s.things]) { const [x, y] = middle(s.map, o.t); if (inArc(x, y, 0)) hitThing(s, o, dmg); }
 }
 
@@ -167,21 +174,21 @@ function blast(s, b) {
 
 function hurtFoe(s, f, damage, angle, push) {
   f.hp -= damage; f.hitAt = s.tick; f.awake = true;
-  f.pushX += Math.cos(angle) * push; f.pushY += Math.sin(angle) * push;
+  if (!s.data.cave.foes[f.kind].heavy) { f.pushX += Math.cos(angle) * push; f.pushY += Math.sin(angle) * push; }
   if (f.hp > 0) return;
   s.foes = s.foes.filter(x => x !== f);
   s.beaten++;
   say(s, 'beaten', f.x, f.y, { kind: f.kind });
-  const C = s.data.cave, F = C.foes[f.kind];
+  const C = s.data.cave, F = C.foes[f.kind], [x, y] = blocked(s.map, f.x, f.y) ? [s.me.x, s.me.y] : [f.x, f.y]; // over a rock or in a wall: by you
   for (let i = 0; i < (F.splits || 0); i++) {
     const o = { x: f.x, y: f.y, r: s.data.cave.foes[F.into].radiusPx };
     moveBody(s.map, o, i % 2 ? 7 : -7, 0);
     addFoe(s, F.into, o.x, o.y);
     Object.assign(s.foes[s.foes.length - 1], { awake: true, phase: 'rest', left: ticks(s, 0.5) });
   }
-  if (f.kind === 'slimelet' && (s.things.length || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
-  if (f.kind !== 'slimelet') drop(s, C.drops[f.kind] ? f.kind : 'foe', f.x, f.y);
-  lookForWay(s, tileAt(s.map, f.x, f.y));
+  if (f.kind === 'slimelet' && ((s.things.length && s.special !== 'infested') || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
+  if (f.kind !== 'slimelet') drop(s, C.drops[f.kind] ? f.kind : 'foe', x, y);
+  lookForWay(s, tileAt(s.map, x, y));
 }
 function hitThing(s, o, damage) {
   o.hp -= damage; o.hitAt = s.tick;
@@ -191,16 +198,17 @@ function hitThing(s, o, damage) {
   s.map.block[o.t] = 0;
   s.smashed++;
   say(s, 'smash', x, y, { kind: o.kind });
-  drop(s, 'smash', x, y);
+  drop(s, s.special === 'treasure' ? 'treasure' : 'smash', x, y);
   lookForWay(s, o.t);
 }
 
 function drop(s, from, x, y) {
   const C = s.data.cave;
-  let roll = rand(s.loot) * 100 / (1 + s.gear.charm * C.gear.charm.pct / 100);
+  const all = Object.values(C.drops[from]).reduce((a, b) => a + b), luck = Math.max(1, Math.min(1 + s.gear.charm * C.gear.charm.pct / 100, C.mostDropPct / all));
+  let roll = rand(s.loot) * 100 / luck;
   for (const [kind, pct] of Object.entries(C.drops[from])) {
     roll -= pct;
-    if (roll < 0) { s.drops.push({ kind, x, y, n: kind === 'gold' ? s.is.goldEach : 0, at: s.tick }); return; }
+    if (roll < 0) { s.drops.push({ kind, x, y, n: kind === 'gold' ? goldOf(s) : 0, at: s.tick }); return; }
   }
 }
 
@@ -209,7 +217,8 @@ function lookForWay(s, t) {
   const W = s.data.cave.way, last = s.data.cave.levels;
   if (s.level >= last || s.way) return;
   s.tried++;
-  const sure = !s.things.length && !s.foes.length;
+  const sure = !s.foes.length && (!s.things.length || s.special === 'infested');
+  if (s.special === 'infested' && !sure) return; // CAVE-17
   if (!sure && (s.tried < W.least || rand(s.loot) * 100 >= W.pct + W.pctEach * (s.tried - W.least))) return;
   // The nearest clear tile, so it never lies on the ladder up or the chest.
   const d = steps(s.map, t);
@@ -234,18 +243,22 @@ function hurtMe(s, damage) {
 
 // CAVE-9: crabs scuttle, slimes hop, snakes strike and skeletons throw; strikes and throws show first.
 function moveFoe(s, f) {
-  const F = s.data.cave.foes[f.kind], m = s.me, d = Math.hypot(m.x - f.x, m.y - f.y);
+  const F = s.data.cave.foes[f.kind], m = s.me, d = Math.hypot(m.x - f.x, m.y - f.y), land = landOf(s, f), field = F.moves === 'flies' ? s.airField : s.field;
   if (f.pushX || f.pushY) {
-    moveBody(s.map, f, f.pushX * 0.25, f.pushY * 0.25);
+    moveBody(land, f, f.pushX * 0.25, f.pushY * 0.25);
     f.pushX *= 0.75; f.pushY *= 0.75;
     if (Math.abs(f.pushX) + Math.abs(f.pushY) < 0.1) f.pushX = f.pushY = 0;
   }
-  const away = s.field[tileAt(s.map, f.x, f.y)];
+  const away = field[tileAt(s.map, f.x, f.y)];
   if (!f.awake) { if (away >= 0 && away <= s.data.cave.wakeTiles) { f.awake = true; say(s, 'wake', f.x, f.y); } else return; }
   f.left--;
   if (f.phase === 'warn') {
     if (f.left > 0) return;
-    if (F.throws) {
+    if (F.burst) { // all round it: be outside the ring
+      if (d <= F.burst.radiusPx + m.r && clearLine(s.map, f.x, f.y, m.x, m.y)) hurtMe(s, Math.round(F.burst.damage * s.is.foeHurt));
+      say(s, 'burst', f.x, f.y, { r: F.burst.radiusPx, kind: f.kind });
+      f.phase = 'go'; f.left = ticks(s, F.goSec);
+    } else if (F.throws) {
       const T = F.throws;
       s.balls.push({ mine: false, x: f.x, y: f.y - 4, vx: f.dx * T.speedPxPerSec / s.hz, vy: f.dy * T.speedPxPerSec / s.hz, r: T.radiusPx, damage: Math.round(T.damage * s.is.foeHurt), left: Math.round(T.rangePx * 1.5 / T.speedPxPerSec * s.hz) });
       f.phase = 'go'; f.left = ticks(s, F.goSec);
@@ -257,7 +270,7 @@ function moveFoe(s, f) {
     if (f.left <= 0) { f.phase = 'go'; f.left = ticks(s, F.goSec); }
     return;
   }
-  const A = F.strike || F.throws;
+  const A = F.strike || F.throws || F.burst;
   if (A && s.tick >= f.ready && d <= A.rangePx && clearLine(s.map, f.x, f.y, m.x, m.y)) {
     f.phase = 'warn'; f.left = ticks(s, A.warnSec); f.ready = s.tick + ticks(s, A.everySec);
     f.dx = (m.x - f.x) / (d || 1); f.dy = (m.y - f.y) / (d || 1); // where you are now: step aside
@@ -268,11 +281,13 @@ function moveFoe(s, f) {
   if (f.left <= 0) {
     f.phase = f.phase === 'go' && F.restSec ? 'rest' : 'go';
     f.left = ticks(s, f.phase === 'go' ? F.goSec : F.restSec);
+    if (F.flame && f.phase === 'rest') s.flames.push({ x: f.x, y: f.y, left: ticks(s, F.flame.sec), r: F.flame.radiusPx, damage: Math.round(F.flame.damage * s.is.foeHurt) }); // where it lands
   }
   if (f.phase === 'rest' || d < f.r + m.r) return;
-  const [dx, dy] = d < 24 || away < 0 ? [(m.x - f.x) / d, (m.y - f.y) / d] : downhill(s.map, s.field, f.x, f.y);
+  let [dx, dy] = d < 24 || away < 0 || F.moves === 'drifts' ? [(m.x - f.x) / d, (m.y - f.y) / d] : downhill(land, field, f.x, f.y);
+  if (F.weave && d > 20) { const a = Math.sin(s.tick / s.hz * 5 + f.id * 2) * F.weave, c = Math.cos(a), n = Math.sin(a); [dx, dy] = [dx * c - dy * n, dx * n + dy * c]; }
   if (Math.abs(dx) > 0.2) f.face = dx < 0 ? -1 : 1;
-  moveBody(s.map, f, dx * F.speedPxPerSec / s.hz, dy * F.speedPxPerSec / s.hz, true);
+  moveBody(land, f, dx * F.speedPxPerSec / s.hz, dy * F.speedPxPerSec / s.hz, true);
 }
 
 // Foes don't stand inside each other.
@@ -281,8 +296,13 @@ function spread(s) {
     const a = s.foes[i], b = s.foes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), gap = a.r + b.r - d;
     if (gap <= 0) continue;
     const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0, k = Math.min(gap / 2, 1);
-    moveBody(s.map, a, -ux * k, -uy * k); moveBody(s.map, b, ux * k, uy * k);
+    moveBody(a.awake ? landOf(s, a) : s.map, a, -ux * k, -uy * k); moveBody(b.awake ? landOf(s, b) : s.map, b, ux * k, uy * k); // asleep, a ghost stays on the floor: in a wall nothing would wake it
   }
+}
+// CAVE-18: the fire a fire slime leaves where it lands.
+function burn(s) {
+  for (const o of s.flames) { o.left--; if (Math.hypot(o.x - s.me.x, o.y - s.me.y) <= o.r + s.me.r - 2) hurtMe(s, o.damage); }
+  s.flames = s.flames.filter(o => o.left > 0);
 }
 function touch(s) {
   for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r) hurtMe(s, Math.round(s.data.cave.foes[f.kind].touch * s.is.foeHurt));

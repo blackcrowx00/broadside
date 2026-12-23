@@ -10,12 +10,16 @@ export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter((
 
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
+  const extra = s.special ? data.cave.special[s.special].say : ''; // CAVE-17
+  if (e.k === 'arrive' && extra) return `Level ${s.level}. ${extra}`;
+  if (e.k === 'fell' && extra) return `You fell to level ${s.level}. ${extra}`;
   if (e.k === 'arrive') return s.level === data.cave.levels ? `Level ${s.level}, the bottom. The treasure is here somewhere.` : `Level ${s.level}, ${s.is.band.name}`;
   if (e.k === 'fell') return `You fell ${e.n} levels, to level ${s.level}, ${s.is.band.name}!`;
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'chest') return prizeWords(data, s);
   return '';
 }
+export const levelWords = (data, s) => (s.special === 'infested' && s.foes.length ? `Level ${s.level} of ${data.cave.levels} · ${s.foes.length} to beat` : `Level ${s.level} of ${data.cave.levels}`);
 export const askWords = (data, s) => `You have ${s.gold} gold.${s.treasure ? ' The treasure is yours!' : s.level < data.cave.levels ? ` The treasure is still down there, on level ${data.cave.levels}.` : ' The treasure is still down here.'}`;
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

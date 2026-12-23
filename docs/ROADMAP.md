@@ -154,7 +154,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.7.1 | done: the start island, with the same walking pirate (ISLE rules) | 0.7.0 |
 | 0.7.2 | done: the cave to 25 levels in five places, eight random layouts, health packs and snake meat, Fire at the bottom left | the owner played 0.7.0 |
 | 0.7.3 | done: three swords (levels 1, 10 and 20) seen in the pirate's hand, and gear in the other chests; every trip starts with the rusty one | 0.7.2 |
-| 0.7.4 | Special levels (infested, dark, treasure room) and new foes for each place | 0.7.3 |
+| 0.7.4 | done: special levels (infested, dark, treasure room) and a new foe for each place | 0.7.3 |
 | 0.7.5 | A boss on level 25 guarding the treasure | 0.7.4 |
 | 0.8.0 | The caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |

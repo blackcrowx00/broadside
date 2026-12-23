@@ -7,7 +7,7 @@ import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, caveSays, askWords, gearWords, caveResultWords } from './cave.js';
+import { nearWords, caveSays, askWords, gearWords, levelWords, caveResultWords } from './cave.js';
 import { setIcon } from './icons.js';
 
 const SAY_SEC = 2.6;
@@ -70,7 +70,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     const m = s.me, near = flow.mode === 'cave' ? caveNear(s) : null, text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
     $('cavehp').style.width = `${Math.max(0, 100 * m.hp / m.maxHp)}%`;
     text('cavehpno', `${Math.ceil(m.hp)}/${m.maxHp}`);
-    text('cavelevel', `Level ${s.level} of ${data.cave.levels}`);
+    text('cavelevel', levelWords(data, s));
     text('cavegold', `${s.gold}`);
     text('cavesword', data.cave.swords[s.sword - 1].name);
     text('caveshots', `${s.shots} left`);

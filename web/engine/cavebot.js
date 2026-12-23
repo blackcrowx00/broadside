@@ -14,14 +14,19 @@ export function caveBot(s) {
   const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);
   // Out of the way of a strike or a flying bone.
   for (const b of s.balls) if (!b.mine && Math.hypot(b.x - m.x, b.y - m.y) < 45) { const v = Math.hypot(b.vx, b.vy); return { mx: -b.vy / v, my: b.vx / v, fire }; }
-  if (foe && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
+  // Out of a ring, or off a fire.
+  const B = foe && s.data.cave.foes[foe.kind].burst, away = o => { const d = Math.hypot(m.x - o.x, m.y - o.y) || 1; return { mx: (m.x - o.x) / d, my: (m.y - o.y) / d, fire }; };
+  if (B && foe.phase === 'warn' && fd < B.radiusPx + 12) return away(foe);
+  const hot = s.flames.find(o => Math.hypot(o.x - m.x, o.y - m.y) < o.r + 10);
+  if (hot) return away(hot);
+  if (foe && !B && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
   if (foe && fd < 16) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
   // The nearest thing to smash, or a sleeping foe, if there is nowhere to go yet. Things in the way are smashed.
   const open = t => s.map.block[t] !== WALL;
   let to = goal;
   if (to < 0) {
     const d = steps(s.map, tileAt(s.map, m.x, m.y), open);
-    for (const t of [...s.things.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))]) if (d[t] >= 0 && (to < 0 || d[t] < d[to])) to = t;
+    for (const t of [...(s.special === 'infested' && s.foes.length ? [] : s.things.map(o => o.t)), ...s.foes.map(f => tileAt(s.map, f.x, f.y))]) if (d[t] >= 0 && (to < 0 || d[t] < d[to])) to = t;
   }
   if (to < 0) return { mx: 0, my: 0, fire };
   if (tileAt(s.map, m.x, m.y) === to) { const [x, y] = middle(s.map, to), d = Math.hypot(x - m.x, y - m.y); return d < 1 ? { mx: 0, my: 0, fire } : { mx: (x - m.x) / d, my: (y - m.y) / d, fire }; }

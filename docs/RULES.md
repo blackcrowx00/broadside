@@ -811,7 +811,7 @@ The owner's idea: "A rogue wave that covers part of the map and hits you or enem
 - **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (24) and `shipPullPxPerSec` (16), slowly enough that every ship gets out from its very middle within 2.5 seconds holding any one direction, whichever way the tornado goes, in open water (seaweed slows the way out, TERR-3). Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
 - **WILD-10** What touches its core is hurt every `hitSec` (0.5): the ship by `shipDamage` (7, a hit like any other), foes by `foeDamage` (16) times `leg.hpMult`, with their drops as in WILD-3.
 
-## The cave, on foot (0.7.0; 25 levels since 0.7.2; swords and gear since 0.7.3)
+## The cave, on foot (0.7.0; 25 levels since 0.7.2; swords and gear since 0.7.3; special levels and more foes since 0.7.4)
 
 From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the five-level test and asked for 25 levels, more layouts, Fire on the left, and health packs and snake meat (2026-12-23). Saving what it pays, and opening it by captain level, is 0.8.0.
 
@@ -824,13 +824,15 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-7** `cave.way.holePct` (20)% of the ways are holes. A hole drops you 2 or 3 levels (`cave.way.holeFalls`), never past the bottom, and hurts `cave.way.fallDamage` (5) a level, but never kills. One level above the bottom it is always a ladder.
 - **CAVE-8** Fire, at the bottom left with the ladder's button beside it, shoots the gun at the nearest foe in sight and in range, or straight ahead. It starts with `cave.shotsStart` (6) shots and holds `cave.shotsMax` (10). Swivel Gun: a heavy ball through two foes. Grapeshot: a fan of six pellets. Powder Keg: a thrown keg that blows up foes and things to smash around it, never you. The gun hits harder lower down, in step with the foes' health.
 - **CAVE-9** Foes sleep until you are `cave.wakeTiles` (8) steps away or hit them. Crabs scuttle and rest; slimes hop and split into two slimelets; snakes strike in a line; skeletons throw bones. A strike or a throw shows on the floor first, and goes where you were when it showed. Lower down foes take more hits (`cave.foeHp`) and hurt more (`cave.foeHurt`).
-- **CAVE-10** Smashed things and beaten foes may drop gold, a health pack (`cave.heals.pack`, 20) or powder (`cave.powderShots`, 2 shots). A snake may drop meat (`cave.heals.meat`, 12) in place of the pack, about 1 time in 3. Often nothing drops. Drops fly to you when you are near; health or powder you can't use waits.
+- **CAVE-10** Smashed things and beaten foes may drop gold, a health pack (`cave.heals.pack`, 20) or powder (`cave.powderShots`, 2 shots). A snake may drop meat (`cave.heals.meat`, 12) in place of the pack, about 1 time in 3. Often nothing drops, except in a treasure room. Drops fly to you when you are near; health or powder you can't use waits.
 - **CAVE-11** A chest opens as you touch it. Above the bottom it holds a sword when one is due (CAVE-15); if not, a piece of gear (CAVE-16) or `cave.chest.maxHealth` (15) more health (and heals twice that). At the bottom it holds the treasure, `cave.treasureGold` (500) gold. A hole skips the chests of the levels it drops past.
 - **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. Climb out and you keep the gold; lose or give up and you leave it behind. (For now you are only told what it would be worth.)
 - **CAVE-13** The place changes every `cave.bandLevels` (5) levels, with its own look and mix of foes (`cave.bands`): the Sandy Caves, the Mossy Grotto, the Crypt, the Crystal Halls and the Fire Deep. Its name shows as you arrive, on foot or by a fall.
 - **CAVE-14** A level is laid out in one of eight ways (`cave.layouts`): a cavern, joined rooms, winding tunnels, a pillared hall, a ring about a chamber, a block of cells, a river bed, or a great room with four arms. Each one is random too. A trip goes through all eight in a random order before any comes back, and never has the same one on two neighbouring levels (a fall down a hole can still land in the layout you left).
 - **CAVE-15** There are three swords (`cave.swords`): the Rusty Cutlass, the Steel Sabre from level 10 and the Kraken's Tooth from level 20. Every trip starts with the Rusty Cutlass. A better one waits in the first chest you open on its level or below, so a hole can't make you miss it. Each has its own damage, reach, speed and look, and you see it in the pirate's hand, resting and swinging.
-- **CAVE-16** The other chests may hold gear, for the rest of the trip: boots (8% faster), a coat (hits hurt 12% less), a powder pouch (4 more shots, and a full gun) or a lucky charm (drops come 15% more often). You can find each up to 3 times. The pause screen and the results list what you have.
+- **CAVE-16** The other chests may hold gear, for the rest of the trip: boots (8% faster), a coat (hits hurt 12% less), a powder pouch (4 more shots, and a full gun) or a lucky charm (drops come 15% more often, but never more than `cave.mostDropPct`, 90%, of the time). You can find each up to 3 times. The pause screen and the results list what you have.
+- **CAVE-17** Each place has special levels (`cave.special`), on a different level each, never the place's first level nor the bottom. One is infested: half as many foes again, and only beating every foe uncovers the way down; the level's name says how many are left. One is dark: you see only as far as your lantern, a warning mark and a thrown bone still show, and gold is doubled. About 1 place in 3 also has a treasure room: no foes, more to smash, and most of it drops something, with gold doubled. A message says so as you arrive.
+- **CAVE-18** Each place has a foe of its own, and some turn up again lower down. Bats (Sandy Caves) flutter over things to smash. Puffcaps (Mossy Grotto) stand still and burst in a ring. Ghosts (Crypt) drift through walls. Crystal golems (Crystal Halls) are slow and slam the ground in a wider ring. Fire slimes (Fire Deep) leave a fire where they land for `flame.sec` (1.8) seconds. A ring shows on the floor first: be outside it when it bursts. Puffcaps and golems can't be pushed.
 
 ## The start island (0.7.1)
 
@@ -1580,7 +1582,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.foeCount.first`, `cave.foeCount.each` | 7, 0.55 | `web/data/cave.js` |
 | `cave.layouts` | ["cavern", "rooms", "tunnels", "pillars", "ring", "cells", "river", "cross"] | `web/data/cave.js` |
 | `cave.bands` | names, looks and foes in percent: as in the file | `web/data/cave.js` |
-| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.14, 1, 0.09 | `web/data/cave.js` |
+| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.12, 1, 0.08 | `web/data/cave.js` |
 | `cave.wallPct`, `cave.smoothTimes`, `cave.minFloorPct` | 43, 4, 32 (how the rooms are dug) | `web/data/cave.js` |
 | `cave.way.least`, `cave.way.pct`, `cave.way.pctEach`, `cave.way.holePct`, `cave.way.fallDamage` | 5, 5, 4, 20, 5 | `web/data/cave.js` |
 | `cave.way.holeFalls` | [2, 3] | `web/data/cave.js` |
@@ -1605,6 +1607,18 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.foes.snake.strike.warnSec`, `cave.foes.snake.strike.speedPxPerSec`, `cave.foes.snake.strike.sec` | 0.55, 170, 0.38 | `web/data/cave.js` |
 | `cave.foes.skeleton.hp`, `cave.foes.skeleton.touch`, `cave.foes.skeleton.speedPxPerSec` | 30, 8, 26 | `web/data/cave.js` |
 | `cave.foes.skeleton.throws.warnSec`, `cave.foes.skeleton.throws.speedPxPerSec`, `cave.foes.skeleton.throws.damage` | 0.6, 85, 9 | `web/data/cave.js` |
+| `cave.foes.bat.hp`, `cave.foes.bat.touch`, `cave.foes.bat.speedPxPerSec` | 10, 5, 74 | `web/data/cave.js` |
+| `cave.foes.puffcap.hp`, `cave.foes.puffcap.touch`, `cave.foes.puffcap.speedPxPerSec` | 24, 4, 0 | `web/data/cave.js` |
+| `cave.foes.puffcap.burst.warnSec`, `cave.foes.puffcap.burst.radiusPx`, `cave.foes.puffcap.burst.damage`, `cave.foes.puffcap.burst.everySec` | 0.75, 38, 10, 2.4 | `web/data/cave.js` |
+| `cave.foes.ghost.hp`, `cave.foes.ghost.touch`, `cave.foes.ghost.speedPxPerSec` | 20, 8, 34 | `web/data/cave.js` |
+| `cave.foes.golem.hp`, `cave.foes.golem.touch`, `cave.foes.golem.speedPxPerSec` | 52, 9, 22 | `web/data/cave.js` |
+| `cave.foes.golem.burst.warnSec`, `cave.foes.golem.burst.radiusPx`, `cave.foes.golem.burst.damage`, `cave.foes.golem.burst.everySec` | 0.85, 42, 13, 2.8 | `web/data/cave.js` |
+| `cave.foes.fireSlime.hp`, `cave.foes.fireSlime.touch`, `cave.foes.fireSlime.speedPxPerSec` | 22, 8, 76 | `web/data/cave.js` |
+| `cave.foes.fireSlime.flame.sec`, `cave.foes.fireSlime.flame.radiusPx`, `cave.foes.fireSlime.flame.damage` | 1.8, 6, 6 | `web/data/cave.js` |
+| `cave.special.infested.pct`, `cave.special.infested.foeTimes`, `cave.special.infested.smashTimes`, `cave.special.infested.goldTimes` | 100, 1.5, 1, 1 | `web/data/cave.js` |
+| `cave.special.dark.pct`, `cave.special.dark.foeTimes`, `cave.special.dark.smashTimes`, `cave.special.dark.goldTimes` | 100, 1, 1, 2 | `web/data/cave.js` |
+| `cave.special.treasure.pct`, `cave.special.treasure.foeTimes`, `cave.special.treasure.smashTimes`, `cave.special.treasure.goldTimes` | 35, 0, 1.4, 2 | `web/data/cave.js` |
+| `cave.drops.treasure.gold`, `cave.drops.treasure.pack`, `cave.drops.treasure.powder`, `cave.mostDropPct` | 70, 8, 12, 90 | `web/data/cave.js` |
 | `cave.drops.smash.gold`, `cave.drops.smash.pack`, `cave.drops.smash.powder` | 30, 6, 10 | `web/data/cave.js` |
 | `cave.drops.foe.gold`, `cave.drops.foe.pack`, `cave.drops.foe.powder` | 48, 14, 18 | `web/data/cave.js` |
 | `cave.drops.snake.meat`, `cave.drops.snake.gold`, `cave.drops.snake.powder` | 35, 35, 15 | `web/data/cave.js` |

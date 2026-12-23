@@ -106,6 +106,23 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
       return out;
     }, [side, low]);
     ok(!bad.length, `${w} x ${h}: buttons in reach, none over another ${bad.join(', ')}`);
+    // The special levels' words fit too (CAVE-17): the longest messages, and the count of foes left beside the bars.
+    for (const [kind, level] of [['infested', 24], ['dark', 24], ['treasure', 24]]) {
+      const cut = await page.evaluate(async ([kind, level, side]) => {
+        const c = window.__game.cave, was = [c.special, c.level, c.sword]; c.special = kind; c.level = level; c.sword = 3;
+        while (c.foes.length < 28) c.foes.push({ id: 900 + c.foes.length, kind: 'slime', x: c.me.x, y: -500, r: 6, hp: 99, awake: false, phase: 'go', left: 9, ready: 0, dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0 });
+        c.ev.push({ k: 'fell', n: 3, x: c.me.x, y: c.me.y });
+        await new Promise(r => setTimeout(r, 120));
+        const box = id => document.getElementById(id).getBoundingClientRect(), say = box('cavesay'), out = [], bars = [...document.querySelectorAll('#cavehud .chip')].map(e => e.getBoundingClientRect());
+        const text = document.getElementById('cavesay').textContent;
+        if (!text.includes(`level ${level}`)) out.push(`said: ${text}`);
+        if (say.left < side || say.right > innerWidth - side) out.push('the message is cut off');
+        for (const r of [...bars, box('pausebtn'), box('cavefire')]) if (r.left < say.right && say.left < r.right && r.top < say.bottom && say.top < r.bottom) out.push('the message covers something');
+        for (const r of bars) if (r.right > box('pausebtn').left) out.push('the bars reach Pause');
+        c.foes.length = 0; [c.special, c.level, c.sword] = was; return out;
+      }, [kind, level, side]);
+      ok(!cut.length, `${w} x ${h}: the ${kind} level's words fit ${cut.join(', ')}`);
+    }
     // In a level's corners the pirate is still in the middle of the screen, clear of every button.
     const clear = await page.evaluate(async () => {
       const c = window.__game.cave, at = [c.me.x, c.me.y], out = [];
@@ -138,10 +155,12 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await context.close();
   }
   // The bot plays it in the page, on every look.
-  for (const level of [1, 6, 11, 16, 21]) {
+  for (const level of [1, 6, 11, 16, 21, 'dark']) {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
-    await page.goto(`${base}?cave=${level}&seed=${level}&auto=1&god=1&debug=1`);
-    await page.waitForFunction(() => window.__game.cave && window.__game.cave.tick > 240);
+    await page.goto(`${base}?cave=${level === 'dark' ? 3 : level}&seed=${level === 'dark' ? 3 : level}&auto=1&god=1&debug=1`);
+    await page.waitForFunction(() => window.__game.cave);
+    if (level === 'dark') await page.evaluate(() => { window.__game.cave.special = 'dark'; });
+    await page.waitForFunction(() => window.__game.cave.tick > 240);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `cave-${level}.png`) });
     ok(await page.evaluate(() => window.__game.stats.fps) > 20, `level ${level} by itself: ${await page.evaluate(() => window.__game.stats.fps)} fps`);
     errors(page, `level ${level}`);

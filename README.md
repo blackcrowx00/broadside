@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.4: special levels and new foes (2026-12-23)
+
+- **Infested levels:** beat every foe to go on. **Dark levels:** you only have your lantern, but the gold is doubled. **Treasure rooms:** rare, no foes, and plenty to smash.
+- **Five new foes, one for each place:** bats flutter over rocks, puffcaps burst, ghosts drift through walls, crystal golems slam the ground, and fire slimes leave flames behind. A red ring on the floor means get out of it.
+- Better swords have a bigger swing to look at, too.
+
 ### 0.7.3: swords and gear in the cave (2026-12-23)
 
 - **Three real swords.** Every trip starts with the Rusty Cutlass. The Steel Sabre waits from level 10 and the Kraken's Tooth from level 20, in the first chest you open there.

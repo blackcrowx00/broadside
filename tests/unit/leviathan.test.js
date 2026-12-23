@@ -73,7 +73,7 @@ test('LEV-5 the coil: it dives, harmless and out of reach, and circles; a ship s
 test('LEV-6 data check: the slowest ship gets out of every strike from where it shows, also beside the ring; one that stays still is hit', () => {
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [70, 0], [-50, 50]];
   for (const ship of starts) for (const boss of at) {
-    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue;
+    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than it comes between strikes: touching it, not a strike
     for (const name of ['lunge', 'thrash', 'coil']) {
       const make = () => { const s = begin(ID, name, { ship, boss, hull: SLOWEST }); if (name === 'lunge') s.warns[0].dmg = 1e-9; return s; };
       wayOut(`${name}, ship ${ship}, Leviathan ${boss}`, make, done, { still: name !== 'thrash' });

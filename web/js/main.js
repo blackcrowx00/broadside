@@ -20,24 +20,27 @@
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl or ?whirlboss is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
+import { bountyIndex, bountyLeft } from '../engine/bounty.js';
+import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
-import { cleanXp } from '../engine/captain.js';
+import { cleanXp, featureOpen } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
 import { createShipsUI } from './ships-ui.js';
+import { createFittingsUI } from './fittings-ui.js';
 import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
@@ -57,6 +60,8 @@ const urlOpts = {
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
   whirlBoss: q.get('whirlboss'),
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
+  bounty: q.has('bounty') ? Math.max(0, Number(q.get('bounty')) || 0) : null,
+  fittings: q.has('fit') ? cleanFitted(DATA, q.get('fit').split(',')) : null,
   debug: q.get('debug') === '1',
 };
 if (urlOpts.bossAge != null) urlOpts.leg = DATA.run.legs;
@@ -74,7 +79,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -86,7 +91,7 @@ const input = createInput(DATA.pad, {
     if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -198,6 +203,18 @@ function whirlBanner() {
   setIcon($('legendicon'), n.icon);
 }
 
+// The Bounty Captain's banners: they come, and how it ended (BNTY-6).
+let bountySaid = '';
+function bountyBanner() {
+  const n = sim.mode === 'over' || sim.mode === 'port' || sim.arena ? null : bountyNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || key === bountySaid) return;
+  bountySaid = key;
+  noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.remove('boss');
+  setIcon($('legendicon'), 'wanted');
+}
+
 // --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
 const offerEls = [];
 for (let k = 0; k < DATA.shop.offers; k++) {
@@ -293,7 +310,7 @@ function endOfRun() {
   $('overtext').textContent = t.line;
   $('overgold').textContent = t.gold;
   $('overcoins').textContent = t.doubloons;
-  const x = xpText(DATA, r, xpBefore, banked && saved);
+  const x = xpText(DATA, r, xpBefore, banked, saved);
   $('overxp').textContent = x.line; $('overup').textContent = x.up; $('overup').hidden = !x.up;
   $('overseed').textContent = t.seed;
   const body = $('overdmg').querySelector('tbody');
@@ -315,9 +332,10 @@ function endOfRun() {
   flowEvent(flow, 'runOver');
   showBank();
 }
+const titleLine = $('titleline').textContent;
 const showBank = () => {
   voyageUI.title();
-  if (isOldSave(storage, DATA)) $('titleline').textContent = 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.'; // CPT-8
+  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : titleLine; // CPT-8
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
 };
@@ -330,6 +348,7 @@ const shipyardUI = createShipyardUI({ data: DATA, storage, flow, getSave: () => 
 for (const btn of document.querySelectorAll('[data-yard]')) btn.addEventListener('click', () => shipyardUI.open());
 // The Ships screen (HULL and LOOK rules), from the title and the Shipyard, the same way.
 const shipsUI = createShipsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
+const fittingsUI = createFittingsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListener('click', () => shipsUI.open());
 
 // Playtest mode (TEST rules), from the version number on the title.
@@ -353,7 +372,7 @@ function focusFirst(id) {
 function start(leg) {
   if (flow.mode !== 'play') {
     sim = newRun(leg);
-    noticeFor = ''; whirlSaid = ''; noticeLeft = 0; syncNotice();
+    noticeFor = ''; whirlSaid = bountySaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
     input.reset();
@@ -375,13 +394,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', playtest: 'playtest', voyage: 'voyage' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'playtest' || flow.mode === 'voyage' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'voyage' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play';
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
@@ -389,6 +408,7 @@ function showScreen() {
   else if (flow.mode === 'shipyard') { shipyardUI.render(); focusFirst('shipyard'); }
   else if (flow.mode === 'ships') { shipsUI.render(); focusFirst('ships'); }
   else if (flow.mode === 'voyage') { voyageUI.show(); focusFirst('voyage'); }
+  else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
 }
@@ -406,7 +426,15 @@ function hud() {
   $('legno').textContent = storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
   $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim), A = sim.arena;
-  $('bosshud').hidden = b < 0 && !A;
+  const c = A ? -1 : bountyIndex(sim);
+  $('bosshud').hidden = b < 0 && !A && c < 0;
+  setIcon($('bossclaw'), c >= 0 ? 'wanted' : 'boss');
+  if (c >= 0) { // BNTY-6
+    const w = bountyWords(sim, bountyLeft(sim));
+    $('bossname').textContent = w.text;
+    $('bosshud').dataset.kind = w.kind;
+    $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[c] / sim.bounty.maxHp)}%`;
+  }
   if (A) {
     const w = arenaWords(DATA, A, arenaLeft(sim));
     let hp = 0;
@@ -424,7 +452,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'shipyard', 'playtest', 'voyage']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'voyage']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -445,6 +473,7 @@ function frame(now) {
   // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
+  bountyBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

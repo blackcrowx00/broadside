@@ -10,11 +10,16 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 0.4.9: captain levels (2026-12-23)
+### 0.4.10: captain levels (2026-12-23)
 - **Every run earns captain XP,** win or sink. It raises your captain level, from Castaway to Pirate Legend at level 20. Tap your rank on the title to open the **Voyage log**, which shows what every level opens.
-- **Everyone starts on the Junkyard Raft.** The Sloop is a gift at level 2, and the other ships can be bought once their level opens them. The three newest Shipyard ranks open at level 6.
-- **A fresh start for the whole family:** ships, ship levels and Shipyard ranks bought before are gone. Your doubloons and paint stay.
+- **Everyone starts on the Junkyard Raft.** The Sloop is a gift at level 2, and the other ships can be bought once their level opens them. The three newest Shipyard ranks open at level 6, the Bounty Captain comes from level 8, and Fittings open at level 10.
+- **A fresh start for the whole family:** ships, ship levels, Shipyard ranks and fittings bought before are gone. Your doubloons and paint stay.
 - Playtest mode has a new switch, **Everything open**.
+
+### 0.4.9: the Bounty Captain and Fittings (2026-12-23)
+
+- Once a run a **named pirate** in red sails comes for 45 seconds. Sink them for 25 doubloons, yours even if you lose the run.
+- **Fittings** (on the Ships screen): parts for 150 doubloons each, two at a time, on any ship. Ram Bow hurts what hits your front, Copper Bottom ignores seaweed, Extra Sails are 10% faster. Each costs a little hull or loading time. Refund All sells them back.
 
 ### 0.4.8: the Junkyard Raft, the Turtle Ship and new Shipyard ranks (2026-12-23)
 - The **Junkyard Raft** (100 doubloons): every run starts with a surprise weapon, and it finds 30% more gold. It has only 70 hull.

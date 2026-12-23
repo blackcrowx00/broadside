@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { command, results } from '../../web/engine/sim.js';
-import { cleanXp, costOf, runXp, standing, levelAt, opensAt, isOpen, voyageLog, gained, topRank } from '../../web/engine/captain.js';
+import { buyFitting, fittedOn, fittingsView } from '../../web/engine/fittings.js';
+import { fitButton } from '../../web/js/fittings.js';
+import { featureOpen, cleanXp, costOf, runXp, standing, levelAt, opensAt, isOpen, voyageLog, gained, topRank } from '../../web/engine/captain.js';
 import { rankWords, nextWords, barShare, stateWords, xpText } from '../../web/js/voyage.js';
 import { finishRun } from '../../web/js/results.js';
 import { loadSave, emptySave } from '../../web/js/save.js';
@@ -85,7 +87,8 @@ test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earne
   assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
   assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman!");
   assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
-  assert.deepEqual(voyageLog(DATA, 400).slice(1, 8).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Locked', 'Locked', 'Coming soon']);
+  assert.deepEqual(xpText(DATA, r, 0, true, false), { line: '+200 captain XP · not saved', up: '' });
+  assert.deepEqual(voyageLog(DATA, 400).slice(1, 8).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Locked', 'Locked', 'Locked']);
 });
 
 test('CPT-1 CPT-6 the XP is banked with the doubloons in one write, survives a reload, and a test run earns none', () => {
@@ -124,4 +127,19 @@ test('CPT-4 META-3 the three new Shipyard ranks open at level 6; the first five 
   assert.deepEqual(late, ['blackSpots', 'seaBiscuits', 'seaChest']);
   for (const v of yardView(DATA, at(5))) assert.deepEqual([v.opens, v.canBuy, buyWords(v)], late.includes(v.id) ? [6, false, 'Opens at level 6'] : [1, true, 'Buy'], v.id);
   for (const id of late) { assert.equal(buyRank(DATA, at(5), id).error, 'locked'); assert.equal(buyRank(DATA, at(6), id).rank, 1); }
+});
+
+test('CPT-4 FIT-1 Fittings open at level 10: none can be bought before, and none in the save counts', () => {
+  const at = (L, more) => ({ ...emptySave(DATA), doubloons: 999, captainXp: totalTo(L), ...more }), parts = { paid: { ramBow: 150 }, on: ['ramBow'] };
+  assert.equal(buyFitting(DATA, at(9), 'ramBow').error, 'locked'); assert.equal(buyFitting(DATA, at(10), 'ramBow').on, true);
+  assert.deepEqual([fittedOn(DATA, at(9, { fittings: parts })), fittedOn(DATA, at(10, { fittings: parts }))], [[], ['ramBow']]);
+  assert.deepEqual(fittingsView(DATA, at(9)).map(v => [v.canBuy, fitButton(v)]), Array(3).fill([false, 'Opens at level 10']));
+});
+
+test('CPT-4 BNTY-1 the Bounty Captain comes from level 8; a run without one is otherwise the same, and a replay knows', () => {
+  assert.deepEqual([7, 8].map(L => featureOpen(DATA, totalTo(L), 'bounty')), [false, true]);
+  const w = run(d => { d.bounty.enabled = true; }, { waves: true }), n = run(d => { d.bounty.enabled = true; }, { waves: true, noBounty: true });
+  assert.equal(w.bounty.state, 'waiting'); assert.equal(n.bounty, null);
+  assert.deepEqual([results(w).noBounty, results(n).noBounty], [false, true]);
+  for (const k in w.rng) if (k !== 'bounty') assert.equal(w.rng[k].s, n.rng[k].s, k);
 });

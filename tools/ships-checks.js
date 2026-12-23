@@ -274,6 +274,23 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     errors(page, hull);
     await context.close();
   }
+  { // BNTY-6: the Bounty Captain's banner, name and time, and how it ends.
+    const { context, page } = await open('?seed=3&god=1&bounty=1&fit=ramBow');
+    await page.tap('#title [data-leg]');
+    await page.waitForSelector('#bosshud:not([hidden])');
+    const name = await page.evaluate(() => window.__game.sim.bounty.name);
+    ok((await page.textContent('#legendtitle')).includes(name) && (await page.textContent('#bossname')).startsWith(name), `BNTY-6 the banner and the top line name ${name}`);
+    await sleep(600); await shot(page, 'bounty');
+    await page.evaluate(() => { const { foes, bounty } = window.__game.sim; for (let i = 0; i < foes.n; i++) if (foes.uid[i] === bounty.uid) foes.hp[i] = 0; });
+    await page.waitForFunction(() => document.getElementById('bosshud').hidden && document.getElementById('legendtitle').textContent === 'Bounty won!');
+    ok(true, 'BNTY-6 sunk: the bar goes and the banner says so');
+    await page.evaluate(() => { window.__game.sim.god = false; window.__game.sim.ship.hull = 0; });
+    await page.waitForSelector('#over:not([hidden])');
+    ok(/25 for the bounty/.test(await page.textContent('#overcoins')) && /Ram Bow/.test(await page.textContent('#overseed')), 'BNTY-5 FIT-3 the results count the bounty and name the part');
+    await shot(page, 'bounty-over');
+    errors(page, 'bounty');
+    await context.close();
+  }
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {

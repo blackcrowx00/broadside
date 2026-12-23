@@ -26,7 +26,7 @@ test('CPT-8 a save from before the captain levels keeps its doubloons and paint;
   assert.deepEqual([DATA.save.version, DATA.save.freshFrom], [3, 3]);
   const fresh = (doubloons, paint = NEW.paint) => ({ ...emptySave(DATA), doubloons, paint });
   assert.deepEqual(fresh(0), { version: 3, doubloons: 0, ranks: {}, ...NEW, paid: { ranks: {}, hulls: {} } });
-  const v2 = { version: 2, doubloons: 700, ranks: { gunCrew: 5, seaChest: 1 }, hulls: ['sloop', 'frigate'], hull: 'frigate', hullLevels: { frigate: [60, 120] }, paint: { sail: 'royal', trim: 'gold' }, paid: { ranks: { gunCrew: [50] }, hulls: { frigate: 350 } } };
+  const v2 = { version: 2, doubloons: 700, ranks: { gunCrew: 5, seaChest: 1 }, hulls: ['sloop', 'frigate'], hull: 'frigate', hullLevels: { frigate: [60, 120] }, fittings: { paid: { ramBow: 150 }, on: ['ramBow'] }, paint: { sail: 'royal', trim: 'gold' }, paid: { ranks: { gunCrew: [50] }, hulls: { frigate: 350 } } };
   for (const [old, want] of [[v2, fresh(700, v2.paint)], [{ version: 1, doubloons: 55, ranks: { hullPlanks: 5 } }, fresh(55)], [{ doubloons: 30 }, fresh(30)], [9, fresh(9)]]) {
     const st = store(old), raw = st.getItem(KEY);
     assert.equal(isOldSave(st, DATA), true);
@@ -44,6 +44,10 @@ test('CPT-8 a save from before the captain levels keeps its doubloons and paint;
   // If the old save can't be kept aside, nothing is written over it.
   const st = store(v2), full = { ...st, setItem: (k, x) => { if (k === DATA.save.asideKey) throw new Error('QuotaExceededError'); st.setItem(k, x); } };
   assert.equal(changeShips(full, DATA, 'sail', 'storm').error, 'notSaved'); assert.deepEqual(saved(st), v2);
+  // Nor if the phone quietly drops the copy; and a copy already kept is never replaced.
+  const drops = { ...st, setItem: (k, x) => { if (k !== DATA.save.asideKey) st.setItem(k, x); } };
+  assert.equal(changeShips(drops, DATA, 'sail', 'storm').error, 'notSaved'); assert.deepEqual(saved(st), v2);
+  st.setItem(DATA.save.asideKey, 'first'); assert.equal(changeShips(st, DATA, 'sail', 'storm').error, undefined); assert.equal(st.getItem(DATA.save.asideKey), 'first');
   // A new phone and an unreadable save are not "old", and a save with levels never starts again.
   assert.equal(isOldSave(store(), DATA), false); assert.equal(isOldSave(store('{oops'), DATA), false); assert.equal(isOldSave(null, DATA), false);
   const now = { ...fresh(5), captainXp: 400, ranks: { gunCrew: 1 }, hulls: ['junkyardRaft', 'sloop', 'brigantine'], hull: 'brigantine', paid: { ranks: { gunCrew: [50] }, hulls: { brigantine: 150 } } };

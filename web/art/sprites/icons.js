@@ -1233,3 +1233,91 @@ export const seaChest = { w: 16, h: 16, frames: [
     '.OOOOOOOOOOOOOO.',
   ],
 ] };
+
+// Fitting: Ram Bow
+export const ramBow = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '.OOO............',
+    'OWWhOOO.........',
+    'OwWWWhhOO.......',
+    'OwwWWWWhhOO.....',
+    'OdwwwWWWWmmOO...',
+    'OdwwwwwwMMnmmOO.',
+    'OodddddmMnNNnnmO',
+    'OodddddmMMMnnnNm',
+    'OdwwwwwwmMMMmmOO',
+    'OdwwwWWWWmmOOO..',
+    'OwwWWWWhhOO.....',
+    'OwWWWhhOO.......',
+    'OWWhOOO.........',
+    '.OOO............',
+    '................',
+  ],
+] };
+
+// Fitting: Copper Bottom
+export const copperBottom = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '.O............O.',
+    'OhOOOOOOOOOOOOhO',
+    'OWhhhhhhhhhhhhhO',
+    'OwWWWWWWWWWWWWwO',
+    'OdwwwwwwwwwwwwdO',
+    'OiiiiiiiiiiiiiiO',
+    'OTyYyTyYyTyYyTyO',
+    'OtYyYtYyYtYyYtYO',
+    'OTyYyTyYyTyYyTO.',
+    '.OTTTTTTTTTTTTO.',
+    '..OtYyYtYyYtYO..',
+    '...OTyYyTyYTO...',
+    '....OOttttOO....',
+    '......OOOO......',
+    '................',
+  ],
+] };
+
+// Fitting: Extra Sails
+export const extraSails = { w: 16, h: 16, frames: [
+  [
+    '.....OOwOO......',
+    '....OSSSSSO.....',
+    '....OSEESSO.....',
+    '....OsssssO.....',
+    '...OOOOwOOOO....',
+    '..OSSSSSSSSSO...',
+    '..OSEEESSSSsO...',
+    '..OSSSSSSSSsO...',
+    '..OsssssssssO...',
+    '.OOOOOOwOOOOOO..',
+    'OSSSSSSSSSSSSSO.',
+    'OSEEEESSSSSSSsO.',
+    'OSEESSSSSSSSSsO.',
+    'OSSSSSSSSSSSssO.',
+    'OccssssssssscO..',
+    '.OOOOOOwOOOOO...',
+  ],
+] };
+
+// The Bounty Captain: a wanted poster
+export const wanted = { w: 16, h: 16, frames: [
+  [
+    '..OOOOOOOOOOOO..',
+    '.OhiiiiiiiiiihO.',
+    '.OiiooooooooiiO.',
+    '.OiiiiiiiiiiiiO.',
+    '.OiiiEEEEEiiiiO.',
+    '.OiiEEEEEEEiiiO.',
+    '.OiiEoEEEoEiiiO.',
+    '.OiiEEEoEEEiiiO.',
+    '.OiiiEEEEEiiiiO.',
+    '.OiiiEoEoEiiiiO.',
+    '.OiiiiiiiiiiiiO.',
+    '.OiiioiyYyioiiO.',
+    '.OiioiiYuYiioiO.',
+    '.OiiiiiyYyiiiiO.',
+    '.OTTTTTTTTTTTTO.',
+    '..OOOOOOOOOOOO..',
+  ],
+] };

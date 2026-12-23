@@ -15,6 +15,8 @@ import { flotsam } from './flotsam.js';
 import { terrain } from './terrain.js';
 import { waves, wave, swarm, caps, coverage } from './waves.js';
 import { whirl, arena, whirlBosses } from './whirl.js';
+import { bounty } from './bounty.js';
+import { fittings } from './fittings.js';
 import { shop } from './shop.js';
 import { tavern, highTide, wheel } from './tavern.js';
 import { meta, save, playtest } from './meta.js';
@@ -30,6 +32,6 @@ export const DATA = {
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
-  whirl, arena, whirlBosses,
+  whirl, arena, whirlBosses, bounty, fittings,
   shop, tavern, highTide, wheel, meta, save, playtest, captain,
 };

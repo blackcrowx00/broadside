@@ -172,7 +172,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-2** A chest's normal reward is one upgrade drawn from the level-up pool (LVL-3, LVL-4, loot stream), applied at once. If the pool is empty it gives `chest.fallbackGold` (25) gold.
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
-- **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (140, faster than any ship can sail with every speed upgrade) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
+- **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (160, faster than any ship can sail with every speed upgrade, ship level and fitting) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
 
 ## 4. Foes and waves
 
@@ -309,7 +309,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **GOLD-2** "Gold earned at sea" is all gold the run gains outside the tavern: coins, skip gold, Gold Pouch cards from level-ups and chest gold. Gold that comes from the tavern (winnings, Wheel gold, a Gold Pouch picked from a Wheel upgrade) is tavern gold and never counts (TAV-9). Tavern losses don't lower it, and neither does spending.
 - **GOLD-3** Gold never goes below 0, and nothing can be bought for more gold than the ship has.
 - **GOLD-4** Gold can never be bought with real money or anything outside the game. The game has no purchases, no ads and no payment code (a test scans `web/` for payment APIs and store links).
-- **META-1** When a run ends, doubloons earned = floor(gold earned at sea ÷ `meta.goldPerDoubloon` (10)), × `meta.winMult` (1.5) for a win, rounded down. They are banked for a win, a loss or a quit alike. (Owner agreed, 2026-12-20.)
+- **META-1** When a run ends, doubloons earned = floor(gold earned at sea ÷ `meta.goldPerDoubloon` (10)), × `meta.winMult` (1.5) for a win, rounded down. A won bounty (BNTY-5) is added after that. They are banked for a win, a loss or a quit alike. (Owner agreed, 2026-12-20.)
 
 ### The port
 
@@ -397,7 +397,7 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 - **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing.
 - **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4). Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
-- **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5), so no choice is a mistake.
+- **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5) and takes back every fitting (FIT-7), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
 - **META-8** Three ranks do something new. Black Spots add banishes to the run's one (LVL-9). Sea Biscuits make every health pack mend more (`packPct`), crates' packs too. The Sea Chest puts gold (`startGold`) aboard as the run begins; it wasn't earned at sea, so it makes no doubloons (GOLD-2).
 - **META-9** The Shipyard shows its upgrades as a row of cards to swipe along, each card and button whole.
@@ -420,7 +420,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Six seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20) and **start** (HULL-9). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Seven seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9) and **bounty** (BNTY-1). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -565,6 +565,25 @@ Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the
 - **SHIP-8** The sea doesn't get harder for a levelled-up ship (the owner, 2026-12-23): the levels are the reward for the grind.
 - **META-7** The save (META-6) becomes `save.version` 2 and also holds the owned hulls, the picked hull and the paint: `hulls` (a list), `hull`, `paint` { `sail`, `trim` }. It also records what was paid, `paid` { `ranks`, `hulls` }, so Refund All (META-4) gives back what was spent even if prices change; a damaged save whose list of hulls is missing gets its bought hulls back from that record. It is also written after buying or picking a hull or changing paint. A new save has sails "canvas" and trim "blue". `save.version` 3 added the captain levels and a fresh start (CPT-8). An unknown or unowned picked hull becomes the raft and an unknown colour the default; nothing else is touched. Test runs still bank nothing.
 
+### Fittings (0.4.9)
+
+Parts for the ship (the owner agreed on 2026-12-23): "Two slots on every ship. Buy parts once and swap them before each run. Each part gives something and costs something."
+
+| Part (key) | Doubloons | Gives | Costs |
+|---|---|---|---|
+| Ram Bow (`ramBow`) | 150 | foes that hit the bow take 120 damage | guns load 5% slower |
+| Copper Bottom (`copperBottom`) | 150 | seaweed can't slow the ship | 5 hull |
+| Extra Sails (`extraSails`) | 150 | 10% more speed | 10 hull |
+
+- **FIT-1** Fittings open at captain level 10 (CPT-4). Each part is bought once with doubloons, never for more than are banked. A part bought while a slot is free goes on at once.
+- **FIT-2** A ship has `fittings.slots` (2). A part owned can be fitted while a slot is free, and taken off again, for nothing.
+- **FIT-3** This is done on the Fittings screen, opened from the Ships screen, so never during a run. One choice covers all ships. The parts fitted when a run starts count for all of it; a replay (DET-7) needs them, and the results name them.
+- **FIT-4** What parts give and cost adds to Shipyard ranks, crew, and the ship and its level (CREW-2). No part makes a ship slower, or HULL-4 wouldn't hold.
+- **FIT-5** Ram Bow: a foe that does touch damage to the ship from its front, `fittings.bowArcDeg` (120°) wide, is hurt on the spot by `bowDamage` × the ship's damage bonus, at most as often as it can touch (FOE-4). Bosses too. It adds to the Turtle Ship's spikes. The results show it on its own line.
+- **FIT-6** Copper Bottom: seaweed doesn't slow the ship (TERR-3). It still slows foes, and they still can't push the ship there. The Kraken's ink (KRAK-5) still slows it.
+- **FIT-7** Refund All (META-4) sells every part back for what was paid, as with ship levels.
+- **FIT-8** The save's `fittings` holds what was paid for each part owned and which are fitted. It is there only once a part is bought, so `save.version` didn't change for it.
+
 ### Looks and paint
 
 All drawing only: the simulation never reads them and the body radius never changes.
@@ -583,7 +602,7 @@ The owner asked for all three (2026-12-22): seaweed "slows down everything that 
 
 - **TERR-1** The sea is cut into squares of `terrain.cellPx` (240). Each holds one thing at most, a seaweed patch, rocks or an island, by the leg's chances (`terrain.leg1` to `leg3`, in 100; the rest is open sea). Each is a circle with one of its kind's `radiiPx`. What lies where follows from the run's seed, the leg and the square, so a place looks the same on coming back to it and nothing is drawn from the run's other random streams. Any two are at least `terrain.gapPx` (72, give or take the rounding to whole pixels) apart, wider than Fort Barnacle, so there are no pockets to get stuck in.
 - **TERR-2** Nothing lies within `terrain.clearStartPx` (120) of where a leg starts.
-- **TERR-3** Seaweed slows the ship, every foe and the boss by `terrain.seaweed.slowPct` (40%) while their middle is inside it, on top of any slow from a weapon. A harpoon's pull isn't slowed. In seaweed, foes can't push the ship (FOE-2), so a crowd can't hold it there.
+- **TERR-3** Seaweed slows the ship (but not with a Copper Bottom, FIT-6), every foe and the boss by `terrain.seaweed.slowPct` (40%) while their middle is inside it, on top of any slow from a weapon. A harpoon's pull isn't slowed. In seaweed, foes can't push the ship (FOE-2), so a crowd can't hold it there.
 - **TERR-4** Rocks and islands stop the ship, every foe (but not a gull or a faded Ghost Ship) and the boss. They hurt nobody. The ship slides along the edge. Foes' cannonballs stop there too, so an island is cover; the ship's own shots fly over, as the guns aim themselves. Loot floats over them.
 - **TERR-5** A foe that reaches a rock or island goes along its edge, on the side it was heading for, until its way is clear. (TERR-4 and TERR-5 hold within `foe.recycleDistPx` of the ship. The boss alone can be farther off, far out of sight, and sails straight on there.)
 - **TERR-6** Nothing appears inside a rock or island: a foe or the Port Buoy is moved straight away from the ship until it is clear, and a flotsam crate to the nearest edge. A Crab Nest (FOE-24) sits on its island on purpose.
@@ -667,6 +686,17 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
 
+### The Bounty Captain (0.4.9)
+
+The owner agreed on 2026-12-23: "A named pirate with a price on their head. Sink them before they sail away and win doubloons. Once a run."
+
+- **BNTY-1** Once the player is captain level 8 (CPT-4), one comes each run, on one of `bounty.legs` (1 or 2, each as likely), at a leg time from `bounty.fromSec` (120) to `bounty.toSec` (200). The leg, time, direction and name (from `bounty.names`) come from a random stream of their own, **bounty** (DET-3).
+- **BNTY-2** They appear `bounty.distPx` (210) from the ship, just out of sight, whatever the caps say (CAP-5), in a brigantine with red sails. Their hit points grow with the leg (RUN-4). A whirlpool can pull them but not swallow them.
+- **BNTY-3** They keep about `holdRangePx` (100) away and fire `shotCount` (3) cannonballs in a fan at the ship every `shotSec` (2.5).
+- **BNTY-4** After `bounty.staySec` (45) of the leg's time they turn and flee at `fleeSpeedPxPerSec` (130), and are gone once `escapePx` (300) away, or as soon as they are too far off to come back (FOE-6), or when the storm takes them.
+- **BNTY-5** Sinking them wins `bounty.reward` (25) doubloons, added to what the run earns (META-1), not multiplied by a win, and kept if the run is lost or quit. They drop a large gem and 10 gold too.
+- **BNTY-6** A banner says who has come and what for, and how it ended. While they are here, their name, health and the seconds left show at the top, and the arrow points to them when they are off screen (unless it is pointing to the buoy or a whirlpool).
+
 ## Playtest mode (0.4.6)
 
 For the owner's own testing (asked for on 2026-12-23).
@@ -686,10 +716,10 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **CPT-1** Every finished run earns captain XP, won, lost or quit: `captain.xpPerMinute` (10) for each full minute at sea, `captain.xpPerLeg` (50) for each leg finished, `captain.xpPerWhirl` (50) for each whirlpool boss sunk and `captain.xpForWin` (200) for sinking Fort Barnacle. A leg is finished when the ship reaches port. A test run earns none.
 - **CPT-2** Everyone starts at level 1. Level 2 costs `captain.firstCost` (100) XP, level 3 `captain.costBase` (230), and each one after that `captain.costStep` (30) more than the last.
 - **CPT-3** Each of the 20 levels has its own rank, from Castaway to Pirate Legend.
-- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade can't be bought. Levels never make a ship stronger by themselves.
+- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain stays away until theirs. Levels never make a ship stronger by themselves.
 - **CPT-5** A level whose prize isn't in the game yet says "Coming soon". Anyone past that level gets it when it arrives.
 - **CPT-6** Level 20 is the top. XP earned after that is still counted.
-- **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels and Shipyard ranks are gone, with nothing paid back. Its doubloons and paint stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.
+- **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels, Shipyard ranks and fittings are gone, with nothing paid back. Its doubloons and paint stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.
 - **CPT-7** The Voyage log shows every level: its rank, what it opens, and which are open, next or still locked.
 
 ## Deferred (not in v1)
@@ -743,6 +773,19 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `terrain.seaweed.slowPct` | 40 | `web/data/terrain.js` |
 | `terrain.rocks.radiiPx` | [12] | `web/data/terrain.js` |
 | `terrain.island.radiiPx` | [24, 40] | `web/data/terrain.js` |
+| `bounty.enabled` | true | `web/data/bounty.js` |
+| `bounty.legs` | [1, 2] | `web/data/bounty.js` |
+| `bounty.fromSec`, `bounty.toSec` | 120, 200 | `web/data/bounty.js` |
+| `bounty.distPx` | 210 | `web/data/bounty.js` |
+| `bounty.staySec` | 45 | `web/data/bounty.js` |
+| `bounty.reward` | 25 | `web/data/bounty.js` |
+| `bounty.captain.hp` | 450 | `web/data/bounty.js` |
+| `bounty.captain.speedPxPerSec`, `bounty.captain.fleeSpeedPxPerSec` | 45, 130 | `web/data/bounty.js` |
+| `bounty.captain.touchDamage`, `bounty.captain.shotDamage` | 12, 10 | `web/data/bounty.js` |
+| `bounty.captain.holdRangePx`, `bounty.captain.escapePx` | 100, 300 | `web/data/bounty.js` |
+| `bounty.captain.shotSec`, `bounty.captain.shotCount`, `bounty.captain.shotSpreadDeg` | 2.5, 3, 30 | `web/data/bounty.js` |
+| `fittings.slots` | 2 | `web/data/fittings.js` |
+| `fittings.bowArcDeg` | 120 | `web/data/fittings.js` |
 | `whirl.enabled` | true | `web/data/whirl.js` |
 | `whirl.fromSec` | 60 | `web/data/whirl.js` |
 | `whirl.toSec` (by leg) | 240, 180, 180 | `web/data/whirl.js` |
@@ -921,7 +964,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
-| `chest.driftPxPerSec` | 140 (balance pass 2, 2026-12-22; was 0) | `web/data/enemies.js` |
+| `chest.driftPxPerSec` | 160 (0.4.9; was 140, and 0 before balance pass 2) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
 | `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.ghostShip`, `foes.gull`, `foes.moonJelly`, `foes.littleJelly`, `foes.drummer`, `foes.barge`, `foes.turtle`, `foes.crabNest`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, both jellies, Sea Serpent), "fade" (Ghost Ship), "thief" (Gull), "shell" (Turtle), "nest" (Crab Nest), and "keepDistance" also for the Drummer and Barge, "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |

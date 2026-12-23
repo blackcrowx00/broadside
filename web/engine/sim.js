@@ -26,6 +26,8 @@ import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel } from './hulls.js';
+import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
+import { cleanFitted, fittingBonus } from './fittings.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
@@ -39,10 +41,10 @@ import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, 
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12, sail: 13 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12, sail: 13, bounty: 14 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), then the whirlpool's
-// bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), with
+// bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), then the Bounty Captain, with
 // the definition each uses. The renderer draws from the same list.
 export function foeTypes(data) {
   const types = Object.keys(data.foes), defs = types.map(t => data.foes[t]);
@@ -53,6 +55,7 @@ export function foeTypes(data) {
     types.push(t);
     defs.push({ hp: 1, speedPxPerSec: 0, firstLeg: w.firstLeg, ...x, gem: null, coinChance: 0, coinValue: 0, move: w.moves || 'fixed', boss: true, whirl: true, whirlHead: t === id });
   }
+  types.push('bountyCaptain'); defs.push({ ...data.bounty.captain, bounty: true }); // BNTY-2
   return { types, defs };
 }
 
@@ -107,9 +110,10 @@ const legIndex = s => s.leg - 1;
 const idsOf = obj => Object.keys(obj).filter(k => obj[k] && typeof obj[k] === 'object');
 
 const SPIKES = 'ironSpikes'; // HULL-10: the Turtle Ship's spikes deal damage of their own
+const BOW = 'ramBow'; // FIT-5: and the Ram Bow
 // Who dealt damage (RUN-9), by index: the weapons, the evolutions, then the spikes. Blast
 // events carry this index in `k` (`s.dmgIds`).
-export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes), SPIKES];
+export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes), SPIKES, BOW];
 // A weapon's or evolution's kind (an evolution keeps its base weapon's kind, EVO-5).
 export function weaponKind(data, id) {
   const r = data.evo.recipes.find(x => x.becomes === id);
@@ -157,7 +161,8 @@ export function seaPools(data) {
 // { id, from } for an evolved one: start with these instead of the hull's own; for testing),
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
-// whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing.
+// whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing;
+// fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -175,6 +180,8 @@ export function createRun(data, opts = {}) {
     data, seed, leg,
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
+    fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
+    bounty: null, // the Bounty Captain (bounty.js)
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,
@@ -231,6 +238,7 @@ export function createRun(data, opts = {}) {
   };
   refreshTerrain(s);
   planWhirl(s);
+  s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -254,12 +262,12 @@ export function createRun(data, opts = {}) {
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
   const d = s.data, base = hullBase(d, s.hull); // HULL-3
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
   }
-  for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0);
+  for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0) + (s.fitBonus[k] || 0);
   const st = s.stats;
   st.damageMult = 1 + sum.damagePct / 100;
   st.cooldownMult = Math.max(d.stats.minCooldownMult, 1 - sum.cooldownCutPct / 100); // CREW-3
@@ -275,6 +283,7 @@ export function recomputeStats(s) {
   st.blastMult = 1 + sum.blastPct / 100; // HULL-7
   st.packMult = 1 + sum.packPct / 100; // META-8
   st.spikeDamage = sum.spikeDamage; // HULL-10
+  st.bowDamage = sum.bowDamage; st.weedProof = sum.weedProof > 0; // FIT-5, FIT-6
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
   // Each owned weapon's stats at its level (GUN-2), keeping its timers.
@@ -706,7 +715,7 @@ function moveShip(s, input) {
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
   if (s.boss && s.boss.phase === 'intro') mx = my = 0; // BOSS-8
-  const top = s.stats.speedPxPerSec * weedMult(s, p.x, p.y) * inkMult(s); // TERR-3, KRAK-5
+  const top = s.stats.speedPxPerSec * (s.stats.weedProof ? 1 : weedMult(s, p.x, p.y)) * inkMult(s); // TERR-3, FIT-6, KRAK-5
   let tvx = mx * top, tvy = my * top;
   // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
   if (!p.against && Math.hypot(p.vx, p.vy) > EPS && Math.hypot(tvx, tvy) > EPS) {
@@ -879,7 +888,7 @@ function updateFoes(s) {
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
-      if (mv === MOVE.swimPast || mv === MOVE.thief || mv === MOVE.nest) { f.gone[i] = 1; continue; }
+      if (mv === MOVE.swimPast || mv === MOVE.thief || mv === MOVE.nest || mv === MOVE.bounty) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
@@ -962,6 +971,9 @@ function updateFoes(s) {
         vx = hx * f.spd[i]; vy = hy * f.spd[i];
         break;
       }
+      case MOVE.bounty: // BNTY-3, BNTY-4
+        [vx, vy] = bountyMind(s, i, def, dist, ux, uy);
+        break;
       case MOVE.boss: { // BOSS-12: fort.js says what it does (one a test placed alone just chases)
         if (!s.boss) { vx = ux * f.spd[i]; vy = uy * f.spd[i]; break; }
         [vx, vy] = bossMind(s, i, ux, uy);
@@ -1012,7 +1024,8 @@ function updateFoes(s) {
       if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i], p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
       f.touchCd[i] = d.foe.touchCooldownSec;
       if (ram) ramFoe(s, ram, i);
-      if (s.stats.spikeDamage) hitFoe(s, i, s.stats.spikeDamage * s.stats.damageMult, s.dmgIds.length - 1); // HULL-10
+      if (s.stats.spikeDamage) hitFoe(s, i, s.stats.spikeDamage * s.stats.damageMult, s.dmgIds.indexOf(SPIKES)); // HULL-10
+      if (s.stats.bowDamage && Math.abs(wrapAngle(Math.atan2(-dy, -dx) - p.heading)) <= d.fittings.bowArcDeg * Math.PI / 360) hitFoe(s, i, s.stats.bowDamage * s.stats.damageMult, s.dmgIds.indexOf(BOW)); // FIT-5
       if (def.explodes) f.hp[i] = 0;
     }
     // FOE-2: overlapping foes push the ship; STORM-7: not once the storm has begun.
@@ -1384,6 +1397,7 @@ function split(s, def, x, y) {
 function removeSunk(s) {
   const f = s.foes, d = s.data;
   for (let i = f.n - 1; i >= 0; i--) {
+    if (f.gone[i] && f.mv[i] === MOVE.bounty) bountyOver(s, 'away');
     if (f.gone[i] === 2) { unhookFoe(s, i); emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }
     if (f.hp[i] > 0) continue;
@@ -1392,6 +1406,7 @@ function removeSunk(s) {
     emit(s, EV.SINK, x, y, 0, f.type[i]);
     const b = solidAt(s, x, y, 0); // TERR-8: sunk over land (a nest, a gull), it leaves its drops on the shore nearest the ship
     if (b) { const dx = s.ship.x - b.x, dy = s.ship.y - b.y, k = (b.r + s.data.terrain.dropOutPx) / (Math.hypot(dx, dy) || 1); x = b.x + dx * k; y = b.y + dy * k; }
+    if (def.bounty) bountyOver(s, 'sunk'); // BNTY-5
     if (def.whirl) { if (def.whirlHead) s.arena.sunk = { x, y }; } // WHIRL-14: this doesn't win the run
     else if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
@@ -1512,6 +1527,7 @@ function updateStorm(s) {
 
 // STORM-6: the ship reached the buoy. Remaining foes are cleared with no drops (FOE-7).
 function endLeg(s) {
+  bountyOver(s, 'away');
   s.foes.n = 0;
   s.foeShots.n = 0; s.bombs.n = 0;
   s.toPort = true;
@@ -1699,7 +1715,7 @@ export function results(s) {
   const damage = [];
   s.dmgIds.forEach((id, k) => {
     if (s.dmgTicks[k] <= 0) return;
-    const def = d.weapons[id] || d.evo[id] || (id === SPIKES ? { name: 'Iron Spikes' } : {});
+    const def = d.weapons[id] || d.evo[id] || (id === SPIKES ? { name: 'Iron Spikes' } : d.fittings.parts[id] || {});
     const total = s.dmgTotal[k];
     damage.push({ id, name: def.name || id, total, perSec: total / (s.dmgTicks[k] / hz) });
   });
@@ -1708,8 +1724,8 @@ export function results(s) {
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
-    doubloons: doubloonsFor(d, s.goldEarned, win),
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, damage, // DET-7, HULL-6, SHIP-7: a replay needs the seed, the inputs, the ranks, the hull and its level
+    doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], noBounty: s.noBounty, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain may come
   };
 }
 
@@ -1779,11 +1795,12 @@ export function step(s, input) {
   s.tick++;
   if (sea) s.legTick++;
   for (const g of s.guns) s.dmgTicks[g.code]++; // RUN-9: time each weapon was aboard
-  if (s.stats.spikeDamage) s.dmgTicks[s.dmgIds.length - 1]++;
+  if (s.stats.spikeDamage) s.dmgTicks[s.dmgIds.indexOf(SPIKES)]++;
+  if (s.stats.bowDamage) s.dmgTicks[s.dmgIds.indexOf(BOW)]++;
   if (sea && !s.boss) refreshTerrain(s); // BOSS-9: open water in the arena
   moveShip(s, input);
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
-  if (sea) { spawner(s); flotsamTick(s); }
+  if (sea) { spawner(s); flotsamTick(s); if (s.phase === 'waves') updateBounty(s); }
   updateFoes(s);
   if (s.phase === 'waves') updateWhirl(s);
   if (!sea) updateArena(s);
@@ -1851,6 +1868,7 @@ export function fingerprint(s) {
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
   mixWhirl(s, mix);
+  if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {

@@ -128,9 +128,9 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.6 Playtest mode (TEST rules; branch `agent/tern/playtest-mode`): tap the version number on the title.
 - [x] 0.4.7 Boss treasure and the calm after a whirlpool fight (WHIRL-14, WHIRL-20), and leg 1's whirlpool from 1:00 to 4:30 (the owner's playtest; branch `agent/tern/boss-treasure`).
 - [x] 0.4.8 Junkyard Raft, Turtle Ship and three more Shipyard ranks (HULL-9, HULL-10, META-8, META-9; branch `agent/tern/raft-turtle-ranks`). `?hull=junkyardRaft` and `?hull=turtleShip` start test runs.
-- [x] 0.4.9 Captain levels (CPT rules; the owner's go-ahead, 2026-12-23; branch `agent/tern/captain-levels`): XP, 20 ranks, the Voyage log, everyone starts on the raft, ships open by level.
-- [ ] Next free number: Bounty Captain, and Fittings (parts swapped before a run).
-- [ ] After it: Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
+- [x] 0.4.9 Bounty Captain, and Fittings (parts swapped before a run) (BNTY and FIT rules; branch `agent/skua/bounty-fittings`). `?bounty=5` brings the captain 5 seconds in, and `?fit=ramBow,extraSails` fits parts, both as test runs.
+- [x] 0.4.10 Captain levels (CPT rules; the owner's go-ahead, 2026-12-23; branch `agent/tern/captain-levels`): XP, 20 ranks, the Voyage log, everyone starts on the raft, ships open by level.
+- [ ] 0.4.11 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
 - [ ] 0.5.0 A balance pass over all of it, and the small-screen fixes (a 4-digit kill count under "Shipwright" on an iPhone SE, banners over the ship's top, the bottom paint row on an iPhone mini).
 
 ## After 0.5.0: a planned version for every other idea

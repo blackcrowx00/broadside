@@ -2,11 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
-## 2026-12-23 (the owner and Corvin: captain levels, 0.4.9)
+## 2026-12-23 (the owner and Corvin: captain levels, 0.4.10)
 - **Captain levels, 20 ranks, and ships that open by level** (CPT rules). The owner's idea; they approved the plan in crows-nest-hq `lab/pitches/broadside-captain-level/`. Levels open things and never make a ship stronger.
 - **Everyone starts on the Junkyard Raft, free, and the Sloop is a gift at level 2** (the owner: "you have to upgrade your way through it"). The bot finishes leg 1 on the raft in 37 of 40 runs, and each of those earns the Sloop at once.
-- **A fresh start for everyone** (the owner: "Family members don't need to keep anything they bought so far"). Bought ships, ship levels and ranks go, with nothing paid back. Corvin's reading: unspent doubloons and paint stay, as they weren't bought. The old save is kept aside on the phone, so a mistake can be put right.
+- **A fresh start for everyone** (the owner: "Family members don't need to keep anything they bought so far"). Bought ships, ship levels, ranks and fittings go, with nothing paid back. Corvin's reading: unspent doubloons and paint stay, as they weren't bought. The old save is kept aside on the phone, so a mistake can be put right.
 - **The ship a run reads its numbers from by default is still the Sloop** (`ship.hullId`), so the bots, `npm run simulate` and older replays are unchanged.
+
+## 2026-12-23 (Corvin: Bounty Captain and Fittings, 0.4.9)
+- **The owner agreed to both ideas as pitched; the numbers are Skua's.** The captain comes on leg 1 or 2 only. Reason: leg 3 is already the hardest, and it ends in the boss.
+- **A bounty is 25 doubloons, the same for a win or a loss.** Reason: runs already earn more than planned (the 0.5.0 pass looks at that), so it is a treat, not the best way to earn. The bot, which doesn't hunt, sinks about 1 in 3.
+- **One choice of fittings covers all ships,** like paint. Reason: fewer taps before a run.
+- **Refund All sells fittings back,** as it does ranks and ship levels. Reason: META-4, no choice is a mistake; so buying needs no confirm step.
+- **No fitting slows the ship.** Reason: under speed 70 some boss attacks can't be dodged (HULL-4). The costs are hull and loading time instead. They began higher and were cut, because the bot won a little less with a part than without.
+- **Chests drift at 160, not 140.** Reason: a Schooner with every speed upgrade and its levels could already sail faster than a chest (CHEST-5 says nothing can). The data check now counts levels and fittings.
 
 ## 2026-12-23 (the owner and Corvin: raft, Turtle Ship, ranks and the version list, 0.4.8)
 - **Every idea has a planned version** (the owner: "for everything else, put a version out there so I can see the full list"). It is in `docs/ROADMAP.md`, after 0.5.0. Reason: a number shows the order; it isn't a go-ahead.

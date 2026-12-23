@@ -108,7 +108,7 @@
 </section>
 
 <section id="ships" class="screen" hidden>
-  <header><button id="shipsback">Back</button><h2>Ships</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="shipsbank"></span></p></header>
+  <header><div class="buttons"><button id="shipsback">Back</button><button id="shipsparts">Fittings</button></div><h2>Ships</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="shipsbank"></span></p></header>
   <div class="row" id="hullcards"></div>
   <p id="shipsmsg" aria-live="polite"></p>
   <div id="paints">
@@ -120,6 +120,12 @@
     <button id="shipsno">Not now</button>
     <button id="shipsyes" class="big"></button>
   </div>
+</section>
+
+<section id="fittings" class="screen" hidden>
+  <header><button id="partsback">Back</button><h2>Fittings</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="partsbank"></span></p></header>
+  <div class="row" id="partcards"></div>
+  <p id="partsmsg" aria-live="polite"></p>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">

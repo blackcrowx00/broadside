@@ -309,7 +309,15 @@ async function walkCaptain(page, look) {
   await page.tap('#title [data-ships]'); await sleep(450);
   assert.deepEqual(await buys('hullcards'), ['Picked', 2, 3, 5, 7, 9, 11].map(L => (L === 'Picked' ? L : `Opens at level ${L}`)));
   await look('Ships, a new captain', ['#ships header', '#shipsmsg', '#hullcards .hullcard:nth-child(1)', '#hullcards .hullcard:nth-child(2)']);
+  await page.tap('#shipsparts'); await page.waitForSelector('#fittings:not([hidden])'); await sleep(450);
+  assert.deepEqual(await page.$$eval('#partcards .buy', b => b.map(x => [x.textContent, x.disabled])), Array(3).fill(['Opens at level 10', true]));
+  await look('Fittings, a new captain', ['#fittings']);
+  await page.tap('#partsback'); await page.waitForSelector('#ships:not([hidden])'); await sleep(450);
+  await page.tap('[data-paint="sail:storm"]'); await sleep(450); // the first thing saved: the news on the title has done its work
   await page.tap('#shipsback'); await page.waitForSelector('#title:not([hidden])');
+  assert.match(await page.textContent('#titleline'), /^Three sea legs/);
+  await page.tap('#version'); await page.waitForSelector('#playtest:not([hidden])'); await look('Playtest', ['#playtest']);
+  await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
   await page.tap('#title [data-yard]'); await sleep(450);
   assert.equal((await buys('yardcards')).filter(x => x === 'Opens at level 6').length, 3);
   await yardLook(page, look)('Shipyard, a new captain', ['#shipyard']);
@@ -414,6 +422,27 @@ async function walkShips(page, lookAt) {
       await look('Ships, a level bought', ['#ships']);
     }
   }
+  // Fittings (FIT rules), from the Ships screen: nothing banked enough, a buy, all owned, a full pair of slots, a failed save.
+  const partBtn = n => `#partcards .part:nth-child(${n}) .buy`, parts = async () => { await page.tap('#shipsparts'); await page.waitForSelector('#fittings:not([hidden])'); await sleep(LOCK); };
+  const noParts = async () => { await page.tap('#partsback'); await page.waitForSelector('#ships:not([hidden])'); await sleep(LOCK); };
+  const kept = await saved();
+  await put({ ...kept, doubloons: 160 });
+  await parts(); await look('Fittings, one to buy', ['#fittings']);
+  await page.tap(partBtn(1)); await sleep(LOCK);
+  assert.deepEqual((await saved()).fittings, { paid: { ramBow: 150 }, on: ['ramBow'] });
+  assert.deepEqual(await page.$$eval('#partcards .buy', b => b.map(x => [x.textContent, x.disabled])), [['Take off', false], ['Need 140 more', true], ['Need 140 more', true]]);
+  await look('Fittings, one bought', ['#fittings']);
+  await noParts();
+  await put({ ...kept, doubloons: 12000, fittings: { paid: { ramBow: 150, copperBottom: 150, extraSails: 150 }, on: ['ramBow', 'extraSails'] } });
+  await parts();
+  assert.deepEqual(await page.$$eval('#partcards .buy', b => b.map(x => [x.textContent, x.disabled])), [['Take off', false], ['Slots full', true], ['Take off', false]]);
+  await look('Fittings, both slots used', ['#fittings']);
+  await page.evaluate(() => { Storage.prototype.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await page.tap(partBtn(1)); await sleep(LOCK);
+  assert.match(await page.textContent('#partsmsg'), /Couldn't save.*full or blocked/);
+  await look('Fittings, the save failed', ['#fittings']);
+  await page.evaluate(() => { Storage.prototype.setItem = Storage.prototype.realSet; });
+  await noParts();
   await page.tap('#shipsback');
   await page.waitForSelector('#shipyard:not([hidden])');
   await page.tap('#yardback');

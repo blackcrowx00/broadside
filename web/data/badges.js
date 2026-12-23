@@ -18,4 +18,10 @@ export const badges = {
   // Names on the Ships screen. The first of each is what every ship has.
   flags: { plain: 'Pennant', skull: 'Skull', patchwork: 'Patches', swords: 'Swords', cross: 'Cross', bars: 'Bars', fireball: 'Fireball', scales: 'Turtle', crown: 'Crown', wisp: 'Wisp' },
   patterns: { plain: 'Plain', slashes: 'Slashes', patches: 'Patches', hoops: 'Hoops', checks: 'Checks', waves: 'Waves', dots: 'Dots', net: 'Net', diamonds: 'Diamonds', mist: 'Mist' },
+  // CPT-9: the looks captain levels open (`looks` in web/data/captain.js), by kind. `bow` is a figurehead, and its first is what every ship has.
+  prizes: {
+    bow: { plain: 'Bare bow', mermaid: 'Mermaid', serpent: 'Serpent', swan: 'Swan' },
+    flag: { anchor: 'Anchor', admiral: 'Admiral' },
+    pattern: { stars: 'Stars', chevrons: 'Chevron', pinstripes: 'Pinstripe', gold: 'Golden' },
+  },
 };

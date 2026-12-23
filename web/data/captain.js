@@ -8,12 +8,13 @@ export const captain = {
   firstCost: 100,  // CPT-2: what level 2 costs
   costBase: 230,   // level 3
   costStep: 30,    // each level after that costs this much more
-  // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens, `yard` Shipyard upgrades, `feature` a part of the game; `soon` marks what isn't built yet (CPT-5).
+  // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens, `yard` Shipyard upgrades, `looks` prizes for the
+  // ship's looks (CPT-9, names in web/data/badges.js), `feature` a part of the game; `soon` marks what isn't built yet (CPT-5).
   levels: [
     { rank: 'Castaway', opens: 'Junkyard Raft', hull: 'junkyardRaft' },
     { rank: 'Deckhand', opens: 'Sloop', hull: 'sloop' },
     { rank: 'Powder Monkey', opens: 'Brigantine', hull: 'brigantine' },
-    { rank: 'Ordinary Seaman', opens: 'A flag for your mast', soon: true },
+    { rank: 'Ordinary Seaman', opens: 'A flag for your mast', looks: ['flag:anchor'] },
     { rank: 'Able Seaman', opens: 'Schooner', hull: 'schooner' },
     { rank: 'Gunner', opens: 'More Shipyard ranks', yard: ['blackSpots', 'seaBiscuits', 'seaChest'] },
     { rank: 'Boatswain', opens: 'Frigate', hull: 'frigate' },
@@ -22,13 +23,13 @@ export const captain = {
     { rank: 'Midshipman', opens: 'Fittings', feature: 'fittings' },
     { rank: 'Lieutenant', opens: 'Turtle Ship', hull: 'turtleShip' },
     { rank: 'Commander', opens: 'Wild seas', feature: 'wild' },
-    { rank: 'Captain', opens: 'A figurehead', soon: true },
+    { rank: 'Captain', opens: 'A figurehead', looks: ['bow:mermaid', 'bow:serpent', 'bow:swan'] },
     { rank: 'Commodore', opens: 'Galleon', hull: 'galleon' },
-    { rank: 'Rear Admiral', opens: 'Patterned sails', soon: true },
+    { rank: 'Rear Admiral', opens: 'Patterned sails', looks: ['pattern:stars', 'pattern:chevrons', 'pattern:pinstripes'] },
     { rank: 'Vice Admiral', opens: 'Davy Jones', soon: true },
-    { rank: 'Admiral', opens: "An admiral's flag", soon: true },
+    { rank: 'Admiral', opens: "An admiral's flag", looks: ['flag:admiral'] },
     { rank: 'Admiral of the Fleet', opens: 'Flying Dutchman', hull: 'flyingDutchman' },
-    { rank: 'Pirate Lord', opens: 'Golden sails', soon: true },
+    { rank: 'Pirate Lord', opens: 'Golden sails', looks: ['pattern:gold'] },
     { rank: 'Pirate Legend', opens: 'The caves', soon: true },
   ],
 };

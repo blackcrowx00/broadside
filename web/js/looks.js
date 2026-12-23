@@ -33,7 +33,7 @@ const known = (data, part, id) => typeof id === 'string' && Object.hasOwn(data.l
 export function cleanPaint(data, paint) {
   const p = paint && typeof paint === 'object' && !Array.isArray(paint) ? paint : {}, out = { ...p };
   for (const part in LISTS) out[part] = known(data, part, p[part]) ? p[part] : data.look.paint[part];
-  for (const kind of ['flag', 'pattern']) if (kind in out && (!knownLook(data, kind, out[kind]) || out[kind] === firstLook(data, kind))) delete out[kind]; // BDG-5: only there when one is on
+  for (const kind of ['flag', 'pattern', 'bow']) if (kind in out && (!knownLook(data, kind, out[kind]) || out[kind] === firstLook(data, kind))) delete out[kind]; // BDG-5: only there when one is on
   return out;
 }
 // LOOK-3: paint the 'sail' or the 'trim'; free. { bank } or { error }: 'unknown' or 'same'.
@@ -43,7 +43,7 @@ export function setPaint(data, bank, part, id) {
   if (paint[part] === id) return { error: 'same' };
   return { bank: { ...bank, paint: { ...paint, [part]: id } } };
 }
-// BDG-3: put on an earned flag or pattern, or 'plain' to take it off. { bank } or { error }: 'unknown', 'locked' or 'same'.
+// BDG-3, CPT-9: put on an earned flag, pattern or figurehead, or 'plain' to take it off. { bank } or { error }: 'unknown', 'locked' or 'same'.
 export function setBadgeLook(data, bank, kind, id) {
   if (!isBadgeLook(kind) || !knownLook(data, kind, id)) return { error: 'unknown' };
   if (looksOf(data, bank, kind).find(l => l.id === id).left) return { error: 'locked' };

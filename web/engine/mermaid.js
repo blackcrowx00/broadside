@@ -18,7 +18,7 @@ const MOVES = {
     if (t % every === 0 && t / every < n) {
       const dx = s.ship.x - x, dy = s.ship.y - y, side = rand(s.rng.whirl) < 0.5 ? -1 : 1;
       const turn = Math.min(Math.PI, k.quietDeg * RAD / 2 + k.songMovePx / Math.max(k.radiusPx, Math.hypot(dx, dy)));
-      strike(s, { shape: 'arc', x, y, a: Math.atan2(dy, dx) + side * turn + Math.PI, spread: 2 * Math.PI - k.quietDeg * RAD, r: s.arena.r + Math.hypot(x - s.arena.x, y - s.arena.y), dmg: k.songDamage }, k.noteSec);
+      strike(s, { shape: 'arc', x, y, a: Math.atan2(dy, dx) + side * turn + Math.PI, spread: 2 * Math.PI - k.quietDeg * RAD, r: s.arena.r + k.radiusPx + Math.hypot(x - s.arena.x, y - s.arena.y), dmg: k.songDamage }, k.noteSec);
     }
     return t < every * n || 'daze';
   },

@@ -194,11 +194,32 @@ test('WILD-9 it spins foes round it and in, more the nearer they are; not rocks,
   assert.deepEqual(at(far), [200, -N.reachPx - 5]); assert.deepEqual(at(rock), [200, -30]); assert.ok(foeIndex(s, gull) >= 0);
 });
 
-test('WILD-9 every ship can sail out of it, from its very edge', () => {
-  for (const hull of Object.keys(DATA.hulls)) {
-    const s = twisterAt(0, 0, null, { hull, god: true }); s.ship.x = N.corePx; ticks(s, T(4), { mx: 1, my: 0 });
-    assert.ok(Math.hypot(s.ship.x, s.ship.y) > N.reachPx, `${hull} ${Math.hypot(s.ship.x, s.ship.y)}`);
+test('WILD-9 every ship gets out of a moving one, from its very middle, holding any one direction at all, straight or bending', () => {
+  let slowest = 0;
+  for (const hull of Object.keys(DATA.hulls)) for (const bend of [-1, 0, 1]) for (let k = 0; k < 24; k++) {
+    const s = twisterOnly(null, { hull }), a = k / 24 * 2 * Math.PI, go = { mx: Math.cos(a), my: Math.sin(a) }; ticks(s, 1);
+    Object.assign(s.wild.twister, { x: 0, y: 0, a: 0, turn: bend * N.turnDegPerSec * Math.PI / 180, age: T(N.formSec) }); s.ship.x = s.ship.y = 0; // it heads right
+    const q = s.wild.twister; let last = 0;
+    for (let t = 1; s.wild.twister; t++) { step(s, go); if (Math.hypot(s.ship.x - q.x, s.ship.y - q.y) <= N.corePx + DATA.hulls[hull].radiusPx) last = t; }
+    const lost = s.ship.maxHull - s.ship.hull, what = `${hull} held ${k * 15} degrees, bend ${bend}`;
+    assert.ok(last <= T(2.5), `${what}: in its core until ${last / HZ} s`); assert.ok(lost <= 4 * N.shipDamage, `${what}: lost ${lost}`);
+    slowest = Math.max(slowest, last);
   }
+  assert.ok(slowest > T(0.5));
+});
+
+test('WILD-9 it carries no foe into a rock or island', () => {
+  const s = twisterAt(0, 0, d => { for (const f of Object.values(d.foes)) f.speedPxPerSec = 0; d.hazards.tornado.foeDamage = 0; }, { god: true });
+  const rock = { kind: 'rock', x: 300, y: 0, r: 20 }, big = { leg: 0, x0: -1, y0: -1, w: 2, cellPx: 1e6, grid: Array(4).fill(rock), all: [rock] };
+  Object.defineProperty(s, 'terrain', { get: () => big, set: () => {} });
+  const q = s.wild.twister, gap = rock.r + 45; q.x = rock.x - gap; q.y = rock.y; s.ship.x = q.x - 120; s.ship.y = q.y; // beside a rock
+  for (let k = 0; k < 6; k++) spawnFoe(s, 'raider', q.x + 25, q.y - 25 + 10 * k);
+  let touched = 0;
+  for (let k = 0; k < T(5); k++) {
+    q.age = T(N.formSec); step(s, { mx: 0, my: 0 });
+    for (let i = 0; i < s.foes.n; i++) { const d = Math.hypot(s.foes.x[i] - rock.x, s.foes.y[i] - rock.y) - rock.r - s.foes.r[i]; assert.ok(d > -1, `${d}`); if (d < 3) touched++; }
+  }
+  assert.ok(touched > 0, 'some were carried up against it');
 });
 
 test('WILD-10 its middle hurts the ship and foes every hitSec; foes by the leg, with their drops and no credit to a weapon', () => {

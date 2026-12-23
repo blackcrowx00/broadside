@@ -38,15 +38,15 @@ export const hazards = {
     distPx: 130,      // how far from the ship it forms
     formSec: 2,       // it turns on the spot and does nothing this long
     staySec: 18,      // then it wanders
-    speedPxPerSec: 36,
+    speedPxPerSec: 28,
     aimDeg: 35,       // it sets off for the ship, up to this much to one side
     turnDegPerSec: 14, // and bends at most this fast
     reachPx: 72,      // it spins what is this near
     corePx: 15,       // and hurts what touches this
     foeSpinPxPerSec: 150, // at the core, less and less to nothing at reachPx
     foePullPxPerSec: 45,
-    shipSpinPxPerSec: 40,
-    shipPullPxPerSec: 26,
+    shipSpinPxPerSec: 24, // with the pull and its own speed, well under the slowest ship's (WILD-9)
+    shipPullPxPerSec: 16,
     hitSec: 0.5,
     shipDamage: 7,
     foeDamage: 16,    // times the leg's leg.hpMult

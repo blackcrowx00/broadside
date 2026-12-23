@@ -726,8 +726,8 @@ The owner's idea: "A rogue wave that covers part of the map and hits you or enem
 - **WILD-5** They stop every ship, the Flying Dutchman too, and every foe afloat; one that touches them is hurt every `hitSec` (0.5): the ship by `shipDamage` (8, a hit like any other), foes by `foeDamage` (14) times `leg.hpMult`. Gulls, faded ghosts and diving mermaids pass.
 - **WILD-6** They have `hazards.spikyRock.hp` (70) hit points times `leg.hpMult`, shown in a bar over them, and every weapon aims at them like at a foe, but a harpoon can't drag them and a whirlpool can't draw them in. Shot apart, or `staySec` (25) after they came up, they are gone: no drops, no XP, and they aren't a sunk foe.
 - **WILD-7** They are violet spears with red tips, so nobody takes them for the harmless rocks. A banner tells of each leg's first rogue wave and first tornado, and of the run's first spiky rocks.
-- **WILD-8** The tornado: the first forms between `hazards.tornado.fromSec` (75) and `jitterSec` (30) later, and one more `everySec` (110) after that if it would be gone before the leg ends: one on leg 1, two on legs 2 and 3. It forms `distPx` (130) from the ship and does nothing for `formSec` (2). Then it wanders for `staySec` (18) at `speedPxPerSec` (36), setting off toward the ship or up to `aimDeg` (35) to one side, along a bend of at most `turnDegPerSec` (14). Rocks and islands don't stop it.
-- **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (40) and `shipPullPxPerSec` (26), slowly enough that every ship can sail out from its very core. Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
+- **WILD-8** The tornado: the first forms between `hazards.tornado.fromSec` (75) and `jitterSec` (30) later, and one more `everySec` (110) after that if it would be gone before the leg ends: one on leg 1, two on legs 2 and 3. It forms `distPx` (130) from the ship and does nothing for `formSec` (2). Then it wanders for `staySec` (18) at `speedPxPerSec` (28), setting off toward the ship or up to `aimDeg` (35) to one side, along a bend of at most `turnDegPerSec` (14). Rocks and islands don't stop it.
+- **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (24) and `shipPullPxPerSec` (16), slowly enough that every ship gets out from its very middle within 2.5 seconds holding any one direction, whichever way the tornado goes. Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
 - **WILD-10** What touches its core is hurt every `hitSec` (0.5): the ship by `shipDamage` (7, a hit like any other), foes by `foeDamage` (16) times `leg.hpMult`, with their drops as in WILD-3.
 
 ## Playtest mode (0.4.6)
@@ -827,9 +827,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hazards.tornado.fromSec`, `hazards.tornado.everySec`, `hazards.tornado.jitterSec` | 75, 110, 30 | `web/data/hazards.js` |
 | `hazards.tornado.distPx`, `hazards.tornado.reachPx`, `hazards.tornado.corePx` | 130, 72, 15 | `web/data/hazards.js` |
 | `hazards.tornado.formSec`, `hazards.tornado.staySec`, `hazards.tornado.hitSec` | 2, 18, 0.5 | `web/data/hazards.js` |
-| `hazards.tornado.speedPxPerSec`, `hazards.tornado.aimDeg`, `hazards.tornado.turnDegPerSec` | 36, 35, 14 | `web/data/hazards.js` |
+| `hazards.tornado.speedPxPerSec`, `hazards.tornado.aimDeg`, `hazards.tornado.turnDegPerSec` | 28, 35, 14 | `web/data/hazards.js` |
 | `hazards.tornado.foeSpinPxPerSec`, `hazards.tornado.foePullPxPerSec` | 150, 45 | `web/data/hazards.js` |
-| `hazards.tornado.shipSpinPxPerSec`, `hazards.tornado.shipPullPxPerSec` | 40, 26 | `web/data/hazards.js` |
+| `hazards.tornado.shipSpinPxPerSec`, `hazards.tornado.shipPullPxPerSec` | 24, 16 | `web/data/hazards.js` |
 | `hazards.tornado.shipDamage`, `hazards.tornado.foeDamage` | 7, 16 | `web/data/hazards.js` |
 | `hazards.spikyRock.hp`, `hazards.spikyRock.radiusPx` | 70, 11 | `web/data/hazards.js` |
 | `fittings.slots` | 2 | `web/data/fittings.js` |

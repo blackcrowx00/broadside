@@ -2,6 +2,23 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: the caves in full (0.8.0)
+
+By Corvin, the cave bot, seeds 1 to 60 with each gun. From level 1 nothing changed: 29, 34 and 43 of 60 trips came out with the treasure (Swivel Gun, Grapeshot, Powder Keg), none stuck.
+
+Lower starts, 90 trips each (30 seeds, three guns):
+
+| Start | Out with the treasure | Gold brought up (middle) | Time (middle, min) |
+|---|---|---|---|
+| 6 | 43 | 1,278 | 5.6 |
+| 11 | 37 | 1,045 | 4.3 |
+| 16 | 45 | 711 | 3.0 |
+| 21 | 58 | 441 | 1.9 |
+
+None stuck, and none lost on its first level. Every start pays about 230 gold a minute when it works, so no start is the easy money.
+
+- **To watch:** a good trip pays about 130 to 145 doubloons, more than a run at sea (80 to 110). The bot walks fast and never looks round, so a person takes a good deal longer. Not tried on a real iPhone.
+
 ## 2026-12-23: the boss, Cinderbones (0.7.5)
 
 By Corvin, the cave bot, 60 trips with each gun (seeds 1 to 60): 29 came out with the treasure with the Swivel Gun, 34 with Grapeshot and 43 with the Powder Keg, in about 6:20. None got stuck. 14 trips ended on its level.

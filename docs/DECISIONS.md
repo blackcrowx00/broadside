@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the caves in full, 0.8.0)
+
+- **Every trip starts with the rusty sword, a lower start too; the sword for that depth is in a chest by the ladder.** Reason: the owner said "Sword restarts every run", and nobody should face level 21 with the Rusty Cutlass for long.
+- **Climbing out keeps all the gold; being beaten or giving up keeps half.** Reason: the list the owner approved said "perhaps half". Giving up pays the same as being beaten, so nobody has to die on purpose.
+- **A lower start gets 2 chest prizes for each place passed over, and the treasure pays by the levels came down (500, 400, 300, 200, 100).** Reason: without that, repeating the last five levels was the easiest money in the game (the bot won 81 of 90).
+- **A trip is kept at the start of each level, not at every moment.** Reason: small and safe to save. Closing the game to dodge a beating only costs you that level's progress; in a family game that is fine.
+- **The cave opens at captain level 20.** Reason: the captain plan always had it there. "Everything open" in playtest mode is the way in before that; what it earns is not kept.
+- **No captain XP from the cave yet.** Reason: nobody asked for it, and the cave opens at the top level.
+
 ## 2026-12-23 (the boss at the bottom, 0.7.5)
 - **A boss guards the treasure on level 25, and the chest is locked until it is beaten.** Reason: the owner chose it from Corvin's list ("Let's iterate .7.3-8.0").
 - **It is Cinderbones, a burning skeleton captain.** Reason: Corvin's pick, to suit the Fire Deep; an original character, and nothing like the sea's Skeleton Ship.

@@ -21,7 +21,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
 - **RUN-8** However the run ends, its doubloons (META-1) and captain XP (CPT-1) are banked and saved together, before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
 - **RUN-9** The results screen shows: the ending, time at sea, level, foes sunk, gold earned at sea, tavern net as its own line, doubloons earned, the run seed, and damage per weapon (total and per second).
-- **RUN-10** There is no mid-run save in v1. If the app is closed during a run, that run is lost and banks nothing. (Pausing on app switch, MOVE-2, covers the usual case.)
+- **RUN-10** There is no mid-run save in v1. If the app is closed during a run, that run is lost and banks nothing. (A cave trip is kept, CAVE-23.) (Pausing on app switch, MOVE-2, covers the usual case.)
 
 ### The Storm Front (how legs 1 and 2 end)
 
@@ -395,7 +395,7 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only.
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind (a cave trip's are in CAVE-21 to CAVE-23), and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only.
 - **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4), those of META-10 at 4 to 12. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** There are no refunds (the owner, 2026-12-23: Refund All "should be removed entirely"). Ranks, ships, ship levels and fittings are bought for good.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
@@ -811,11 +811,11 @@ The owner's idea: "A rogue wave that covers part of the map and hits you or enem
 - **WILD-9** Foes within `reachPx` (72) are carried round it at up to `foeSpinPxPerSec` (150) and in at up to `foePullPxPerSec` (45), on top of their own way: most at its core, `corePx` (15), down to nothing at the end of its reach. The ship is carried too, at up to `shipSpinPxPerSec` (24) and `shipPullPxPerSec` (16), slowly enough that every ship gets out from its very middle within 2.5 seconds holding any one direction, whichever way the tornado goes, in open water (seaweed slows the way out, TERR-3). Spiky rocks, gulls, Crab Nests and what is under water or faded stay out of it, and it carries nothing into a rock or island.
 - **WILD-10** What touches its core is hurt every `hitSec` (0.5): the ship by `shipDamage` (7, a hit like any other), foes by `foeDamage` (16) times `leg.hpMult`, with their drops as in WILD-3.
 
-## The cave, on foot (0.7.0; 25 levels since 0.7.2; swords and gear since 0.7.3; special levels and more foes since 0.7.4; a boss since 0.7.5)
+## The cave, on foot (0.7.0; 25 levels since 0.7.2; swords and gear since 0.7.3; special levels and more foes since 0.7.4; a boss since 0.7.5; saved since 0.8.0)
 
-From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the five-level test and asked for 25 levels, more layouts, Fire on the left, and health packs and snake meat (2026-12-23). Saving what it pays, and opening it by captain level, is 0.8.0.
+From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the five-level test and asked for 25 levels, more layouts, Fire on the left, and health packs and snake meat (2026-12-23). They then chose swords and gear, special levels, a boss and saving from Corvin's list, with "Sword restarts every run".
 
-- **CAVE-1** The cave on the start island (ISLE-3) opens it (in 0.7.0 a button on the title); it can't be opened during a run. You choose one of three guns (CAVE-8) and climb down to level 1 of `cave.levels` (25). Nothing from the cave is saved: no gold, doubloons, XP or run count.
+- **CAVE-1** The cave on the start island (ISLE-3) opens it (in 0.7.0 a button on the title); it can't be opened during a run. You choose one of three guns (CAVE-8) and climb down to level 1 of `cave.levels` (25), or to a lower start (CAVE-22). It earns no captain XP and isn't counted as a run.
 - **CAVE-2** The pirate walks where the thumb pad or the keys point, at `foot.speedPxPerSec` (72) at full strength, stops at walls and at things to smash, and slides along them.
 - **CAVE-3** Each level is dug from the trip's seed, and every trip gets a new one: a size within `cave.size`, a layout (CAVE-14) in which every spot can be reached, things to smash (`cave.smash`), foes (`cave.foeCount`, more of them lower down) at least `cave.foeGapTiles` (7) steps from where you arrive, and a chest far from there.
 - **CAVE-4** You have `cave.health` (60). After a hit nothing hurts you for `cave.safeSec` (0.8) seconds, nor as you arrive on a level. At 0 the trip is lost.
@@ -825,8 +825,8 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-8** Fire, at the bottom left with the ladder's button beside it, shoots the gun at the nearest foe in sight and in range, or straight ahead. It starts with `cave.shotsStart` (6) shots and holds `cave.shotsMax` (10). Swivel Gun: a heavy ball through two foes. Grapeshot: a fan of six pellets. Powder Keg: a thrown keg that blows up foes and things to smash around it, never you. The gun hits harder lower down, in step with the foes' health.
 - **CAVE-9** Foes sleep until you are `cave.wakeTiles` (8) steps away or hit them. Crabs scuttle and rest; slimes hop and split into two slimelets; snakes strike in a line; skeletons throw bones. A strike or a throw shows on the floor first, and goes where you were when it showed. Lower down foes take more hits (`cave.foeHp`) and hurt more (`cave.foeHurt`).
 - **CAVE-10** Smashed things and beaten foes may drop gold, a health pack (`cave.heals.pack`, 20) or powder (`cave.powderShots`, 2 shots). A snake may drop meat (`cave.heals.meat`, 12) in place of the pack, about 1 time in 3. Often nothing drops, except in a treasure room. Drops fly to you when you are near; health or powder you can't use waits.
-- **CAVE-11** A chest opens as you touch it. Above the bottom it holds a sword when one is due (CAVE-15); if not, a piece of gear (CAVE-16) or `cave.chest.maxHealth` (15) more health (and heals twice that). At the bottom it stays locked until the boss is beaten (CAVE-19), and holds the treasure, `cave.treasureGold` (500) gold. A hole skips the chests of the levels it drops past.
-- **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. Climb out and you keep the gold; lose or give up and you leave it behind. (For now you are only told what it would be worth.)
+- **CAVE-11** A chest opens as you touch it. Above the bottom it holds a sword when one is due (CAVE-15); if not, a piece of gear (CAVE-16) or `cave.chest.maxHealth` (15) more health (and heals twice that). At the bottom it stays locked until the boss is beaten (CAVE-19), and holds the treasure: `cave.treasureGold` (500) gold for a trip from level 1, and less for one that started lower, by the levels it came down (400, 300, 200, 100). A hole skips the chests of the levels it drops past.
+- **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. What you keep is CAVE-21.
 - **CAVE-13** The place changes every `cave.bandLevels` (5) levels, with its own look and mix of foes (`cave.bands`): the Sandy Caves, the Mossy Grotto, the Crypt, the Crystal Halls and the Fire Deep. Its name shows as you arrive, on foot or by a fall.
 - **CAVE-14** A level is laid out in one of eight ways (`cave.layouts`): a cavern, joined rooms, winding tunnels, a pillared hall, a ring about a chamber, a block of cells, a river bed, or a great room with four arms. Each one is random too. A trip goes through all eight in a random order before any comes back, and never has the same one on two neighbouring levels (a fall down a hole can still land in the layout you left).
 - **CAVE-15** There are three swords (`cave.swords`): the Rusty Cutlass, the Steel Sabre from level 10 and the Kraken's Tooth from level 20. Every trip starts with the Rusty Cutlass. A better one waits in the first chest you open on its level or below, so a hole can't make you miss it. Each has its own damage, reach, speed and look, and you see it in the pirate's hand, resting and swinging.
@@ -834,6 +834,10 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-17** Each place has special levels (`cave.special`), on a different level each, never the place's first level nor the bottom. One is infested: half as many foes again, and only beating every foe uncovers the way down; the level's name says how many are left. One is dark: you see only as far as your lantern, a warning mark and a thrown bone still show, and gold is doubled. About 1 place in 3 also has a treasure room: no foes, more to smash, and most of it drops something, with gold doubled. A message says so as you arrive.
 - **CAVE-18** Each place has a foe of its own, and some turn up again lower down. Bats (Sandy Caves) flutter over things to smash. Puffcaps (Mossy Grotto) stand still and burst in a ring. Ghosts (Crypt) drift through walls. Crystal golems (Crystal Halls) are slow and slam the ground in a wider ring. Fire slimes (Fire Deep) leave a fire where they land for `flame.sec` (1.8) seconds. A ring shows on the floor first: be outside it when it bursts. Rocks and walls stop a ring. Puffcaps and golems can't be pushed. The sword reaches a ghost inside a wall; a shot doesn't, but a keg's blast does.
 - **CAVE-19** The bottom level is one great round hall with `cave.lair.foeCount` (5) foes, and Cinderbones, a burning captain, asleep by the treasure. It wakes when you come near, and its health shows at the top. It walks at you, crushes rocks in its way, and does one of three things, never the same one three times running. Each shows on the floor first: a charge in a line, which leaves it dazed for 1.4 seconds; a slam in a ring, which leaves fire on the floor; or a fan of five bones. With less than 45% health left it rests less and throws eight. At 66% and 33% it calls three bats. It can't be pushed, and a gun does it half damage. Beat it and its bats go, gold and two health packs drop, and the chest opens. You can climb out without fighting it.
+- **CAVE-20** The cave opens at captain level 20 (CPT-4). Until then its button on the island says so and opens the Voyage log.
+- **CAVE-21** When a trip ends its gold is banked as doubloons, `meta.goldPerDoubloon` (10) gold each, rounded down. Climb out and all the gold counts; lose or give up and `cave.keepPct` (50)% of it does. The save also counts the treasures brought out and the deepest level reached. A test trip (`?cave`, `?god` or `?auto`) saves nothing.
+- **CAVE-22** Reaching a level opens every place down to it as a start: levels 1, 6, 11, 16 and 21. A trip still starts with the Rusty Cutlass. For each place passed over it gets `cave.startPrizes` (2) prizes from the chests' mix (CAVE-11), and if a better sword is due (CAVE-15), the first chest is a few steps from the ladder.
+- **CAVE-23** A trip is kept on the phone as each level begins. "Stop for now" on the pause screen, or closing the game, leaves it there, and the start screen offers to go on from the start of that level, with everything as it was. A new trip ends the kept one as if you had given up (CAVE-21). There is one kept trip; a damaged one, or one from another `cave.tripVersion`, is dropped.
 
 ## The start island (0.7.1)
 
@@ -841,7 +845,7 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 
 - **ISLE-1** "Go ashore" on the title opens the island; "Title" goes back. It can't be opened during a run. "Set sail", "Ships" and "Shipyard" on the title still work at once, for anyone in a hurry.
 - **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. Nothing here can hurt.
-- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the test cave (CAVE-1). The places are in `island.places`, each with a sign.
+- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The places are in `island.places`, each with a sign.
 - **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
 - **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood. A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
 
@@ -854,7 +858,7 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port). Every badge is full (BDG-3).
 - **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
-- **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Every badge is full too (BDG-3). Switching it starts a fresh copy, like "Unlimited money".
+- **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Every badge is full too (BDG-3), and a cave trip can start anywhere (CAVE-22). Switching it starts a fresh copy, like "Unlimited money".
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 
 ## Captain levels
@@ -1630,6 +1634,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.drops.foe.gold`, `cave.drops.foe.pack`, `cave.drops.foe.powder` | 48, 14, 18 | `web/data/cave.js` |
 | `cave.drops.snake.meat`, `cave.drops.snake.gold`, `cave.drops.snake.powder` | 35, 35, 15 | `web/data/cave.js` |
 | `cave.goldEach.first`, `cave.goldEach.each` | 2, 0.3 | `web/data/cave.js` |
+| `cave.keepPct`, `cave.startPrizes`, `cave.tripVersion` | 50, 2, 1 | `web/data/cave.js` |
 | `cave.heals.pack`, `cave.heals.meat`, `cave.powderShots`, `cave.pickupPx`, `cave.treasureGold` | 20, 12, 2, 24, 500 | `web/data/cave.js` |
 | `cave.chest.mix.health`, `cave.chest.mix.boots`, `cave.chest.mix.coat`, `cave.chest.mix.pouch`, `cave.chest.mix.charm`, `cave.chest.maxHealth` | 32, 14, 22, 18, 14, 15 | `web/data/cave.js` |
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |

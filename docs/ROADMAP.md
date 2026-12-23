@@ -156,7 +156,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.7.3 | done: three swords (levels 1, 10 and 20) seen in the pirate's hand, and gear in the other chests; every trip starts with the rusty one | 0.7.2 |
 | 0.7.4 | done: special levels (infested, dark, treasure room) and a new foe for each place | 0.7.3 |
 | 0.7.5 | done: Cinderbones, a boss on level 25 guarding the treasure | 0.7.4 |
-| 0.8.0 | The caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
+| 0.8.0 | done: the caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |
 | 0.9.2 | Polish 3: gamepad, Home Screen install and real-iPhone checks | |

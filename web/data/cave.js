@@ -39,6 +39,9 @@ export const cave = {
   wakeTiles: 8,    // a foe this many steps away notices you
   way: { least: 5, pct: 5, pctEach: 4, holePct: 20, holeFalls: [2, 3], fallDamage: 5 }, // CAVE-6, CAVE-7
   health: 60, safeSec: 0.8, // CAVE-4
+  keepPct: 50,     // CAVE-21: how much of its gold a lost trip keeps
+  startPrizes: 2,  // CAVE-22: chest prizes in the bag for each place a trip starts below
+  tripVersion: 1,  // CAVE-23: a kept trip of another version is dropped
   // CAVE-15: every trip starts with the first; each other one waits in the first chest opened on its level or below.
   swords: [
     { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', sweep: 'slash', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },

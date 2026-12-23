@@ -70,6 +70,7 @@ export function flowEvent(f, ev) {
     case 'caveGo': if (m === 'caveStart' || m === 'caveOver') set(f, 'cave'); break;
     case 'caveAsk': if (m === 'cave') set(f, 'caveAsk'); break; // CAVE-12
     case 'caveStay': if (m === 'caveAsk' || m === 'cavePaused') set(f, 'cave'); break;
+    case 'caveStop': if (m === 'cavePaused') set(f, f.home); break; // CAVE-23
     case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
     case 'title': set(f, 'title'); break;
   }

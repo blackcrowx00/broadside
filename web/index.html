@@ -149,11 +149,13 @@
 <button id="cavefire" class="foot" hidden><b>Fire</b><span id="caveshots"></span></button>
 
 <section id="cavestart" class="screen" hidden>
-  <header><button id="caveback">Back</button><h2>The cave</h2><span></span></header>
-  <p><span id="cavelevels"></span> levels down, on foot, and different every time. Your sword swings by itself. Smash rocks, crates and pots, and beat what lives there, to find the way down. The treasure is at the bottom, and the ladder you came by always takes you out.</p>
+  <header><button id="caveback">Back</button><h2>The cave</h2><span id="cavebest"></span></header>
+  <p id="cavehow"><span id="cavelevels"></span> levels down, on foot, and different every time. Your sword swings by itself. Smash rocks, crates and pots, and beat what lives there, to find the way down. The treasure is at the bottom, and the ladder you came by always takes you out.</p>
+  <div class="row" id="cavetriprow" hidden><button id="cavetrip" class="big"></button><span class="small">Or start a new trip. Half the gold of this one is yours.</span></div>
+  <div class="row" id="cavefrom" role="group" aria-label="Start at" hidden></div>
   <p><b>Bring one gun from the ship:</b></p>
   <div class="row" id="caveguns"></div>
-  <p class="small">This cave is a test, so nothing from it is saved.</p>
+  <p class="small">Climb out and all the gold is yours: 10 gold is a doubloon. If you are beaten, you keep half.</p>
 </section>
 
 <section id="caveask" class="screen" hidden>
@@ -165,8 +167,8 @@
 <section id="cavepause" class="screen" hidden>
   <h2>Paused</h2>
   <p id="cavegear"></p>
-  <div class="row"><button id="caveon" class="big">Continue</button><button id="cavequit">Give up</button></div>
-  <p class="small">If you give up down here, you leave the gold behind.</p>
+  <div class="row"><button id="caveon" class="big">Continue</button><button id="cavestop">Stop for now</button><button id="cavequit">Give up</button></div>
+  <p class="small"><span id="cavestopnote">Stop, and you can go on later from the start of this level. </span>Give up, and you keep half your gold.</p>
 </section>
 
 <section id="caveover" class="screen" hidden>

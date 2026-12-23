@@ -30,6 +30,6 @@ export const captain = {
     { rank: 'Admiral', opens: "An admiral's flag", looks: ['flag:admiral'] },
     { rank: 'Admiral of the Fleet', opens: 'Flying Dutchman', hull: 'flyingDutchman' },
     { rank: 'Pirate Lord', opens: 'Golden sails', looks: ['pattern:gold'] },
-    { rank: 'Pirate Legend', opens: 'The caves', soon: true },
+    { rank: 'Pirate Legend', opens: 'The caves', feature: 'caves' },
   ],
 };

@@ -63,7 +63,7 @@ export function updateWhirl(s) {
       const x = f.x[i] + dx / dist * go, y = f.y[i] + dy / dist * go;
       if (!solidAt(s, x, y, f.r[i])) { f.x[i] = x; f.y[i] = y; }
     }
-    if (dist - go <= d.mouthPx && !s.defs[f.type[i]].elite) swallow(s, i);
+    if (dist - go <= d.mouthPx && !s.defs[f.type[i]].elite && !s.defs[f.type[i]].bounty) swallow(s, i);
   }
   // WHIRL-6
   const dx = w.x - p.x, dy = w.y - p.y, dist = Math.hypot(dx, dy);

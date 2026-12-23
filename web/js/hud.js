@@ -39,6 +39,16 @@ export function whirlNotice(data, s) {
     : { key: `end${s.whirls.length}`, title: 'The boss got away!', text: 'The whirlpool keeps its treasure. Your hull is as it was before.', icon: 'storm', boss: false };
 }
 
+// BNTY-6: the words over the Bounty Captain's bar, and the banner for where the bounty stands, or null.
+export const bountyWords = (s, left) => ({ text: `${s.bounty.name} ${Math.ceil(left)}s`, kind: left <= 10 ? 'angry' : '' });
+export function bountyNotice(data, s) {
+  const B = s.bounty, b = data.bounty;
+  if (!B || B.state === 'waiting' || B.leg !== s.leg) return null;
+  if (B.state === 'here') return { key: 'bounty-here', title: `Wanted: ${B.name}!`, text: `Sink this pirate within ${b.staySec} seconds for ${b.reward} doubloons. Red sails: follow the arrow.` };
+  if (B.state === 'sunk') return { key: 'bounty-sunk', title: 'Bounty won!', text: `${B.name} is sunk. ${b.reward} doubloons are yours when the run ends, win or lose.` };
+  return { key: 'bounty-away', title: 'They got away!', text: `${B.name} sailed off with the prize.` };
+}
+
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):
 // w × h is the drawn screen, (cx, cy) the screen centre (default its middle),
 // (bx, by) the buoy on screen, safe = [left, right, top, bottom] safe-area insets,

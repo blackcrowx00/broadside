@@ -115,6 +115,7 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `ghostShip` | 32×32 | 4 (glow fades in and out) |
 | | `shark` | 16×16 | 3 (fin and wake) |
 | | `pirateSloop` | 36×36 | 8 directions × 3 |
+| | `bountyShip` | 44×44 | 8 directions × 3 |
 | | `squid` | 24×24 | 4 (tentacles lash) |
 | | `crab` | 20×16 | 4 (scuttle and snip) |
 | | `mermaid` | 24×24 | 4 (hair, tail, trident) |
@@ -159,6 +160,7 @@ Most foes in `docs/RULES.md` use the same id as their sprite. These don't, so ma
 | Rules id | Sprite id | Why |
 |---|---|---|
 | `foes.sloop` (Pirate Sloop) | `pirateSloop` | `sloop` is the player's smallest hull class |
+| Bounty Captain (BNTY-2) | `bountyShip` | the brigantine's shape in red sails and gold trim |
 | port buoy (STORM-6) | `portBuoy` | |
 | off-screen port arrow (STORM-8) | `portArrow` | |
 

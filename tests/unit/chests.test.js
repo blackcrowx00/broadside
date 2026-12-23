@@ -563,7 +563,8 @@ test('bot: closes a chest reveal at once, the same way every time', () => {
   assert.equal(a[2], 'thunderBattery');
 });
 
-test('CHEST-5 data check: a chest drifts faster than any hull can sail with every speed upgrade', () => {
-  const pct = DATA.crew.sailmaker.speedPct * DATA.crew.maxLevel + DATA.meta.shipyard.sailCloth.speedPct * DATA.meta.shipyard.sailCloth.maxRanks;
+test('CHEST-5 data check: a chest drifts faster than any hull can sail with every speed upgrade, ship level and fitting', () => {
+  const pct = DATA.crew.sailmaker.speedPct * DATA.crew.maxLevel + DATA.meta.shipyard.sailCloth.speedPct * DATA.meta.shipyard.sailCloth.maxRanks
+    + DATA.hullLevels.gives.reduce((a, g) => a + (g.speedPct || 0), 0) + Object.values(DATA.fittings.parts).reduce((a, p) => a + (p.gives.speedPct || 0), 0);
   for (const [id, h] of Object.entries(DATA.hulls)) assert.ok(DATA.chest.driftPxPerSec > h.speedPxPerSec * (1 + pct / 100), id);
 });

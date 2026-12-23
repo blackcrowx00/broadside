@@ -478,6 +478,82 @@ export const seaChest = () => icon('seaChest', [ // a small sailor's chest, open
   '................',
 ]);
 
+export const ramBow = () => icon('ramBow', [ // an iron-capped ram on a bow
+  '................',
+  '................',
+  '.WWh............',
+  '.wWWWhh.........',
+  '.wwWWWWhh.......',
+  '.dwwwWWWWmm.....',
+  '.dwwwwwwMMnmm...',
+  '.odddddmMnNNnnm.',
+  '.odddddmMMMnnnNm',
+  '.dwwwwwwmMMMmm..',
+  '.dwwwWWWWmm.....',
+  '.wwWWWWhh.......',
+  '.wWWWhh.........',
+  '.WWh............',
+  '................',
+  '................',
+]);
+
+export const copperBottom = () => icon('copperBottom', [ // a hull seen from the side, plated in copper below the water
+  '................',
+  '................',
+  '.h............h.',
+  '.Whhhhhhhhhhhhh.',
+  '.wWWWWWWWWWWWWw.',
+  '.dwwwwwwwwwwwwd.',
+  '.iiiiiiiiiiiiii.',
+  '.TyYyTyYyTyYyTy.',
+  '.tYyYtYyYtYyYtY.',
+  '.TyYyTyYyTyYyT..',
+  '..TTTTTTTTTTTT..',
+  '...tYyYtYyYtY...',
+  '....TyYyTyYT....',
+  '......tttt......',
+  '................',
+  '................',
+]);
+
+export const extraSails = () => icon('extraSails', [ // one mast crowded with three sails
+  '.......w........',
+  '.....SSSSS......',
+  '.....SEESS......',
+  '.....sssss......',
+  '.......w........',
+  '...SSSSSSSSS....',
+  '...SEEESSSSs....',
+  '...SSSSSSSSs....',
+  '...sssssssss....',
+  '.......w........',
+  '.SSSSSSSSSSSSS..',
+  '.SEEEESSSSSSSs..',
+  '.SEESSSSSSSSSs..',
+  '.SSSSSSSSSSSss..',
+  '.ccsssssssssc...',
+  '.......w........',
+]);
+
+export const wanted = () => icon('wanted', [ // a wanted poster with a skull and a gold coin
+  '................',
+  '..hiiiiiiiiiih..',
+  '..iiooooooooii..',
+  '..iiiiiiiiiiii..',
+  '..iiiEEEEEiiii..',
+  '..iiEEEEEEEiii..',
+  '..iiEoEEEoEiii..',
+  '..iiEEEoEEEiii..',
+  '..iiiEEEEEiiii..',
+  '..iiiEoEoEiiii..',
+  '..iiiiiiiiiiii..',
+  '..iiioiyYyioii..',
+  '..iioiiYuYiioi..',
+  '..iiiiiyYyiiii..',
+  '..TTTTTTTTTTTT..',
+  '................',
+]);
+
 export const CONTENT_ICONS = [
   ['swivelGun', swivelGun, 'Swivel Gun: a slim brass gun on an iron fork'],
   ['grapeshot', grapeshot, 'Grapeshot: a pile of small iron balls'],
@@ -504,4 +580,8 @@ export const CONTENT_ICONS = [
   ['blackSpots', blackSpots, 'Shipyard: Black Spots'],
   ['seaBiscuits', seaBiscuits, 'Shipyard: Sea Biscuits'],
   ['seaChest', seaChest, 'Shipyard: Sea Chest'],
+  ['ramBow', ramBow, 'Fitting: Ram Bow'],
+  ['copperBottom', copperBottom, 'Fitting: Copper Bottom'],
+  ['extraSails', extraSails, 'Fitting: Extra Sails'],
+  ['wanted', wanted, 'The Bounty Captain: a wanted poster'],
 ];

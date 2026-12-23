@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.9: the Bounty Captain and Fittings (2026-12-23)
+
+- Once a run a **named pirate** in red sails comes for 45 seconds. Sink them for 25 doubloons, yours even if you lose the run.
+- **Fittings** (on the Ships screen): parts for 150 doubloons each, two at a time, on any ship. Ram Bow hurts what hits your front, Copper Bottom ignores seaweed, Extra Sails are 10% faster. Each costs a little hull or loading time. Refund All sells them back.
+
 ### 0.4.8: the Junkyard Raft, the Turtle Ship and new Shipyard ranks (2026-12-23)
 - The **Junkyard Raft** (100 doubloons): every run starts with a surprise weapon, and it finds 30% more gold. It has only 70 hull.
 - The **Turtle Ship** (600): iron spikes hurt anything that rams you. It has 170 hull and turns slowly.

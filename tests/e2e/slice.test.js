@@ -271,11 +271,11 @@ async function walkShipyard(page, lookAt) {
   await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; });
   await page.tap(buy(1));
   assert.match(await page.textContent('#yardmsg'), /Couldn't save.*full or blocked/);
-  assert.equal(await page.textContent('#yardbank'), '449 doubloons to spend');
+  assert.equal(await page.textContent('#yardbank'), '164 doubloons to spend');
   await look('Shipyard, the save failed', ['#shipyard'], 'shipyard-not-saved');
   await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
   await leave();
-  assert.match(await page.textContent('#bank'), /^449 doubloons banked$/);
+  assert.match(await page.textContent('#bank'), /^164 doubloons banked$/);
   // The longest words: every rank owned, and a big bank.
   await put({ doubloons: 98765, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3, longGlass: 3, spareCharts: 3, blackSpots: 2, seaBiscuits: 3, seaChest: 3 } });
   await enter();

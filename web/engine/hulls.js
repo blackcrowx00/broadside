@@ -15,7 +15,7 @@ export const knownHull = (data, id) => (has(data, id) ? id : firstHull(data));
 export const hullBase = (data, id) => (has(data, id) && id !== firstHull(data) ? data.hulls[id] : data.ship);
 // SHIP-4: with every level bought, the ship's `top.weapon` begins one level up.
 export function startingWeapons(data, id, level = 0) {
-  const top = level >= topLevel(data) ? data.hulls[knownHull(data, id)].top.weapon : null;
+  const top = cleanLevel(data, level) === topLevel(data) ? data.hulls[knownHull(data, id)].top.weapon : null;
   const list = hullBase(data, id) === data.ship ? [{ id: data.run.startWeapon, level: 1 }] : data.hulls[id].startWeapons;
   return list.map(w => ({ id: w.id, level: w.level + (w.id === top ? 1 : 0) }));
 }

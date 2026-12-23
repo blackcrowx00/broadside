@@ -259,7 +259,7 @@ test('SHIP-3 SHIP-4 each level gives what it says, on top of the Shipyard, and a
     assert.ok(gain[id](), id);
     assert.equal(fingerprint(run(null, { hull: id })), fingerprint(run(null, { hull: id, hullLevel: 0 })));
   }
-  for (const [bad, want] of [[99, 5], [-3, 0], [2.9, 2], ['x', 0], [null, 0], [undefined, 0], [NaN, 0], ['3', 3]]) assert.equal(run(null, { hullLevel: bad }).hullLevel, want, String(bad));
+  for (const [bad, want] of [[99, 5], [-3, 0], [2.9, 2], ['x', 0], [null, 0], [undefined, 0], [NaN, 0], [Infinity, 0], ['3', 3]]) assert.equal(run(null, { hullLevel: bad }).hullLevel, want, String(bad));
   assert.deepEqual(DATA.hulls.brigantine.startWeapons.map(w => w.level), [1, 1], 'the data is never changed');
 });
 

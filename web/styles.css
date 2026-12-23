@@ -340,9 +340,9 @@ canvas[hidden] { display: none !important; }
 
 /* The Ships screen (HULL, SHIP and LOOK rules): the hulls in a row to swipe along, then the paint, or the
    confirm step in its place. */
-#ships { gap: 6px; }
-#hullcards { flex: 1; min-height: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; align-self: stretch; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
-#hullcards button { touch-action: pan-x; }
+#ships { gap: 6px; justify-content: flex-start; overflow: hidden auto; touch-action: pan-y; scroll-padding: 12px 0 max(12px, var(--safe-b)); } /* a short screen (a Safari tab) scrolls, so no card is ever cut */
+#hullcards { flex: 1 0 auto; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; align-self: stretch; overflow-x: auto; overflow-y: hidden; touch-action: pan-x pan-y; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+#ships button { touch-action: pan-x pan-y; }
 #hullcards .hullcard {
   display: grid; grid-template: auto auto auto auto 1fr / 96px 1fr; align-items: start; column-gap: 8px; row-gap: 1px; flex: 0 0 236px; padding: 6px 8px 8px;
   color: var(--ink); background: linear-gradient(var(--sail) 0 60%, var(--sand)); border: 3px solid var(--wood-d); border-radius: 4px;

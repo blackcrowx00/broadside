@@ -120,12 +120,15 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     asking = id;
     lockOpen(lock, nowSec());
     render();
+    if (id) $('shipsask').scrollIntoView({ block: 'nearest' }); // it may be below the edge of a short screen
     (id ? $('shipsno') : cards.find(c => c.id === from).btn).focus({ preventScroll: true });
   }
   function use(id) {
     const v = shipsView(data, getSave()).find(x => x.id === id);
     if (v.owned) change('pick', id); else if (v.canBuy) ask(id);
   }
+  // Tabbing to a button brings its whole card into view (a tap already sees it).
+  $('hullcards').addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) e.target.closest('.hullcard').scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   $('shipsno').addEventListener('click', () => ask(''));
   $('shipsyes').addEventListener('click', () => { if (asking) change('buy', asking); });
   $('shipsback').addEventListener('click', () => flowEvent(flow, 'shipsBack')); // always works
@@ -140,6 +143,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       failed = false;
       lockOpen(lock, nowSec());
       render();
+      $('ships').scrollTop = 0;
     },
   };
 }

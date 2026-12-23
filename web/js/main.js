@@ -27,7 +27,9 @@ import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
-import { browserStorage, playtestStorage, loadSave } from './save.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
+import { cleanXp, featureOpen } from '../engine/captain.js';
+import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
 import { createFlow, flowEvent } from './flow.js';
@@ -79,7 +81,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -301,6 +303,7 @@ function botInPort() {
 // --- The run's end: bank the doubloons (not for a test run), then show the results (RUN-8, RUN-9) ---
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
+  const xpBefore = xpNow();
   const { results: r, save: s, banked, saved } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
   save = s;
   const t = resultText(DATA, r, s, banked, saved);
@@ -309,6 +312,8 @@ function endOfRun() {
   $('overtext').textContent = t.line;
   $('overgold').textContent = t.gold;
   $('overcoins').textContent = t.doubloons;
+  const x = xpText(DATA, r, xpBefore, banked, saved);
+  $('overxp').textContent = x.line; $('overup').textContent = x.up; $('overup').hidden = !x.up;
   $('overseed').textContent = t.seed;
   const body = $('overdmg').querySelector('tbody');
   body.replaceChildren(...t.damage.map((x, i) => {
@@ -329,10 +334,15 @@ function endOfRun() {
   flowEvent(flow, 'runOver');
   showBank();
 }
+const titleLine = $('titleline').textContent;
 const showBank = () => {
+  voyageUI.title();
+  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : titleLine; // CPT-8
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
 };
+const xpNow = () => cleanXp(save.captainXp);
+const voyageUI = createVoyageUI({ data: DATA, flow, getXp: xpNow }); // the Voyage log (CPT-7)
 showBank();
 
 // The Shipyard (META rules), from the title and the results; every change is saved at once.
@@ -347,7 +357,7 @@ for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListene
 createPlaytestUI({ flow, apply(p, was) {
   opts = playtestOpts(DATA, urlOpts, p);
   if (!playtestOn(p)) storage.useReal();
-  else if (!playtestOn(was) || p.rich !== was.rich) storage.useCopy(p.rich); // a fresh copy of the real save
+  else if (!playtestOn(was) || p.rich !== was.rich || p.open !== was.open) storage.useCopy(p.rich, p.open); // a fresh copy of the real save
   save = loadSave(storage, DATA);
   $('testnote').textContent = playtestWords(p);
   $('testnote').hidden = !playtestOn(p);
@@ -386,19 +396,20 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => renderer.resize());
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest' };
+const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'voyage' || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play';
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
   else if (flow.mode === 'shipyard') { shipyardUI.render(); focusFirst('shipyard'); }
   else if (flow.mode === 'ships') { shipsUI.render(); focusFirst('ships'); }
+  else if (flow.mode === 'voyage') { voyageUI.show(); focusFirst('voyage'); }
   else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
@@ -443,7 +454,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'voyage']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;

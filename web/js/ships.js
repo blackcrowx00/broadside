@@ -36,8 +36,8 @@ export const nextWords = (data, v) => (!v.owned || v.levelCost == null ? '' : le
 export const levelButton = v => (v.levelCost == null ? 'Top level' : v.levelShort ? `Need ${v.levelShort} more` : `Level ${v.level + 1}: ${v.levelCost}`);
 
 // `v` is one entry of shipsView. The button says why when it is off.
-export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.why === 'locked' ? 'Beat the boss first' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
-export const priceWords = v => (v.owned ? 'Yours' : coins(v.price));
+export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.locked ? `Opens at level ${v.opens}` : v.why === 'needsWin' ? 'Beat the boss first' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
+export const priceWords = v => (v.owned ? 'Yours' : v.price ? coins(v.price) : 'A gift');
 
 export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coins(data.hulls[id].price)}?${data.meta.refundHulls ? '' : ' A ship can\'t be sold back.'}`;
 

@@ -19,7 +19,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
 - **RUN-6** When hull drops to 0 or below, the run ends as a loss at once, wherever it is (storm, boss fight, anywhere).
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
-- **RUN-8** However the run ends, its doubloons (META-1) are banked and saved before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
+- **RUN-8** However the run ends, its doubloons (META-1) and captain XP (CPT-1) are banked and saved together, before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
 - **RUN-9** The results screen shows: the ending, time at sea, level, foes sunk, gold earned at sea, tavern net as its own line, doubloons earned, the run seed, and damage per weapon (total and per second).
 - **RUN-10** There is no mid-run save in v1. If the app is closed during a run, that run is lost and banks nothing. (Pausing on app switch, MOVE-2, covers the usual case.)
 
@@ -395,13 +395,13 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons are the only money kept between runs, and they can only be earned by playing. A won run is also counted (HULL-14).
-- **META-3** The Shipyard sells permanent ranks. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing. A won run is also counted (HULL-14).
+- **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4). Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5) and takes back every fitting (FIT-7), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
 - **META-8** Three ranks do something new. Black Spots add banishes to the run's one (LVL-9). Sea Biscuits make every health pack mend more (`packPct`), crates' packs too. The Sea Chest puts gold (`startGold`) aboard as the run begins; it wasn't earned at sea, so it makes no doubloons (GOLD-2).
 - **META-9** The Shipyard shows its upgrades as a row of cards to swipe along, each card and button whole.
-- **META-6** The save holds doubloons and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated, never wiped.
+- **META-6** The save holds doubloons, captain XP and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated; one from before the captain levels starts again (CPT-8).
 
 Shipyard v1 (`web/data/meta.js`):
 
@@ -531,15 +531,15 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 
 ### Hull classes
 
-The Sloop is free. The Brigantine and Frigate are tougher, slower and easier to hit, and start one upgrade ahead. The Schooner and Bomb Ketch (0.4.5) each have a special of their own. The Galleon and the Flying Dutchman (0.4.10) are the two to save up for.
+The Junkyard Raft and the Sloop are free. The Brigantine and Frigate are tougher, slower and easier to hit, and start one upgrade ahead. The Schooner and Bomb Ketch (0.4.5) each have a special of their own. The Galleon and the Flying Dutchman (0.4.10) are the two to save up for.
 
 | Hull (key, sprite) | Doubloons | Hull | Speed | Turn | Body r | Starts with |
 |---|---|---|---|---|---|---|
+| Junkyard Raft (`junkyardRaft`) | free | 70 | 78 | 360°/s | 8 | one weapon at random, level 3 |
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
-| Junkyard Raft (`junkyardRaft`) | 100 | 70 | 78 | 360°/s | 8 | one weapon at random, level 3 |
 | Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
-| Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 | Schooner (`schooner`) | 250 | 80 | 90 | 360°/s | 8 | Harpoon Line level 3 |
+| Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 | Bomb Ketch (`bombKetch`) | 400 | 160 | 72 | 300°/s | 9 | Mortar and Powder Kegs, both level 1 |
 | Turtle Ship (`turtleShip`) | 600 | 170 | 70 | 200°/s | 9 | Deck Cannons level 1 |
 | Galleon (`galleon`) | 1000 | 225 | 70 | 150°/s | 9 | Deck Cannons level 1 |
@@ -547,8 +547,8 @@ The Sloop is free. The Brigantine and Frigate are tougher, slower and easier to 
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
 
-- **HULL-1** The Sloop is owned from the start. The others are bought once, for good, with doubloons in the Shipyard, in any order (the Flying Dutchman only after a won run, HULL-14). The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
-- **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked.
+- **HULL-1** Everyone starts with the Junkyard Raft (the owner, 2026-12-23), and the Sloop is a gift at captain level 2. The others are bought once, for good, with doubloons, in any order once their level opens them (CPT-4; the Flying Dutchman also needs a won run, HULL-14). The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
+- **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked; one not open yet says at which level it opens, or that the boss must be beaten first.
 - **HULL-3** A run's hull sets the base max hull, speed, turn rate and body radius (in place of `ship.hull`, `ship.speedPxPerSec`, `ship.turnDegPerSec` and `ship.radiusPx`) and the starting weapons (in place of `run.startWeapon` at level 1, RUN-2). The `ship.*` values and `run.startWeapon` stay as the Sloop's. Everything else but HULL-7's special is the same for all hulls, and Shipyard ranks and crew add to the hull's base (CREW-2). Every rule that says `ship.radiusPx` means this hull's.
 - **HULL-4** Data checks, for every hull: FOE-2's push limit stays below its speed (60 against 70 at the slowest), and its radius plus `flotsam.radiusPx` stays below `flotsam.minDistPx` (HEAL-3). No ship is slower than 70 or wider than 9, or the bosses' attacks (ADM-8, BOSS-24) would leave it no way out.
 - **HULL-5** Refund All (META-4) does not include hulls: it refunds the doubloons spent on ranks and ship levels (SHIP-5) and resets those. Owned hulls stay owned.
@@ -559,17 +559,17 @@ Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the
 - **HULL-11** The Galleon's special is room for one more weapon (`weaponSlots`): it holds `slots.weapons` + 1 (7), where every other ship holds 6 (GUN-2). Crew slots are the same.
 - **HULL-12** The Flying Dutchman's special (`ghostHull`): rocks and islands don't stop it (TERR-4) and seaweed doesn't slow it (TERR-3). They are no shelter either: while the ship is over a rock or island, foes and foes' cannonballs come through that one too, and a foe left inside when the ship has gone sails on out. A storm ring, a whirlpool's arena and foes hold and hurt it like any ship.
 - **HULL-13** A crowd pushes a big ship less: FOE-2's push on the ship is cut by the ship's `pushCutPct` (Bomb Ketch 30, Frigate 50, Turtle Ship 60, Galleon 75; no other ship has one). It is the ship's push only; foes push each other as before.
-- **HULL-14** A ship with `needsWins` can't be bought until that many runs were won (the Flying Dutchman: 1). The save counts wins in `bossWins`, there only once there is one, so `save.version` stays 2; wins from before 0.4.10 were not counted. Test runs don't count. Playtest mode with unlimited money (TEST-3) opens it. The button says "Beat the boss first".
+- **HULL-14** A ship with `needsWins` can't be bought until that many runs were won (the Flying Dutchman: 1). The save counts wins in `bossWins`, there only once there is one, so `save.version` didn't change for it; wins from before 0.4.10 were not counted. Its captain level comes first (CPT-4): until then the button names the level. Test runs don't count. Playtest mode with unlimited money (TEST-3) or everything open (TEST-7) counts one win. The button says "Beat the boss first".
 - **HULL-8** The Ships screen shows the ships as a row of cards to swipe along, opened with the picked ship in view. Each card says what is special about its ship. On a short screen the whole screen scrolls, so every card and button stays whole.
 - **SHIP-1** Every ship, the Sloop too, has levels 0 to 5, bought one at a time with doubloons on the Ships screen. Only an owned ship's level can be bought, never for more doubloons than are banked. A level counts only while sailing that ship, from the next run on.
 - **SHIP-2** Levels 1 to 5 cost `hullLevels.costs` (60, 120, 180, 240, 300): 900 for a whole ship. There is no confirm step, as SHIP-5 gives it all back.
 - **SHIP-3** Levels 1 to 4 are the same for every ship (`hullLevels.gives`): +10 hull, +3% speed, +5% damage, +10 hull. They add to Shipyard ranks and crew.
 - **SHIP-4** Level 5 adds the ship's `top`: the Sloop one more reroll a run (LVL-7), the Brigantine's Swivel Gun and the Frigate's Deck Cannons start one level higher (2 and 3), the Schooner 20 more points of pickup reach (50% in all), the Bomb Ketch 15 more points of blast radius (40% in all), the Junkyard Raft 20 more points of gold (50% in all), the Turtle Ship's spikes 30 more damage (90 in all), the Galleon's Deck Cannons start one level higher (2), the Flying Dutchman mends 0.1 hull for each foe sunk (CREW-5).
 - **SHIP-5** Refund All (META-4) gives back what was paid for ship levels too, and every ship goes back to level 0. The ships stay owned (HULL-5).
-- **SHIP-6** The save's `hullLevels` holds, for each ship with a level, the list of what was paid for each: its length is the level. It is there only once a level is bought, so `save.version` stays 2 and older saves lose nothing.
+- **SHIP-6** The save's `hullLevels` holds, for each ship with a level, the list of what was paid for each: its length is the level. It is there only once a level is bought, so `save.version` didn't change for it.
 - **SHIP-7** A replay needs the ship's level too (HULL-6). The results show it after the hull's name.
 - **SHIP-8** The sea doesn't get harder for a levelled-up ship (the owner, 2026-12-23): the levels are the reward for the grind.
-- **META-7** The save (META-6) becomes `save.version` 2 and also holds the owned hulls, the picked hull and the paint: `hulls` (a list), `hull`, `paint` { `sail`, `trim` }. It also records what was paid, `paid` { `ranks`, `hulls` }, so Refund All (META-4) gives back what was spent even if prices change; a damaged save whose list of hulls is missing gets its bought hulls back from that record. It is also written after buying or picking a hull or changing paint. A version 1 save keeps its doubloons and ranks and gets the Sloop owned and picked, sails "canvas" and trim "blue". An unknown or unowned picked hull becomes the Sloop and an unknown colour the default; nothing else is touched. Test runs still bank nothing.
+- **META-7** The save (META-6) becomes `save.version` 2 and also holds the owned hulls, the picked hull and the paint: `hulls` (a list), `hull`, `paint` { `sail`, `trim` }. It also records what was paid, `paid` { `ranks`, `hulls` }, so Refund All (META-4) gives back what was spent even if prices change; a damaged save whose list of hulls is missing gets its bought hulls back from that record. It is also written after buying or picking a hull or changing paint. A new save has sails "canvas" and trim "blue". `save.version` 3 added the captain levels and a fresh start (CPT-8). An unknown or unowned picked hull becomes the raft and an unknown colour the default; nothing else is touched. Test runs still bank nothing.
 
 ### Fittings (0.4.9)
 
@@ -581,14 +581,14 @@ Parts for the ship (the owner agreed on 2026-12-23): "Two slots on every ship. B
 | Copper Bottom (`copperBottom`) | 150 | seaweed can't slow the ship | 5 hull |
 | Extra Sails (`extraSails`) | 150 | 10% more speed | 10 hull |
 
-- **FIT-1** Each part is bought once with doubloons, never for more than are banked. A part bought while a slot is free goes on at once.
+- **FIT-1** Fittings open at captain level 10 (CPT-4). Each part is bought once with doubloons, never for more than are banked. A part bought while a slot is free goes on at once.
 - **FIT-2** A ship has `fittings.slots` (2). A part owned can be fitted while a slot is free, and taken off again, for nothing.
 - **FIT-3** This is done on the Fittings screen, opened from the Ships screen, so never during a run. One choice covers all ships. The parts fitted when a run starts count for all of it; a replay (DET-7) needs them, and the results name them.
 - **FIT-4** What parts give and cost adds to Shipyard ranks, crew, and the ship and its level (CREW-2). No part makes a ship slower, or HULL-4 wouldn't hold.
 - **FIT-5** Ram Bow: a foe that does touch damage to the ship from its front, `fittings.bowArcDeg` (120°) wide, is hurt on the spot by `bowDamage` × the ship's damage bonus, at most as often as it can touch (FOE-4). Bosses too. It adds to the Turtle Ship's spikes. The results show it on its own line.
 - **FIT-6** Copper Bottom: seaweed doesn't slow the ship (TERR-3). It still slows foes, and they still can't push the ship there. The Kraken's ink (KRAK-5) still slows it.
 - **FIT-7** Refund All (META-4) sells every part back for what was paid, as with ship levels.
-- **FIT-8** The save's `fittings` holds what was paid for each part owned and which are fitted. It is there only once a part is bought, so `save.version` stays 2 and older saves lose nothing.
+- **FIT-8** The save's `fittings` holds what was paid for each part owned and which are fitted. It is there only once a part is bought, so `save.version` didn't change for it.
 
 ### Looks and paint
 
@@ -696,7 +696,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 The owner agreed on 2026-12-23: "A named pirate with a price on their head. Sink them before they sail away and win doubloons. Once a run."
 
-- **BNTY-1** One comes each run, on one of `bounty.legs` (1 or 2, each as likely), at a leg time from `bounty.fromSec` (120) to `bounty.toSec` (200). The leg, time, direction and name (from `bounty.names`) come from a random stream of their own, **bounty** (DET-3).
+- **BNTY-1** Once the player is captain level 8 (CPT-4), one comes each run, on one of `bounty.legs` (1 or 2, each as likely), at a leg time from `bounty.fromSec` (120) to `bounty.toSec` (200). The leg, time, direction and name (from `bounty.names`) come from a random stream of their own, **bounty** (DET-3).
 - **BNTY-2** They appear `bounty.distPx` (210) from the ship, just out of sight, whatever the caps say (CAP-5), in a brigantine with red sails. Their hit points grow with the leg (RUN-4). A whirlpool can pull them but not swallow them.
 - **BNTY-3** They keep about `holdRangePx` (100) away and fire `shotCount` (3) cannonballs in a fan at the ship every `shotSec` (2.5).
 - **BNTY-4** After `bounty.staySec` (45) of the leg's time they turn and flee at `fleeSpeedPxPerSec` (130) or `fleeOverShip` (1.25) times the ship's speed if that is more, so no ship keeps up, and are gone once `escapePx` (300) away, or as soon as they are too far off to come back (FOE-6), or when the storm takes them.
@@ -712,7 +712,21 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port).
 - **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
+- **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Switching it starts a fresh copy, like "Unlimited money".
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
+
+## Captain levels
+
+One level for the player, kept between runs (the owner's idea and go-ahead, 2026-12-23).
+
+- **CPT-1** Every finished run earns captain XP, won, lost or quit: `captain.xpPerMinute` (10) for each full minute at sea, `captain.xpPerLeg` (50) for each leg finished, `captain.xpPerWhirl` (50) for each whirlpool boss sunk and `captain.xpForWin` (200) for sinking Fort Barnacle. A leg is finished when the ship reaches port. A test run earns none.
+- **CPT-2** Everyone starts at level 1. Level 2 costs `captain.firstCost` (100) XP, level 3 `captain.costBase` (230), and each one after that `captain.costStep` (30) more than the last.
+- **CPT-3** Each of the 20 levels has its own rank, from Castaway to Pirate Legend.
+- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain stays away until theirs. Levels never make a ship stronger by themselves.
+- **CPT-5** A level whose prize isn't in the game yet says "Coming soon". Anyone past that level gets it when it arrives.
+- **CPT-6** Level 20 is the top. XP earned after that is still counted.
+- **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels, Shipyard ranks and fittings are gone, with nothing paid back. Its doubloons, paint and won runs (`bossWins`, HULL-14) stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.
+- **CPT-7** The Voyage log shows every level: its rank, what it opens, and which are open, next or still locked.
 
 ## Deferred (not in v1)
 
@@ -1104,7 +1118,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.schooner.radiusPx`, `hulls.bombKetch.radiusPx` | 8, 9 | `web/data/hulls.js` |
 | `hulls.schooner.special.pickupPct`, `hulls.bombKetch.special.blastPct` | 30, 25 | `web/data/hulls.js` |
 | `hulls.sloop.top.rerolls`, `hulls.schooner.top.pickupPct`, `hulls.bombKetch.top.blastPct` | 1, 20, 15 | `web/data/hulls.js` |
-| `hulls.junkyardRaft.price`, `hulls.turtleShip.price` | 100, 600 | `web/data/hulls.js` |
+| `hulls.junkyardRaft.price`, `hulls.turtleShip.price` | 0, 600 | `web/data/hulls.js` |
 | `hulls.junkyardRaft.hull`, `hulls.turtleShip.hull` | 70, 170 | `web/data/hulls.js` |
 | `hulls.junkyardRaft.speedPxPerSec`, `hulls.turtleShip.speedPxPerSec` | 78, 70 | `web/data/hulls.js` |
 | `hulls.junkyardRaft.turnDegPerSec`, `hulls.turtleShip.turnDegPerSec` | 360, 200 | `web/data/hulls.js` |
@@ -1122,8 +1136,15 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons; galleon: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
+| `captain.xpPerMinute` | 10 | `web/data/captain.js` |
+| `captain.xpPerLeg` | 50 | `web/data/captain.js` |
+| `captain.xpPerWhirl` | 50 | `web/data/captain.js` |
+| `captain.xpForWin` | 200 | `web/data/captain.js` |
+| `captain.firstCost` | 100 | `web/data/captain.js` |
+| `captain.costBase` | 230 | `web/data/captain.js` |
+| `captain.costStep` | 30 | `web/data/captain.js` |
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
-| `save.version` | 2 (was 1) | `web/data/meta.js` |
+| `save.version`, `save.freshFrom` | 3, 3 (CPT-8; the version was 2) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
 | `look.stripesAtSailmaker`, `look.emblemAtSailmaker` | 1, 3 | `web/data/looks.js` |
 | `look.paint` | sail "canvas", trim "blue" (the defaults) | `web/data/looks.js` |

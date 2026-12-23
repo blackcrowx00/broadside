@@ -3,6 +3,7 @@
 // ({ doubloons, ranks: { upgradeId: rank }, ... }) and returns a new one, never
 // changing the old; any other keys in the bank are carried along untouched.
 // The numbers are in web/data/meta.js. web/js/save.js writes the result.
+import { levelAt, yardOpensAt } from './captain.js';
 import { paidForHulls, returnHulls, paidForLevels, returnLevels } from './hulls.js';
 import { paidForFittings, returnFittings } from './fittings.js';
 
@@ -71,9 +72,10 @@ export function spentOn(data, bank) {
 }
 
 // META-3: buy the next rank. { bank, cost, rank }, or { error }: 'unknown',
-// 'max' (every rank owned) or 'short' (with how many doubloons are missing).
+// 'max' (every rank owned), 'locked' (its captain level isn't reached, CPT-4) or 'short' (with how many doubloons are missing).
 export function buyRank(data, bank, id) {
   if (!has(data, id)) return { error: 'unknown' };
+  if (levelAt(data, bank.captainXp) < yardOpensAt(data, id)) return { error: 'locked' };
   const rank = rankOf(data, bank.ranks, id) + 1;
   if (rank > yardOf(data)[id].maxRanks) return { error: 'max' };
   const cost = rankCost(data, id, rank);
@@ -104,11 +106,12 @@ export function shipyardBonus(data, ranks) {
 }
 
 // What the Shipyard screen shows for each upgrade. `cost` is the next rank's
-// (null at the max); `why` says why it can't be bought: 'max', 'short' or null.
+// (null at the max); `why` says why it can't be bought: 'max', 'locked' (until level `opens`), 'short' or null.
 export function yardView(data, bank) {
   return Object.entries(yardOf(data)).map(([id, u]) => {
     const rank = rankOf(data, bank.ranks, id), top = rank >= u.maxRanks;
     const cost = top ? null : rankCost(data, id, rank + 1), short = top ? 0 : Math.max(0, cost - bank.doubloons);
-    return { id, name: u.name, rank, max: u.maxRanks, cost, canBuy: !top && !short, why: top ? 'max' : short ? 'short' : null, short };
+    const opens = yardOpensAt(data, id), locked = levelAt(data, bank.captainXp) < opens;
+    return { id, name: u.name, rank, max: u.maxRanks, cost, opens, canBuy: !top && !locked && !short, why: top ? 'max' : locked ? 'locked' : short ? 'short' : null, short };
   });
 }

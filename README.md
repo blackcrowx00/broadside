@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.11: captain levels (2026-12-23)
+- **Every run earns captain XP,** win or sink. It raises your captain level, from Castaway to Pirate Legend at level 20. Tap your rank on the title to open the **Voyage log**, which shows what every level opens.
+- **Everyone starts on the Junkyard Raft.** The Sloop is a gift at level 2, and the other ships can be bought once their level opens them. The three newest Shipyard ranks open at level 6, the Bounty Captain comes from level 8, and Fittings open at level 10.
+- **A fresh start for the whole family:** ships, ship levels, Shipyard ranks and fittings bought before are gone. Your doubloons and paint stay.
+- Playtest mode has a new switch, **Everything open**.
+
 ### 0.4.10: the Galleon and the Flying Dutchman (2026-12-23)
 
 - The **Galleon** (1,000 doubloons): 225 hull and room for a seventh weapon. It turns the slowest of all.

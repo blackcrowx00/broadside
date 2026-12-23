@@ -27,7 +27,9 @@ export const playtest = { doubloons: 99999, gold: 9999 };
 // Bump `version` only with a migration in web/js/save.js.
 export const save = {
   key: 'broadside.save',
-  version: 2, // META-7: 2 added the hulls, the paint and what was paid
+  version: 3, // META-7: 2 added the hulls, the paint and what was paid; 3 the captain levels, with a fresh start (CPT-8)
+  freshFrom: 3, // CPT-8: a save older than this keeps its doubloons and paint, and starts again
+  asideKey: 'broadside.save.before-levels', // where that older save is kept
   // What the ranks cost while games kept saves without a record of what was paid (every
   // release up to 0.2.6): [costBase, costStep]. A rank with no record was bought at these,
   // so it is refunded at these (META-4). History: never change it, whatever the prices do.

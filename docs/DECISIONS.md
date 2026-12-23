@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner and Corvin: captain levels, 0.4.11)
+- **Captain levels, 20 ranks, and ships that open by level** (CPT rules). The owner's idea; they approved the plan in crows-nest-hq `lab/pitches/broadside-captain-level/`. Levels open things and never make a ship stronger.
+- **Everyone starts on the Junkyard Raft, free, and the Sloop is a gift at level 2** (the owner: "you have to upgrade your way through it"). The bot finishes leg 1 on the raft in 37 of 40 runs, and each of those earns the Sloop at once.
+- **A fresh start for everyone** (the owner: "Family members don't need to keep anything they bought so far"). Bought ships, ship levels, ranks and fittings go, with nothing paid back. Corvin's reading: unspent doubloons, paint and won runs stay, as they weren't bought. (A win counts towards the Flying Dutchman.) The old save is kept aside on the phone, so a mistake can be put right.
+- **The ship a run reads its numbers from by default is still the Sloop** (`ship.hullId`), so the bots, `npm run simulate` and older replays are unchanged.
+
 ## 2026-12-23 (Corvin: Galleon, Flying Dutchman and crowd pushes, 0.4.10)
 - **Sailing badges move to 0.4.11.** Reason: two ships and a crowd rule are enough for one review.
 - **How much less a crowd pushes:** Bomb Ketch 30%, Frigate 50%, Turtle Ship 60%, Galleon 75%. Reason: bigger ship, smaller push. It helps the Frigate, which the 0.5.0 balance pass has to take into account.

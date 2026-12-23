@@ -162,7 +162,7 @@ export function seaPools(data) {
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing;
-// fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing).
+// fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -238,7 +238,7 @@ export function createRun(data, opts = {}) {
   };
   refreshTerrain(s);
   planWhirl(s);
-  planBounty(s, opts.bountySec ?? null);
+  s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -1733,8 +1733,9 @@ export function results(s) {
     ending: s.ending, win, leg: s.leg,
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
+    legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], damage, // DET-7, HULL-6, SHIP-7, FIT-3: a replay needs the seed, the inputs, the ranks, the hull, its level and the fittings
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], noBounty: s.noBounty, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain may come
   };
 }
 

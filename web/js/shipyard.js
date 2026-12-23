@@ -17,7 +17,7 @@ export function effectWords(data, id, rank) {
   if (u.packPct) out.push(`+${u.packPct * rank}% health from packs`);
   if (u.startGold) out.push(`+${u.startGold * rank} gold to begin with`);
   if (u.hitCutPct) out.push(`-${u.hitCutPct * rank}% damage from hits`);
-  if (u.hullPerSec) out.push(`+${u.hullPerSec * rank * 60} hull a minute`);
+  if (u.hullPerSec) out.push(`+${Math.round(u.hullPerSec * rank * 600) / 10} hull a minute`);
   if (u.cooldownCutPct) out.push(`guns load ${u.cooldownCutPct * rank}% faster`);
   if (u.xpPct) out.push(`+${u.xpPct * rank}% XP from gems`);
   if (u.goldPct) out.push(`+${u.goldPct * rank}% gold from coins`);
@@ -38,7 +38,7 @@ export function yardMessage(data, id, r) {
   return `${data.meta.shipyard[id].name} is now rank ${r.rank}. Saved.${data.meta.shipyard[id].guns ? ' Tap Starting guns to choose.' : ''}`;
 }
 
-// META-11: what choosing gun `slot` did; `list` is what the picked ship now starts with, `random` a raft's surprise.
+// META-11: what choosing gun `slot` did; `list` is what the picked ship now starts with.
 export function gunMessage(data, slot, id, r, list, hull) {
   if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. Nothing was changed.`;
   if (r.error) return '';

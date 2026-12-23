@@ -349,3 +349,11 @@ test('META-11 DET-7 a run with chosen guns and critical hits replays from its re
   const b = createRun(DATA, { seed: res.seed, ranks: res.ranks, guns: res.guns, leg: 2 }); for (const i of log) { step(b, i); b.ev.n = 0; }
   assert.equal(fingerprint(a), fingerprint(b)); assert.match(resultText(DATA, res).seed, /chosen: Mortar and Parrot Familiar/);
 });
+
+test('META-3 the words of every upgrade at every rank show clean numbers, never more than one decimal', () => {
+  for (const [id, u] of Object.entries(DATA.meta.shipyard)) for (let r = 1; r <= u.maxRanks; r++) {
+    const words = effectWords(DATA, id, r);
+    assert.ok(words.length > 3, `${id} ${r}`); assert.doesNotMatch(words, /\d\.\d\d|NaN|undefined/, `${id} ${r}: ${words}`);
+  }
+  assert.equal(effectWords(DATA, 'caulking', 3), '+4.5 hull a minute');
+});

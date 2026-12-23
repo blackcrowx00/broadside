@@ -67,4 +67,19 @@ export const whirlBosses = {
     // ADM-7: the ram, every ramEvery-th return
     ramLeg: 3, ramEvery: 2, ramWarnSec: 1.2, ramPxPerSec: 190, dazeSec: 2,
   },
+  // DAVY rules. From here on a boss takes the strikes of `order` (by leg) in turn (web/engine/strikes.js).
+  davyJones: {
+    name: 'Davy Jones', firstLeg: 2, hpMult: 1.5, feature: 'davyJones', // CPT-4: he comes from captain level 16 on
+    says: { locker: 'Sail away from him!', dive: 'He dives! Keep moving!', daze: 'Hit him now!', other: 'Hit Davy Jones!' },
+    touchDamage: 10, radiusPx: 20, coverRadiusPx: 24, sprite: 'davyJones', moves: 'sail',
+    parts: { drownedSailor: { name: 'Drowned Sailor', touchDamage: 6, radiusPx: 6, coverRadiusPx: 8, sprite: 'drownedSailor', pxPerSec: 36 } },
+    damageMult: [1, 1.2, 1.4],
+    order: [['anchors', 'locker', 'dive'], ['anchors', 'locker', 'dive'], ['anchors', 'dive', 'locker']],
+    introSec: 3, restSec: 1, dazeSec: 2,
+    wadePxPerSec: 16, nearPx: 60, // DAVY-2
+    crosses: [1, 2, 3], chainWarnSec: 1.2, chainWidePx: 14, chainDamage: 16, // DAVY-3
+    lockerSec: 2.8, lockerPx: 62, lockerPullPxPerSec: 40, lockerDamage: 18, // DAVY-4
+    underSec: 1.8, riseSec: 1.3, risePx: 28, riseDamage: 14, // DAVY-5
+    sailors: [2, 2, 3], sailorMax: 4, sailorShare: 0.02, sailorSpreadDeg: 40, sailorInPx: 14, // DAVY-6
+  },
 };

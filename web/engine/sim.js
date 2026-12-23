@@ -163,7 +163,7 @@ export function seaPools(data) {
 // { id, from } for an evolved one: start with these instead of the hull's own; for testing),
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
-// whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing;
+// whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
 // wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (calm seas, CPT-4).
 export function createRun(data, opts = {}) {
@@ -203,7 +203,7 @@ export function createRun(data, opts = {}) {
     rng,
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
     // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
-    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, whirlBoss: typeof opts.whirlBoss === 'string' && Object.hasOwn(data.whirlBosses, opts.whirlBoss) ? opts.whirlBoss : null,
+    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, lockedBosses: Object.keys(data.whirlBosses).filter(id => (opts.lockedBosses || []).includes(id)), whirlBoss: typeof opts.whirlBoss === 'string' && Object.hasOwn(data.whirlBosses, opts.whirlBoss) ? opts.whirlBoss : null,
     types, defs, typeIndex,
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
@@ -1756,7 +1756,7 @@ export function results(s) {
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], noBounty: s.noBounty, noWild: s.noWild, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
 }
 

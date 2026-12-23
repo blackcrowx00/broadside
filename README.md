@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.0: Davy Jones (2026-12-23)
+
+- **A third whirlpool boss**, once you reach captain level 16. He throws crossed anchor chains, opens his Locker to drag you in, and dives to come up under you with drowned sailors.
+- Try him any time in Playtest mode with "Everything open".
+
 ### 0.5.5: more to buy in the Shipyard (2026-12-23)
 
 - **Eight new upgrades:** Iron Plating (hits hurt less), Caulking (slow healing), Dry Powder (faster guns), Sea Stories (more XP), Deep Pockets (more gold), Keen Eye and Heavy Shot (critical hits), and the Armoury.

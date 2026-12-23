@@ -34,6 +34,8 @@ export const isOpen = (data, xp, hull) => levelAt(data, xp) >= opensAt(data, hul
 export const yardOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.yard && l.yard.includes(id)) + 1);
 // The same for a part of the game: 'bounty' (BNTY-1), 'fittings' (FIT-1) or 'wild' (WILD-1).
 export const featureOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.feature === id) + 1);
+// WHIRL-10, CPT-4: the whirlpool bosses this captain can't meet yet (a boss's `feature` is a level's prize).
+export const lockedBosses = (data, xp) => Object.keys(data.whirlBosses).filter(id => data.whirlBosses[id].feature && !featureOpen(data, xp, data.whirlBosses[id].feature));
 export const featureOpen = (data, xp, id) => levelAt(data, xp) >= featureOpensAt(data, id);
 // The XP that reaches the top level (TEST-7).
 export const topXp = data => data.captain.levels.reduce((sum, _, k) => sum + costOf(data, k + 1), 0);

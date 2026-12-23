@@ -1,7 +1,7 @@
 // Browser checks for Fort Barnacle's words and warnings (BOSS-7, BOSS-14 to BOSS-21), at iPhone SE and iPhone 15 size
 // (with its notch and home bar), started with ?boss=<seconds alive>. `npm run
 // check:browser` runs it with the rest; on its own, for the pictures (boss-<message>-<phone>.png):
-//   node tools/boss-checks.js [--shots <folder>] [--legs 1,2,3]   (--admiral: the Ghost Admiral's instead)
+//   node tools/boss-checks.js [--shots <folder>] [--legs 1,2,3]   (--admiral: the Ghost Admiral's instead; --strikers <boss id>: that whirlpool boss's)
 // --legs draws the same moments in those legs' colours too (the boss itself only comes on the last).
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -152,11 +152,56 @@ export async function checkAdmiral({ browser, base, ok, shotsDir }) {
   }
 }
 
+// The bosses that take their strikes in turn (web/engine/strikes.js): each strike on leg 3, a while after it starts, met through a
+// real whirlpool: the words, clear of the notch, and no errors. Pictures: striker-<boss>-<strike>.png.
+export async function checkStrikers({ browser, base, ok, shotsDir, only }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  let n = 0;
+  for (const [id, w] of Object.entries(DATA.whirlBosses)) {
+    if (!w.order || (only && only !== id)) continue;
+    const phone = PHONES[n++ % 2], [l, r, t, b] = phone.safe;
+    const { context, page } = await newPage(browser, 2, { width: phone.width, height: phone.height });
+    await page.goto(`${base}?seed=1000&leg=3&hull=frigate&god=1&whirl=0&whirlboss=${id}`);
+    await page.addStyleTag({ content: `:root { --safe-l: ${l}px; --safe-r: ${r}px; --safe-t: ${t}px; --safe-b: ${b}px; }` });
+    await page.click('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.sim.whirl && window.__game.sim.whirl.open);
+    await page.evaluate(() => { const s = window.__game.sim; for (const g of s.guns) g.timer = 1e9; s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; });
+    await page.waitForFunction(name => window.__game.sim.arena && document.getElementById('legendtitle').textContent === `${name}!`, w.name);
+    ok(await page.isVisible('#legend'), `${w.name}, ${phone.name}: the banner names it`);
+    await page.waitForFunction(() => document.getElementById('legend').hidden, null, { timeout: 8000 });
+    for (const [j, name] of [...w.order[2], 'daze'].entries()) {
+      if (w.order[2].indexOf(name) < j && name !== 'daze') continue;
+      await page.evaluate(({ j, name }) => {
+        const s = window.__game.sim, A = s.arena, m = A.mind; // the ship left of the middle, the boss right of it, alone
+        for (let i = s.foes.n - 1; i >= 0; i--) if (s.foes.uid[i] !== A.uid) s.foes.hp[i] = 0; else { s.foes.x[i] = A.x + 45; s.foes.y[i] = A.y + 5; s.foes.act[i] = 0; }
+        s.warns = []; s.inks = []; A.ticks = 0; s.ship.x = A.x - 50; s.ship.y = A.y; s.ship.vx = s.ship.vy = 0;
+        if (name === 'daze') Object.assign(m, { phase: 'daze', ticks: -1e6 }); else Object.assign(m, { phase: 'solid', ticks: 0, next: 1, strikes: j });
+      }, { j, name });
+      const at = `${w.name}, ${phone.name}, ${name}`;
+      for (const [k, ms] of (name === 'daze' ? [300] : [700, 1500]).entries()) {
+        await page.waitForTimeout(ms);
+        const see = await page.evaluate(() => {
+          const box = id => { const q = document.getElementById(id).getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top }; };
+          return { phase: window.__game.sim.arena.mind.phase, text: document.getElementById('bossname').textContent, hud: box('bosshud'), name: box('bossname'), pause: box('pausebtn') };
+        });
+        if (k === 0) {
+          ok(see.phase === name && see.text.startsWith(w.says[name] || w.says.other), `${at}: the words are up ("${see.text}")`);
+          ok(see.name.l >= l && see.name.r <= Math.min(phone.width - r, see.pause.l) && see.hud.t >= t, `${at}: clear of the notch and the pause button`);
+        }
+        if (shotsDir) await page.screenshot({ path: join(shotsDir, `striker-${id}-${name}-${k}.png`) });
+      }
+    }
+    ok(page.errors.length === 0, `${w.name}, ${phone.name}: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+    await context.close();
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), arg = n => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
   const server = await startServer(0), browser = await chromium.launch();
   let bad = 0;
   if (args.includes('--admiral')) { await checkAdmiral({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: arg('shots'), ok: (c, what) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); if (!c) bad++; } }); await browser.close(); server.close(); process.exit(bad ? 1 : 0); }
+  if (args.includes('--strikers')) { await checkStrikers({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: arg('shots'), only: arg('strikers'), ok: (c, what) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); if (!c) bad++; } }); await browser.close(); server.close(); process.exit(bad ? 1 : 0); }
   await checkBoss({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: arg('shots'), legs: arg('legs') ? arg('legs').split(',').map(Number) : undefined,
     ok: (c, what) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); if (!c) bad++; } });
   await browser.close(); server.close();

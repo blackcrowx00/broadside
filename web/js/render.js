@@ -294,6 +294,8 @@ export function createRenderer(canvas, data) {
       b.restore();
     }
 
+    if (s.arena && s.arena.pull) drawPull(s, s.arena);
+
     const wave = !s.arena && s.wild && s.wild.wave;
     if (wave && wave.at < wave.len / 2) drawWarning({ shape: 'lane', ...wave }); // WILD-2: red until it has rolled past the middle
 
@@ -334,7 +336,7 @@ export function createRenderer(canvas, data) {
     };
     for (let k = 0; k < n; k++) {
       const i = sorted[k];
-      if (!shipDrawn && f.y[i] > p.y) drawShip();
+      if (!shipDrawn && f.y[i] > p.y && !(s.arena && s.arena.pull != null)) drawShip(); // the big bosses never hide the ship
       if (f.mv[i] !== MOVE.thief) drawFoe(i);
     }
     if (!shipDrawn) drawShip();
@@ -510,6 +512,20 @@ export function createRenderer(canvas, data) {
     b.globalAlpha = 0.16; path(1); b.fill();
     b.globalAlpha = 0.34; path(u); b.fill();
     b.globalAlpha = 1; path(1); b.stroke();
+  }
+
+  // DAVY-4: the water runs to the boss: flecks of foam that stretch as they near it.
+  function drawPull(s, A) {
+    const f = s.foes, i = foeAt(f, A.uid, 0);
+    if (i < 0) return;
+    b.save(); b.beginPath(); b.arc(A.x, A.y, A.r + 4, 0, 2 * Math.PI); b.clip();
+    b.strokeStyle = sea.foam; b.lineWidth = 1;
+    for (let k = 0; k < 48; k++) {
+      const a = k * 2.399963, u = (time * 0.45 + k * 0.754878) % 1, d = 2 * A.r * (1 - u) + 20, long = 5 + 8 * u, c = Math.cos(a), n = Math.sin(a);
+      b.globalAlpha = 0.7 * Math.min(1, u * 4);
+      b.beginPath(); b.moveTo(f.x[i] + c * d, f.y[i] + n * d); b.lineTo(f.x[i] + c * (d + long), f.y[i] + n * (d + long)); b.stroke();
+    }
+    b.restore(); b.globalAlpha = 1;
   }
 
   // WILD-3: the rogue wave, a wall of water with foam breaking along its front.

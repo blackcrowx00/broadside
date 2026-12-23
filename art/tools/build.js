@@ -17,6 +17,7 @@ import * as DJ from './davy.js';
 import { giantSquid } from './squid.js';
 import * as LV from './leviathan.js';
 import * as SK from './skeleton.js';
+import * as MM from './mermaid.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
 import { spikyRock } from './hazards.js';
@@ -202,6 +203,8 @@ writeFile('boss.js', 'Bosses.', [
   ['leviathanTail', { w: 28, h: 30, anchor: [14, 23], fps: 5, frames: LV.leviathanTail() }, 'Its tail, 28 x 30 (LEV-2).'],
   ['skeletonShip', { w: 92, h: 80, anchor: [44, 62], fps: 4, frames: SK.skeletonShip() }, 'The Skeleton Ship, 92 x 80: a hull of ribs and a great skull for a bow (BONE-1).'],
   ['boneBoat', { w: 26, h: 26, anchor: [13, 17], fps: 5, frames: SK.boneBoat() }, 'A bone boat, 26 x 26 (BONE-3).'],
+  ['giantMermaid', { w: 92, h: 80, anchor: [40, 62], fps: 4, frames: MM.giantMermaid() }, 'The Giant Mermaid, 92 x 80: singing, in scale armour, her tail up behind her (MERM-1).'],
+  ['songBubble', { w: 24, h: 24, anchor: [12, 12], fps: 5, frames: MM.songBubble() }, 'A song bubble, 24 x 24 (MERM-5).'],
   ['krakenArm', { w: 30, h: 46, anchor: [14, 38], fps: 5, frames: K.krakenArm() }, "A Kraken arm standing up, 30 x 46 (KRAK-1)."],
   ...[6, 4.5, 3, 2].map((r, i) => { const { n, frames } = K.armPiece(r); return [`armPiece${i}`, { w: n, h: n, anchor: [n >> 1, n >> 1], fps: 1, frames }, `A piece of an arm lying on the water, ${i ? 'thinner' : 'the thickest'} (KRAK-2).`]; }),
 ]);

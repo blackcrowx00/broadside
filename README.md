@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.4: the Giant Mermaid (2026-12-23)
+
+- **A seventh whirlpool boss, on any leg:** a giant mermaid with a deadly song. When the water turns red, sail to the quiet slice and wait. Dodge the splashes of her tail, pop her bubbles, and hit her when she is out of breath.
+
 ### 0.6.3: the Skeleton Ship (2026-12-23)
 
 - **A sixth whirlpool boss, from leg 2 on:** a ship made of bones with a burning skull for a bow. Its crew rows out in bone boats and mends it, so sink them first. Watch for its fans of bones and its flying skulls.

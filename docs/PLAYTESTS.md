@@ -14,6 +14,7 @@ By Corvin, the plain bot in the Sloop, no ranks: 24 whole runs for each boss in 
 | The Giant Squid, 0.6.1 | 17 of 24 | 15 of 22 | 12 of 14 | 55 to 59 s |
 | The Leviathan, 0.6.2 | (not drawn there) | 12 of 21 | 12 of 14 | 41 to 53 s |
 | The Skeleton Ship, 0.6.3 | (not drawn there) | 13 of 21 | 11 of 15 | 43 to 46 s |
+| The Giant Mermaid, 0.6.4 | 19 of 24 | 11 of 19 | 9 of 14 | 48 to 55 s |
 
 - Davy Jones was first tried with 1.2 times the hit points and softer strikes: 21 of 23 and 18 of 19, too easy.
 - The bot dodges as soon as a warning shows, so a person may find any of them harder. Losing never sinks the ship (WHIRL-16).

@@ -148,7 +148,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.6.1 | done: whirlpool boss 4: the Giant Squid | |
 | 0.6.2 | done: whirlpool boss 5: the Leviathan, as the larger sea serpent | |
 | 0.6.3 | done: whirlpool boss 6: the Skeleton Ship and its crew | |
-| 0.6.4 | Whirlpool boss 7: the Giant Mermaid | |
+| 0.6.4 | done: whirlpool boss 7: the Giant Mermaid | |
 | 0.6.5 | Whirlpool boss 8: Poseidon, the hardest | |
 | 0.7.0 | Caves on foot, the test: one small cave of about 5 levels | the owner plays it before more is built |
 | 0.7.1 | The start island, with the same walking pirate | 0.7.0 |

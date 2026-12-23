@@ -7,7 +7,7 @@ import { under } from '../../web/engine/attacks.js';
 import { crewAfloat } from '../../web/engine/skeleton.js';
 import { arenaWords, whirlNotice } from '../../web/js/hud.js';
 import { ticks, near, data, IDLE } from './helpers.js';
-import { common, begin, meet, mind, bossOf, until, place, wayOut, T, HZ, SLOWEST } from './boss-kit.js';
+import { common, begin, meet, mind, bossOf, until, place, wayOut, rowOut, T, HZ, SLOWEST } from './boss-kit.js';
 
 const ID = 'skeletonShip', K = DATA.whirlBosses[ID], done = s => mind(s).phase === 'solid';
 common(ID, { turns: 'BONE-1', hp: 'BONE-1', ring: 'BONE-7' });
@@ -76,10 +76,14 @@ test('BONE-6 the skulls: skullSalvos salvos, the first skull of each where the s
 test('BONE-7 data check: the slowest ship gets out of every strike from where it shows, also beside the ring; one that stays still is hit', () => {
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [70, 0], [-50, 50]];
   for (const ship of starts) for (const boss of at) {
-    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue;
+    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than it comes between strikes: touching it, not a strike
     wayOut(`bones, ship ${ship}, boss ${boss}`, () => begin(ID, 'bones', { ship, boss, leg: 3, hull: SLOWEST }), done);
     for (const seed of [1, 2, 3]) wayOut(`skulls, ship ${ship}, boss ${boss}, seed ${seed}`, () => begin(ID, 'skulls', { ship, boss, seed, leg: 3, hull: SLOWEST, patch: k => { k.skullSalvos = 1; } }), done);
   }
+});
+
+test('BONE-7 data check: on leg 3 there is a way out of all the salvos of skulls in a row', () => {
+  for (const ship of [[-80, 0], [0, 118], [-83, 83]]) for (const seed of [1, 2]) rowOut(`ship ${ship}, seed ${seed}`, () => begin(ID, 'skulls', { ship, seed, leg: 3, hull: SLOWEST }), T(K.skullEverySec), K.skullSalvos, done);
 });
 
 test('BONE-3 to BONE-6 the words on screen follow the fight', () => {

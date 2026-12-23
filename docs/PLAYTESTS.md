@@ -4,7 +4,7 @@ Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or mo
 
 ## 2026-12-23: the test cave (0.7.0)
 
-By Corvin, the cave bot, 80 trips with each gun. It knows where the chest is and never gets lost, so a person will take several times as long.
+By Corvin, the cave bot, 80 trips with each gun (seeds 1 to 80). Jack's 80 on other seeds: 69, 70 and 75 came out. It knows where the chest is and never gets lost, so a person will take several times as long.
 
 | Gun | Came out with the treasure | Lost on level 4 | Lost on level 5 | Usual trip |
 |---|---|---|---|---|

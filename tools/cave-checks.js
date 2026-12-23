@@ -39,6 +39,20 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     const still = await page.evaluate(() => [window.__game.cave.me.x, window.__game.cave.me.y, window.__game.cave.shots]);
     await sleep(700);
     ok(JSON.stringify(await page.evaluate(() => [window.__game.cave.me.x, window.__game.cave.me.y, window.__game.cave.shots])) === JSON.stringify(still), 'thumbs up: it stands still and stops firing');
+    // The ladder's button with the walking thumb still down: once, and nothing on the screen it opens (tap.js).
+    await page.evaluate(() => { const c = window.__game.cave; c.me.x = (c.up % c.map.w + 0.5) * 16; c.me.y = (Math.floor(c.up / c.map.w) + 0.5) * 16; });
+    await page.waitForSelector('#cavedo:not([hidden])');
+    const b2 = await page.locator('#cavedo').boundingBox(), leave = { x: b2.x + b2.width / 2, y: b2.y + b2.height / 2, id: 2 }, pad = { x: 250, y: 200, id: 1 };
+    await touch('touchStart', [pad]); await touch('touchStart', [pad, leave]); await sleep(80); await touch('touchEnd', []); await sleep(80);
+    ok(await mode(page) === 'caveAsk', 'the ladder\'s button works with the walking thumb down');
+    await sleep(450);
+    ok(await mode(page) === 'caveAsk', 'and does nothing more');
+    await page.tap('#cavestay'); await page.waitForSelector('#caveask', { state: 'hidden' });
+    await page.mouse.move(fire.x, fire.y); await page.mouse.down(); await sleep(60); await page.mouse.move(fire.x - 200, fire.y - 100); await page.mouse.up(); await sleep(60);
+    still[2] = await page.evaluate(() => window.__game.cave.shots); await sleep(600);
+    ok(await page.evaluate(() => window.__game.cave.shots) === still[2], 'a mouse that slides off Fire stops firing');
+    await page.evaluate(() => { const c = window.__game.cave; c.shots = 6; });
+    still[2] = 6;
     // By keyboard.
     await page.keyboard.down('ArrowRight'); await sleep(60); await page.keyboard.up('ArrowRight'); await page.keyboard.press('Space'); await sleep(80);
     ok(await page.evaluate(n => window.__game.cave.shots === n - 1, still[2]), 'Space fires too');

@@ -182,7 +182,7 @@ $('banish').addEventListener('click', () => {
 // noticeLeft is the banner's play time left; it shows only during play, so a
 // pause, picker, chest or rotate screen hides it and its clock waits.
 let noticeFor = '', noticeLeft = 0;
-const syncNotice = () => { const off = !(noticeLeft > 0 && flow.mode === 'play'); if ($('legend').hidden !== off) $('legend').hidden = off; };
+const syncNotice = () => { const off = !(noticeLeft > 0 && flow.mode === 'play'); if ($('legend').hidden === off) return; $('legend').hidden = off; const top = off ? 0 : $('legend').getBoundingClientRect().top; renderer.cover(top > innerHeight / 2 ? innerHeight - top : 0); }; // STORM-8: the arrow stays above a banner at the bottom
 function showNotice() {
   noticeFor = `${sim.seed}:${sim.leg}`;
   const storm = sim.phase === 'storm';

@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.0: balance and small screens (2026-12-23)
+
+- **The Frigate is a little softer** (150 hull, and crowds push it a bit more); with the softer crowd pushes of 0.4.10 it won a bit too often.
+- **On a phone, banners now show under the ship,** not over its sails. On an iPhone SE, the "Shipwright" and chest titles no longer run into a big kill count.
+
 ### 0.4.12: Sailing badges (2026-12-23)
 
 - **Every ship has a bar that fills as you sail it.** After 100 minutes it earns a mast flag, after 240 a sail pattern: 9 of each. They go on any of your ships, on the Ships screen under the paint. Looks only.

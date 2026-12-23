@@ -31,7 +31,7 @@ export const hulls = {
     special: { pickupPct: 30 }, top: { pickupPct: 20 },
   },
   frigate: {
-    name: 'Frigate', price: 350, hull: 175, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 9, pushCutPct: 50,
+    name: 'Frigate', price: 350, hull: 150, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 9, pushCutPct: 30,
     startWeapons: [{ id: 'deckCannons', level: 2 }],
     top: { weapon: 'deckCannons' },
   },

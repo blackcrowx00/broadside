@@ -297,6 +297,28 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     errors(page, 'badges');
     await context.close();
   }
+  // Small screens (0.5.0): the banner is under the ship, the screens' titles clear a four-digit kill count, and all the paint is above the home bar.
+  for (const [name, width, height, l, bottom] of [['iPhone SE', 667, 375, 0, 0], ['iPhone 13 mini', 812, 375, 50, 21]]) {
+    const { context, page } = await newPage(browser, 2, { width, height });
+    const css = { content: `:root { --safe-l: ${l}px; --safe-r: ${l}px; --safe-t: 0px; --safe-b: ${bottom}px; }` };
+    await page.goto(`${base}?seed=3&god=1&bounty=1&hull=galleon`); await page.addStyleTag(css);
+    await page.tap('#title [data-ships]'); await page.waitForSelector('#ships:not([hidden])');
+    await page.$eval('#ships', e => { e.scrollTop = e.scrollHeight; });
+    ok(await page.$$eval('#paints button', (b, max) => b.length > 20 && b.every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= max; }), height - bottom), `${name}: scrolled to the end, all the paint is on screen above the home bar`);
+    await sleep(LOCK); await page.tap('#shipsback'); await page.tap('#title [data-leg]'); await page.waitForSelector('#legend:not([hidden])');
+    ok(await page.$eval('#legend', (e, H) => { const r = e.getBoundingClientRect(); return r.top > H / 2 + 40 && r.bottom <= H - 6; }, height), `${name}: the banner leaves the ship in view`);
+    await page.evaluate(async () => { const { bountyIndex } = await import('./engine/bounty.js'); const s = window.__game.sim, i = bountyIndex(s); if (i >= 0) { s.foes.x[i] = s.ship.x; s.foes.y[i] = s.ship.y + 400; } });
+    await sleep(80);
+    ok(await page.evaluate(() => { const a = window.__game.renderer.info.arrow, e = document.getElementById('legend'); return a && !e.hidden && a.y < e.getBoundingClientRect().top && a.y > innerHeight / 2; }), `${name}: STORM-8 the arrow to a pirate in the south stays above the banner`);
+    const gap = await page.evaluate(() => {
+      const $ = id => document.getElementById(id), box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      window.__game.flow.mode = 'held'; $('sunk').textContent = '2998'; $('gold').textContent = '1104'; $('clock').textContent = '4:30'; $('chesthead').textContent = 'Treasure chest!';
+      return ['shop', 'chest'].map(id => { $(id).hidden = false; const x = box($(id).querySelector('h2')).left - $('sunk').parentElement.getBoundingClientRect().right; $(id).hidden = true; return Math.round(x); });
+    });
+    ok(gap.every(x => x >= 4), `${name}: "Shipwright" and "Treasure chest!" clear a four-digit kill count (${gap} px)`);
+    errors(page, name);
+    await context.close();
+  }
   { // BNTY-6: the Bounty Captain's banner, name and time, and how it ends.
     const { context, page } = await open('?seed=3&god=1&bounty=1&fit=ramBow');
     await page.tap('#title [data-leg]');

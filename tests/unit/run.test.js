@@ -154,7 +154,7 @@ test('RUN-8 however the run ends, its doubloons are banked and saved before the 
     assert.equal(r.doubloons, want);
     assert.equal(save.doubloons, want);
     assert.equal(JSON.parse(st.getItem(DATA.save.key)).doubloons, want, `${how}: written to storage`);
-    // Gold, weapons, crew and level are not kept; only captain XP (CPT-1, META-2) a win (HULL-14) and the minutes sailed (BDG-1) are.
+    // Gold, weapons, crew and level are not kept; only captain XP (CPT-1, META-2), a win (HULL-14) and the minutes sailed (BDG-1) are.
     assert.deepEqual(Object.keys(save).sort(), how === 'victory' ? [...KEPT, 'captainXp', 'bossWins', 'sailed'].sort() : [...KEPT, 'sailed'].sort());
     if (how === 'victory') assert.deepEqual([save.captainXp, save.bossWins], [DATA.captain.xpPerLeg + DATA.captain.xpForWin, 1], 'all in the one write');
     assert.throws(() => finishRun(createRun(DATA, { seed: 1 }), st, DATA), /not over/, 'a run still at sea banks nothing');

@@ -2,6 +2,28 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: balance pass 3 (0.5.0)
+
+By Corvin, the plain bot, whole runs, no Shipyard ranks, ship level 0. Before: the first 60 seeds. After: the first 120.
+
+| Ship | Wins before | Wins after | Doubloons a run | Minutes at sea |
+|---|---|---|---|---|
+| Junkyard Raft | 27% (16 of 60) | no change made | 84 | 12.5 |
+| Sloop | 42% (25) | no change made | 95 | 16.2 |
+| Brigantine | 58% (35) | no change made | 102 | 18.1 |
+| Schooner | 37% (22) | no change made | 90 | 15.9 |
+| **Frigate** | 83% (50) | **65% (78 of 120)** | 134 | 16.2 |
+| Bomb Ketch | 58% (35) | no change made | 135 | 15.2 |
+| Turtle Ship | 70% (42) | no change made | 126 | 17.6 |
+| Galleon | 72% (43) | no change made | 139 | 17.5 |
+| Flying Dutchman | 23% (14) | no change made | 68 | 13.9 |
+
+- Frigate, also tried: 150 hull alone 78% and push cut 25 alone 70% (60 seeds each); 160 hull with push cut 30, 70%, and 155 with 25, 69% (120 each).
+- **On 180 fresh seeds (Jack), the changes are smaller than the table says.** Frigate 69% before and 65% after (117 of 180). Flying Dutchman with 60 hull 31% (55 of 180) and with 80 hull 40% (72 of 180). The first 60 seeds were lucky for one and unlucky for the other.
+- The Dutchman at 80 hull was not used: the owner agreed to 60, the lightest of all. It is a question for them.
+- **Whirlpool bosses, no change made** (30 runs each in the Sloop, Brigantine and Frigate): on leg 1 the Kraken lost 24 of 29, 24 of 30 and 30 of 30 fights; on leg 2 the Ghost Admiral lost 17 of 25, 17 of 27 and 26 of 29. Fights last about 40 to 65 s, and losing one doesn't sink the ship.
+- Not judged: how any of it feels on a real phone, and ship levels.
+
 ## 2026-12-23: a new captain on the raft (0.4.11)
 
 By Corvin, the plain bot, 40 whole runs each, no ranks or ship levels, seeds 500 + k × 7919.

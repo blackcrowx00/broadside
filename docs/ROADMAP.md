@@ -132,7 +132,7 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.10 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman (HULL-11 to HULL-14; branch `agent/tern/galleon-dutchman`). `?hull=galleon` and `?hull=flyingDutchman` start test runs.
 - [x] 0.4.11 Captain levels (CPT rules; the owner's go-ahead, 2026-12-23; branch `agent/tern/captain-levels`): XP, 20 ranks, the Voyage log, everyone starts on the raft, ships open by level.
 - [x] 0.4.12 Sailing badges (BDG rules; branch `agent/heron/sailing-badges`): a mast flag and a sail pattern for every ship, looks only; today's paint stays free.
-- [ ] 0.5.0 A balance pass over all of it, and the small-screen fixes (a 4-digit kill count under "Shipwright" on an iPhone SE, banners over the ship's top, the bottom paint row on an iPhone mini).
+- [x] 0.5.0 Balance pass 3 and the small-screen fixes (branch `agent/skua/balance-050`): Frigate softer, the doubloon target raised; banners sit under the ship, "Shipwright" and "Evolution!" clear a 4-digit kill count on an iPhone SE, and the Ships screen scrolls so the bottom paint row is never under the home bar. Everything up to here was approved by the owner on 2026-12-23; the list below waits for their yes.
 
 ## After 0.5.0: a planned version for every other idea
 Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). A plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
@@ -143,6 +143,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.5.2 | Sea dangers 1: the rogue wave and spiky rocks | |
 | 0.5.3 | Sea dangers 2: the tornado | 0.5.2 |
 | 0.5.4 | Captain-level looks: figurehead, patterned sails, admiral's flag, golden sails | captain levels |
+| 0.5.5 | More permanent upgrades: armor, slow healing, faster guns, critical hits, more XP and coins, picking the first weapon; with its own balance check | |
 | 0.6.0 | Whirlpool boss 3: Davy Jones (level 16's prize in the captain plan) | |
 | 0.6.1 | Whirlpool boss 4: the Giant Squid | |
 | 0.6.2 | Whirlpool boss 5: the Leviathan, as the larger sea serpent | |

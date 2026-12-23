@@ -58,7 +58,7 @@ export function createRenderer(canvas, data) {
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)';
   document.body.append(probe);
-  let safe = [0, 0, 0, 0], dpr = 1, safeAt = -1;
+  let safe = [0, 0, 0, 0], dpr = 1, safeAt = -1, covered = 0, arrowAt = null; // covered: CSS px a banner takes at the bottom
   const readSafe = () => { const cs = getComputedStyle(probe); safe = [cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].map(x => parseFloat(x) || 0); };
   const water = TILES.deepWater;
 
@@ -435,13 +435,15 @@ export function createRenderer(canvas, data) {
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
     // The same arrow points to an open whirlpool (WHIRL-2), or else to the Bounty Captain.
     const bi2 = bountyIndex(s); // BNTY-6
+    arrowAt = null;
     const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : null;
     if (goal && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
       const k = dpr / scale; // game px per CSS px
       const a = buoyArrow({ w: canvas.width / scale, h: canvas.height / scale, cx: p.x - camX, cy: p.y - camY,
-        bx: goal.x - camX, by: goal.y - camY, safe: safe.map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
+        bx: goal.x - camX, by: goal.y - camY, safe: [safe[0], safe[1], safe[2], Math.max(safe[3], covered)].map(v => v * k), inset: data.hud.buoyArrowInsetPx * k });
       if (a.show) {
+        arrowAt = { x: a.x / k, y: a.y / k };
         const ar = PORT.portArrow, frames = ar.frames[dirIndex(a.angle, ar.dirs)];
         hudBank.draw(b, ar, frames[hudBank.frameAt(ar, time)], a.x + camX, a.y + camY);
       }
@@ -658,5 +660,5 @@ export function createRenderer(canvas, data) {
 
   // Paint a leg's sprites ahead, a few a frame (RUN-11). True once they are all ready.
   const prepare = (leg, budgetMs) => seas.prepare(paletteOf(data, leg), budgetMs);
-  return { draw, resize, prepare, get info() { return { scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
+  return { draw, resize, prepare, cover: px => { covered = px; }, get info() { return { arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

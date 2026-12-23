@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, spawnFoe, ringPoint, coverageNow, rateNow, mixNow, inLull, bossIndex } from '../../web/engine/sim.js';
+import { step, legSec, spawnFoe, ringPoint, coverageNow, rateNow, mixNow, inLull, bossIndex } from '../../web/engine/sim.js';
 import { makeRng, rand } from '../../web/engine/rng.js';
 import { run, ticks, near } from './helpers.js';
 
@@ -48,8 +48,8 @@ test('WAVE-2 each minute has a spawn rate and a weighted mix; each spawn picks i
   assert.equal(rateNow(s), W1.ratePerMin[2]);
   for (const k of Object.keys(s.count.byType)) assert.ok(k in W1.mixPerMin[1] || k in W1.mixPerMin[0], k);
   assert.ok(s.count.byType.shark > 0, 'sharks by weight in minute 1');
-  s.legTick = 4 * 60 * HZ + 10;
-  assert.deepEqual(mixNow(s), W1.mixPerMin[4]);
+  s.legTick = 3 * 60 * HZ + 10;
+  assert.deepEqual(mixNow(s), W1.mixPerMin[3]);
 });
 
 test('WAVE-3 the spawn budget grows by rate ÷ sim.tickHz each tick and one spawn is due per whole 1', () => {
@@ -115,12 +115,13 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
     for (const seed of [1, 2]) {
     const s = waveRun(d => { d.wave.lullsEnabled = false; d.caps.enabled = false; }, { leg, seed });
     let before = {};
-    for (let m = 0; m < 5; m++) {
+    const last = W.ratePerMin.length - 1;
+    for (let m = 0; m <= last; m++) {
       // The table's own weights, with nothing added.
       assert.deepEqual(mixNow(s), W.mixPerMin[m], `leg ${leg} minute ${m} mix`);
       assert.ok(near(rateNow(s), W.ratePerMin[m] * DATA.leg.rateMult[leg - 1]), `leg ${leg} minute ${m} rate`);
       // What really spawns in the minute: only that row's foes, in about its shares.
-      toSec(s, m < 4 ? (m + 1) * 60 - 1 / HZ : DATA.leg.durationSec - 1);
+      toSec(s, m < last ? (m + 1) * 60 - 1 / HZ : legSec(DATA, leg) - 1);
       const got = all[m] = all[m] || {};
       for (const [k, c] of Object.entries(s.count.byType)) got[k] = (got[k] || 0) + c - (before[k] || 0);
       const n = Object.values(got).reduce((a, b) => a + b, 0);
@@ -129,7 +130,7 @@ test('WAVE-10 (replaces WAVE-8) and RUN-4: every leg spawns from its own complet
         const p = w / 100, sd = Math.sqrt(n * p * (1 - p));
         assert.ok(Math.abs((got[k] || 0) - n * p) <= 4 * sd + 1, `leg ${leg} minute ${m}: ${got[k] || 0} ${k} of ${n}, expected about ${(n * p).toFixed(1)}`);
       }
-      if (m < 4) toSec(s, (m + 1) * 60);
+      if (m < last) toSec(s, (m + 1) * 60);
       before = { ...s.count.byType };
       s.foes.n = 0; // a clear sea for the next minute (this check is about what spawns)
     }
@@ -171,7 +172,7 @@ test('WAVE-12 legs 2 and 3 have their own elite times, one Sea Serpent at each; 
       toSec(s, at[k]);
       assert.equal(s.count.byType.seaSerpent, k + 1, `leg ${leg}: one at ${at[k]} s, over the caps (CAP-5)`);
     }
-    toSec(s, DATA.leg.durationSec - 1);
+    toSec(s, legSec(DATA, leg) - 1);
     assert.equal(s.count.byType.seaSerpent, at.length);
     const w = waveRun(d => { d.waves[`leg${leg}`].elitesAtSec = [DATA.wave.surgeSec + 2]; }, { leg });
     toSec(w, DATA.wave.surgeSec + DATA.wave.lullSec - 1 / HZ);
@@ -202,7 +203,7 @@ test('WAVE-13 each leg\'s swarm comes at each of its times: count foes of its ty
       assert.equal(s.count.byType[W.foe], n, `leg ${leg}: ${W.count} ${W.foe} on the tick of ${t} s`);
       assert.equal(s.count.spawned, n);
     }
-    toSec(s, DATA.leg.durationSec - 1);
+    toSec(s, legSec(DATA, leg) - 1);
     assert.equal(s.count.spawned, n);
   }
 });

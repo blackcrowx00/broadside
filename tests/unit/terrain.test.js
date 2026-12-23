@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, spawnFoe, fingerprint, command, EV, MOVE, isDiving } from '../../web/engine/sim.js';
+import { createRun, step, legSec, spawnFoe, fingerprint, command, EV, MOVE, isDiving } from '../../web/engine/sim.js';
 import { terrainAt, refreshTerrain, solidAt, clearAway } from '../../web/engine/terrain.js';
 import { botInput } from '../../web/engine/bot.js';
 import { hullBase } from '../../web/engine/hulls.js';
@@ -168,7 +168,7 @@ test('TERR-6 nothing appears inside a rock or island: foes and the Port Buoy mov
     step(t, IDLE);
     assert.equal(t.crates.n, 1);
     assert.ok(!solidAt(t, t.crates.x[0], t.crates.y[0], DATA.flotsam.radiusPx), `crate, seed ${seed}`);
-    t.legTick = Math.round(DATA.leg.durationSec * HZ) - 1;
+    t.legTick = Math.round(legSec(DATA, t.leg) * HZ) - 1;
     step(t, IDLE);
     assert.ok(!solidAt(t, t.storm.bx, t.storm.by, DATA.storm.buoyRadiusPx), `buoy, seed ${seed}`);
     const d = Math.hypot(t.storm.bx - t.ship.x, t.storm.by - t.ship.y);

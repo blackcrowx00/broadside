@@ -12,7 +12,7 @@
 // test checks). `storage` is passed in (localStorage in the browser, a stand-in
 // in Node tests); a storage that throws (private browsing) never stops the game.
 
-import { cleanRanks, cleanPaid, buyRank, refundAll } from '../engine/shipyard.js';
+import { cleanRanks, cleanPaid, buyRank } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
@@ -114,20 +114,19 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
 
-// META-3, META-4, META-6: one Shipyard change ('buy' an upgrade's next rank, or
-// 'refund' them all), written at once. Returns the engine's answer plus `save`,
+// META-3, META-6: buy an upgrade's next rank, written at once. Returns the engine's answer plus `save`,
 // the bank as the phone now holds it. If it can't be written, nothing has
 // changed and the error is 'notSaved'.
-export function changeShipyard(storage, data, cmd, id) {
+export function buyInYard(storage, data, id) {
   const before = loadSave(storage, data);
-  const r = cmd === 'refund' ? refundAll(data, before) : buyRank(data, before, id);
+  const r = buyRank(data, before, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };
 }
 
 // HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
-// like changeShipyard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
+// like buyInYard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
   const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : isBadgeLook(cmd) ? setBadgeLook(data, before, cmd, id) : setPaint(data, before, cmd, id);

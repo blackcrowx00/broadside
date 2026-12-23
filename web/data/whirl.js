@@ -3,7 +3,7 @@
 export const whirl = {
   enabled: true,         // WHIRL-1: the data switch
   fromSec: 60,           // WHIRL-1: it opens at a drawn leg time between these
-  toSec: [240, 180, 180], // by leg (the owner, 2026-12-23: on leg 1, from 1:00 until the leg ends at 4:30)
+  toSec: [180, 180, 180], // by leg (on leg 1 it is gone by 3:30, when the leg ends)
   distPx: 140,           // WHIRL-2: how far from the ship
   openSec: 30,           // WHIRL-3
   pullPx: 120,           // WHIRL-4 to WHIRL-6: its reach

@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.5.0 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.5.1 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.5.0');
+  assert.equal(pkg.version, '0.5.1');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -242,9 +242,8 @@ test('WAVE-9 data check: no leg\'s own table, elite, swarm or tuna brings a foe 
 });
 
 test('WAVE-10 data check: every leg has a complete table (a rate and weights adding up to 100 for each minute), and legs 2 and 3 match the tables in RULES.md', () => {
-  const minutes = Math.ceil(DATA.leg.durationSec / 60);
   for (let leg = 1; leg <= DATA.run.legs; leg++) {
-    const W = DATA.waves[`leg${leg}`];
+    const W = DATA.waves[`leg${leg}`], minutes = Math.ceil(DATA.leg.durationSec[leg - 1] / 60);
     assert.equal(W.ratePerMin.length, minutes);
     assert.equal(W.mixPerMin.length, minutes);
     for (const m of W.mixPerMin) assert.equal(Object.values(m).reduce((a, b) => a + b, 0), 100, `leg ${leg}`);
@@ -253,7 +252,7 @@ test('WAVE-10 data check: every leg has a complete table (a rate and weights add
   const md = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8');
   const ids = { Raider: 'raider', Shark: 'shark', 'Sea Horse': 'seaHorse', Crab: 'crab', 'Fire Ship': 'fireShip', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale', 'Moon Jelly': 'moonJelly', 'Ghost Ship': 'ghostShip', 'War Drummer': 'drummer', 'Bomb Barge': 'barge', 'Snapper Turtle': 'turtle' };
   for (const leg of [2, 3]) {
-    const W = DATA.waves[`leg${leg}`];
+    const W = DATA.waves[`leg${leg}`], minutes = Math.ceil(DATA.leg.durationSec[leg - 1] / 60);
     const lines = md.slice(md.indexOf(`**Leg ${leg}, the `)).split('\n').filter(l => l.startsWith('|')).slice(0, 2 + minutes).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
     const foes = lines[0].slice(3).map(h => ids[h]);
     assert.ok(foes.length >= 7 && foes.every(Boolean), `leg ${leg}'s columns: ${lines[0]}`);
@@ -279,7 +278,7 @@ test('WAVE-13 data check: the swarms match RULES.md, and every swarm time falls 
   assert.equal(rows, 2, 'both swarms are in the Starting values table');
   const { surgeSec, lullSec } = DATA.wave;
   for (let leg = 1; leg <= DATA.run.legs; leg++) for (const t of DATA.waves[`leg${leg}`].swarm?.atSec || []) {
-    assert.ok(t > 0 && t < DATA.leg.durationSec && t % (surgeSec + lullSec) < surgeSec, `leg ${leg}: ${t} s`);
+    assert.ok(t > 0 && t < DATA.leg.durationSec[leg - 1] && t % (surgeSec + lullSec) < surgeSec, `leg ${leg}: ${t} s`);
   }
 });
 

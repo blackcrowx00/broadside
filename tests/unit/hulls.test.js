@@ -6,8 +6,7 @@ import { createRun, step, command, running, results, fingerprint, applyUpgrade, 
 import { botInput } from '../../web/engine/bot.js';
 import { buyHull, pickHull, shipsView, buyLevel, levelOf, topLevel, cleanHullLevels } from '../../web/engine/hulls.js';
 import { topXp } from '../../web/engine/captain.js';
-import { refundAll, refundValue } from '../../web/engine/shipyard.js';
-import { emptySave, loadSave, migrateSave, bankDoubloons, changeShips, changeShipyard } from '../../web/js/save.js';
+import { emptySave, loadSave, migrateSave, bankDoubloons, changeShips, buyInYard } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { statWords, specialWords, nextWords, levelButton, levelGives, buttonWords, askWords, shipsMessage } from '../../web/js/ships.js';
@@ -87,7 +86,6 @@ test('HULL-2 (screen) each hull\'s stats are in plain words, and buying asks fir
   // The real numbers show too.
   for (const id of HULLS) assert.deepEqual(statWords(DATA, id).slice(0, 2), [`${DATA.hulls[id].hull} hull`, `Speed ${DATA.hulls[id].speedPxPerSec}`]);
   assert.equal(askWords(DATA, 'frigate'), 'Buy the Frigate for 350 doubloons? A ship can\'t be sold back.');
-  assert.equal(askWords(data(d => { d.meta.refundHulls = true; }), 'frigate'), 'Buy the Frigate for 350 doubloons?');
 });
 
 test('HULL-2 MOVE-1 the Ships screen opens from the title and the Shipyard, goes back there, and never opens in a run', () => {
@@ -156,24 +154,11 @@ test('HULL-3 every rule that measures from ship.radiusPx uses the hull\'s radius
   }
 });
 
-test('HULL-5 Refund All refunds the ranks only: hulls stay owned and picked, and their price is not paid back', () => {
+test('HULL-5 SHIP-5 META-4 what is bought is kept for good: hulls, levels and ranks stay, and no price is paid back', () => {
   const st = store(bank(300));
-  changeShipyard(st, DATA, 'buy', 'hullPlanks');
-  changeShips(st, DATA, 'buy', 'brigantine');
-  assert.equal(saved(st).doubloons, 110);
-  assert.equal(changeShipyard(st, DATA, 'refund').back, 40);
-  assert.deepEqual([saved(st).doubloons, saved(st).ranks, saved(st).hulls, saved(st).hull], [150, {}, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine']);
-  assert.equal(changeShipyard(st, DATA, 'refund').error, 'nothing', 'a hull alone is nothing to refund');
-});
-
-test('HULL-5 (open item 2) meta.refundHulls on: Refund All also sells back the hulls, at the price paid', () => {
-  assert.equal(DATA.meta.refundHulls, false);
-  const on = data(d => { d.meta.refundHulls = true; d.hulls.brigantine.price = 999; });
-  const b = buyHull(DATA, bank(150), 'brigantine').bank;
-  assert.equal(refundValue(on, b), 150);
-  const r = refundAll(on, { ...b, hulls: [...b.hulls, 'longboat'] });
-  assert.deepEqual([r.bank.doubloons, r.bank.hulls, r.bank.hull, r.bank.paid.hulls], [150, ['junkyardRaft', 'sloop', 'longboat'], 'junkyardRaft', {}]);
-  assert.equal(refundAll(on, r.bank).error, 'nothing');
+  buyInYard(st, DATA, 'hullPlanks'); changeShips(st, DATA, 'buy', 'brigantine'); changeShips(st, DATA, 'level', 'brigantine');
+  const s = loadSave(st, DATA);
+  assert.deepEqual([s.doubloons, s.ranks, s.hulls, s.hull, s.hullLevels], [50, { hullPlanks: 1 }, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine', { brigantine: [60] }]);
 });
 
 test('HULL-6 DET-7 a run with a hull replays identically from its seed, inputs, ranks and hull; the results name the hull by the seed', () => {
@@ -319,18 +304,6 @@ test('SHIP-3 SHIP-4 each level gives what it says, on top of the Shipyard, and a
   assert.deepEqual(DATA.hulls.brigantine.startWeapons.map(w => w.level), [1, 1], 'the data is never changed');
 });
 
-test('SHIP-5 Refund All gives back what the levels cost when bought, resets them all, and leaves the ships', () => {
-  const st = store(levelled('brigantine', 3, { doubloons: 1000 }));
-  assert.equal(saved(st).doubloons, 640);
-  changeShips(st, DATA, 'level', 'sloop'); changeShipyard(st, DATA, 'buy', 'hullPlanks');
-  const dearer = data(d => { d.hullLevels.costs = [500, 500, 500, 500, 500]; });
-  assert.equal(refundValue(dearer, saved(st)), 360 + 60 + 40, 'what was paid, not today\'s price');
-  assert.equal(changeShipyard(st, dearer, 'refund').back, 460);
-  const s = saved(st);
-  assert.deepEqual([s.doubloons, s.hulls, s.hull, 'hullLevels' in s, s.ranks], [1000, ['junkyardRaft', 'sloop', 'brigantine'], 'brigantine', false, {}]);
-  assert.equal(changeShipyard(st, DATA, 'refund').error, 'nothing');
-});
-
 test('SHIP-6 META-7 levels are saved at once and stay through a run\'s bank and a reload; a broken record costs nobody a level they can read, and older saves are as they were', () => {
   const st = store(bank(200, { paint: { sail: 'storm', trim: 'gold' } }));
   const r = changeShips(st, DATA, 'level', 'sloop');
@@ -345,11 +318,10 @@ test('SHIP-6 META-7 levels are saved at once and stay through a run\'s bank and 
   assert.equal('hullLevels' in emptySave(DATA), false);
   for (const v of [null, 7, 'x', [], {}, { sloop: [] }, { sloop: 3 }, { sloop: 'x' }]) assert.equal('hullLevels' in migrateSave({ version: 3, hullLevels: v }, DATA), false, JSON.stringify(v));
   assert.deepEqual(cleanHullLevels(DATA, { sloop: [60, null, -4], longboat: [1, 2] }), { sloop: [60, 120, 180], longboat: [1, 2] }, 'a price that can\'t be read is today\'s; a newer game\'s ship is kept');
-  // More levels than this game has count as its top level, and all come back.
+  // More levels than this game has count as its top level, and all are kept.
   const many = bank(0, { hullLevels: { sloop: [60, 120, 180, 240, 300, 360], longboat: [50] } });
   assert.equal(levelOf(DATA, many, 'sloop'), TOP);
-  const back = refundAll(DATA, many);
-  assert.deepEqual([back.back, back.bank.hullLevels], [1260, { longboat: [50] }]);
+  assert.deepEqual(migrateSave(many, DATA).hullLevels, many.hullLevels);
 });
 
 test('SHIP-7 DET-7 a replay needs the ship\'s level, and the results show it', () => {

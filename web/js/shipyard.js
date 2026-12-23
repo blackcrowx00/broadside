@@ -23,10 +23,9 @@ export function effectWords(data, id, rank) {
 export const buyWords = v => (v.canBuy ? 'Buy' : v.why === 'max' ? 'Max rank' : v.why === 'locked' ? `Opens at level ${v.opens}` : `Need ${v.short} more`);
 export const costWords = v => (v.cost == null ? 'All ranks bought' : coins(v.cost));
 
-// What just happened; `r` is what changeShipyard returned.
-export function yardMessage(data, cmd, id, r) {
-  if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. ${cmd === 'refund' ? 'Nothing was refunded; you still have your ranks and levels, and no doubloons were paid back.' : 'Nothing was bought and no doubloons were spent.'}`;
+// What just happened; `r` is what buyInYard returned.
+export function yardMessage(data, id, r) {
+  if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. Nothing was bought and no doubloons were spent.`;
   if (r.error) return '';
-  if (cmd === 'refund') return `${coins(r.back)} refunded. Every rank and ship level is back to 0. Saved.`;
   return `${data.meta.shipyard[id].name} is now rank ${r.rank}. Saved.`;
 }

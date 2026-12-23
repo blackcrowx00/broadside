@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, fingerprint, ringPoint, running, spawnFoe } from '../../web/engine/sim.js';
+import { createRun, step, legSec, fingerprint, ringPoint, running, spawnFoe } from '../../web/engine/sim.js';
 import { makeStreams, streamSeed, rand } from '../../web/engine/rng.js';
 import { botInput } from '../../web/engine/bot.js';
 import { run, ticks } from './helpers.js';
@@ -53,12 +53,12 @@ test('DET-2 the same seed and inputs give an identical fingerprint after every t
 });
 
 test('DET-2 the same seed and inputs give an identical fingerprint after every tick (5 seeds, a full-length leg 1 on the real data)', () => {
-  // The real 270 s leg 1: wave minutes 1 to 4, surges and lulls, elites and tuna.
+  // The real 210 s leg 1: wave minutes 1 to 3, surges and lulls, elites and tuna.
   // The leg timer waits during a whirlpool fight (WHIRL-9), so there is time for one on top, with the calm after it (WHIRL-20).
-  const maxTicks = (DATA.leg.durationSec + DATA.whirl.fightSec + DATA.whirl.winSec + 5) * DATA.sim.tickHz + 10;
+  const maxTicks = (legSec(DATA, 1) + DATA.whirl.fightSec + DATA.whirl.winSec + 5) * DATA.sim.tickHz + 10;
   for (const seed of [1, 2, 3, 42, 9001]) {
     const a = botRun(seed, maxTicks, DATA), b = botRun(seed, maxTicks, DATA);
-    assert.ok(a.mode === 'over' || a.leg > 1 || a.legTick >= DATA.leg.durationSec * DATA.sim.tickHz,
+    assert.ok(a.mode === 'over' || a.leg > 1 || a.legTick >= legSec(DATA, 1) * DATA.sim.tickHz,
       `seed ${seed}: leg 1 should be played to its end or until the ship sinks`);
     assert.equal(a.prints.length, b.prints.length);
     for (let i = 0; i < a.prints.length; i++) assert.equal(a.prints[i], b.prints[i], `seed ${seed} tick ${i + 1}`);

@@ -45,15 +45,6 @@ export function toggleFitting(data, bank, id) {
   return { bank: { ...bank, fittings: { ...F, on: was ? F.on.filter(x => x !== id) : [...F.on, id] } }, on: !was };
 }
 
-// FIT-7: what was paid for this game's parts, and the bank without them.
-export const paidForFittings = (data, bank) => Object.entries(cleanFittings(data, bank.fittings).paid).reduce((sum, [id, c]) => sum + (has(data, id) ? c : 0), 0);
-export function returnFittings(data, bank) {
-  const paid = Object.fromEntries(Object.entries(cleanFittings(data, bank.fittings).paid).filter(([id]) => !has(data, id)));
-  const next = { ...bank };
-  if (Object.keys(paid).length) next.fittings = { paid, on: [] }; else delete next.fittings;
-  return next;
-}
-
 // FIT-4: what the fitted parts add to a run, and take from it, as crew-style effect keys (CREW-2).
 export function fittingBonus(data, list) {
   const out = {};

@@ -96,7 +96,7 @@ for (const phone of PHONES) {
     await page.waitForSelector('#title:not([hidden])');
     await page.tap('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
-    await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+    await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
     await page.waitForSelector('#legend:not([hidden])');
     checkLayout(phone, await boxes(page, SCREEN_PARTS('legend')), 'leg-survived screen');
 

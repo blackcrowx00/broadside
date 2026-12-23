@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner: 0.5.1 and the go-ahead up to 0.6.5)
+- **Leg 1 lasts 3:30; legs 2 and 3 stay at 4:30** (0.5.1). Reason: owner said "reduce leg 1 to 3:30 please and leave for now", so there is no comparison of leg lengths. What had to follow: leg 1's whirlpool opens by 3:00 and its Bounty Captain comes by 2:30, so both are over when the leg ends, and leg 1's fifth wave minute is gone. Nothing was made stronger or weaker to make up for the lost minute.
+- **The Flying Dutchman has 80 hull** (was 60). Reason: the owner's answer; the bot won 31% with 60 and 40% with 80.
+- **Refund All is gone; nothing bought can be sold back.** Reason: owner said it "should be removed entirely". The save still records what was paid, because a damaged save gets its ships back from that record and phones with an older game still read it.
+- **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
+- **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
+
 ## 2026-12-23 (Corvin: balance pass 3, 0.5.0)
 - **Frigate: 150 hull (was 175), and crowds push it 30% less (was 50%).** Reason: with softer pushes the bot won 83% of the first 60 runs, against a target of 60% to 65%, and either change alone left it at 69% or more. On 180 fresh seeds it is a small change: 69% before, 65% after.
 - **The Flying Dutchman keeps 60 hull.** Reason: the owner agreed to "the lightest hull of all (60)". At 80 the bot wins about 40% in place of about 31%, but it would no longer be the lightest, so that is a question for the owner.

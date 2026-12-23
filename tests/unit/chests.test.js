@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe, readyRecipe, dropChest, dropGem, xpToNext, applyUpgrade, upgradePool, weaponStats, fingerprint, createRun, running, EV } from '../../web/engine/sim.js';
+import { step, legSec, command, spawnFoe, readyRecipe, dropChest, dropGem, xpToNext, applyUpgrade, upgradePool, weaponStats, fingerprint, createRun, running, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
 import { chestText, revealOver } from '../../web/js/chest.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -213,7 +213,7 @@ test('CHEST-5 it drifts in every phase: waves, the storm and the boss fight', ()
   for (const phase of ['waves', 'storm', 'boss']) {
     const s = run(d => { still(d); d.chest.driftPxPerSec = 40; d.boss.introSec = 1e9; }, { leg: phase === 'boss' ? 3 : 1, god: true });
     noGuns(s);
-    if (phase !== 'waves') s.legTick = DATA.leg.durationSec * HZ - 1;
+    if (phase !== 'waves') s.legTick = legSec(DATA, s.leg) * HZ - 1;
     step(s, IDLE);
     assert.equal(s.phase, phase);
     if (s.storm) s.storm.wall = -1e6;
@@ -230,7 +230,7 @@ test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start t
     const s = run(d => { still(d); d.storm.pullsChests = pulls; d.chest.driftPxPerSec = 0; });
     noGuns(s);
     dropChest(s, 500, 0); dropChest(s, -500, 0); dropChest(s, 0, 500);
-    s.legTick = DATA.leg.durationSec * HZ - 1;
+    s.legTick = legSec(DATA, s.leg) * HZ - 1;
     step(s, IDLE);
     assert.equal(s.phase, 'storm');
     s.storm.wall = -1e6;
@@ -249,7 +249,7 @@ test('STORM-2 CHEST-4 with storm.pullsChests true chests fly in at storm start t
   const s = run(d => { still(d); d.storm.pullsChests = true; });
   noGuns(s);
   dropChest(s, 900, 0);
-  s.legTick = DATA.leg.durationSec * HZ - 1;
+  s.legTick = legSec(DATA, s.leg) * HZ - 1;
   step(s, IDLE);
   s.ship.x = s.storm.bx; s.ship.y = s.storm.by;
   s.chests.x[0] = s.ship.x; s.chests.y[0] = s.ship.y;

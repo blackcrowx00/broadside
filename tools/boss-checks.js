@@ -94,7 +94,7 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
   await page.goto(`${base}?seed=1000&leg=${DATA.run.legs}`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
-  await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.legTick = Math.round(s.data.leg.durationSec * s.data.sim.tickHz) - 2; });
+  await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
   await page.waitForFunction(() => window.__game.sim.phase === 'boss');
   await page.evaluate(sec => { const s = window.__game.sim; s.boss.born = s.tick - sec * s.data.sim.tickHz; }, B.squallAfterSec + 1);
   await page.waitForFunction(() => document.getElementById('bossname').textContent === 'Storm! Losing hull!');

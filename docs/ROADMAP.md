@@ -135,11 +135,11 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.5.0 Balance pass 3 and the small-screen fixes (branch `agent/skua/balance-050`): Frigate softer, the doubloon target raised; banners sit under the ship, "Shipwright" and "Evolution!" clear a 4-digit kill count on an iPhone SE, and the Ships screen scrolls so the bottom paint row is never under the home bar. Everything up to here was approved by the owner on 2026-12-23; the list below waits for their yes.
 
 ## After 0.5.0: a planned version for every other idea
-Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). A plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
+Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). The owner gave the go-ahead for 0.5.1 to 0.6.5 on 2026-12-23. From 0.7.0 on it is a plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
 
 | Version | What | Waits on |
 |---|---|---|
-| 0.5.1 | Leg length: bots compare 3:30, 4:30 and 5:30, then the owner picks | the owner's yes |
+| 0.5.1 | done: leg 1 is 3:30 (the owner's pick, no comparison), the Flying Dutchman 80 hull, no Refund All, no reroll with everything locked | |
 | 0.5.2 | Sea dangers 1: the rogue wave and spiky rocks | |
 | 0.5.3 | Sea dangers 2: the tornado | 0.5.2 |
 | 0.5.4 | Captain-level looks: figurehead, patterned sails, admiral's flag, golden sails | captain levels |

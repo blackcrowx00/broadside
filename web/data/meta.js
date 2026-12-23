@@ -3,8 +3,6 @@
 export const meta = {
   goldPerDoubloon: 10, // META-1 (owner agreed)
   winMult: 1.5,        // META-1 (owner agreed)
-  refundShare: 1.0,    // META-4
-  refundHulls: false,  // HULL-5: does Refund All also sell back bought hulls? (open item 2 for the owner)
   // META-3, META-5. Bought on the Shipyard screen; ranks start at 0.
   // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7; banishes, packPct and startGold: META-8).
   shipyard: {
@@ -32,7 +30,7 @@ export const save = {
   asideKey: 'broadside.save.before-levels', // where that older save is kept
   // What the ranks cost while games kept saves without a record of what was paid (every
   // release up to 0.2.6): [costBase, costStep]. A rank with no record was bought at these,
-  // so it is refunded at these (META-4). History: never change it, whatever the prices do.
+  // so that is what its record says (META-7). History: never change it, whatever the prices do.
   oldCosts: { hullPlanks: [40, 20], gunCrew: [50, 25], sailCloth: [40, 20], longGlass: [30, 15], spareCharts: [60, 30] },
   // How many unreadable saves are kept aside ("<key>.unreadable", then
   // "<key>.unreadable.2" ...); past this the oldest goes. (Tern's value, storage only.)

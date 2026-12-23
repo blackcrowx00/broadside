@@ -35,7 +35,7 @@ export function hullBonus(data, id, level = 0) {
 }
 
 // SHIP-6: the save's `hullLevels` is { hullId: [doubloons paid for level 1, 2, ...] }, so one
-// record says both the level and what Refund All owes. Made safe here: a price that can't be read
+// record says both the level and what it cost. Made safe here: a price that can't be read
 // becomes today's, ships with no level are left out, and a newer game's ships are kept as they are.
 export function cleanHullLevels(data, v) {
   const out = {};
@@ -60,15 +60,6 @@ export function buyLevel(data, bank, id) {
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
   const hullLevels = { ...cleanHullLevels(data, bank.hullLevels), [id]: [...levelsPaid(data, bank, id), cost] };
   return { bank: { ...bank, doubloons: bank.doubloons - cost, hullLevels }, cost, level };
-}
-
-// SHIP-5: what was paid for the levels, and the bank with every ship back to level 0.
-export const paidForLevels = (data, bank) => Object.keys(data.hulls).reduce((sum, id) => sum + levelsPaid(data, bank, id).reduce((a, c) => a + c, 0), 0);
-export function returnLevels(data, bank) {
-  const left = cleanHullLevels(data, bank.hullLevels), next = { ...bank };
-  for (const id in data.hulls) delete left[id];
-  if (Object.keys(left).length) next.hullLevels = left; else delete next.hullLevels;
-  return next;
 }
 
 // META-7: the owned hulls in a save, made safe: always the free ones, each once. A
@@ -105,20 +96,6 @@ export function buyHull(data, bank, id) {
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
   const paid = bank.paid || {};
   return { bank: { ...bank, doubloons: bank.doubloons - cost, hulls: [...cleanHulls(data, bank.hulls), id], hull: id, paid: { ...paid, hulls: { ...paid.hulls, [id]: cost } } }, cost };
-}
-
-// What was paid for the bought hulls of this game (only used if meta.refundHulls is on, HULL-5).
-export function paidForHulls(data, bank) {
-  const paid = (bank.paid && bank.paid.hulls) || {};
-  return cleanHulls(data, bank.hulls).filter(id => has(data, id) && !isFree(data, id))
-    .reduce((sum, id) => sum + (Object.hasOwn(paid, id) ? paid[id] : data.hulls[id].price), 0);
-}
-// Every bought hull of this game given back (the same switch). The raft is picked.
-export function returnHulls(data, bank) {
-  const hulls = cleanHulls(data, bank.hulls).filter(id => !has(data, id) || isFree(data, id));
-  const paid = { ...(bank.paid && bank.paid.hulls) };
-  for (const id in data.hulls) delete paid[id];
-  return { ...bank, hulls, hull: firstHull(data), paid: { ...bank.paid, hulls: paid } };
 }
 
 // What the Ships screen shows for each hull. `why` says why it can't be bought: 'locked' (until level `opens`), then 'needsWin' (HULL-14), 'short' or null.

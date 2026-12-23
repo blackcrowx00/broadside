@@ -10,6 +10,13 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.1: a shorter first leg (2026-12-23)
+
+- **Leg 1 lasts 3 and a half minutes** instead of 4 and a half. Legs 2 and 3 are as they were.
+- **The Flying Dutchman has 80 hull** instead of 60.
+- **Refund All is gone.** What you buy is yours for good.
+- **The Shipwright no longer takes your gold for a reroll when all four offers are locked.** The button says "All locked".
+
 ### 0.5.0: balance and small screens (2026-12-23)
 
 - **The Frigate is a little softer** (150 hull, and crowds push it a bit more); with the softer crowd pushes of 0.4.10 it won a bit too often.

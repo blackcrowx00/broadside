@@ -352,6 +352,43 @@ test('BOSS-25 data check: a ship that stays still is hit by the ring at any dist
   }
 });
 
+test('BOSS-9 the ring holds the boss in, even where the ship sails into it from the inside', () => {
+  for (let k = 0; k < 12; k++) {
+    const s = atBoss(0, null, { god: true }), A = s.boss.arena, i = bossIndex(s), a = k * 30 * DEG, c = Math.cos(a), n = Math.sin(a);
+    s.data.boss.speedPxPerSec = B.speedPxPerSec;
+    s.foes.x[i] = A.x + c * (A.r - B.radiusPx - 1); s.foes.y[i] = A.y + n * (A.r - B.radiusPx - 1);
+    place(s, c * 70, n * 70);
+    for (let j = 0; j < 240; j++) { step(s, { mx: c, my: n }); assert.ok(Math.hypot(s.foes.x[i] - A.x, s.foes.y[i] - A.y) <= A.r - B.radiusPx + 1e-6, `${k}`); }
+  }
+});
+
+test('BOSS-24 BOSS-25 beside the ring: the ring still has its gap, and the slowest hull has a way out of the ring and the spiral', () => {
+  // The boss 85 px from the middle, the ship on its open side: some course with at most one change, straight or round the boss, takes no hit.
+  for (const name of ['ring', 'spiral']) for (let seed = 1; seed <= 4; seed++) for (const off of [-50, 0, 50]) {
+    let least = Infinity;
+    for (let plan = 0; plan < 18 * 18 && least > 0; plan++) {
+      const one = plan % 18, two = (one + (plan / 18 | 0)) % 18;
+      const s = atBoss(0, d => { d.boss.stageAttacks = [0, 1, 2].map(() => [name]); }, { fights: true, seed, hull: SLOWEST }), A = s.boss.arena, i = bossIndex(s);
+      s.foes.x[i] = A.x + 85; s.foes.y[i] = A.y; place(s, 85 + Math.cos(Math.PI + off * DEG) * 60, Math.sin(Math.PI + off * DEG) * 60);
+      s.boss.phase = 'rest'; s.boss.rest = 0; step(s, IDLE);
+      const h = s.ship.hull; ticks(s, 18); // it sees the warning
+      const from = s.tick;
+      until(s, () => s.boss.phase === 'rest' || s.ship.hull < h, q => {
+        const way = q.tick - from < T(1.2) ? one : two;
+        if (way < 16) return { mx: Math.cos(way * Math.PI / 8), my: Math.sin(way * Math.PI / 8) };
+        const dx = q.ship.x - q.foes.x[i], dy = q.ship.y - q.foes.y[i], d = Math.hypot(dx, dy), g = way === 16 ? 1 : -1, out = (60 - d) / 10;
+        return { mx: -dy / d * g + dx / d * out, my: dx / d * g + dy / d * out };
+      });
+      least = Math.min(least, h - s.ship.hull);
+    }
+    assert.equal(least, 0, `${name}, seed ${seed}, from ${off} degrees`);
+  }
+});
+
+test('DET-2 the boss stream is part of the run\'s fingerprint', () => {
+  const s = atBoss(), a = fingerprint(s); s.rng.boss.s++; assert.notEqual(fingerprint(s), a);
+});
+
 test('BOSS-6 the squall: from the exact tick boss.squallAfterSec the ship loses boss.squallDamagePerSec hull a second, and that much more every boss.squallStepSec', () => {
   const at = T(B.squallAfterSec), st = T(B.squallStepSec), r = B.squallDamagePerSec;
   assert.deepEqual([0, at - 1, at, at + st - 1, at + st, at + 2 * st, at + 10 * st].map(a => squallRate(DATA, a)), [0, 0, r, r, 2 * r, 3 * r, 11 * r]);

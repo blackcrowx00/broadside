@@ -85,8 +85,9 @@ function steer(s) {
 // In a whirlpool's arena: get out of whatever is about to land, the shortest way; otherwise circle the
 // nearest thing that can be hit at a close cannon range, away from the storm round the edge.
 function steerArena(s) {
-  const p = s.ship, f = s.foes, A = s.arena, R = hullBase(s.data, s.hull).radiusPx + 3;
-  const bad = (x, y) => s.warns.some(w => w.dmg > 0 && under(w, x, y, R)) || Math.hypot(x - A.x, y - A.y) > A.r - R;
+  const p = s.ship, f = s.foes, A = s.arena, R = hullBase(s.data, s.hull).radiusPx + 3, warns = s.warns.filter(w => w.dmg > 0 || w.shape === 'lane');
+  if (A.mind.phase === 'ram') for (let i = 0; i < f.n; i++) if (f.uid[i] === A.uid) warns.push({ shape: 'lane', x: f.x[i], y: f.y[i], a: A.mind.a, len: 2 * A.r, wide: 2 * f.r[i] }); // ADM-7
+  const bad = (x, y) => warns.some(w => under(w, x, y, R)) || Math.hypot(x - A.x, y - A.y) > A.r - R;
   const clear = (x, y) => { for (let i = 0; i < f.n; i++) if (Math.hypot(f.x[i] - x, f.y[i] - y) < f.r[i] + R) return false; return true; };
   if (bad(p.x, p.y) || !clear(p.x, p.y)) for (let go = 10; go <= 80; go += 10) for (let k = 0; k < 16; k++) {
     const a = k * Math.PI / 8, mx = Math.cos(a), my = Math.sin(a), x = p.x + mx * go, y = p.y + my * go;

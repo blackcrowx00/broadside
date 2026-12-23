@@ -8,8 +8,9 @@ import { refreshTerrain, clearAway, pushOut, solidAt } from './terrain.js';
 import { emit, EV, MOVE, SPIRAL, tickHz, seaPools, SEA_POOLS, removeAt, spawnFoe, stopShip, dropGem, dropCoin, dropPack, dropChest, dropCrate, earn } from './sim.js'; // used only when called
 import { updateWarnings } from './attacks.js';
 import { startKraken, updateKraken } from './kraken.js';
+import { startAdmiral, updateAdmiral } from './admiral.js';
 
-const MINDS = { kraken: { start: startKraken, update: updateKraken } };
+const MINDS = { kraken: { start: startKraken, update: updateKraken }, ghostAdmiral: { start: startAdmiral, update: updateAdmiral } };
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
 
 // WHIRL-1, WHIRL-19: this leg's whirlpool, drawn at the start of the leg from its own stream.
@@ -21,7 +22,7 @@ export function planWhirl(s) {
   // WHIRL-10: a boss this leg allows, not one already met while another is left.
   const may = Object.keys(s.data.whirlBosses).filter(id => s.data.whirlBosses[id].firstLeg <= s.leg);
   const fresh = may.filter(id => !s.whirlsMet.includes(id)), from = fresh.length ? fresh : may;
-  const boss = from[Math.floor(rand(r) * from.length)];
+  const drew = from[Math.floor(rand(r) * from.length)], boss = s.whirlBoss || drew;
   if (boss) s.whirl = { open: false, at, a, boss, x: 0, y: 0, until: 0, hoard: { gems: [], coins: [], packs: 0, crates: 0, chests: 0 } };
 }
 
@@ -135,7 +136,7 @@ export function enterArena(s) {
   s.terrain = { leg: -1, cx: 0, cy: 0, x0: 0, y0: 0, w: 0, cellPx: d.terrain.cellPx, grid: [], all: [] };
   s.warns = []; s.inks = [];
   p.x = w.x - d.arena.startPx; p.y = w.y; p.vx = 0; p.vy = 0; p.heading = 0; p.against = 0;
-  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.leg - 1], ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null };
+  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.leg - 1] * d.whirlBosses[w.boss].hpMult, ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null };
   s.arena.uid = spawnFoe(s, w.boss, w.x, w.y);
   s.foes.hp[0] = s.arena.maxHp; // WHIRL-11
   s.foes.dmg[0] *= s.defs[s.typeIndex[w.boss]].damageMult[s.leg - 1];
@@ -151,6 +152,14 @@ export function holdIn(s, A) {
   p.x = A.x + dx / d * most; p.y = A.y + dy / d * most;
   const out = (p.vx * dx + p.vy * dy) / d;
   if (out > 0) { p.vx -= out * dx / d; p.vy -= out * dy / d; }
+}
+
+// BOSS-9, ADM-8: the ring stops a boss that moves too. Where a circle of radius r at (x, y) ends up.
+export function keepIn(s, x, y, r) {
+  const A = s.arena || (s.boss && s.boss.arena);
+  if (!A) return [x, y];
+  const dx = x - A.x, dy = y - A.y, d = Math.hypot(dx, dy), most = A.r - r;
+  return d > most ? [A.x + dx / d * most, A.y + dy / d * most] : [x, y];
 }
 
 export function updateArena(s) {
@@ -230,5 +239,5 @@ export function mixWhirl(s, mix) {
   mix(s.rng.whirl.s); mix(s.whirls.length); mix(s.safeUntil);
   const w = s.whirl, A = s.arena;
   if (w) for (const v of [w.open ? 1 : 0, w.at, w.x, w.y, w.hoard.gems.length, w.hoard.coins.length]) mix(v);
-  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
+  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets, A.mind.strikes || 0, A.mind.a || 0]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
 }

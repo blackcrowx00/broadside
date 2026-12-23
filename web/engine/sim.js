@@ -30,15 +30,16 @@ import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway 
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
-import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
+import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, keepIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult, updateWarnings } from './attacks.js';
+import { admiralHarmless, admiralRushing } from './admiral.js';
 import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12, sail: 13 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), then the whirlpool's
 // bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), with
@@ -50,7 +51,7 @@ export function foeTypes(data) {
   defs.push({ ...b, gem: null, coinChance: 0, coinValue: 0, move: 'boss', boss: true, firstLeg: data.run.legs });
   for (const [id, w] of Object.entries(data.whirlBosses)) for (const [t, x] of [[id, w], ...Object.entries(w.parts || {})]) {
     types.push(t);
-    defs.push({ hp: 1, speedPxPerSec: 0, firstLeg: w.firstLeg, ...x, gem: null, coinChance: 0, coinValue: 0, move: 'fixed', boss: true, whirl: true, whirlHead: t === id });
+    defs.push({ hp: 1, speedPxPerSec: 0, firstLeg: w.firstLeg, ...x, gem: null, coinChance: 0, coinValue: 0, move: w.moves || 'fixed', boss: true, whirl: true, whirlHead: t === id });
   }
   return { types, defs };
 }
@@ -155,7 +156,7 @@ export function seaPools(data) {
 // { id, from } for an evolved one: start with these instead of the hull's own; for testing),
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
-// whirlSec (each leg's whirlpool opens at this second; for testing).
+// whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing.
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -184,7 +185,7 @@ export function createRun(data, opts = {}) {
     rng: makeStreams(seed),
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
     // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
-    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null,
+    whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, whirlBoss: data.whirlBosses[opts.whirlBoss] ? opts.whirlBoss : null,
     types, defs, typeIndex,
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
@@ -738,10 +739,10 @@ export const hitByBoss = (s, dmg, x, y) => hurt(s, bossHit(s, dmg * s.stats.hitM
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1).
+// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1) or faded (ADM-2).
 export function isDiving(s, i) {
   const mv = s.foes.mv[i];
-  return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed) && s.foes.act[i] === 1;
+  return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed || mv === MOVE.sail) && s.foes.act[i] === 1;
 }
 // GUN-11: afloat, with hit points left, and not diving or faded.
 export const targetable = (s, i) => s.foes.hp[i] > 0 && !s.foes.gone[i] && !isDiving(s, i);
@@ -960,6 +961,10 @@ function updateFoes(s) {
       case MOVE.fixed: // KRAK-1: it stays where it rose; under water it can't touch the ship
         harmless = f.act[i] === 1; s.pushX[i] = 0; s.pushY[i] = 0;
         break;
+      case MOVE.sail: // ADM-3: admiral.js sets the way it and its boats sail
+        vx = f.hx[i]; vy = f.hy[i]; s.pushX[i] = 0; s.pushY[i] = 0;
+        if (def.whirlHead) { harmless = f.act[i] === 1 || admiralHarmless(s); clamp = !harmless && !admiralRushing(s); }
+        break;
       default: // FOE-2, FOE-9: chase
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
     }
@@ -985,6 +990,7 @@ function updateFoes(s) {
     let nx = ox + s.pushX[i], ny = oy + s.pushY[i];
     const out = free ? null : pushOut(s, nx, ny, f.r[i]); // TERR-4
     if (out) { nx = out.x; ny = out.y; }
+    if (def.boss && mv !== MOVE.fixed) [nx, ny] = keepIn(s, nx, ny, f.r[i]); // BOSS-9, ADM-8
     f.mvx[i] = nx - x; f.mvy[i] = ny - y;
     f.x[i] = nx; f.y[i] = ny;
     if (harmless) continue;
@@ -993,7 +999,7 @@ function updateFoes(s) {
     const reach = f.r[i] + R;
     // FOE-3, FOE-4: touch damage, at most once per touchCooldownSec for each foe.
     if (nd <= reach + slack && f.dmg[i] > 0 && f.touchCd[i] <= EPS) {
-      if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else hitShip(s, f.dmg[i], p.x, p.y);
+      if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i], p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
       f.touchCd[i] = d.foe.touchCooldownSec;
       if (ram) ramFoe(s, ram, i);
       if (def.explodes) f.hp[i] = 0;
@@ -1007,7 +1013,7 @@ function updateFoes(s) {
   }
   const pl = Math.hypot(pushX, pushY), cap = d.crowd.maxPushPx;
   if (pl > cap) { pushX *= cap / pl; pushY *= cap / pl; }
-  if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); if (s.boss) holdIn(s, s.boss.arena); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
+  if (pl > 0 && !inWeed(s, p.x, p.y) && !inWhirl(s)) { p.x += pushX; p.y += pushY; stopShip(s); if (s.boss || s.arena) holdIn(s, s.arena || s.boss.arena); } // TERR-3, WHIRL-6: no pushing in seaweed or a whirlpool's pull
 }
 
 // --- Cannons (GUN-1, GUN-3) -------------------------------------------------

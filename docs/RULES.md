@@ -591,14 +591,14 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. The first build has one, the Kraken.
-- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800), final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg, never one already met this run while another is left. There are two: the Kraken and the Ghost Admiral.
+- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
 
 #### Winning, losing and going back
 
-- **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and BOSS-1 to BOSS-7 are for the last boss only. The ship gets the whole hoard, which flies straight to it (a crate in it counts as opened, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold and `whirl.bossChests` (1) chest. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
+- **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and the BOSS rules are for the last boss only. The ship gets the whole hoard, which flies straight to it (a crate in it counts as opened, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold and `whirl.bossChests` (1) chest. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
 - **WHIRL-15** **Lose:** hull reaches 0 in the arena, or time runs out. The run does not end (an exception to RUN-6). The hoard is gone, and the boss gives nothing.
 - **WHIRL-16** Either way, the ship comes back up where it fell in, with the hull it had when it fell in. After a win, repairs from the loot (the hoard, the chest and any level-up) are added to that. So a loss costs only the hoard, and a win never leaves you worse off.
 - **WHIRL-17** Coming back up, the whirlpool is gone, foes within `whirl.clearPx` (80) are pushed out to that distance, and nothing can hurt the ship for `whirl.safeSec` (2). A Crab Nest stays on its island. Then the sea carries on.
@@ -614,6 +614,20 @@ From Maggie's page: arms rise around you, each with a shadow first; sink the arm
 - **KRAK-3** **Sweep** (from leg 2): an arc lights up for 1.2 seconds, then an arm swings through it. Every third strike of an arm is a sweep.
 - **KRAK-4** When a set is sunk the water shows a red circle for 1 second where the head will come up, then it is up for 8 seconds and takes damage. Then the next set rises. The Kraken is sunk when the head's hit points are gone.
 - **KRAK-5** **Ink** (leg 3): while the head is up it spits 3 dark patches that slow the ship like seaweed (TERR-3).
+
+#### The second boss: the Ghost Admiral (0.4.4)
+
+The owner's pick from the ideas page: "a giant Ghost Ship that fades out, then comes back with ghost boats". It uses the whirlpool as it is (WHIRL-9 to WHIRL-18). Every hit it does grows by leg (`damageMult`), as the Kraken's do.
+
+- **ADM-1** It can be drawn from leg 2 on. WHIRL-10 never repeats a boss while another is left, so a player who always sails in meets the Kraken on leg 1, the Ghost Admiral on leg 2, and either one on leg 3.
+- **ADM-2** **Fade:** it is solid for 9 seconds, then faded for 2. Faded, it can't be hit and hurts nobody. For the last second a red circle shows where it comes back, at least 60 px from the ship; being in the circle when it does costs one hit.
+- **ADM-3** While solid it sails slowly round the arena, 78 px from the middle, and lies still while it aims. It makes one strike at a time, the first 3 seconds in (once the banner has gone). Its two strikes take turns, and it starts only a strike it can finish before it fades. Touching it hurts, as with any foe.
+- **ADM-4** **Broadside:** three lanes side by side light up for 1.2 seconds from the ghost to the ring, the middle one through the ship, with room for a ship between them. Then all three fire. Only one of them can hit.
+- **ADM-5** **Shells:** four red circles, one every half second, each where the ship is when it shows. Each lands after 1 second, so keep moving.
+- **ADM-6** **Ghost boats:** each time it comes back, 2 small boats come with it (3 on leg 3) on the far side from the ship; bubbles show where. They sail straight at the ship and drop nothing (WHIRL-13). There are never more than 4. Each has 2% of the ghost's hit points.
+- **ADM-7** **Ram** (leg 3): every second time it comes back, a lane lights up across the whole arena through the ship for 1.2 seconds in place of the circle. It charges down that lane, touching the ship once at most, then lies still and harmless for 2 seconds: the time to hit it.
+- **ADM-8** The ring holds it and its boats in. Data checks: the slowest ship can get out of every strike from where the warning finds it, also beside the ring, and a ship that stays still is hit.
+- **ADM-9** Its hit points are `whirl.bossHp` × 1.2, because it can be hit most of the time, unlike the Kraken's head. It sinks when they are gone, and the boats go with it.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -703,6 +717,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `arena.startPx` | 95 | `web/data/whirl.js` |
 | `whirlBosses.kraken.name` | "The Kraken" | `web/data/whirl.js` |
 | `whirlBosses.kraken.firstLeg` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.hpMult` | 1 | `web/data/whirl.js` |
+| `whirlBosses.kraken.says.head` | "Hit the head!" | `web/data/whirl.js` |
+| `whirlBosses.kraken.says.other` | "Sink the arms!" | `web/data/whirl.js` |
 | `whirlBosses.kraken.touchDamage` | 10 | `web/data/whirl.js` |
 | `whirlBosses.kraken.radiusPx` | 22 | `web/data/whirl.js` |
 | `whirlBosses.kraken.coverRadiusPx` | 24 | `web/data/whirl.js` |
@@ -743,6 +760,54 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.kraken.inkSpreadPx` | 48 | `web/data/whirl.js` |
 | `whirlBosses.kraken.inkSlowPct` | 40 | `web/data/whirl.js` |
 | `whirlBosses.kraken.inkSec` | 5 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.name` | "The Ghost Admiral" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.firstLeg` | 2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.hpMult` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.says.fade` | "It fades!" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.says.show` | "It fades!" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.says.ram` | "It rams!" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.says.daze` | "Hit it now!" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.says.other` | "Hit the ghost!" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.touchDamage` | 10 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.radiusPx` | 18 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.coverRadiusPx` | 22 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.sprite` | "ghostAdmiral" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.parts.ghostBoat.name` | "Ghost Boat" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.parts.ghostBoat.touchDamage` | 6 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.parts.ghostBoat.radiusPx` | 6 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.parts.ghostBoat.coverRadiusPx` | 8 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.parts.ghostBoat.sprite` | "ghostBoat" | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.solidSec` | 9 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.fadeSec` | 2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.showSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.clearPx` | 60 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.cruisePx` | 78 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.cruisePxPerSec` | 22 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.restSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.laneCount` | 3 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.laneEveryPx` | 38 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.laneWidePx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.laneWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.laneDamage` | 14 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.shellCount` | 4 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.shellEverySec` | 0.5 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.shellWarnSec` | 1 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.shellPx` | 24 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.shellDamage` | 12 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boats` | [2, 2, 3] | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boatMax` | 4 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boatShare` | 0.02 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boatPxPerSec` | 40 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boatSpreadDeg` | 40 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.boatInPx` | 14 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.ramLeg` | 3 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.ramEvery` | 2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.ramWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.ramPxPerSec` | 190 | `web/data/whirl.js` |
+| `whirlBosses.ghostAdmiral.dazeSec` | 2 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

@@ -1,4 +1,4 @@
-// The whirlpool and the bosses that live in it (WHIRL and KRAK rules). Skua owns these
+// The whirlpool and the bosses that live in it (WHIRL, KRAK and ADM rules). Skua owns these
 // numbers (docs/RULES.md, "Starting values").
 export const whirl = {
   enabled: true,         // WHIRL-1: the data switch
@@ -29,7 +29,8 @@ export const arena = {
 // WHIRL-10: the bosses a whirlpool can hold, by id. `parts` are the foes a boss brings along.
 export const whirlBosses = {
   kraken: {
-    name: 'The Kraken', firstLeg: 1,
+    name: 'The Kraken', firstLeg: 1, hpMult: 1,
+    says: { head: 'Hit the head!', other: 'Sink the arms!' }, // by phase, over its health bar
     touchDamage: 10, radiusPx: 22, coverRadiusPx: 24, sprite: 'krakenHead',
     parts: { krakenArm: { name: 'Kraken Arm', touchDamage: 8, radiusPx: 9, coverRadiusPx: 11, sprite: 'krakenArm' } },
     damageMult: [1, 1.2, 1.4], // every hit it does, by leg
@@ -43,5 +44,24 @@ export const whirlBosses = {
     headUpSec: 8,
     // KRAK-5: the ink
     inkLeg: 3, inkAtSec: 1, inkCount: 3, inkWarnSec: 0.8, inkPx: 26, inkSpreadPx: 48, inkSlowPct: 40, inkSec: 5,
+  },
+  ghostAdmiral: {
+    name: 'The Ghost Admiral', firstLeg: 2, hpMult: 1.2, // ADM-1, ADM-9: `whirl.bossHp` times this
+    says: { fade: 'It fades!', show: 'It fades!', ram: 'It rams!', daze: 'Hit it now!', other: 'Hit the ghost!' },
+    touchDamage: 10, radiusPx: 18, coverRadiusPx: 22, sprite: 'ghostAdmiral', moves: 'sail',
+    parts: { ghostBoat: { name: 'Ghost Boat', touchDamage: 6, radiusPx: 6, coverRadiusPx: 8, sprite: 'ghostBoat' } },
+    damageMult: [1, 1.2, 1.4],
+    // ADM-2: `showSec` is the last part of `fadeSec`; it comes back at least `clearPx` from the ship
+    solidSec: 9, fadeSec: 2, showSec: 1, clearPx: 60,
+    // ADM-3
+    cruisePx: 78, cruisePxPerSec: 22, introSec: 3, restSec: 1.2,
+    // ADM-4: the broadside. Lanes `laneEveryPx` apart, middle to middle
+    laneCount: 3, laneEveryPx: 38, laneWidePx: 14, laneWarnSec: 1.2, laneDamage: 14,
+    // ADM-5: the shells
+    shellCount: 4, shellEverySec: 0.5, shellWarnSec: 1, shellPx: 24, shellDamage: 12,
+    // ADM-6: the boats, by leg
+    boats: [2, 2, 3], boatMax: 4, boatShare: 0.02, boatPxPerSec: 40, boatSpreadDeg: 40, boatInPx: 14,
+    // ADM-7: the ram, every ramEvery-th return
+    ramLeg: 3, ramEvery: 2, ramWarnSec: 1.2, ramPxPerSec: 190, dazeSec: 2,
   },
 };

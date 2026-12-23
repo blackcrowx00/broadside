@@ -23,6 +23,7 @@ function calm(patch, opts = {}) {
     if (patch) patch(d);
   }, { waves: true, whirlSec: 1, ...opts });
   for (const g of s.guns) g.timer = 1e12;
+  if (s.whirl && opts.boss !== 'drawn') s.whirl.boss = 'kraken'; // the Ghost Admiral has its own tests (admiral.test.js)
   return s;
 }
 function opened(patch, opts) { const s = calm(patch, opts); while (!whirlOpen(s)) step(s, IDLE); return s; }
@@ -207,10 +208,10 @@ test('WHIRL-9 hooks, boarders and flares that wait outside keep the time they ha
 });
 
 test('WHIRL-10 the boss is one the leg allows, and not one already met while another is left', () => {
-  const two = d => { d.whirlBosses.other = { ...structuredClone(d.whirlBosses.kraken), parts: {}, firstLeg: 2 }; };
-  for (let seed = 1; seed <= 20; seed++) assert.equal(calm(two, { seed }).whirl.boss, 'kraken');
+  const two = d => { delete d.whirlBosses.ghostAdmiral; d.whirlBosses.other = { ...structuredClone(d.whirlBosses.kraken), parts: {}, firstLeg: 2 }; };
+  for (let seed = 1; seed <= 20; seed++) assert.equal(calm(two, { seed, boss: 'drawn' }).whirl.boss, 'kraken');
   const seen = new Set();
-  for (let seed = 1; seed <= 30; seed++) seen.add(calm(two, { seed, leg: 2 }).whirl.boss);
+  for (let seed = 1; seed <= 30; seed++) seen.add(calm(two, { seed, leg: 2, boss: 'drawn' }).whirl.boss);
   assert.equal(seen.size, 2);
   const s = inside(two); winNow(s);
   assert.deepEqual(s.whirlsMet, ['kraken']);

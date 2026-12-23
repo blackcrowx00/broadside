@@ -25,7 +25,7 @@ export function startBoss(s) {
   const x = p.x + d.arena.startPx, y = p.y;
   p.vx = 0; p.vy = 0; p.heading = 0; p.against = 0;
   s.boss = { uid: 0, maxHp: b.hp, born: s.tick, arena: { x, y, r: d.arena.radiusPx },
-    phase: 'intro', ticks: 0, rest: 0, attack: '', stage: 0, stageAt: -1, taken: 0, a: 0, dir: 1, touched: false, circles: [] };
+    phase: 'intro', ticks: 0, rest: 0, attack: '', stage: 0, stageAt: -1, taken: 0, a: 0, dir: 1, touched: false };
   s.boss.uid = spawnFoe(s, b.id, x, y); // BOSS-5: no cap stops it
   buildGrid(s.grid, s.foes.x, s.foes.y, s.foes.r, s.foes.n);
   emit(s, EV.BOSS, x, y);
@@ -45,7 +45,6 @@ export const stageOf = (data, share) => { const n = data.boss.stageAttacks.lengt
 export const bossHarmless = s => !s.boss || s.boss.phase === 'intro' || s.boss.phase === 'daze' || (s.boss.phase === 'attack' && s.boss.attack === 'charge' && s.boss.touched);
 export const bossRushing = s => !!s.boss && s.boss.phase === 'attack' && s.boss.attack === 'charge';
 
-// BOSS-9: the ring stops the boss too. (Adrift it stops at the ship's edge, which is always inside.)
 // How far from (x, y) along angle a the boss's middle can go before its edge meets the ring.
 function toRing(s, x, y, a) {
   const A = s.boss.arena, r = A.r - s.data.boss.radiusPx, dx = x - A.x, dy = y - A.y, c = dx * Math.cos(a) + dy * Math.sin(a);

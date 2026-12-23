@@ -5,7 +5,9 @@
 // checks they agree). The key is also the ship's sprite (web/art/sprites/player.js).
 // `special` (HULL-7) always counts while sailing the ship; `top` is what its last level
 // adds (SHIP-4). Both hold crew-style effect keys (crew.js), `rerolls`, `blastPct`
-// (percent on every blastPx) or `spikeDamage`; `top.weapon` is a starting weapon that begins one level up.
+// (percent on every blastPx), `spikeDamage`, `weaponSlots` (HULL-11) or `ghostHull` (HULL-12); `top.weapon` is a starting weapon that begins one level up.
+// `pushCutPct` (HULL-13): how much less a crowd pushes a big ship (0 if missing).
+// `needsWins` (HULL-14): boss wins it takes before it can be bought.
 export const hulls = {
   sloop: {
     name: 'Sloop', price: 0, hull: 100, speedPxPerSec: 80, turnDegPerSec: 360, radiusPx: 8,
@@ -23,7 +25,7 @@ export const hulls = {
     top: { weapon: 'swivelGun' },
   },
   frigate: {
-    name: 'Frigate', price: 350, hull: 175, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 9,
+    name: 'Frigate', price: 350, hull: 175, speedPxPerSec: 70, turnDegPerSec: 240, radiusPx: 9, pushCutPct: 50,
     startWeapons: [{ id: 'deckCannons', level: 2 }],
     top: { weapon: 'deckCannons' },
   },
@@ -33,14 +35,24 @@ export const hulls = {
     special: { pickupPct: 30 }, top: { pickupPct: 20 },
   },
   bombKetch: {
-    name: 'Bomb Ketch', price: 400, hull: 160, speedPxPerSec: 72, turnDegPerSec: 300, radiusPx: 9,
+    name: 'Bomb Ketch', price: 400, hull: 160, speedPxPerSec: 72, turnDegPerSec: 300, radiusPx: 9, pushCutPct: 30,
     startWeapons: [{ id: 'mortar', level: 1 }, { id: 'powderKegs', level: 1 }],
     special: { blastPct: 25 }, top: { blastPct: 15 },
   },
   turtleShip: {
-    name: 'Turtle Ship', price: 600, hull: 170, speedPxPerSec: 70, turnDegPerSec: 200, radiusPx: 9,
+    name: 'Turtle Ship', price: 600, hull: 170, speedPxPerSec: 70, turnDegPerSec: 200, radiusPx: 9, pushCutPct: 60,
     startWeapons: [{ id: 'deckCannons', level: 1 }],
     special: { spikeDamage: 60 }, top: { spikeDamage: 30 }, // HULL-10
+  },
+  galleon: {
+    name: 'Galleon', price: 1000, hull: 225, speedPxPerSec: 70, turnDegPerSec: 150, radiusPx: 9, pushCutPct: 75,
+    startWeapons: [{ id: 'deckCannons', level: 1 }],
+    special: { weaponSlots: 1 }, top: { weapon: 'deckCannons' }, // HULL-11
+  },
+  flyingDutchman: {
+    name: 'Flying Dutchman', price: 1200, needsWins: 1, hull: 60, speedPxPerSec: 84, turnDegPerSec: 360, radiusPx: 8,
+    startWeapons: [{ id: 'deckCannons', level: 1 }, { id: 'boardingCrew', level: 1 }],
+    special: { ghostHull: 1 }, top: { hullPerSink: 0.1 }, // HULL-12
   },
 };
 

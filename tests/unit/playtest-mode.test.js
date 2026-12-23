@@ -47,6 +47,7 @@ test('TEST-4 the real save is never written while it is on, and is back as it wa
   const real = store({ ...emptySave(DATA), doubloons: 33 }), before = real.getItem(KEY), st = playtestStorage(real, DATA);
   st.useCopy(true);
   assert.equal(loadSave(st, DATA).doubloons, DATA.playtest.doubloons);
+  assert.equal(changeShips(st, DATA, 'buy', 'flyingDutchman').error, undefined, 'HULL-14 every ship can be tried');
   changeShips(st, DATA, 'buy', 'frigate'); changeShips(st, DATA, 'level', 'frigate'); changeShips(st, DATA, 'sail', 'storm'); changeShipyard(st, DATA, 'buy', 'gunCrew');
   assert.deepEqual([loadSave(st, DATA).hull, loadSave(st, DATA).hullLevels.frigate], ['frigate', [60]], 'the copy works like a save');
   const o = playtestOpts(DATA, BASE, on({ rich: true })), s = run(null, o); s.goldEarned = 900; command(s, 'quit');

@@ -10,6 +10,7 @@ import { layout, ISLANDS } from '../../web/js/terrain-art.js';
 import { run, data, ticks, foeIndex, countEvents, near, sailToPort, IDLE } from './helpers.js';
 
 const T = DATA.terrain, HZ = DATA.sim.tickHz, DT = 1 / HZ, R = DATA.ship.radiusPx, LEGS = [1, 2, 3];
+const SOLID_HULLS = Object.keys(DATA.hulls).filter(id => !(DATA.hulls[id].special || {}).ghostHull); // HULL-12: all but the Flying Dutchman (hulls.test.js)
 const KEEP = 1 - T.seaweed.slowPct / 100;
 // One square as big as the whole sea, with just this thing in it (or none).
 const hold = (s, thing) => {
@@ -107,7 +108,7 @@ test('TERR-3 in seaweed foes can\'t push the ship, so a crowd never holds even t
 });
 
 test('TERR-4 rocks and islands stop the ship dead ahead, hurt nothing, and let it slide off and sail away', () => {
-  for (const [kind, r] of [['rocks', T.rocks.radiiPx[0]], ...T.island.radiiPx.map(r => ['island', r])]) for (const hull of Object.keys(DATA.hulls)) {
+  for (const [kind, r] of [['rocks', T.rocks.radiiPx[0]], ...T.island.radiiPx.map(r => ['island', r])]) for (const hull of SOLID_HULLS) {
     const s = sea([[kind, 120, 0, r]], null, { hull }), R2 = hullBase(DATA, hull).radiusPx;
     ticks(s, 4 * HZ, { mx: 1, my: 0 });
     assert.ok(near(s.ship.x, 120 - r - R2, 1e-6) && near(s.ship.vx, 0), `${kind} ${r} ${hull}: ${s.ship.x}`);
@@ -188,7 +189,7 @@ test('TERR-1 DET-1 DET-4 the same seed and inputs give the same run with terrain
 });
 
 test('TERR-4 a whole sea of bot sailing: the ship and foes are never inside a rock or island', () => {
-  for (const hull of Object.keys(DATA.hulls)) {
+  for (const hull of SOLID_HULLS) {
     const s = createRun(DATA, { seed: 21, god: true, leg: 3, hull }), R2 = hullBase(DATA, hull).radiusPx;
     for (let k = 0; k < 60 * HZ; k++) {
       step(s, botInput(s)); s.ev.n = 0;

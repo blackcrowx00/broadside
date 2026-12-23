@@ -89,11 +89,15 @@ export function pickHull(data, bank, id) {
   return { bank: { ...bank, hull: id } };
 }
 
+// HULL-14: a ship that must be earned: it can't be bought before the save's `bossWins` reaches `needsWins`.
+export const hullLocked = (data, bank, id) => !(Number(bank.bossWins) >= (data.hulls[id].needsWins || 0)) && (data.hulls[id].needsWins || 0) > 0;
+
 // HULL-1: buy a hull, once and for good, and pick it. { bank, cost } or { error }:
-// 'unknown', 'owned' or 'short' (with how many doubloons are missing).
+// 'unknown', 'owned', 'locked' or 'short' (with how many doubloons are missing).
 export function buyHull(data, bank, id) {
   if (!has(data, id)) return { error: 'unknown' };
   if (ownsHull(data, bank, id)) return { error: 'owned' };
+  if (hullLocked(data, bank, id)) return { error: 'locked' }; // HULL-14
   const cost = data.hulls[id].price;
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
   const paid = bank.paid || {};
@@ -114,13 +118,13 @@ export function returnHulls(data, bank) {
   return { ...bank, hulls, hull: firstHull(data), paid: { ...bank.paid, hulls: paid } };
 }
 
-// What the Ships screen shows for each hull. `why` says why it can't be bought: 'short' or null.
+// What the Ships screen shows for each hull. `why` says why it can't be bought: 'locked' (HULL-14), 'short' or null.
 export function shipsView(data, bank) {
   const picked = pickedHull(data, bank);
   return Object.entries(data.hulls).map(([id, h]) => {
     const owned = ownsHull(data, bank, id), short = owned ? 0 : Math.max(0, h.price - bank.doubloons);
-    const level = levelOf(data, bank, id), cost = owned && level < topLevel(data) ? data.hullLevels.costs[level] : null;
-    return { id, name: h.name, price: h.price, owned, picked: id === picked, canBuy: !owned && !short, why: short ? 'short' : null, short,
+    const locked = !owned && hullLocked(data, bank, id), level = levelOf(data, bank, id), cost = owned && level < topLevel(data) ? data.hullLevels.costs[level] : null;
+    return { id, name: h.name, price: h.price, owned, picked: id === picked, canBuy: !owned && !short && !locked, why: locked ? 'locked' : short ? 'short' : null, short,
       level, levelCost: cost, levelShort: cost == null ? 0 : Math.max(0, cost - bank.doubloons) }; // SHIP-1: levelCost is null when there is none to buy
   });
 }

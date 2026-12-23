@@ -13,11 +13,11 @@ export const isTestRun = o => !!(o.playtest || o.god || o.auto || (o.leg || 1) !
 // levels instead of the Deck Cannons. An evolution's name (?weapon=stormParrot) starts with
 // it already evolved. Unknown names, repeats (an evolution and its base weapon count as one)
 // and any past the slots are left out.
-export function startWeapons(text, data) {
+export function startWeapons(text, data, slots = data.slots.weapons) {
   const out = [];
   for (const part of String(text || '').split(',')) {
     const [id, level] = part.trim().split(':');
-    if (out.length >= data.slots.weapons) break;
+    if (out.length >= slots) break;
     const r = data.evo.recipes.find(x => x.becomes === id);
     if (out.some(w => (w.from || w.id) === (r ? r.weapon : id))) continue;
     if (r) { out.push({ id, from: r.weapon }); continue; }
@@ -32,7 +32,7 @@ export function startWeapons(text, data) {
 export function finishRun(sim, storage, data, { bank = true } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
-  const b = bank ? bankRun(storage, data, r.doubloons) : { saved: true };
+  const b = bank ? bankRun(storage, data, r.doubloons, r.win) : { saved: true };
   return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved };
 }
 

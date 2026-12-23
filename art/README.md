@@ -108,6 +108,12 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | `player.js` | `sloop` | 36×36 | 16 directions × 3 (bob and wake), + 6 parts per direction |
 | | `brigantine` | 44×44 | 16 × 3, + parts |
 | | `frigate` | 52×52 | 16 × 3, + parts |
+| | `schooner` | 44×44 | 16 × 3, + parts |
+| | `bombKetch` | 48×48 | 16 × 3, + parts |
+| | `junkyardRaft` | 36×36 | 16 × 3, + parts |
+| | `turtleShip` | 52×52 | 16 × 3, + parts |
+| | `galleon` | 60×60 | 16 × 3, + parts |
+| | `flyingDutchman` | 48×48 | 16 × 3, + parts |
 | | `PART_ORDER`, `SAIL_DYES`, `TRIM_DYES` | | data for upgrades and colours |
 | `enemies.js` | `rowboat` | 24×24 | 3 (oars) |
 | | `fireShip` | 32×32 | 3 (flames flicker) |

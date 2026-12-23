@@ -44,7 +44,8 @@ export function bountyMind(s, i, def, dist, ux, uy) {
   if (s.legTick >= s.bounty.until) f.act[i] = 1;
   if (f.act[i]) {
     if (dist > def.escapePx) f.gone[i] = 1;
-    return [-ux * def.fleeSpeedPxPerSec, -uy * def.fleeSpeedPxPerSec];
+    const v = Math.max(def.fleeSpeedPxPerSec, s.stats.speedPxPerSec * def.fleeOverShip); // no ship keeps up
+    return [-ux * v, -uy * v];
   }
   if (f.timer[i] >= def.shotSec - 1e-9 && dist <= def.shotRangePx) {
     f.timer[i] = 0;

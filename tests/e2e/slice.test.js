@@ -321,7 +321,7 @@ async function walkShips(page, lookAt) {
   const leave = async () => { await page.tap('#shipsback'); await page.waitForSelector('#title:not([hidden])'); };
   await put({ ...V2, doubloons: 0 });
   await enter();
-  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => [x.textContent, x.disabled])), Object.values(DATA.hulls).map(h => (h.price ? [`Need ${h.price} more`, true] : ['Picked', true])));
+  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => [x.textContent, x.disabled])), Object.values(DATA.hulls).map(h => (h.needsWins ? ['Beat the boss first', true] : h.price ? [`Need ${h.price} more`, true] : ['Picked', true])));
   await look('Ships, nothing banked', ['#ships']);
   await leave();
   await put({ version: 1, doubloons: 12360, ranks: { hullPlanks: 1 } });
@@ -367,7 +367,7 @@ async function walkShips(page, lookAt) {
   await sleep(LOCK);
   await page.tap('#shipyard [data-ships]');
   await page.waitForSelector('#ships:not([hidden])');
-  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => x.textContent)), Object.entries(DATA.hulls).map(([id, h]) => (id === 'brigantine' ? 'Picked' : ['sloop', 'frigate'].includes(id) ? 'Pick' : `Buy for ${h.price}`)));
+  assert.deepEqual(await page.$$eval('#hullcards .buy', b => b.map(x => x.textContent)), Object.entries(DATA.hulls).map(([id, h]) => (id === 'brigantine' ? 'Picked' : ['sloop', 'frigate'].includes(id) ? 'Pick' : (h.needsWins ? 'Beat the boss first' : `Buy for ${h.price}`))));
   await look('Ships, three owned', ['#ships']);
   // Every ship at the top level, one level short of it, and too poor for the next: the longest words of all (SHIP-1).
   const all = Object.keys(DATA.hulls), costs = DATA.hullLevels.costs;

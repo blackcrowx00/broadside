@@ -665,7 +665,7 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-1** Tapping the version number on the title opens the Playtest screen. It can't be opened during a run.
 - **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 75 seconds).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port).
-- **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was.
+- **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 

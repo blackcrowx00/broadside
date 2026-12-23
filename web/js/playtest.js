@@ -21,7 +21,7 @@ export function playtestWords(p) {
   return `Playtest: ${list.join(', ')}. Nothing is saved.`;
 }
 
-// The screen. `apply(p, richChanged)` puts the choices to work (main.js).
+// The screen. `apply(p, was)` (the new choices and the old) puts the choices to work (main.js).
 export function createPlaytestUI({ flow, apply }) {
   const $ = id => document.getElementById(id);
   let p = playtestOff();

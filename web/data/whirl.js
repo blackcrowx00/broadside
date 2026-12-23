@@ -124,4 +124,17 @@ export const whirlBosses = {
     boneLanes: [5, 5, 7], boneFanDeg: 30, boneWidePx: 12, boneWarnSec: 1.3, boneDamage: 15, // BONE-5
     skulls: [4, 4, 5], skullSalvos: 3, skullEverySec: 0.7, skullWarnSec: 1.2, skullPx: 22, skullDamage: 11, // BONE-6
   },
+  giantMermaid: { // MERM rules
+    name: 'The Giant Mermaid', firstLeg: 1, hpMult: 1.5,
+    says: { song: 'Find the quiet water!', tail: 'Splashes! Sail aside!', bubbles: 'Pop her bubbles!', daze: 'She is out of breath! Hit her!', other: 'Hit the Giant Mermaid!' },
+    touchDamage: 10, radiusPx: 18, coverRadiusPx: 24, sprite: 'giantMermaid', moves: 'sail',
+    parts: { songBubble: { name: 'Song Bubble', touchDamage: 7, radiusPx: 9, coverRadiusPx: 10, sprite: 'songBubble', pxPerSec: 26 } },
+    damageMult: [1, 1.2, 1.4],
+    order: [['song', 'tail', 'bubbles'], ['song', 'tail', 'bubbles'], ['song', 'tail', 'bubbles', 'tail']],
+    introSec: 3, restSec: 1, dazeSec: 1.8,
+    cruisePx: 45, cruisePxPerSec: 20, // MERM-2
+    notes: [2, 3, 4], noteSec: 1.7, quietDeg: 70, songMovePx: 30, songDamage: 13, // MERM-3
+    splashRows: [1, 3, 3], splashFanDeg: 45, splashPx: 21, splashStepPx: 34, splashEverySec: 0.15, splashWarnSec: 1.1, splashDamage: 14, // MERM-4
+    bubbles: [2, 3, 4], bubbleMax: 6, bubbleShare: 0.025, bubbleSpreadDeg: 35, bubbleInPx: 14, bubbleSec: 1, // MERM-5
+  },
 };

@@ -34,7 +34,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, tornadoOffPx: 40, wavePush: 4, waveOffPx: 10 };
+const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, songNearPx: 45, tornadoOffPx: 40, wavePush: 4, waveOffPx: 10 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -92,6 +92,11 @@ function steerArena(s) {
   if (A.mind.phase === 'ram') for (let i = 0; i < f.n; i++) if (f.uid[i] === A.uid) warns.push({ shape: 'lane', x: f.x[i], y: f.y[i], a: A.mind.a, len: 2 * A.r, wide: 2 * f.r[i] }); // ADM-7
   const bad = (x, y) => warns.some(w => under(w, x, y, R)) || Math.hypot(x - A.x, y - A.y) > A.r - R;
   const clear = (x, y) => { for (let i = 0; i < f.n; i++) if (Math.hypot(f.x[i] - x, f.y[i] - y) < f.r[i] + R) return false; return true; };
+  const song = warns.find(w => w.shape === 'arc' && w.spread > Math.PI); // MERM-3: to the middle of the quiet slice, and wait there
+  if (song) {
+    const a = song.a + Math.PI, d = Math.max(BOT.songNearPx, Math.hypot(p.x - song.x, p.y - song.y)), dx = song.x + Math.cos(a) * d - p.x, dy = song.y + Math.sin(a) * d - p.y, far = Math.hypot(dx, dy);
+    return far < 8 ? { mx: 0, my: 0 } : { mx: dx / far, my: dy / far };
+  }
   if (bad(p.x, p.y) || !clear(p.x, p.y)) for (let go = 10; go <= 80; go += 10) for (let k = 0; k < 16; k++) {
     const a = k * Math.PI / 8, mx = Math.cos(a), my = Math.sin(a), x = p.x + mx * go, y = p.y + my * go;
     if (!bad(x, y) && clear(x, y)) return { mx, my };

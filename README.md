@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.0: a cave to try, on foot (2026-12-23)
+
+- **"Cave (test)" on the title.** Leave the ship and climb down five levels with a sword and one gun of your choice. The sword swings by itself; Fire is under your right thumb. Smash rocks, crates and pots and beat crabs, slimes, snakes and skeletons to find the way down: a ladder, or a hole that drops you two or three levels.
+- **Get the treasure at the bottom, then climb the ladder out.** You can leave from any level, but if you are beaten, the gold stays down there.
+- It is a test, so nothing from it is saved. Tell us how it feels before we build the real caves.
+
 ### 0.6.5: Poseidon (2026-12-23)
 
 - **The eighth and hardest whirlpool boss, on leg 3:** Poseidon himself. He parts the sea (get in the gap!), throws his trident three ways, and calls down lightning and tritons. Hurt him enough and he gets angry. Hit him when he is spent.

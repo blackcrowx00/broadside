@@ -1,0 +1,30 @@
+// Plays the cave by itself, for tests, `npm run simulate` and ?auto=1. It fights what comes near, opens the
+// chest, smashes things until the way down shows, and climbs out once it has the treasure. Pure.
+import { caveNear, caveCommand } from './cave.js';
+import { steps, downhill, tileAt, middle } from './walk.js';
+import { WALL } from './cavegen.js';
+
+export function caveBot(s) {
+  const m = s.me, near = caveNear(s);
+  const goal = s.treasure ? s.up : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.way ? s.way.t : -1;
+  if (s.treasure && near === 'up') { caveCommand(s, 'leave'); return { mx: 0, my: 0 }; }
+  if (s.chest.open && (near === 'down' || near === 'hole')) { caveCommand(s, 'down'); return { mx: 0, my: 0 }; }
+  let foe = null, fd = Infinity;
+  for (const f of s.foes) { const d = Math.hypot(f.x - m.x, f.y - m.y); if (f.awake && d < fd) { fd = d; foe = f; } }
+  const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);
+  // Out of the way of a strike or a flying bone.
+  for (const b of s.balls) if (!b.mine && Math.hypot(b.x - m.x, b.y - m.y) < 45) { const v = Math.hypot(b.vx, b.vy); return { mx: -b.vy / v, my: b.vx / v, fire }; }
+  if (foe && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
+  if (foe && fd < 16) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
+  // The nearest thing to smash, or a sleeping foe, if there is nowhere to go yet. Things in the way are smashed.
+  const open = t => s.map.block[t] !== WALL;
+  let to = goal;
+  if (to < 0) {
+    const d = steps(s.map, tileAt(s.map, m.x, m.y), open);
+    for (const t of [...s.things.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))]) if (d[t] >= 0 && (to < 0 || d[t] < d[to])) to = t;
+  }
+  if (to < 0) return { mx: 0, my: 0, fire };
+  if (tileAt(s.map, m.x, m.y) === to) { const [x, y] = middle(s.map, to), d = Math.hypot(x - m.x, y - m.y); return d < 1 ? { mx: 0, my: 0, fire } : { mx: (x - m.x) / d, my: (y - m.y) / d, fire }; }
+  const [mx, my] = downhill(s.map, steps(s.map, to, open), m.x, m.y);
+  return { mx, my, fire };
+}

@@ -27,6 +27,7 @@ import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
 import * as CO from './arms-content.js';
 import { CONTENT_ICONS } from './icons-content.js';
+import * as FT from './foot.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, '../../web/art/sprites');
@@ -300,3 +301,35 @@ writeFile('weapons.js', 'Weapons and shots (art pass 3): powder kegs, the parrot
 const FOES = await import('../../web/art/sprites/enemies.js?' + Date.now());
 writeFile('sinking.js', 'Sinking animations (art pass 3), one per foe, built from its first frame: it tips, darkens and slides under, leaving foam and bubbles. Same size and anchor as the foe; 6 frames.',
   Object.entries(FOES).map(([name, spr]) => [name, { w: spr.w, h: spr.h, anchor: spr.anchor, fps: 10, frames: A3.sinking(spr) }, `${name} sinking.`]));
+
+// ---- on foot (0.7.0): the pirate, the cave's foes, things and tiles
+const one = (w, h, anchor, frames, fps = 1) => ({ w, h, anchor, fps, frames });
+writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
+  ['pirateSouth', one(18, 22, [9, 19], FT.pirate('down'), 8), 'The pirate walking down the screen, 18 x 22: stand, step, stand, step.'],
+  ['pirateNorth', one(18, 22, [9, 19], FT.pirate('up'), 8), 'Walking up the screen.'],
+  ['pirateEast', one(18, 22, [9, 19], FT.pirate('right'), 8), 'Walking right; mirror it for left.'],
+  ['pirateFlat', one(22, 10, [11, 7], FT.pirateDown()), 'Beaten, lying down.'],
+  ['slash', one(48, 48, [24, 24], FT.slash(), 20), "The sword's sweep, pointing right, 48 x 48: 3 frames."],
+  ['caveCrab', one(20, 14, [10, 11], FT.caveCrab(), 8), 'Cave crab, 20 x 14.'],
+  ['slime', one(20, 17, [10, 14], FT.slime()), 'Slime, 20 x 17: at rest, squashed, in a hop.'],
+  ['slimelet', one(13, 11, [6, 9], FT.slimelet()), 'Slimelet, 13 x 11, the same three.'],
+  ['snake', one(19, 12, [9, 8], FT.snake(), 6), 'Snake, 19 x 12: slither, slither, coiled to strike, striking.'],
+  ['skeleton', one(18, 21, [9, 18], FT.skeleton(), 5), 'Skeleton, 18 x 21: stand, step, arm back to throw.'],
+  ['bone', one(10, 10, [5, 5], FT.bone(), 10), 'A thrown bone, 10 x 10.'],
+  ['caveRock', one(16, 16, [8, 8], FT.caveRock()), 'A rock to smash.'],
+  ['caveCrate', one(16, 16, [8, 8], FT.caveCrate()), 'A crate to smash.'],
+  ['cavePot', one(16, 16, [8, 8], FT.cavePot()), 'A pot to smash.'],
+  ['shard', one(4, 4, [2, 2], FT.shard()), 'Bits flying off: rock, crate, pot.'],
+  ['ladderUp', one(16, 30, [8, 24], FT.ladderUp()), 'The ladder you came down: it takes you out.'],
+  ['hatch', one(16, 16, [8, 8], FT.hatch()), 'The way down: a shaft with a ladder.'],
+  ['hole', one(18, 16, [9, 8], FT.hole()), 'The way down: a hole.'],
+  ['caveChest', one(16, 14, [8, 9], FT.caveChest()), 'A chest, shut and open.'],
+  ['coins', one(9, 8, [4, 5], FT.coins()), 'Gold on the floor.'],
+  ['heart', one(9, 8, [4, 5], FT.heart()), 'A heart: health.'],
+  ['powder', one(9, 9, [4, 5], FT.powder()), 'Powder: shots for the gun.'],
+  ['torch', one(8, 12, [4, 6], FT.torch(), 7), 'A torch on a wall.'],
+  ...FT.LOOK_NAMES.flatMap(look => { const t = FT.caveTiles(look); return [
+    [`${look}Floor`, one(16, 16, [0, 0], t.floor), `${look}: four floors, not an animation.`],
+    [`${look}Face`, one(16, 16, [0, 0], t.face), `${look}: the face of a wall, two of them.`],
+    [`${look}Top`, one(16, 16, [0, 0], t.top), `${look}: the top of a wall, two of them.`]]; }),
+]);

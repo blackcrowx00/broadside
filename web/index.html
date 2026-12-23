@@ -32,6 +32,7 @@
     <button data-leg="1" class="big">Set sail</button>
     <button data-ships>Ships</button>
     <button data-yard>Shipyard</button>
+    <button data-cave>Cave (test)</button>
   </div>
   <div class="row"><button id="rankbtn"><span id="titlerank"></span><span class="bar xp"><span id="titlexp"></span></span></button>
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
@@ -132,6 +133,42 @@
   <header><button id="partsback">Back</button><h2>Fittings</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="partsbank"></span></p></header>
   <div class="row" id="partcards"></div>
   <p id="partsmsg" aria-live="polite"></p>
+</section>
+
+<div id="cavehud" hidden>
+  <div class="bars"><div class="meter"><canvas data-icon="hudHull" data-scale="2" aria-hidden="true"></canvas><div class="bar hullbar"><div id="cavehp"></div></div><span id="cavehpno" class="badge"></span></div></div>
+  <div class="readout"><span class="chip leg" id="cavelevel"></span><span class="chip"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="cavegold"></span></span><span class="chip" id="cavesword"></span></div>
+  <p id="cavesay" aria-live="polite" hidden></p>
+</div>
+<button id="cavedo" class="foot" hidden></button>
+<button id="cavefire" class="foot" hidden><b>Fire</b><span id="caveshots"></span></button>
+
+<section id="cavestart" class="screen" hidden>
+  <header><button id="caveback">Back</button><h2>The cave</h2><span></span></header>
+  <p>Five levels down, on foot. Your sword swings by itself. Smash rocks, crates and pots, and beat what lives there, to find the way down. The treasure is at the bottom, and the ladder you came by always takes you out.</p>
+  <p><b>Bring one gun from the ship:</b></p>
+  <div class="row" id="caveguns"></div>
+  <p class="small">This cave is a test, so nothing from it is saved.</p>
+</section>
+
+<section id="caveask" class="screen" hidden>
+  <h2>Climb out?</h2>
+  <p id="caveasktext"></p>
+  <div class="row"><button id="cavestay">Stay</button><button id="caveleave" class="big">Climb out</button></div>
+</section>
+
+<section id="cavepause" class="screen" hidden>
+  <h2>Paused</h2>
+  <div class="row"><button id="caveon" class="big">Continue</button><button id="cavequit">Give up</button></div>
+  <p class="small">If you give up down here, you leave the gold behind.</p>
+</section>
+
+<section id="caveover" class="screen" hidden>
+  <h2 id="caveend"></h2>
+  <p id="cavetext"></p>
+  <p id="cavecount"></p>
+  <p class="small" id="caveseed"></p>
+  <div class="row"><button id="caveagain" class="big">Go again</button><button id="cavehome">Title</button></div>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">

@@ -1,0 +1,99 @@
+// Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
+import * as FOOT from '../art/sprites/foot.js';
+import { hit, smoke } from '../art/sprites/effects.js';
+import { kegBlast34, powderKeg, swivelBall, grapePellet } from '../art/sprites/weapons.js';
+import { PALETTES, LEGEND } from '../art/palettes.js';
+import { createSpriteBank } from './sprites.js';
+import { pirateLook } from './foot-view.js';
+import { middle } from '../engine/walk.js';
+import { WALL } from '../engine/cavegen.js';
+
+const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2] }; // and which shard
+const DROPS = { gold: FOOT.coins, heart: FOOT.heart, powder: FOOT.powder };
+const color = c => PALETTES.sunny.colors[LEGEND[c]];
+
+export function createCaveRenderer(view, data) {
+  const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b;
+  let fx = [], time = 0;
+  const dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; // looks only
+
+  function events(s) {
+    for (const e of s.ev) {
+      const add = (k, sec, more) => fx.push({ k, x: e.x, y: e.y, at: time, sec, ...more });
+      if (e.k === 'arrive') fx = [];
+      else if (e.k === 'swing') add('slash', 0.15, { face: e.face });
+      else if (e.k === 'spark' || e.k === 'chip') add('hit', 0.2);
+      else if (e.k === 'blast') add('blast', 0.28);
+      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire') add('smoke', 0.4);
+      if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
+    }
+    s.ev.length = 0;
+    fx = fx.filter(f => time - f.at < f.sec);
+    if (fx.length > 80) fx = fx.slice(-80);
+  }
+
+  return function draw(s, dt) {
+    time += dt;
+    events(s);
+    const { map, me } = s, look = data.cave.look[s.level - 1], px = map.px;
+    const [cx, cy] = view.camera(map, me.x, me.y), sec = s.tick / hz;
+    const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
+    const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
+    const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || map.block[ty * map.w + tx] === WALL;
+    for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
+      const roll = dice(tx * 31 + ty * 57 + s.level * 7), isWall = wall(tx, ty), isFace = isWall && !wall(tx, ty + 1);
+      const spr = !isWall ? floor : isFace ? face : top;
+      put(spr, isWall ? (roll < 0.75 ? 0 : 1) : roll < 0.5 ? 0 : roll < 0.75 ? 1 : roll < 0.94 ? 2 : 3, tx * px, ty * px);
+      if (isFace && roll > 0.45 && roll < 0.55) put(FOOT.torch, Math.floor(time * 7 + tx) % 3, tx * px + 8, ty * px + 7);
+      if (!isWall && wall(tx, ty - 1)) { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(tx * px - cx, ty * px - cy, px, 3); } // the wall's shadow
+    }
+    const at = t => middle(map, t);
+    put(FOOT.ladderUp, 0, ...at(s.up));
+    if (s.way) put(s.way.falls ? FOOT.hole : FOOT.hatch, 0, ...at(s.way.t));
+    // What a snake or a skeleton is about to do, on the floor (CAVE-9).
+    b.save(); b.translate(-cx, -cy); b.strokeStyle = color('q'); b.globalAlpha = 0.45;
+    for (const f of s.foes) if (f.phase === 'warn') {
+      const F = data.cave.foes[f.kind], far = F.strike ? F.strike.speedPxPerSec * F.strike.sec : F.throws.rangePx * 1.5;
+      b.lineWidth = F.strike ? 10 : 5; b.beginPath(); b.moveTo(f.x, f.y); b.lineTo(f.x + f.dx * far, f.y + f.dy * far); b.stroke();
+    }
+    b.restore();
+    const shadow = (x, y, r) => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(x - cx) - r, Math.round(y - cy) - 1, r * 2, 3); };
+
+    // Everything that stands, from the back to the front.
+    const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
+    if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
+    for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
+    for (const f of s.foes) all.push({ y: f.y, draw: () => {
+      const slimy = f.kind === 'slime' || f.kind === 'slimelet', hop = slimy && f.phase === 'go' && f.awake ? Math.sin(Math.PI * Math.min(1, f.left / Math.round(data.cave.foes[f.kind].goSec * hz))) : 0;
+      const frame = f.kind === 'caveCrab' ? (f.phase === 'go' && f.awake ? Math.floor(sec * 9) % 2 : 0)
+        : slimy ? (hop > 0.3 ? 2 : f.phase === 'rest' && f.left < 9 ? 1 : 0)
+          : f.kind === 'snake' ? (f.phase === 'warn' ? 2 : f.phase === 'strike' ? 3 : f.awake ? Math.floor(sec * 6) % 2 : 0)
+            : f.phase === 'warn' ? 2 : f.awake ? Math.floor(sec * 5) % 2 : 0;
+      shadow(f.x, f.y + 2, f.r);
+      put(FOOT[f.kind], frame, f.x, f.y + 2 - hop * 7, f.face < 0, s.tick - f.hitAt < 5);
+      if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - 28; b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
+    } });
+    const [spr, flip] = pirateLook(FOOT, s.tick - me.swingAt < 12 ? me.swingFace : me.face);
+    const hurt = s.tick - me.hurtAt, blink = me.hurtAt > s.levelAt && hurt < data.cave.safeSec * hz;
+    all.push({ y: me.y, draw: () => {
+      shadow(me.x, me.y + 4, 6);
+      if (s.ending === 'dead') put(FOOT.pirateFlat, 0, me.x, me.y);
+      else if (!blink || Math.floor(hurt / 4) % 2 === 0) put(spr, me.moving ? Math.floor(sec * 8) % 4 : 0, me.x, me.y + 4, flip, blink && hurt < 5);
+    } });
+    all.sort((a, z) => a.y - z.y);
+    for (const o of all) o.draw();
+
+    for (const o of s.balls) if (o.mine) put(o.blast ? powderKeg : s.gun === 'swivel' ? swivelBall : grapePellet, 0, o.x, o.y - 4 - (o.blast ? 6 : 0));
+      else put(FOOT.bone, Math.floor(time * 10) % 2, o.x, o.y);
+    for (const f of fx) {
+      const t = time - f.at, k = t / f.sec, n = spr => Math.min(spr.frames.length - 1, Math.floor(k * spr.frames.length));
+      if (f.k === 'slash') {
+        const c = bank.get(FOOT.slash.frames[n(FOOT.slash)]);
+        b.save(); b.imageSmoothingEnabled = false; b.translate(Math.round(me.x - cx), Math.round(me.y - cy) - 3); b.rotate(Math.round(f.face / (Math.PI / 4)) * Math.PI / 4); b.drawImage(c, -24, -24); b.restore();
+      } else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
+      else { const spr = f.k === 'blast' ? kegBlast34 : f.k === 'hit' ? hit : smoke; put(spr, n(spr), f.x, f.y - 3); }
+    }
+    view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
+    view.show();
+  };
+}

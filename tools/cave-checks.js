@@ -1,0 +1,113 @@
+// The cave on foot (CAVE rules) in Chromium: from the title with real touches, both thumbs at once, the ladder's
+// question, the results, and that its buttons clear each other and the safe areas on small and large phones.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { newPage } from './browser-kit.js';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+export async function checkCave({ browser, base, ok, shotsDir }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  const mode = page => page.evaluate(() => window.__game.flow.mode);
+  const errors = (page, what) => ok(page.errors.length === 0 && page.remote.length === 0, `${what}: no page errors, nothing leaves the server${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
+  {
+    const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+    await page.goto(`${base}?seed=6`);
+    await page.waitForFunction(() => window.__game);
+    ok(await page.isHidden('#cavefire') && await page.isHidden('#cavedo') && await page.isHidden('#cavehud'), 'the title shows none of the cave\'s buttons');
+    const save = await page.evaluate(() => JSON.stringify(localStorage));
+    await page.tap('[data-cave]');
+    await page.waitForSelector('#cavestart:not([hidden])');
+    ok(await page.locator('.cavegun').count() === 3, 'three guns to choose from');
+    await page.tap('#caveback'); await page.waitForSelector('#title:not([hidden])');
+    await page.tap('[data-cave]'); await page.tap('[data-gun="grape"]');
+    await page.waitForSelector('#cavefire:not([hidden])');
+    ok(await page.evaluate(() => window.__game.cave.gun === 'grape' && window.__game.cave.level === 1), 'down on level 1 with the grapeshot');
+    // One thumb walks while the other fires.
+    const cdp = await context.newCDPSession(page), box = await page.locator('#cavefire').boundingBox();
+    const fire = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }, touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const from = await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; return { y: c.me.y, x: c.me.x, shots: c.shots }; });
+    await touch('touchStart', [{ x: 250, y: 200, id: 1 }]);
+    await touch('touchMove', [{ x: 250, y: 260, id: 1 }]);
+    await sleep(150);
+    await touch('touchStart', [{ x: 250, y: 260, id: 1 }, fire]);
+    await sleep(250);
+    const mid = await page.evaluate(() => ({ y: window.__game.cave.me.y, shots: window.__game.cave.shots, pad: window.__game.pad.active }));
+    ok(mid.y > from.y + 4 && mid.pad, `the pad walks (${from.y.toFixed(0)} to ${mid.y.toFixed(0)})`);
+    ok(mid.shots < from.shots, 'and Fire works with the other thumb down');
+    await touch('touchEnd', []);
+    await sleep(80);
+    const still = await page.evaluate(() => [window.__game.cave.me.x, window.__game.cave.me.y, window.__game.cave.shots]);
+    await sleep(700);
+    ok(JSON.stringify(await page.evaluate(() => [window.__game.cave.me.x, window.__game.cave.me.y, window.__game.cave.shots])) === JSON.stringify(still), 'thumbs up: it stands still and stops firing');
+    // By keyboard.
+    await page.keyboard.down('ArrowRight'); await sleep(60); await page.keyboard.up('ArrowRight'); await page.keyboard.press('Space'); await sleep(80);
+    ok(await page.evaluate(n => window.__game.cave.shots === n - 1, still[2]), 'Space fires too');
+    // The ladder asks before it ends the trip.
+    const toLadder = () => page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.me.x = (c.up % c.map.w + 0.5) * 16; c.me.y = (Math.floor(c.up / c.map.w) + 0.5) * 16; });
+    await page.evaluate(() => { window.__game.cave.gold = 42; });
+    await toLadder(); await page.waitForSelector('#cavedo:not([hidden])');
+    ok(await page.textContent('#cavedo') === 'Leave the cave', 'at the ladder its button shows');
+    await page.tap('#cavedo'); await page.waitForSelector('#caveask:not([hidden])');
+    ok((await page.textContent('#caveasktext')).includes('42 gold') && await page.isHidden('#cavefire'), 'it asks first');
+    await page.tap('#cavestay'); await page.waitForSelector('#caveask', { state: 'hidden' });
+    ok(await mode(page) === 'cave', 'Stay goes on');
+    // A way down, by its button.
+    await page.evaluate(() => { const c = window.__game.cave; c.way = { t: c.up + c.map.w, falls: 0 }; c.me.y = (Math.floor(c.up / c.map.w) + 1.5) * 16; });
+    await page.waitForFunction(() => document.getElementById('cavedo').textContent === 'Climb down' && !document.getElementById('cavedo').hidden);
+    await page.tap('#cavedo');
+    await page.waitForFunction(() => window.__game.cave.level === 2);
+    ok(true, 'Climb down goes to level 2');
+    await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])');
+    const t = await page.evaluate(() => window.__game.cave.tick); await sleep(300);
+    ok(await page.evaluate(() => window.__game.cave.tick) === t, 'paused: nothing moves');
+    await page.tap('#caveon'); await page.waitForSelector('#cavepause', { state: 'hidden' });
+    await toLadder(); await page.waitForSelector('#cavedo:not([hidden])'); await page.tap('#cavedo'); await page.tap('#caveleave');
+    await page.waitForSelector('#caveover:not([hidden])');
+    ok(/42 gold/.test(await page.textContent('#cavetext')), 'the results say what came up');
+    ok(await page.evaluate(() => JSON.stringify(localStorage)) === save, 'nothing was saved');
+    await page.tap('#caveagain'); await page.waitForSelector('#cavefire:not([hidden])');
+    ok(await page.evaluate(() => window.__game.cave.level === 1 && window.__game.cave.gold === 0), 'Go again starts afresh');
+    await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
+    await page.tap('#cavehome'); await page.waitForSelector('#title:not([hidden])');
+    // The sea still works after it.
+    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.tick > 20);
+    ok(await page.isHidden('#cavehud') && await page.isHidden('#cavefire') && await page.isVisible('#hud'), 'and then the sea, with its own HUD');
+    errors(page, 'the cave');
+    await context.close();
+  }
+  // Every button in reach and clear of the others, inside the safe areas.
+  for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    await page.goto(`${base}?cave=3&seed=5`);
+    await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
+    await page.waitForFunction(() => window.__game.cave);
+    await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.me.y -= 16; c.gold = 1234; });
+    await page.waitForSelector('#cavedo:not([hidden])');
+    const bad = await page.evaluate(([side, low]) => {
+      const out = [], els = ['cavefire', 'cavedo', 'pausebtn', 'cavesay'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).concat([['bars', document.querySelector('#cavehud .bars').getBoundingClientRect()], ['chips', document.querySelector('#cavehud .readout').getBoundingClientRect()]]);
+      for (const [id, r] of els) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < -0.5 || r.bottom > innerHeight - low + 0.5 || !r.width) out.push(`${id} outside`);
+      for (const [id, r] of els.slice(0, 3)) if (r.width < 44 || r.height < 44) out.push(`${id} too small`);
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i][1], b = els[j][1]; if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${els[i][0]} over ${els[j][0]}`); }
+      return out;
+    }, [side, low]);
+    ok(!bad.length, `${w} x ${h}: buttons in reach, none over another ${bad.join(', ')}`);
+    for (const [id, open] of [['cavestart', 'caveStart'], ['caveask', 'caveAsk'], ['cavepause', 'cavePaused'], ['caveover', 'caveOver']]) {
+      await page.evaluate(m => { window.__game.flow.mode = m; }, open);
+      await page.waitForSelector(`#${id}:not([hidden])`);
+      const cut = await page.evaluate(([id, side, low]) => [...document.querySelectorAll(`#${id} button, #${id} p, #${id} h2`)].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight - low || r.left < side || r.right > innerWidth - side); }).map(e => e.id || e.textContent.slice(0, 20)), [id, side, low]);
+      ok(!cut.length, `${w} x ${h}: ${id} fits ${cut.join(', ')}`);
+    }
+    errors(page, `${w} x ${h}`);
+    await context.close();
+  }
+  // The bot plays it in the page, on every look.
+  for (const level of [1, 3, 5]) {
+    const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+    await page.goto(`${base}?cave=${level}&seed=${level}&auto=1&god=1&debug=1`);
+    await page.waitForFunction(() => window.__game.cave && window.__game.cave.tick > 240);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `cave-${level}.png`) });
+    ok(await page.evaluate(() => window.__game.stats.fps) > 20, `level ${level} by itself: ${await page.evaluate(() => window.__game.stats.fps)} fps`);
+    errors(page, `level ${level}`);
+    await context.close();
+  }
+}

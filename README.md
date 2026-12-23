@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.7: boss treasure (2026-12-23)
+- **Whirlpool bosses now pay out where you can see it.** Gold, a chest and gems burst out where the boss sank, and a banner says what you won.
+- **A calm moment after the fight:** 6 seconds after a win, 3 after a loss, with a countdown before you go back to sea. Nothing can hurt you in it.
+- **On leg 1 the whirlpool comes between 1:00 and 4:30.** It used to come between 1:00 and 3:30.
+
 ### 0.4.6: playtest mode (2026-12-23)
 - For testing: tap the **version number** in the corner of the title. Turn on "Can't sink" or "Unlimited money", or start at any leg or at Fort Barnacle.
 - It plays on a copy of your save. Your real doubloons and ships don't change, and nothing you do is kept.

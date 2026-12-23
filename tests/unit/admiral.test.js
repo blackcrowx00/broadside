@@ -53,7 +53,7 @@ test('ADM-1 WHIRL-10 it is drawn from leg 2 on, never on leg 1, and next once th
   for (let seed = 1; seed <= 30; seed++) { assert.equal(drawn(1, seed), 'kraken'); seen.add(drawn(2, seed)); }
   assert.deepEqual([...seen].sort(), ['ghostAdmiral', 'kraken']);
   for (let seed = 1; seed <= 20; seed++) { // a whole first leg's fight, then leg 2
-    const s = createRun(data(d => { d.whirl.fromSec = 1; d.whirl.toSec = 2; }), { seed });
+    const s = createRun(data(d => { d.whirl.fromSec = 1; d.whirl.toSec = [2, 2, 2]; }), { seed });
     while (!s.whirl.open) step(s, IDLE);
     s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); s.arena.sunk = true; step(s, IDLE);
     s.mode = 'port'; s.shop = { offers: [], locked: [] }; step(s, { cmd: 'castOff' });
@@ -191,7 +191,7 @@ test('ADM-9 WHIRL-11 bossHp times hpMult; sinking it wins, boats and all', () =>
     assert.equal(s.arena.maxHp, W.bossHp[leg - 1] * K.hpMult); assert.equal(s.foes.hp[i], s.arena.maxHp);
     until(s, () => s.foes.n > 1);
     s.foes.hp[boss(s)] = 0; step(s, IDLE);
-    assert.equal(s.arena, null); assert.equal(s.whirls[0].result, 'win'); assert.equal(s.foes.n, 0);
+    assert.ok(s.arena.over); assert.equal(s.whirls[0].result, 'win'); assert.equal(s.foes.n, 0);
   }
 });
 
@@ -222,7 +222,7 @@ test('WHIRL-14 WHIRL-15 no warning is left on the water once the arena is gone, 
   for (const won of [true, false]) {
     const s = strike(0); assert.ok(s.warns.length > 0);
     if (won) s.arena.sunk = true; else s.ship.hull = 0.001, s.warns.forEach(w => { w.dmg = 1e6; }), put(s, 0, 0);
-    until(s, () => !s.arena);
+    until(s, () => !s.arena, q => (q.mode === 'chest' ? { cmd: 'closeChest' } : q.mode === 'levelUp' ? { cmd: 'pick', arg: 0 } : IDLE));
     assert.equal(s.warns.length, 0, won ? 'won' : 'lost');
   }
 });

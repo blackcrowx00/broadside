@@ -3,7 +3,7 @@
 export const whirl = {
   enabled: true,         // WHIRL-1: the data switch
   fromSec: 60,           // WHIRL-1: it opens at a drawn leg time between these
-  toSec: 180,
+  toSec: [240, 180, 180], // by leg (the owner, 2026-12-23: on leg 1, from 1:00 until the leg ends at 4:30)
   distPx: 140,           // WHIRL-2: how far from the ship
   openSec: 30,           // WHIRL-3
   pullPx: 120,           // WHIRL-4 to WHIRL-6: its reach
@@ -16,6 +16,9 @@ export const whirl = {
   bossGems: 5,           // WHIRL-14: large gems
   bossGold: 30,
   bossChests: 1,
+  winSec: 6,             // WHIRL-20: the calm after a fight, with the loot, before the sea comes back
+  loseSec: 3,
+  lootWaitSec: 1,        // WHIRL-14: how long the loot lies where the boss sank
   clearPx: 80,           // WHIRL-17
   safeSec: 2,
 };

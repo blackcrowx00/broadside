@@ -587,7 +587,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 
 #### On the sea
 
-- **WHIRL-1** One whirlpool opens on each leg, at a time drawn between `whirl.fromSec` (60) and `whirl.toSec` (180) on the leg timer.
+- **WHIRL-1** One whirlpool opens on each leg, at a time drawn between `whirl.fromSec` (60) and `whirl.toSec` for the leg (240, 180, 180) on the leg timer. So on leg 1 it comes between 1:00 and 4:30, when the leg ends, and never in the first minute (the owner, 2026-12-23).
 - **WHIRL-2** It opens `whirl.distPx` (140) from the ship in a drawn direction, moved clear of rocks and islands as in TERR-6. It doesn't move. A message and an edge arrow (as for the Port Buoy, STORM-8) show where it is.
 - **WHIRL-3** It stays open `whirl.openSec` (30) play seconds, or until the ship falls in. If the Storm Front or the last boss arrives first, it closes then.
 - **WHIRL-4** Gems, coins, health packs, crates and chests within `whirl.pullPx` (120) of its middle are drawn in and swallowed. It keeps each one: this is the **hoard**. A chest it pulls does not drift to the ship (CHEST-5).
@@ -610,12 +610,13 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 
 #### Winning, losing and going back
 
-- **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and the BOSS rules are for the last boss only. The ship gets the whole hoard, which flies straight to it (a crate in it counts as opened, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold and `whirl.bossChests` (1) chest. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
+- **WHIRL-14** **Win:** the boss sinks. This does not win the run: RUN-5 and the BOSS rules are for the last boss only. The ship gets the whole hoard (a crate in it comes as a health pack, HEAL-5), `whirl.bossGems` (5) large gems, `whirl.bossGold` (30) gold in coins, which counts as earned at sea (GOLD-2), and `whirl.bossChests` (1) chest. It all bursts out where the boss sank, lies there `whirl.lootWaitSec` (1), then flies to the ship. A banner says what was won. Chests follow the usual rules, so they can evolve a weapon from leg 2 (EVO-2). If the boss and the ship reach 0 on the same tick, it is a win.
 - **WHIRL-15** **Lose:** hull reaches 0 in the arena, or time runs out. The run does not end (an exception to RUN-6). The hoard is gone, and the boss gives nothing.
-- **WHIRL-16** Either way, the ship comes back up where it fell in, with the hull it had when it fell in. After a win, repairs from the loot (the hoard, the chest and any level-up) are added to that. So a loss costs only the hoard, and a win never leaves you worse off.
+- **WHIRL-16** Either way, the ship has the hull it had when it fell in as soon as the fight ends, and comes back up where it fell in. After a win, repairs from the loot (the hoard, the chest and any level-up) are added to that. So a loss costs only the hoard, and a win never leaves you worse off.
 - **WHIRL-17** Coming back up, the whirlpool is gone, foes within `whirl.clearPx` (80) are pushed out to that distance, and nothing can hurt the ship for `whirl.safeSec` (2). A Crab Nest stays on its island. Then the sea carries on.
 - **WHIRL-18** Quit run in the arena ends the run as usual (RUN-7).
 - **WHIRL-19** Time, place and boss come from their own random stream, **whirl**, made like the others (DET-3), so adding whirlpools doesn't change what the other streams give (DET-4).
+- **WHIRL-20** **The calm after a fight** (the owner, 2026-12-23): the ship stays in the arena `whirl.winSec` (6) play seconds after a win or `whirl.loseSec` (3) after a loss. The foes, shots and red water are gone, nothing can hurt it, and the sea still waits (WHIRL-9). The words count down: "Back to sea in 6". It never ends before all the loot is aboard and every chest and level-up from it is done.
 
 #### The first boss: the Kraken
 
@@ -664,7 +665,7 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-1** Tapping the version number on the title opens the Playtest screen. It can't be opened during a run.
 - **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 75 seconds).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port).
-- **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was.
+- **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 
@@ -721,7 +722,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `terrain.island.radiiPx` | [24, 40] | `web/data/terrain.js` |
 | `whirl.enabled` | true | `web/data/whirl.js` |
 | `whirl.fromSec` | 60 | `web/data/whirl.js` |
-| `whirl.toSec` | 180 | `web/data/whirl.js` |
+| `whirl.toSec` (by leg) | 240, 180, 180 | `web/data/whirl.js` |
+| `whirl.winSec` | 6 | `web/data/whirl.js` |
+| `whirl.loseSec` | 3 | `web/data/whirl.js` |
+| `whirl.lootWaitSec` | 1 | `web/data/whirl.js` |
 | `whirl.distPx` | 140 | `web/data/whirl.js` |
 | `whirl.openSec` | 30 | `web/data/whirl.js` |
 | `whirl.pullPx` | 120 | `web/data/whirl.js` |

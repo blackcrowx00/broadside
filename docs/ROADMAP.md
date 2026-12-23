@@ -126,9 +126,10 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.4.4 The Ghost Admiral, the second whirlpool boss (ADM rules; branch `agent/skua/ghost-admiral`). `?leg=2&whirl=0&whirlboss=ghostAdmiral` starts a test run with it.
 - [x] 0.4.5 Schooner, Bomb Ketch and ship levels (HULL-7, HULL-8 and SHIP rules; branch `agent/skua/schooner-ketch-levels`). `?hull=schooner:5` starts a test run at ship level 5.
 - [x] 0.4.6 Playtest mode (TEST rules; branch `agent/tern/playtest-mode`): tap the version number on the title.
-- [ ] 0.4.7 Junkyard Raft, Turtle Ship and more Shipyard ranks.
-- [ ] 0.4.8 Bounty Captain, and Fittings (parts swapped before a run).
-- [ ] 0.4.9 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
+- [x] 0.4.7 Boss treasure and the calm after a whirlpool fight (WHIRL-14, WHIRL-20), and leg 1's whirlpool from 1:00 to 4:30 (the owner's playtest; branch `agent/tern/boss-treasure`).
+- [ ] 0.4.8 Junkyard Raft, Turtle Ship and more Shipyard ranks.
+- [ ] 0.4.9 Bounty Captain, and Fittings (parts swapped before a run).
+- [ ] 0.4.10 Crowds push big ships less (the owner said yes, 2026-12-22), then the Galleon and Flying Dutchman, and Sailing badges (extra looks only; today's paint stays free, so LOOK-3 needs a line).
 - [ ] 0.5.0 A balance pass over all of it.
 
 ## Later phases (from the Lab build plan)

@@ -5,7 +5,7 @@ import { rand } from './rng.js';
 import { buildGrid } from './grid.js';
 import { hullBase } from './hulls.js';
 import { refreshTerrain, clearAway, pushOut, solidAt } from './terrain.js';
-import { emit, EV, MOVE, SPIRAL, tickHz, seaPools, SEA_POOLS, removeAt, spawnFoe, stopShip, dropGem, dropCoin, dropPack, dropChest, dropCrate, earn } from './sim.js'; // used only when called
+import { emit, EV, MOVE, SPIRAL, tickHz, seaPools, SEA_POOLS, removeAt, spawnFoe, stopShip, dropGem, dropCoin, dropPack, dropChest, dropCrate } from './sim.js'; // used only when called
 import { updateWarnings } from './attacks.js';
 import { startKraken, updateKraken } from './kraken.js';
 import { startAdmiral, updateAdmiral } from './admiral.js';
@@ -18,7 +18,7 @@ export function planWhirl(s) {
   const w = s.data.whirl;
   s.whirl = null;
   if (!w.enabled || !s.waves) return;
-  const r = s.rng.whirl, drawn = ticksOf(s, w.fromSec + rand(r) * (w.toSec - w.fromSec)), at = s.whirlSec == null ? drawn : ticksOf(s, s.whirlSec), a = rand(r) * 2 * Math.PI;
+  const r = s.rng.whirl, drawn = ticksOf(s, w.fromSec + rand(r) * (w.toSec[s.leg - 1] - w.fromSec)), at = s.whirlSec == null ? drawn : ticksOf(s, s.whirlSec), a = rand(r) * 2 * Math.PI;
   // WHIRL-10: a boss this leg allows, not one already met while another is left.
   const may = Object.keys(s.data.whirlBosses).filter(id => s.data.whirlBosses[id].firstLeg <= s.leg);
   const fresh = may.filter(id => !s.whirlsMet.includes(id)), from = fresh.length ? fresh : may;
@@ -136,7 +136,7 @@ export function enterArena(s) {
   s.terrain = { leg: -1, cx: 0, cy: 0, x0: 0, y0: 0, w: 0, cellPx: d.terrain.cellPx, grid: [], all: [] };
   s.warns = []; s.inks = [];
   p.x = w.x - d.arena.startPx; p.y = w.y; p.vx = 0; p.vy = 0; p.heading = 0; p.against = 0;
-  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.leg - 1] * d.whirlBosses[w.boss].hpMult, ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null };
+  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.leg - 1] * d.whirlBosses[w.boss].hpMult, ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null, over: null };
   s.arena.uid = spawnFoe(s, w.boss, w.x, w.y);
   s.foes.hp[0] = s.arena.maxHp; // WHIRL-11
   s.foes.dmg[0] *= s.defs[s.typeIndex[w.boss]].damageMult[s.leg - 1];
@@ -163,6 +163,7 @@ export function keepIn(s, x, y, r) {
 }
 
 export function updateArena(s) {
+  if (s.arena.over) return; // WHIRL-20
   s.arena.ticks++;
   MINDS[s.arena.boss].update(s);
   updateWarnings(s);
@@ -173,18 +174,38 @@ export const arenaLeft = s => Math.max(0, s.data.whirl.fightSec - s.arena.ticks 
 
 // WHIRL-13 to WHIRL-16: how the fight stands: 'win', 'loss' or null (it goes on). Sinking the boss counts first.
 export function arenaResult(s) {
+  if (s.arena.over) return null;
   if (s.arena.sunk) return 'win';
   return (s.ship.hull <= 0 && !s.god) || s.arena.ticks >= ticksOf(s, s.data.whirl.fightSec) ? 'loss' : null;
 }
 
-export function leaveArena(s, result) {
+// WHIRL-20: the fight is over, but the ship stays in the arena a moment longer: nothing there can hurt
+// it, a win's loot comes to it, and the sea still waits.
+export function endFight(s, result) {
+  const A = s.arena, p = s.ship, w = s.data.whirl;
+  s.whirls.push({ leg: s.leg, boss: A.boss, result, ticks: A.ticks });
+  p.hull = Math.min(p.maxHull, A.hull); // WHIRL-16
+  for (const name of ['foes', 'foeShots', 'bombs', 'harpoons', 'boarders']) s[name].n = 0;
+  s.warns = []; s.inks = [];
+  A.mind.phase = 'over';
+  A.over = { result, left: ticksOf(s, result === 'win' ? w.winSec : w.loseSec), wait: ticksOf(s, w.lootWaitSec) };
+  if (result === 'win') reward(s, A.hoard, A.sunk.x ?? A.x, A.sunk.y ?? A.y);
+}
+
+// One tick of that moment; true when it is time to go. Never before all the loot is aboard and opened.
+export function calmOver(s) {
+  const o = s.arena.over, loot = [s.gems, s.coins, s.packs, s.chests];
+  if (o.wait > 0 && --o.wait === 0) for (const pool of loot) pool.pull.fill(1, 0, pool.n);
+  if (o.left > 0) o.left--;
+  return o.left === 0 && loot.every(q => q.n === 0) && !s.reveals.length && !(s.pendingLevels > 0);
+}
+
+export function leaveArena(s) {
   const A = s.arena, p = s.ship, d = s.data, f = A.sea.foes, away = s.tick - A.sea.tick;
   for (const name of SEA_POOLS) s[name] = A.sea[name];
   s.phase = 'waves';
   s.arena = null; s.warns = []; s.inks = [];
-  s.whirls.push({ leg: s.leg, boss: A.boss, result, ticks: A.ticks });
   p.x = A.sea.x; p.y = A.sea.y; p.heading = A.sea.heading; p.vx = 0; p.vy = 0; p.against = 0;
-  p.hull = Math.min(p.maxHull, A.hull); // WHIRL-16
   s.terrain = null;
   refreshTerrain(s);
   // The sea's clocks that run on s.tick waited too.
@@ -203,35 +224,25 @@ export function leaveArena(s, result) {
     [f.x[i], f.y[i]] = clearAway(s, p.x + Math.cos(a) * d.whirl.clearPx, p.y + Math.sin(a) * d.whirl.clearPx, f.r[i]);
   }
   buildGrid(s.grid, f.x, f.y, f.r, f.n);
-  if (result === 'win') reward(s, A.hoard);
   emit(s, EV.WHIRL_OUT, p.x, p.y);
 }
 
 function shift(pool, names, by) { for (const k of names) for (let i = 0; i < pool.n; i++) pool[k][i] += by; }
 
-// WHIRL-14: the hoard and the boss's own loot come up round the ship and fly straight to it.
-function reward(s, h) {
-  const d = s.data, p = s.ship, W = d.whirl;
+// WHIRL-14: the hoard and the boss's own loot burst out where it sank, then fly to the ship. The
+// arena's own pools were empty, so everything fits.
+function reward(s, h, bx, by) {
+  const d = s.data, W = d.whirl;
   let k = 0;
-  const give = (pool, put) => { // a full pool still gives: one makes room by joining its neighbour (XP-3)
-    const a = k * SPIRAL, r = 16 + 5 * Math.sqrt(k++), n = pool.n;
-    const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-    put(x, y);
-    let at = n;
-    if (pool.n === n) { // full: the one it joined flies in instead
-      let bd = Infinity;
-      for (let i = 0; i < n; i++) { const e = Math.hypot(pool.x[i] - x, pool.y[i] - y); if (e < bd) { bd = e; at = i; } }
-    }
-    pool.pull[at] = 1;
-  };
-  // At most this many of each fly in; the values are shared out over them, so nothing is lost.
+  const spot = () => { const a = k * SPIRAL, r = 8 + 5 * Math.sqrt(k++); return keepIn(s, bx + Math.cos(a) * r, by + Math.sin(a) * r, 8); };
+  // At most this many of each; the values are shared out over them, so nothing is lost.
   const heap = (list, most) => { const out = []; list.forEach((v, i) => { out[i % most] = (out[i % most] || 0) + v; }); return out; };
-  for (const v of heap(h.gems, 60)) give(s.gems, (x, y) => dropGem(s, x, y, v));
-  for (let i = 0; i < W.bossGems; i++) give(s.gems, (x, y) => dropGem(s, x, y, d.gems.value.large));
-  for (const v of heap(h.coins, 40)) give(s.coins, (x, y) => dropCoin(s, x, y, v));
-  for (let i = 0; i < h.packs + h.crates; i++) give(s.packs, (x, y) => dropPack(s, x, y));
-  for (let i = 0; i < h.chests + W.bossChests; i++) give(s.chests, (x, y) => dropChest(s, x, y));
-  earn(s, W.bossGold);
+  for (let i = 0; i < h.chests + W.bossChests; i++) dropChest(s, ...spot());
+  for (let i = 0; i < W.bossGems; i++) dropGem(s, ...spot(), d.gems.value.large);
+  for (const v of heap(Array(W.bossGold).fill(1), 6)) dropCoin(s, ...spot(), v);
+  for (let i = 0; i < h.packs + h.crates; i++) dropPack(s, ...spot());
+  for (const v of heap(h.gems, 60)) dropGem(s, ...spot(), v);
+  for (const v of heap(h.coins, 40)) dropCoin(s, ...spot(), v);
 }
 
 // For the run's fingerprint (DET-2).
@@ -239,5 +250,5 @@ export function mixWhirl(s, mix) {
   mix(s.rng.whirl.s); mix(s.whirls.length); mix(s.safeUntil);
   const w = s.whirl, A = s.arena;
   if (w) for (const v of [w.open ? 1 : 0, w.at, w.x, w.y, w.hoard.gems.length, w.hoard.coins.length]) mix(v);
-  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets, A.mind.strikes || 0, A.mind.a || 0]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
+  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets, A.mind.strikes || 0, A.mind.a || 0, A.over ? A.over.left : -1]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
 }

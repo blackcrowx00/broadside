@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner's playtest: boss treasure, 0.4.7)
+- **A won whirlpool's treasure appears in the arena, with a calm before the sea comes back** (WHIRL-14, WHIRL-20). The owner saw no reward and wanted a pause to get ready. The reward was there, but it flew in during the first moments back among the foes. The amounts are unchanged: runs already earn more doubloons than planned.
+- **Leg 1's whirlpool opens from 1:00 to 4:00, so it is over by 4:30** (was 1:00 to 3:00). The owner's window. They saw one at about 0:10; the rules never allowed that and 4,000 seeds show none before 1:00, so it isn't explained yet.
+- For the balance pass: with the Sloop on leg 1 the bot beats the Kraken 48% of the time at 1:00, 58% at 1:30, 70% at 2:00 and 82% at 3:00 (40 runs each). Opening later is the easy way to make it kinder.
+
 ## 2026-12-23 (the owner and Corvin: playtest mode, 0.4.6)
 - **A playtest mode with "can't sink" and "unlimited money"** (the owner asked for it, to test the whole game). Choosing the starting leg came along, as the later legs are the slowest to reach.
 - **It opens from the version number, not a button of its own.** Reason: the owner can find it on the phone, where there is no address bar, and the family won't press it by accident.

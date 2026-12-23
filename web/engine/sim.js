@@ -30,7 +30,7 @@ import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway 
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
 import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
-import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, keepIn, updateArena, arenaResult, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
+import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, keepIn, updateArena, arenaResult, endFight, calmOver, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult, updateWarnings } from './attacks.js';
 import { admiralHarmless, admiralRushing } from './admiral.js';
 import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
@@ -1385,7 +1385,7 @@ function removeSunk(s) {
     emit(s, EV.SINK, x, y, 0, f.type[i]);
     const b = solidAt(s, x, y, 0); // TERR-8: sunk over land (a nest, a gull), it leaves its drops on the shore nearest the ship
     if (b) { const dx = s.ship.x - b.x, dy = s.ship.y - b.y, k = (b.r + s.data.terrain.dropOutPx) / (Math.hypot(dx, dy) || 1); x = b.x + dx * k; y = b.y + dy * k; }
-    if (def.whirl) { if (def.whirlHead) s.arena.sunk = true; } // WHIRL-14: this doesn't win the run
+    if (def.whirl) { if (def.whirlHead) s.arena.sunk = { x, y }; } // WHIRL-14: this doesn't win the run
     else if (def.boss) s.bossSunk = true; // RUN-5
     if (def.gem) dropGem(s, x, y, d.gems.value[def.gem]);
     if (f.mv[i] === MOVE.thief && f.aux[i] > 0) dropGem(s, x, y, f.aux[i]); // FOE-19: what it stole, back in one gem
@@ -1795,8 +1795,12 @@ export function step(s, input) {
   pickups(s);
   levelUps(s);
   const d = s.data;
-  if (!sea) { const r = arenaResult(s); if (r) leaveArena(s, r); return; } // WHIRL-14, WHIRL-15: never the end of the run
-  if (s.ship.hull <= 0 && !s.god) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
+  if (!sea) { // WHIRL-14, WHIRL-15: never the end of the run
+    const r = arenaResult(s);
+    if (r) endFight(s, r);
+    if (!s.arena.over) return;
+    if (!r && calmOver(s)) { leaveArena(s); return; } // WHIRL-20; else its loot's chests and level-ups show below
+  } else if (s.ship.hull <= 0 && !s.god) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
   if (s.phase === 'waves' && s.legTick >= Math.round(d.leg.durationSec * tickHz(s))) {

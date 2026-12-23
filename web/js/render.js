@@ -13,7 +13,7 @@ import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
 import { bountyIndex } from '../engine/bounty.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
-import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
+import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
@@ -113,7 +113,7 @@ export function createRenderer(canvas, data) {
   let ship = null, dressed = '';
   const lookNow = createLookWatch(data);
   function dress(hull, paint) {
-    const key = `${hull}:${paint.sail}:${paint.trim}`;
+    const key = paintKey(hull, paint);
     if (key === dressed) return;
     dressed = key;
     ship = dressShip(hull, paint);

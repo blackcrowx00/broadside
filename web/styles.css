@@ -361,6 +361,8 @@ canvas[hidden] { display: none !important; }
 #hullcards .pips { display: flex; gap: 3px; padding-top: 2px; }
 #hullcards .pip { width: 9px; height: 9px; border: 2px solid var(--ink); background: var(--sail-s); }
 #hullcards .pip.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-l); }
+#hullcards .badge { display: block; width: 69px; height: 8px; margin-top: 3px; box-sizing: border-box; border: 2px solid var(--ink); background: var(--sail-s); }
+#hullcards .badge .fill { display: block; height: 100%; background: var(--green-d); }
 #hullcards .cost { font-size: 12px; font-weight: 800; color: var(--green-d); }
 #hullcards .acts { grid-column: 1 / -1; align-self: end; justify-self: stretch; display: flex; gap: 6px; }
 #hullcards .buy, #hullcards .level { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 14px; border-width: 2px; }
@@ -377,6 +379,13 @@ canvas[hidden] { display: none !important; }
   padding: 0 1px; font-size: 11px; line-height: 1.1; border-width: 2px;
 }
 .swatch .dye { width: 30px; height: 16px; border: 2px solid var(--ink); }
+#paints .look { position: relative; }
+#paints .look.on span:last-child::before { position: absolute; left: 4px; top: 3px; font-size: 13px; }
+#paints .look canvas { height: 18px; image-rendering: pixelated; image-rendering: crisp-edges; }
+#patternpaint .look canvas { border: 2px solid var(--ink); height: 16px; }
+#paints .look.locked { background: var(--sail-s); }
+#paints .look.locked canvas { opacity: .35; }
+#badgehint { max-width: none; margin: 0; }
 #paints .swatch.on { background: var(--gold-l); box-shadow: inset 0 0 0 3px var(--gold-d); }
 .swatch.on span:last-child::before { content: "\2713 "; }
 #shipsask { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 110px; }

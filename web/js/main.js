@@ -301,13 +301,14 @@ function botInPort() {
 // --- The run's end: bank the doubloons (not for a test run), then show the results (RUN-8, RUN-9) ---
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
-  const { results: r, save: s, banked, saved } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
+  const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
   save = s;
   const t = resultText(DATA, r, s, banked, saved);
   coinLine = () => resultText(DATA, r, save, banked, saved).doubloons;
   $('overtitle').textContent = t.title;
   $('overtext').textContent = t.line;
   $('overgold').textContent = t.gold;
+  $('overbadge').textContent = badge; $('overbadge').hidden = !badge; // BDG-6
   $('overcoins').textContent = t.doubloons;
   $('overseed').textContent = t.seed;
   const body = $('overdmg').querySelector('tbody');

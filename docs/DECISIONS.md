@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (Corvin: Sailing badges, 0.4.11)
+- **A badge counts minutes at sea, not runs.** Reason: the owner asked for about 15 to 25 runs a bar; with runs, quitting at once would fill it. 240 minutes is about 20 runs of 12 minutes.
+- **Each ship earns one flag of its own (at 100 minutes) and one sail pattern of its own (at 240),** and they go on any ship. Reason: a reason to sail every ship, and something to show within the first 8 or so runs.
+- **They take the trim colour from the paint and nothing in the paint is locked.** Reason: the owner, "all of today's paint stays free".
+- **`paint.flag` and `paint.pattern` are the one place for such looks.** Captain levels can hand out more flags and sails through them.
+
 ## 2026-12-23 (Corvin: Galleon, Flying Dutchman and crowd pushes, 0.4.10)
 - **Sailing badges move to 0.4.11.** Reason: two ships and a crowd rule are enough for one review.
 - **How much less a crowd pushes:** Bomb Ketch 30%, Frigate 50%, Turtle Ship 60%, Galleon 75%. Reason: bigger ship, smaller push. It helps the Frigate, which the 0.5.0 balance pass has to take into account.

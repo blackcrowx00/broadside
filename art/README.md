@@ -114,7 +114,9 @@ There are 57 slots. The three palettes (`sunny`, `moonlit`, `dusk`) give one col
 | | `turtleShip` | 52×52 | 16 × 3, + parts |
 | | `galleon` | 60×60 | 16 × 3, + parts |
 | | `flyingDutchman` | 48×48 | 16 × 3, + parts |
-| | `PART_ORDER`, `SAIL_DYES`, `TRIM_DYES` | | data for upgrades and colours |
+| | `mast` (on every ship) | | where a badge's flag flies from, for each direction |
+| `flags.js` | `skull`, `patchwork`, `swords`, `cross`, `bars`, `fireball`, `scales`, `crown`, `wisp` | 10×9 | 3 (waving); they fly to the right, mirror for left |
+| `player.js` | `PART_ORDER`, `SAIL_DYES`, `TRIM_DYES` | | data for upgrades and colours |
 | `enemies.js` | `rowboat` | 24×24 | 3 (oars) |
 | | `fireShip` | 32×32 | 3 (flames flicker) |
 | | `serpent` | 32×32 | 4 (coils roll) |

@@ -308,7 +308,13 @@ async function walkShips(page, lookAt) {
     for (let n = 1; n <= cards; n++) {
       const at = `#hullcards .hullcard:nth-child(${n})`;
       await page.$eval(at, e => e.scrollIntoView({ block: 'nearest', inline: 'center' }));
-      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#paints', '#shipsask', at]);
+      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#sailpaint', '#trimpaint', '#shipsask', at]);
+    }
+    // The badges' flags and patterns are further down (BDG-3): scrolled to, all of the paint is in view at once.
+    if (await page.isVisible('#paints')) {
+      await page.$eval('#ships', e => { e.scrollTop = e.scrollHeight; });
+      await lookAt(`${where}, badges`, ['#paints', '#badgehint']);
+      await page.$eval('#ships', e => { e.scrollTop = 0; });
     }
     const out = await page.$$eval('#hullcards .hullcard', cs => cs.flatMap(c => [...c.children].filter(e => e.offsetParent && e.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom - 3).map(e => e.textContent)));
     assert.deepEqual(out, [], `${where}: spills out of its card`);

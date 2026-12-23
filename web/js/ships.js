@@ -1,6 +1,7 @@
 // The Ships screen's words (HULL-1, HULL-2, LOOK-3), kept pure so Node tests
 // them. The screen itself is ships-ui.js; the rules are in web/engine/hulls.js.
 import { coins } from './shipyard.js';
+import { isBadgeLook, looksOf, lockedWords } from './badges.js';
 import { hullBonus, startingWeapons, topLevel } from '../engine/hulls.js';
 
 // A hull's stats in plain words at its level (SHIP-3), one short line each, set against the other hulls.
@@ -44,9 +45,11 @@ export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coin
 // What just happened; `r` is what changeShips returned.
 export function shipsMessage(data, cmd, id, r) {
   if (r.error === 'notSaved') return `Couldn't save: phone storage is full or blocked. ${cmd === 'buy' || cmd === 'level' ? 'Nothing was bought, no doubloons were spent.' : 'Nothing was changed.'}`;
+  if (r.error === 'locked' && isBadgeLook(cmd)) return lockedWords(data, looksOf(data, r.save, cmd).find(l => l.id === id));
   if (r.error) return '';
   if (cmd === 'buy') return `The ${data.hulls[id].name} is yours. You sail it from the next run on. Saved.`;
   if (cmd === 'level') return `The ${data.hulls[id].name} is now level ${r.level}: ${levelGives(data, id, r.level)}. Saved.`;
   if (cmd === 'pick') return `You sail the ${data.hulls[id].name} from the next run on. Saved.`;
+  if (isBadgeLook(cmd)) return `${data.badges[cmd === 'flag' ? 'flags' : 'patterns'][id]} ${cmd === 'flag' ? 'flag' : 'sails'}. Saved.`;
   return cmd === 'sail' ? `${data.look.sails[id]} sails. Saved.` : `${data.look.trims[id]} flag and trim. Saved.`;
 }

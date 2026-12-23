@@ -3,7 +3,8 @@
 //     bossWins: runs won (only once there is one, HULL-14),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
-//     paint: { sail, trim }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
+//     sailed: { hullId: seconds } (once a run is banked, BDG-1),
+//     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10).
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
 // kept, and so did the games before version 2: on a phone that still has one cached,
@@ -14,7 +15,8 @@
 import { cleanRanks, cleanPaid, buyRank, refundAll } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
-import { cleanPaint, setPaint } from './looks.js';
+import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
+import { addSailed, isBadgeLook } from './badges.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const blank = data => migrateSave({}, data);
@@ -87,11 +89,12 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons, win = false) {
+export function bankRun(storage, data, doubloons, win = false, sailed = null) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
+  if (sailed) save.sailed = addSailed(save, sailed.hull, sailed.sec); // BDG-1
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
@@ -112,7 +115,7 @@ export function changeShipyard(storage, data, cmd, id) {
 // like changeShipyard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
-  const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : setPaint(data, before, cmd, id);
+  const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : isBadgeLook(cmd) ? setBadgeLook(data, before, cmd, id) : setPaint(data, before, cmd, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };
@@ -136,7 +139,7 @@ export function playtestStorage(real, data) {
     // A fresh copy of the real save, with playtest.doubloons in it if `rich` (TEST-3).
     useCopy(rich) {
       const s = loadSave(real, data);
-      if (rich) { s.doubloons = Math.max(s.doubloons, data.playtest.doubloons); s.bossWins = Math.max(1, count(s.bossWins)); } // HULL-14: every ship can be tried
+      if (rich) { s.doubloons = Math.max(s.doubloons, data.playtest.doubloons); s.bossWins = Math.max(1, count(s.bossWins)); s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); } // HULL-14: every ship can be tried
       copy = new Map([[data.save.key, JSON.stringify(s)]]);
     },
     useReal() { copy = null; },

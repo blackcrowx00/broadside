@@ -12,6 +12,6 @@ export const bounty = {
     name: 'Bounty Captain', hp: 450, speedPxPerSec: 45, touchDamage: 12, radiusPx: 11, coverRadiusPx: 15, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1,
     move: 'bounty', holdRangePx: 100, shotSec: 2.5, shotRangePx: 200, shotSpeedPxPerSec: 100, shotDamage: 10, shotRadiusPx: 2, shotCount: 3, shotSpreadDeg: 30,
     fleeSpeedPxPerSec: 130, fleeOverShip: 1.25, // or this many times the ship's speed, if that is more
-     escapePx: 300, sprite: 'bountyShip',
+    escapePx: 300, sprite: 'bountyShip',
   },
 };

@@ -11,6 +11,9 @@ import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
 import { shipPicture } from './ship-sprites.js';
 import { paintView } from './looks.js';
+import { looksOf, minutesOf, lockedWords } from './badges.js';
+import * as FLAGS from '../art/sprites/flags.js';
+import { PATTERNS } from './patterns.js';
 import { coins } from './shipyard.js';
 import { statWords, specialWords, nextWords, levelButton, buttonWords, priceWords, askWords, shipsMessage } from './ships.js';
 
@@ -36,10 +39,12 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     pic.dataset.hull = id;
     words.append(el('b', '', name));
     const stats = statWords(data, id).map(() => el('span', 'what')), guns = stats.at(-1), special = el('span', 'what special'), next = el('span', 'gives'), says = el('span'), acts = el('div', 'acts');
+    const bar = el('span', 'badge'), fill = el('span', 'fill');
+    bar.setAttribute('role', 'img'); bar.append(fill);
     const under = el('span', 'under'), price = el('span', 'cost'), pips = el('span', 'pips'), btn = el('button', 'buy'), up = el('button', 'level');
     pips.setAttribute('role', 'img');
     for (let k = 0; k < topLevel(data); k++) pips.append(el('span', 'pip'));
-    under.append(price, pips);
+    under.append(price, pips, bar);
     words.append(...stats.slice(0, -1));
     guns.classList.add('guns');
     up.append(says, next); acts.append(btn, up);
@@ -47,7 +52,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     btn.addEventListener('click', () => use(id));
     card.append(pic, words, under, guns, special, acts);
     $('hullcards').append(card);
-    return { id, name, card, pic, price, btn, stats, special, next, says, pips, up };
+    return { id, name, card, pic, price, btn, stats, special, next, says, pips, up, bar, fill };
   });
   const swatches = ['sail', 'trim'].flatMap(part => paintView(data, getSave(), part).map(({ id, name }) => {
     const btn = el('button', 'swatch'), chip = el('span', 'dye'), dye = (part === 'sail' ? SAIL_DYES : TRIM_DYES)[id];
@@ -62,6 +67,25 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     return { part, id, btn };
   }));
 
+  // BDG-3: the flags and patterns, those not earned yet with the minutes still to sail.
+  const looks = ['pattern', 'flag'].flatMap(kind => looksOf(data, getSave(), kind).map(({ id, name }) => {
+    const btn = el('button', 'swatch look'), pic = el('canvas'), words = el('span', '', name);
+    pic.setAttribute('aria-hidden', 'true');
+    btn.dataset.paint = `${kind}:${id}`;
+    btn.append(pic, words);
+    btn.addEventListener('click', () => change(kind, id));
+    $(kind === 'flag' ? 'flagpaint' : 'patternpaint').append(btn);
+    return { kind, id, btn, pic, words };
+  }));
+  // A look's little picture: the flag itself, or its pattern on a piece of sail in the paint now on.
+  function lookPicture(c, kind, id, paint) {
+    const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[paint.trim], col = code => ink(code);
+    c.width = kind === 'flag' ? 10 : 15; c.height = kind === 'flag' ? 9 : 8;
+    const g = c.getContext('2d'), dot = (x, y, code) => { g.fillStyle = col(code); g.fillRect(x, y, 1, 1); };
+    if (kind === 'flag') { (flag ? flag.frames[0].map(r => [...r]) : ['OOOOOO....', 'OPPPPPOOO.', 'OPPPPPPPPO', 'OPPPPPOOO.', 'OOOOOO....'].map(r => [...r].map(ch => trim[ch] || ch))).forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') dot(x, y + (flag ? 0 : 2), ch); })); return; }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 15; x++) dot(x, y, PATTERNS[id] && PATTERNS[id](x, y) ? trim.P || 'P' : sail.S || 'S');
+  }
+
   function render() {
     const save = getSave();
     $('shipsbank').textContent = `${coins(save.doubloons)} to spend`;
@@ -72,6 +96,9 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       c.price.textContent = priceWords(v);
       c.price.hidden = v.owned; c.pips.hidden = c.up.hidden = !v.owned; // SHIP-1: only an owned ship has levels to buy
       statWords(data, v.id, v.level).forEach((line, k) => { c.stats[k].textContent = line; });
+      const min = minutesOf(data, save, v.id), full = data.badges.fullMinutes;
+      c.bar.hidden = !v.owned; c.fill.style.width = `${100 * min / full}%`; // BDG-6
+      c.bar.setAttribute('aria-label', `Badge: ${min} of ${full} minutes sailed`);
       c.special.textContent = specialWords(data, v.id, v.level);
       c.next.textContent = nextWords(data, v);
       c.pips.setAttribute('aria-label', `Level ${v.level} of ${topLevel(data)}`);
@@ -93,7 +120,15 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       s.btn.setAttribute('aria-pressed', String(on));
       s.btn.classList.toggle('on', on);
     }
-    $('shipsmsg').textContent = message || 'The picked ship sails every new run. Paint is free and covers all your ships.';
+    for (const kind of ['pattern', 'flag']) for (const l of looksOf(data, save, kind)) {
+      const s = looks.find(x => x.kind === kind && x.id === l.id), on = (save.paint[kind] || 'plain') === l.id;
+      lookPicture(s.pic, kind, l.id, save.paint);
+      s.btn.classList.toggle('on', on); s.btn.classList.toggle('locked', l.left > 0);
+      s.btn.setAttribute('aria-pressed', String(on));
+      s.words.textContent = l.left ? `${l.left} min` : l.name;
+      s.btn.setAttribute('aria-label', l.left ? lockedWords(data, l) : `${l.name} ${kind === 'flag' ? 'flag' : 'sails'}`);
+    }
+    $('shipsmsg').textContent = message || 'Paint is free and covers all your ships. Swipe up for sail patterns and mast flags.';
     $('shipsmsg').classList.toggle('failed', failed);
     $('paints').hidden = $('shipsmsg').hidden = !!asking;
     $('shipsask').hidden = !asking;

@@ -72,7 +72,7 @@ export function createCaveRenderer(view, data) {
     for (const f of s.foes) if (f.phase === 'warn') {
       const F = data.cave.foes[f.kind];
       if (F.boss && f.move === 'charge') { b.lineWidth = f.r * 2; b.beginPath(); b.moveTo(f.x, f.y); b.lineTo(f.x + f.dx * F.charge.speedPxPerSec * F.charge.sec, f.y + f.dy * F.charge.speedPxPerSec * F.charge.sec); b.stroke(); continue; }
-      if (F.boss && f.move === 'throws') { const a = Math.atan2(f.dy, f.dx), h = F.throws.spreadDeg * Math.PI / 360; b.fillStyle = color('q'); b.globalAlpha = 0.25; b.beginPath(); b.moveTo(f.x, f.y); b.arc(f.x, f.y, F.throws.rangePx, a - h, a + h); b.fill(); b.globalAlpha = 0.45; continue; }
+      if (F.boss && f.move === 'throws') { const a = Math.atan2(f.dy, f.dx), h = F.throws.spreadDeg * Math.PI / 360; b.fillStyle = color('q'); b.globalAlpha = 0.25; b.beginPath(); b.moveTo(f.x, f.y); b.arc(f.x, f.y, F.throws.rangePx * 1.5, a - h, a + h); b.fill(); b.globalAlpha = 0.45; continue; }
       const ring = F.burst || F.slam;
       if (ring) { b.lineWidth = 2; b.beginPath(); b.arc(f.x, f.y, ring.radiusPx, 0, TAU); b.stroke(); b.fillStyle = color('q'); b.globalAlpha = 0.18; b.fill(); b.globalAlpha = 0.45; continue; }
       const far = F.strike ? F.strike.speedPxPerSec * F.strike.sec : F.throws.rangePx * 1.5;

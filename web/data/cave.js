@@ -75,7 +75,8 @@ export const cave = {
     cinderbones: { name: 'Cinderbones', boss: true, hp: 420, touch: 6, speedPxPerSec: 34, radiusPx: 12, goSec: 1.1, restSec: 0, heavy: true, moves: 'crushes', gunPct: 50, // how much of a gun's damage it takes
       angryPct: 45, angryGoSec: 0.6,
       charge: { warnSec: 0.8, speedPxPerSec: 200, sec: 0.7, dazedSec: 1.4, damage: 9 },
-      slam: { warnSec: 0.9, radiusPx: 58, damage: 8, flames: 8, flameSec: 2.2, flameRadiusPx: 6, flameDamage: 4 },
+      slam: { warnSec: 1.3, radiusPx: 50, shutPx: 28, wallPx: 14, // no slam at someone this close to it and to a wall
+        damage: 8, flames: 8, flameSec: 2.2, flameRadiusPx: 6, flameDamage: 4 },
       throws: { warnSec: 0.7, count: 5, angryCount: 8, spreadDeg: 90, speedPxPerSec: 90, rangePx: 130, damage: 5, radiusPx: 3 },
       calls: { at: [66, 33], kind: 'bat', count: 3 }, goldDrops: 8 },
     fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },

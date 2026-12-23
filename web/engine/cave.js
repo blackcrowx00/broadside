@@ -302,6 +302,7 @@ function moveFoe(s, f) {
 
 // CAVE-19: it walks at you, then does one of three things, each shown first: a charge that leaves it dazed, a slam
 // that leaves a ring of fire, or a fan of bones. It never does the same thing three times running. At two marks of its health it calls for help.
+const clearRound = (map, m, r) => [[-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => !blocked(map, m.x + a, m.y + b));
 const MOVES = ['charge', 'slam', 'throws'];
 function moveBoss(s, f, F, d) {
   const m = s.me, left = f.hp / f.most * 100, angry = left <= F.angryPct, step = v => moveBody(s.air, f, f.dx * v / s.hz, f.dy * v / s.hz);
@@ -339,7 +340,9 @@ function moveBoss(s, f, F, d) {
     say(s, 'calls', f.x, f.y);
   }
   if (f.left > 0) { if (d > f.r + m.r) step(F.speedPxPerSec); return; }
-  const from = MOVES.filter(k => !(k === f.move && f.again)), next = from[randInt(s.mind, from.length)];
+  // Never a slam at someone it has shut in against a wall: there is no way out of that one.
+  const shut = d < F.slam.shutPx && !clearRound(s.map, m, F.slam.wallPx);
+  const from = MOVES.filter(k => !(k === f.move && f.again) && !(k === 'slam' && shut)), next = from[randInt(s.mind, from.length)];
   f.again = next === f.move; f.move = next;
   f.phase = 'warn'; f.left = ticks(s, F[next].warnSec);
   say(s, 'warn', f.x, f.y, { kind: f.kind });

@@ -3,6 +3,7 @@
 Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-23 (the boss at the bottom, 0.7.5)
+- **The slam shows for 1.3 seconds with a 50-pixel ring, and is never used on someone shut in against a wall.** Reason: Jack found that with your back to a wall the first one (0.9 seconds, 58) couldn't be walked out of.
 - **A boss guards the treasure on level 25, and the chest is locked until it is beaten.** Reason: the owner chose it from Corvin's list ("Let's iterate .7.3-8.0").
 - **It is Cinderbones, a burning skeleton captain.** Reason: Corvin's pick, to suit the Fire Deep; an original character, and nothing like the sea's Skeleton Ship.
 - **A round hall with no pillars, and rocks don't stop it.** Reason: a big foe can't get stuck, and nor can you.

@@ -188,6 +188,12 @@ export function makeLevel(data, seed, level) {
   const deepest = Math.max(...floor.map(t => dist[t]));
   const chest = take(Math.floor(deepest * 0.7));
   const things = [], foes = [];
+  let bossAt = null;
+  if (lair) { // the boss sleeps by its treasure, nearer the middle than the chest is, and nothing stands there, or it wouldn't notice you
+    const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y), room = C.foes[C.boss].radiusPx + map.px / 2;
+    bossAt = { kind: C.boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 };
+    for (const t of floor) { const [tx, ty] = middle(map, t); if (Math.max(Math.abs(tx - bossAt.x), Math.abs(ty - bossAt.y)) < room) taken.add(t); }
+  }
   for (let i = 0; i < Math.floor(is.smash * (P ? P.smashTimes : 1)); i++) {
     const t = take(2);
     if (t < 0) break;
@@ -201,9 +207,6 @@ export function makeLevel(data, seed, level) {
     const [x, y] = middle(map, t);
     foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
   }
-  if (lair) { // the boss sleeps by its treasure, nearer the middle than the chest is
-    const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y);
-    foes.push({ kind: C.boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 });
-  }
+  if (bossAt) foes.push(bossAt);
   return { map, layout, special, up, chest, things, foes };
 }

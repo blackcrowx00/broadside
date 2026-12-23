@@ -1,9 +1,12 @@
 // The cave's words (CAVE rules), kept pure so Node tests them. The screens are cave-ui.js.
 export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in' };
 export const prizeWords = (data, s) => ({
-  sword: `A sharper sword! It is level ${s.sword} now.`, health: `A hearty meal! +${data.cave.chest.maxHealth} most health.`,
-  powder: 'Powder! Your gun is full.', treasure: `The treasure! ${data.cave.treasureGold} gold. Now get it out: climb the ladder.`,
-}[s.chest.prize]);
+  sword: `You found the ${data.cave.swords[s.sword - 1].name}!`, health: `A hearty meal! +${data.cave.chest.maxHealth} most health.`,
+  treasure: `The treasure! ${data.cave.treasureGold} gold. Now get it out: climb the ladder.`,
+}[s.chest.prize] || gearSays(data.cave.gear[s.chest.prize], s.gear[s.chest.prize]));
+const gearSays = (g, n) => (g ? `${g.name}${n > 1 ? ` ${n}` : ''}! ${g.what}` : '');
+// What you carry, for the pause and the results screens (CAVE-16).
+export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter(([k]) => gear[k]).map(([k, g]) => `${g.name} ${gear[k]}`).join(' · ');
 
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
@@ -23,7 +26,7 @@ export function caveResultWords(data, r) {
     title: r.ending === 'out' ? (r.treasure ? 'You got the treasure out!' : 'Safe in the daylight') : r.ending === 'dead' ? 'Lost in the cave' : 'You gave up',
     text: r.ending === 'out' ? `You brought up ${r.gold} gold. In the real caves that would be ${plural(doubloons, 'doubloon', 'doubloons')}. This is a test, so nothing is saved.`
       : `The ${r.found} gold you found stays down there. This is a test, so nothing is lost either.`,
-    count: `Deepest level ${r.deepest} of ${data.cave.levels} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed · sword level ${r.sword}`,
+    count: `Deepest level ${r.deepest} of ${data.cave.levels} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed · ${r.sword}${Object.values(r.gear).some(Boolean) ? ` · ${gearWords(data, r.gear)}` : ''}`,
     seed: `Cave seed ${r.seed}`,
   };
 }

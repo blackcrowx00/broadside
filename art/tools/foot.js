@@ -247,6 +247,43 @@ export const meat = () => [rows(outline(pad(G('..qRR....\n.qERRr...\n.RRRRr...\n
 export const powder = () => [rows(outline(pad(G('..WW..\n.dyyd.\nhWWWWw\nhWOOWw\nhWWWWw\n.wwww.'), 9, 9, 1, 1)))];
 export const torch = () => [0, 1, 2].map(f => rows(outline(pad(G(['..F..\n.fFf.\n.FEF.\nfFEFf\n.fFf.', '...F.\n..Ff.\n.fFF.\n.FEFf\n.fFf.', '.F...\n.fF..\n.FFf.\nfFEF.\n.fFf.'][f] + '\n.WWW.\n..W..\n..W..\n..w..'), 8, 12, 1, 1))));
 
+// The swords in the pirate's hand (CAVE-15), 41 x 41 with the hand in the middle: 8 ways, from right, clockwise.
+// Drawn once pointing right and once down to the right; the rest are quarter turns of those.
+const SWORDS = {
+  rusty: [G(`
+    ..y...........
+    wwyWnWWnWWnW..
+    wwyWWWwWWwWWW.
+    ..y...........`), ['W', 'n', 'w', 'y']],
+  steel: [G(`
+    ...Y............
+    ..Y.........EN..
+    ddYNEEEEEEEEEEN.
+    ddYnNNNNNNNNNn..
+    ...Y............`), ['E', 'N', 'n', 'Y']],
+  kraken: [G(`
+    ...j..............
+    ..jX....e...e..ee.
+    ddjeZeeeZeeeZeeeee
+    ddjzZZZZZZZZZZZZe.
+    ..jXz..z..z..z....
+    ...j..............`), ['e', 'Z', 'z', 'j']],
+};
+const quarter = g => g.map((_, y) => g.map((_, x) => g[g.length - 1 - x][y])); // clockwise
+export const sword = name => {
+  const [art, [light, mid, dark, guard]] = SWORDS[name], len = art[0].length - 4, mid0 = art.length >> 1;
+  const east = grid(39, 39); paste(east, art, 17, 19 - mid0);
+  const slant = grid(39, 39);
+  const n = Math.round(len * 0.72);
+  for (let i = 0; i <= n; i++) { slant[20 + i][20 + i] = i === n ? light : mid; slant[20 + i][21 + i] = light; if (i < n - 1) slant[21 + i][20 + i] = dark; }
+  if (name === 'kraken') for (let i = 3; i < n - 1; i += 3) { slant[22 + i][20 + i] = 'z'; slant[20 + i][22 + i] = 'e'; }
+  for (const [x, y] of [[22, 18], [21, 19], [19, 21], [18, 22]]) slant[y][x] = guard;
+  slant[19][19] = 'd'; slant[18][18] = 'd'; slant[18][19] = 'd'; slant[20][20] = guard;
+  const out = []; let a = east, b = slant;
+  for (let i = 0; i < 4; i++) { out.push(a, b); a = quarter(a); b = quarter(b); }
+  return out.map(g => rows(outline(pad(g, 41, 41, 1, 1))));
+};
+
 // ---- tiles, 16 x 16, by look: 4 floors, a wall's face (seen when there is floor below it) and its top
 const LOOKS = {
   sand: { floor: ['t', 'T', 'i'], wall: ['d', 'w', 'W', 'h'], top: ['d', 'w'] },

@@ -11,6 +11,7 @@ import { WALL } from '../engine/cavegen.js';
 
 const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2] }; // and which shard
 const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder };
+const SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
 export function createCaveRenderer(view, data) {
@@ -76,10 +77,19 @@ export function createCaveRenderer(view, data) {
     } });
     const [spr, flip] = pirateLook(FOOT, s.tick - me.swingAt < 12 ? me.swingFace : me.face);
     const hurt = s.tick - me.hurtAt, blink = me.hurtAt > s.levelAt && hurt < data.cave.safeSec * hz;
+    // The sword in the hand (CAVE-15): it rests pointing ahead and up, and follows the swing round.
+    const since = s.tick - me.swingAt, swinging = since < SWING, W = data.cave.swords[s.sword - 1], blade = FOOT[W.art];
+    const eighth = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, north = spr === FOOT.pirateNorth, east = spr === FOOT.pirateEast;
+    const aim = swinging ? me.swingFace + (since / SWING - 0.5) * W.arcDeg * Math.PI / 180 : 0;
+    const side = east ? (flip ? -1 : 1) : north ? 1 : -1, bob = me.moving && !swinging ? Math.floor(sec * 8) % 2 : 0;
+    const sword = () => (swinging ? put(blade, eighth(aim), me.x + Math.cos(aim) * 7, me.y - 3 + Math.sin(aim) * 6) : put(blade, side > 0 ? 7 : 5, me.x + side * (east ? 5 : 7), me.y - 3 + bob));
     all.push({ y: me.y, draw: () => {
       shadow(me.x, me.y + 4, 6);
+      const seen = s.ending !== 'dead' && (!blink || Math.floor(hurt / 4) % 2 === 0), behind = swinging ? Math.sin(aim) < -0.3 : north;
+      if (seen && behind) sword();
       if (s.ending === 'dead') put(FOOT.pirateFlat, 0, me.x, me.y);
       else if (!blink || Math.floor(hurt / 4) % 2 === 0) put(spr, me.moving ? Math.floor(sec * 8) % 4 : 0, me.x, me.y + 4, flip, blink && hurt < 5);
+      if (seen && !behind) sword();
     } });
     all.sort((a, z) => a.y - z.y);
     for (const o of all) o.draw();

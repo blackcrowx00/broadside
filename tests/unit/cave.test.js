@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createCave, caveStep, caveNear, caveCommand, caveResults } from '../../web/engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, WALL, THING } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { caveSays, askWords, caveResultWords, nearWords } from '../../web/js/cave.js';
+import { caveSays, askWords, gearWords, caveResultWords, nearWords } from '../../web/js/cave.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
 const C = DATA.cave, HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
@@ -146,17 +146,17 @@ test('CAVE-5 the sword swings by itself: at a foe on any side, at a thing only a
   for (const [dx, dy] of [[20, 0], [-20, 0], [0, 20], [0, -20]]) {
     const s = hall(), f = foe(s, 'skeleton', 160 + dx, 160 + dy, { ready: 1e9 });
     go(s, 1);
-    assert.equal(f.hp, C.foes.skeleton.hp - C.sword.damage[0]);
+    assert.equal(f.hp, C.foes.skeleton.hp - C.swords[0].damage);
     go(s, 6);
     assert.ok(Math.hypot(f.x - s.me.x, f.y - s.me.y) > 22, 'pushed back');
-    go(s, Math.round(C.sword.everySec * HZ) - 7);
-    assert.equal(f.hp, C.foes.skeleton.hp - C.sword.damage[0], 'one swing at a time');
+    go(s, Math.round(C.swords[0].everySec * HZ) - 7);
+    assert.equal(f.hp, C.foes.skeleton.hp - C.swords[0].damage, 'one swing at a time');
   }
   const s = hall(), ahead = thing(s, 'rock', 168 + 16, 160);
   s.me.x = 170; s.me.face = Math.PI; go(s, 30);
   assert.equal(ahead.hp, C.smashHp.rock, 'behind you: left alone');
   s.me.face = 0; go(s, 1);
-  assert.equal(ahead.hp, C.smashHp.rock - C.sword.damage[0]);
+  assert.equal(ahead.hp, C.smashHp.rock - C.swords[0].damage);
   go(s, HZ);
   assert.deepEqual([s.things.length, s.smashed, s.map.block[ahead.t]], [0, 1, 0], 'smashed, and the way is free');
   const w = hall(); // a wall between: x 176 to 191
@@ -164,8 +164,8 @@ test('CAVE-5 the sword swings by itself: at a foe on any side, at a thing only a
   w.me.x = 170; const f = foe(w, 'slimelet', 197, 160, { ready: 1e9, left: 9999, phase: 'rest' });
   assert.ok(!clearLine(w.map, 170, 160, 197, 160));
   go(w, 5); assert.equal(f.hp, C.foes.slimelet.hp);
-  const up = hall(); up.sword = 5; const g = foe(up, 'skeleton', 175, 160, { ready: 1e9 }); go(up, 1);
-  assert.equal(g.hp, C.foes.skeleton.hp - C.sword.damage[4], 'a sharper sword hits harder');
+  const up = hall(); up.sword = 3; const g = foe(up, 'skeleton', 175, 160, { ready: 1e9 }); go(up, 1);
+  assert.equal(g.hp, C.foes.skeleton.hp - C.swords[2].damage, 'a better sword hits harder');
 });
 
 test('CAVE-6 the way down: not before the fifth, always by the last, never on the bottom level, on a free spot, and only by its button', () => {
@@ -289,18 +289,17 @@ test('CAVE-10 drops fly to you when you are near; health packs, meat and powder 
 });
 
 test('CAVE-11 a chest opens once, as you touch it: a prize that always helps above the bottom, the treasure at the bottom', () => {
-  const got = {};
-  for (let seed = 1; seed <= 80; seed++) {
+  const got = {}, carry = s => [s.sword, s.me.maxHp, ...Object.values(s.gear)];
+  for (let seed = 1; seed <= 200; seed++) {
     const s = hall({ seed }); s.me.hp = 20; s.shots = 2; [s.me.x, s.me.y] = middle(s.map, s.chest.t);
-    if (seed > 60) s.sword = C.sword.damage.length;
-    const was = [s.sword, s.me.maxHp, s.shots]; go(s, 1);
+    const was = carry(s); go(s, 1);
     assert.ok(s.chest.open); got[s.chest.prize] = (got[s.chest.prize] || 0) + 1;
-    const now = [s.sword, s.me.maxHp, s.shots];
-    assert.equal(now.filter((v, i) => v > was[i]).length, 1, s.chest.prize); assert.ok(s.sword <= C.sword.damage.length);
-    go(s, 5); assert.deepEqual([s.sword, s.me.maxHp, s.shots], now, 'only once');
+    const now = carry(s);
+    assert.equal(now.filter((v, i) => v > was[i]).length, 1, s.chest.prize);
+    go(s, 5); assert.deepEqual(carry(s), now, 'only once');
     assert.ok(caveSays(DATA, s, { k: 'chest' }));
   }
-  assert.deepEqual(Object.keys(got).sort(), ['health', 'powder', 'sword']);
+  assert.deepEqual(Object.keys(got).sort(), ['boots', 'charm', 'coat', 'health', 'pouch'], 'no sword above level 10');
   const b = hall({ level: C.levels }); [b.me.x, b.me.y] = middle(b.map, b.chest.t); go(b, 1);
   assert.deepEqual([b.chest.prize, b.gold, b.treasure], ['treasure', C.treasureGold, true]);
 });
@@ -335,4 +334,39 @@ test('CAVE-3 CAVE-6 the bot always gets to the end of a trip, with every gun', (
     assert.ok(s.deepest >= 5, `${gun} seed ${seed}: level ${s.deepest}`);
   }
   assert.ok(out >= 9, `${out} of 36`);
+});
+
+test('CAVE-15 three swords: every trip starts with the rusty one, and the others wait in the first chest on their level or below', () => {
+  assert.deepEqual(C.swords.map(w => w.level), [1, 10, 20]);
+  const opened = (level, sword) => { const s = hall({ level }); s.sword = sword; [s.me.x, s.me.y] = middle(s.map, s.chest.t); go(s, 1); return s; };
+  assert.equal(createCave(DATA, { seed: 9 }).sword, 1);
+  assert.notEqual(opened(9, 1).chest.prize, 'sword');
+  for (const [level, had, has] of [[10, 1, 2], [13, 1, 2], [20, 2, 3], [22, 1, 3]]) {
+    const s = opened(level, had);
+    assert.deepEqual([s.chest.prize, s.sword], ['sword', has], `level ${level}`);
+    assert.equal(caveSays(DATA, s, { k: 'chest' }), `You found the ${C.swords[has - 1].name}!`);
+  }
+  assert.notEqual(opened(11, 2).chest.prize, 'sword', 'only once');
+  for (let i = 1; i < C.swords.length; i++) assert.ok(C.swords[i].damage > C.swords[i - 1].damage && C.swords[i].reachPx > C.swords[i - 1].reachPx);
+  const looks = C.swords.map(w => FOOT[w.art]);
+  for (const a of looks) assert.equal(a.frames.length, 8, 'drawn pointing eight ways');
+  assert.equal(new Set(looks.map(a => JSON.stringify(a.frames[0]))).size, 3, 'each looks different');
+});
+
+test('CAVE-16 gear helps for the rest of the trip, stops at its most, and is listed', () => {
+  const walked = n => { const s = hall(); s.gear.boots = n; const x = s.me.x; go(s, 30, { mx: 1, my: 0 }); return s.me.x - x; };
+  assert.ok(Math.abs(walked(2) / walked(0) - (1 + 2 * C.gear.boots.pct / 100)) < 0.01);
+  const hurt = n => { const s = hall(); s.gear.coat = n; foe(s, 'skeleton', 160, 160, { ready: 1e9 }); go(s, 1); return C.health - s.me.hp; };
+  const touch = C.foes.skeleton.touch;
+  assert.deepEqual([hurt(0), hurt(3)], [touch, Math.max(1, Math.round(touch * (1 - 3 * C.gear.coat.pct / 100)))]);
+  const p = hall(); p.gear.pouch = 2; p.shots = C.shotsMax; assert.equal(shotsMost(p), C.shotsMax + 2 * C.gear.pouch.shots);
+  p.drops = [{ kind: 'powder', x: 165, y: 160, n: 1, at: -99 }]; go(p, 20); assert.equal(p.shots, C.shotsMax + C.powderShots);
+  const dropped = n => { let k = 0; const q = hall(); q.gear.charm = n; for (let i = 0; i < 900; i++) { q.drops = []; q.foes = []; q.me.swingAt = -99; foe(q, 'caveCrab', 175, 160, { hp: 1, ready: 1e9 }); go(q, 1); k += q.drops.length; } return k; };
+  assert.ok(dropped(3) > dropped(0) * 1.1);
+  for (let seed = 1; seed <= 40; seed++) { // all gear at its most: only health is left
+    const s = hall({ seed }); for (const k in C.gear) s.gear[k] = C.gear[k].most;
+    [s.me.x, s.me.y] = middle(s.map, s.chest.t); go(s, 1); assert.equal(s.chest.prize, 'health');
+  }
+  assert.equal(gearWords(DATA, { boots: 2, coat: 0, pouch: 1, charm: 0 }), 'Boots 2 · Powder pouch 1');
+  const r = createCave(DATA, {}); r.gear.coat = 1; assert.match(caveResultWords(DATA, { ...caveResults(r), ending: 'dead' }).count, /Rusty Cutlass · Coat 1$/);
 });

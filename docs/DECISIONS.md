@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (swords and gear, 0.7.3)
+- **A new sword every 10 levels, not every few; it shows in the pirate's hand; every trip starts with the rusty one.** Reason: the owner ("more swords every 10-15 levels (not every level)", "Sword restarts every run").
+- **0.7.3 to 0.8.0 may be built:** swords and gear, special levels and new foes, a boss on level 25, then saving with checkpoints. Reason: the owner picked them from Corvin's list, made by comparing the cave with Stardew Valley's mines.
+- **The sword waits in the first chest on its level or below.** Reason: Corvin's call; a hole can drop you past level 10.
+- **Gear lasts for the trip, like the swords.** Reason: Corvin's call, to match the owner's rule for swords.
+- **Foes are a little tougher (14% more health and 9% more hurt a level).** Reason: Corvin's call; gear made the cave easier. 0.7.4's new foes set the balance again.
+
 ## 2026-12-23 (the owner played the test cave; 0.7.2)
 - **The cave goes to 25 levels, with more layouts that are random every time; Fire is at the bottom left; health packs drop, and snakes drop meat, but not every time.** Reason: the owner, after playing 0.7.0 ("Caves are good").
 - **"Climb down" moves next to Fire.** Reason: Corvin's call; the right thumb walks now, so the left one does both. The island's button stays at the bottom right, because nothing is fired there.

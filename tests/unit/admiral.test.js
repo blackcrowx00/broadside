@@ -47,13 +47,15 @@ function returning({ n = 1, dx = -80, dy = 0, ...opts } = {}) {
   return s;
 }
 
+// Only the first two bosses in the draw.
+const two = d => { for (const id of Object.keys(d.whirlBosses)) if (id !== 'kraken' && id !== 'ghostAdmiral') delete d.whirlBosses[id]; };
 test('ADM-1 WHIRL-10 it is drawn from leg 2 on, never on leg 1, and next once the Kraken has been met', () => {
-  const drawn = (leg, seed, met = []) => { const s = createRun(data(), { seed, leg }); s.whirlsMet.push(...met); return s.whirl.boss; };
+  const drawn = (leg, seed, met = []) => { const s = createRun(data(two), { seed, leg }); s.whirlsMet.push(...met); return s.whirl.boss; };
   const seen = new Set();
   for (let seed = 1; seed <= 30; seed++) { assert.equal(drawn(1, seed), 'kraken'); seen.add(drawn(2, seed)); }
   assert.deepEqual([...seen].sort(), ['ghostAdmiral', 'kraken']);
   for (let seed = 1; seed <= 20; seed++) { // a whole first leg's fight, then leg 2
-    const s = createRun(data(d => { d.whirl.fromSec = 1; d.whirl.toSec = [2, 2, 2]; }), { seed });
+    const s = createRun(data(d => { two(d); d.whirl.fromSec = 1; d.whirl.toSec = [2, 2, 2]; }), { seed });
     while (!s.whirl.open) step(s, IDLE);
     s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); s.arena.sunk = true; step(s, IDLE);
     s.mode = 'port'; s.shop = { offers: [], locked: [] }; step(s, { cmd: 'castOff' });
@@ -209,7 +211,7 @@ test('ADM-2 ADM-7 the words on screen follow the fight', () => {
 });
 
 test('WHIRL-10 an unknown boss name in the test address is ignored, whatever word it is', () => {
-  for (const whirlBoss of ['constructor', 'toString', '__proto__', 'davyJones', '', 3, null, {}]) {
+  for (const whirlBoss of ['constructor', 'toString', '__proto__', 'seaKing', '', 3, null, {}]) {
     const s = run(d => { d.whirl.enabled = true; }, { waves: true, whirlSec: 0, whirlBoss });
     assert.equal(s.whirlBoss, null, String(whirlBoss));
     while (!s.whirl.open) step(s, IDLE);

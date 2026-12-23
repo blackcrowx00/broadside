@@ -9,8 +9,11 @@ import { emit, EV, MOVE, SPIRAL, tickHz, seaPools, SEA_POOLS, removeAt, spawnFoe
 import { updateWarnings } from './attacks.js';
 import { startKraken, updateKraken } from './kraken.js';
 import { startAdmiral, updateAdmiral } from './admiral.js';
+import { startDavy, updateDavy } from './davy.js';
 
-const MINDS = { kraken: { start: startKraken, update: updateKraken }, ghostAdmiral: { start: startAdmiral, update: updateAdmiral } };
+const MINDS = {
+  kraken: { start: startKraken, update: updateKraken }, ghostAdmiral: { start: startAdmiral, update: updateAdmiral }, davyJones: { start: startDavy, update: updateDavy },
+};
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
 
 // WHIRL-1, WHIRL-19: this leg's whirlpool, drawn at the start of the leg from its own stream.
@@ -19,8 +22,8 @@ export function planWhirl(s) {
   s.whirl = null;
   if (!w.enabled || !s.waves) return;
   const r = s.rng.whirl, drawn = ticksOf(s, w.fromSec + rand(r) * (w.toSec[s.leg - 1] - w.fromSec)), at = s.whirlSec == null ? drawn : ticksOf(s, s.whirlSec), a = rand(r) * 2 * Math.PI;
-  // WHIRL-10: a boss this leg allows, not one already met while another is left.
-  const may = Object.keys(s.data.whirlBosses).filter(id => s.data.whirlBosses[id].firstLeg <= s.leg);
+  // WHIRL-10: a boss this leg and the captain's level allow, not one already met while another is left.
+  const may = Object.keys(s.data.whirlBosses).filter(id => s.data.whirlBosses[id].firstLeg <= s.leg && !s.lockedBosses.includes(id));
   const fresh = may.filter(id => !s.whirlsMet.includes(id)), from = fresh.length ? fresh : may;
   const drew = from[Math.floor(rand(r) * from.length)], boss = s.whirlBoss || drew;
   if (boss) s.whirl = { open: false, at, a, boss, x: 0, y: 0, until: 0, hoard: { gems: [], coins: [], packs: 0, crates: 0, chests: 0 } };
@@ -250,5 +253,5 @@ export function mixWhirl(s, mix) {
   mix(s.rng.whirl.s); mix(s.whirls.length); mix(s.safeUntil);
   const w = s.whirl, A = s.arena;
   if (w) for (const v of [w.open ? 1 : 0, w.at, w.x, w.y, w.hoard.gems.length, w.hoard.coins.length]) mix(v);
-  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets, A.mind.strikes || 0, A.mind.a || 0, A.over ? A.over.left : -1]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
+  if (A) { for (const v of [A.uid, A.ticks, A.mind.ticks, A.mind.sets, A.mind.strikes || 0, A.mind.a || 0, A.over ? A.over.left : -1, A.pull || 0]) mix(v); for (const q of s.warns) { mix(q.x); mix(q.y); mix(q.age); } for (const q of s.inks) { mix(q.x); mix(q.left); } }
 }

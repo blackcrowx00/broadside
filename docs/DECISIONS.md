@@ -9,6 +9,12 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: Davy Jones, 0.6.0)
+- **He comes only from captain level 16 on.** Reason: he is that level's prize. Any other new boss is open to everyone, so a new captain meets them too.
+- **Each new boss has one trick of its own; Davy's is the Locker, which draws the ship in.** Reason: six bosses that only light up red shapes would feel the same. The first two bosses are unchanged.
+- **1.5 times the usual hit points.** Reason: at 1.2 the bot won 9 fights in 10; now it wins about 2 in 3 on leg 2, a little more than against the first two, and his captains have more Shipyard ranks to meet him with.
+- **He is our own Davy Jones** (an old sea tale): a drowned captain with a beard of weed, an anchor and a lantern. Reason: nothing is copied from a film or another game.
+
 ## 2026-12-23 (Corvin: more permanent upgrades, 0.5.5)
 - **Eight new Shipyard ranks cover the rest of the owner's list; "hold a second item" is the two fittings a ship already takes.** Reason: Fittings are this game's held items, and both slots are open from captain level 10.
 - **The new ranks are smaller than first tried.** Reason: at about half as much again, they alone took the bot from 47% wins to 92%, and with every rank it never lost. Now they alone give 78%, and with every rank 97% (92% before them). Buying all sixteen takes about 6,450 doubloons, about 70 average runs' worth, so it is a long climb.

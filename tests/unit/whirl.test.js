@@ -218,7 +218,7 @@ test('WHIRL-9 hooks, boarders and flares that wait outside keep the time they ha
 });
 
 test('WHIRL-10 the boss is one the leg allows, and not one already met while another is left', () => {
-  const two = d => { delete d.whirlBosses.ghostAdmiral; d.whirlBosses.other = { ...structuredClone(d.whirlBosses.kraken), parts: {}, firstLeg: 2 }; };
+  const two = d => { for (const id of Object.keys(d.whirlBosses)) if (id !== 'kraken') delete d.whirlBosses[id]; d.whirlBosses.other = { ...structuredClone(d.whirlBosses.kraken), parts: {}, firstLeg: 2 }; };
   for (let seed = 1; seed <= 20; seed++) assert.equal(calm(two, { seed, boss: 'drawn' }).whirl.boss, 'kraken');
   const seen = new Set();
   for (let seed = 1; seed <= 30; seed++) seen.add(calm(two, { seed, leg: 2, boss: 'drawn' }).whirl.boss);

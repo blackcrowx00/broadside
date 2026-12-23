@@ -12,7 +12,7 @@
 //   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
 //                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not, at level 0; ?hull=frigate:5 at level 5 (SHIP-1)
-//   ?whirlboss=ghostAdmiral  the boss in the whirlpools (kraken or ghostAdmiral)
+//   ?whirlboss=ghostAdmiral  the boss in the whirlpools (an id from web/data/whirl.js)
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   &whirlboss=ghostAdmiral   and this boss is in it
@@ -29,7 +29,7 @@ import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
-import { cleanXp, featureOpen } from '../engine/captain.js';
+import { cleanXp, featureOpen, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
@@ -83,7 +83,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, lockedBosses: opts.auto ? [] : lockedBosses(DATA, save.captainXp), bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {

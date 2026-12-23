@@ -2,6 +2,19 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: the new whirlpool bosses (0.6)
+
+By Corvin, the plain bot in the Sloop, no ranks: 24 whole runs for each boss in which every whirlpool held it. The number is fights won.
+
+| Boss | Leg 1 | Leg 2 | Leg 3 | Mean fight |
+|---|---|---|---|---|
+| The Kraken | 16 of 24 | 10 of 23 | 7 of 10 | 57 to 70 s |
+| The Ghost Admiral | (not drawn there) | 11 of 20 | 9 of 13 | 54 to 56 s |
+| Davy Jones, 0.6.0 | (not drawn there) | 14 of 21 | 9 of 16 | 61 to 66 s |
+
+- Davy Jones was first tried with 1.2 times the hit points and softer strikes: 21 of 23 and 18 of 19, too easy.
+- The bot dodges as soon as a warning shows, so a person may find any of them harder. Losing never sinks the ship (WHIRL-16).
+
 ## 2026-12-23: eight more Shipyard ranks (0.5.5)
 
 By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, wild seas on, ship level 0.

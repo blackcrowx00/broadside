@@ -24,6 +24,19 @@ export function layoutOf(C, seed, level) {
   }
 }
 
+// CAVE-17: what is special about a level, from the trip's seed: '', or a key of cave.special. Each place deals its
+// kinds out to different levels, never the place's first level nor the bottom one.
+export function specialOf(C, seed, level) {
+  const place = Math.ceil(level / C.bandLevels), first = (place - 1) * C.bandLevels + 1, r = makeRng(streamSeed(seed, `cave special ${place}`));
+  const free = [];
+  for (let l = first + 1; l < first + C.bandLevels; l++) if (l < C.levels) free.push(l);
+  for (const [kind, { pct }] of Object.entries(C.special)) {
+    const at = free.splice(randInt(r, free.length), 1)[0];
+    if (rand(r) * 100 < pct && at === level) return kind;
+  }
+  return '';
+}
+
 // Digging. Each layout starts from solid rock and opens floor; `open` never touches the edge.
 const between = (r, a, b) => a + randInt(r, b - a + 1);
 function rock(w, h) {
@@ -147,7 +160,7 @@ function dig(C, r, w, h, layout) {
 }
 
 export function makeLevel(data, seed, level) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), is = levelNumbers(C, level), layout = layoutOf(C, seed, level), more = Math.floor(C.size.each * (level - 1));
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), is = levelNumbers(C, level), layout = layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
   const w = between(r, ...C.size.w) + more, h = between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
   // Nearly always right the first time; an open hall if 40 tries were all too small.
@@ -169,18 +182,18 @@ export function makeLevel(data, seed, level) {
   const deepest = Math.max(...floor.map(t => dist[t]));
   const chest = take(Math.floor(deepest * 0.7));
   const things = [], foes = [];
-  for (let i = 0; i < is.smash; i++) {
+  for (let i = 0; i < Math.floor(is.smash * (P ? P.smashTimes : 1)); i++) {
     const t = take(2);
     if (t < 0) break;
-    const kind = pickWeighted(r, C.smashMix);
+    const kind = pickWeighted(r, (P && P.smashMix) || C.smashMix);
     things.push({ t, kind, hp: C.smashHp[kind], hitAt: -99 });
     map.block[t] = THING;
   }
-  for (let i = 0; i < is.foeCount; i++) {
+  for (let i = 0; i < Math.floor(is.foeCount * (P ? P.foeTimes : 1)); i++) {
     const t = take(Math.min(C.foeGapTiles, Math.floor(deepest / 2)));
     if (t < 0) break;
     const [x, y] = middle(map, t);
     foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
   }
-  return { map, layout, up, chest, things, foes };
+  return { map, layout, special, up, chest, things, foes };
 }

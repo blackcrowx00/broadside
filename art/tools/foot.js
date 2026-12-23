@@ -80,13 +80,13 @@ export const pirateDown = () => { const g = G(`
     ....kKKk............`); return [rows(outline(pad(g, 22, 10, 1, 1)))]; };
 
 // the sword's sweep: a bright crescent pointing right, 3 frames; the renderer turns it in quarter turns and eighths
-export const slash = () => [0, 1, 2].map(f => {
-  const g = grid(48, 48), a0 = -1.25 + f * 0.25, a1 = [-0.1, 0.9, 1.25][f];
-  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-    const dx = x + 0.5 - 24, dy = y + 0.5 - 24, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+export const slash = (reach = 21, wide = 1, [light, mid, dark] = 'ESN') => [0, 1, 2].map(f => {
+  const n = reach * 2 + 6, c = n / 2, g = grid(n, n), a0 = (-1.25 + f * 0.25) * wide, a1 = [-0.1, 0.9, 1.25][f] * wide;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
     if (a < a0 || a > a1) continue;
     const t = (a - a0) / (a1 - a0), w = 1 + t * 5 * (f === 2 ? 0.5 : 1);
-    if (r <= 21 && r >= 21 - w) g[y][x] = r > 19.6 ? 'E' : r > 18 ? 'S' : 'N';
+    if (r <= reach && r >= reach - w) g[y][x] = r > reach - 1.4 ? light : r > reach - 3 ? mid : dark;
   }
   return rows(g);
 });
@@ -157,6 +157,63 @@ const SNAKE = [`
   ............yrr.
   ................`]; // slither, slither, coiled to strike, striking
 export const snake = () => SNAKE.map(t => rows(outline(pad(G(t), 19, 12, 1, 2))));
+// ---- one more foe for each place (CAVE-18)
+export const bat = () => [`
+  1..............1
+  21............12
+  2221..1..1..1222
+  .2221.1221.1222.
+  .122212222122221
+  ..1.22F22F221.1.
+  .....222222.....
+  ......2EE2......
+  .......11.......`, `
+  ................
+  ................
+  ......1..1......
+  ......1221......
+  .22212222221222.
+  222222F22F222222
+  221.12222221.122
+  21....2EE2....12
+  1......11......1`, `
+  ................
+  ................
+  .....1....1.....
+  .....12..21.....
+  ....12222221....
+  ...1212222121...
+  ...1221221221...
+  ...1221111221...
+  ....11....11....`].map(t => rows(outline(pad(G(t), 18, 11, 1, 1)))); // wings up, wings down, asleep
+export const puffcap = () => [[0, 0], [1, 1]].map(([big]) => { // at rest, swollen
+  const g = grid(22, 20), stalk = shade(rect(mask(22, 20), 8, 11, 13, 17), ['s', 'S', 'E'], { rim: 1, base: 1 }); paste(g, stalk);
+  const cap = ellipse(mask(22, 20), 11, big ? 9 : 10, big ? 9.6 : 7.6, big ? 8 : 6); rect(cap, 0, 13, 22, 19, false);
+  paste(g, shade(cap, ['r', 'R', 'q'], { rim: 2, base: 1 }));
+  for (const [x, y] of big ? [[5, 8], [10, 4], [15, 8], [10, 9]] : [[6, 9], [10, 6], [14, 9]]) paste(g, G('EE\nES'), x, y);
+  for (const x of [9, 12]) { g[14][x] = 'O'; g[15][x] = big ? 'O' : 'S'; }
+  return rows(outline(g));
+});
+export const ghost = () => [0, 1].map(f => {
+  const m = ellipse(mask(18, 20), 9, 8, 6.4, 6.6); rect(m, 3, 8, 14, 15);
+  for (let x = 3; x < 15; x++) if (((x + f * 2) >> 1) % 2) { m[15][x] = false; m[14][x] = false; } else m[16][x] = true;
+  const g = shade(m, ['Z', 'e', 'E'], { rim: 2, base: 1 });
+  for (const x of [6, 10]) paste(g, G('OO\nOO\nOO'), x, 7);
+  g[11][8] = 'z'; g[11][9] = 'z'; g[12][8] = 'z'; g[12][9] = 'z';
+  return rows(outline(g, 'z'));
+});
+const GOLEM = up => { const g = grid(28, 26), rock = (cx, cy, rx, ry) => paste(g, shade(ellipse(mask(28, 26), cx, cy, rx, ry), ['4', '5', '6', 'N'], { rim: 2, base: 1 }));
+  rock(14, 14, 7.5, 7); rock(14, 7, 4.8, 4.2); rock(up ? 5 : 5, up ? 6 : 15, 3, 4); rock(23, up ? 6 : 15, 3, 4);
+  for (const [x, y] of [[8, up ? 5 : 6], [17, up ? 5 : 6], [12, 0]]) paste(g, G('.A.\nALA\nALB\nBAB'), x, y);
+  for (const x of [12, 15]) { g[7][x] = 'F'; g[8][x] = 'f'; }
+  paste(g, G('.A.\nALA\n.B.'), 13, 13); return g; };
+export const golem = () => [[0, 0], [0, 1], [1, 0]].map(([up, leg]) => { // stand, step, arms up to slam
+  const g = GOLEM(up);
+  for (const [x, y] of leg ? [[9, 20], [16, 21]] : [[9, 21], [16, 21]]) paste(g, G('4554\n4554\n4444'), x, y);
+  return rows(outline(g));
+});
+export const fireSlime = () => slime().map(r => rows(recolor(fromRows(r), { g: 'r', G: 'R', v: 'f', V: 'F' })));
+export const flame = () => ['..F....\n.fF.f..\n.fFFf..\nqfFEFf.\nqfEEFfq\n.qfFfq.', '....F..\n..f.Ff.\n.fFFFf.\n.fFEFfq\nqfFEEfq\n.qfFfq.', '...F...\n.f.Ff..\n.fFFf.f\nqfFEFf.\nqfEEFfq\n.qfFfq.'].map(t => rows(outline(pad(G(t), 9, 8, 1, 1), 'r')));
 const BONES = up => G(`
   ....nSSSSSn...
   ...nSEEEEESn..

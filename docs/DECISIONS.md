@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (special levels and new foes, 0.7.4)
+- **Every place has one infested and one dark level, and about 1 in 3 has a treasure room.** Reason: the owner chose special levels and new foes from Corvin's list; how many is Corvin's call, so that each trip has some of both kinds.
+- **An infested level is the only one where smashing doesn't help.** Reason: that is what makes it special (as in Stardew Valley's mines), and the count of foes left keeps you from hunting blindly.
+- **What is about to hit you shows even in the dark.** Reason: Corvin's call; losing to something you couldn't see isn't fair.
+- **A sleeping ghost stays on the floor.** Reason: a bot found one nudged into a wall, where nothing could wake it and an infested level could never end.
+- **Drops never pass 90%, however many lucky charms.** Reason: the owner's "not every drop" (Jack found that snakes could always drop with three charms).
+
 ## 2026-12-23 (swords and gear, 0.7.3)
 - **A new sword every 10 levels, not every few; it shows in the pirate's hand; every trip starts with the rusty one.** Reason: the owner ("more swords every 10-15 levels (not every level)", "Sword restarts every run").
 - **0.7.3 to 0.8.0 may be built:** swords and gear, special levels and new foes, a boss on level 25, then saving with checkpoints. Reason: the owner picked them from Corvin's list, made by comparing the cave with Stardew Valley's mines.

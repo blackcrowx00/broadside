@@ -52,6 +52,7 @@ export async function checkWeapons({ browser, base, ok, shotsDir, legs, only }) 
     await page.click('[data-leg="1"]');
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
     const late = await page.evaluate(() => window.__game.renderer.info.painted);
+    await page.waitForFunction(() => !window.__game.sim.boarders.n); // on a slow start one may be out already: the four go together once all are home
     await page.evaluate(async ([kinds, extra, far, fresh]) => {
       const { spawnFoe } = await import('./engine/sim.js');
       const s = window.__game.sim, p = s.ship;

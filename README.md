@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.12: Sailing badges (2026-12-23)
+
+- **Every ship has a bar that fills as you sail it.** After 100 minutes it earns a mast flag, after 240 a sail pattern: 9 of each. They go on any of your ships, on the Ships screen under the paint. Looks only.
+
 ### 0.4.11: captain levels (2026-12-23)
 - **Every run earns captain XP,** win or sink. It raises your captain level, from Castaway to Pirate Legend at level 20. Tap your rank on the title to open the **Voyage log**, which shows what every level opens.
 - **Everyone starts on the Junkyard Raft.** The Sloop is a gift at level 2, and the other ships can be bought once their level opens them. The three newest Shipyard ranks open at level 6, the Bounty Captain comes from level 8, and Fittings open at level 10.

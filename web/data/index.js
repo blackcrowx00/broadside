@@ -6,6 +6,7 @@ import { hud } from './hud.js';
 import { ship, stats } from './ship.js';
 import { hulls, hullLevels } from './hulls.js';
 import { look } from './looks.js';
+import { badges } from './badges.js';
 import { xp, gems, coins, pickup } from './xp.js';
 import { gun, slots as weaponSlots, weapons, evo } from './weapons.js';
 import { slots as crewSlots, crew } from './crew.js';
@@ -26,7 +27,7 @@ export const DATA = {
   run, leg, storm, port,
   sim, view, spawn, crowd, limits, grid, fx,
   pad, hud,
-  ship, stats, hulls, hullLevels, look,
+  ship, stats, hulls, hullLevels, look, badges,
   xp, gems, coins, pickup,
   gun, weapons, evo, crew, levelUp,
   slots: { ...weaponSlots, ...crewSlots },

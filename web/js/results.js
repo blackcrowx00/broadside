@@ -4,6 +4,7 @@
 import { results } from '../engine/sim.js';
 import { runXp } from '../engine/captain.js';
 import { bankRun, loadSave } from './save.js';
+import { badgeWords } from './badges.js';
 import { fittedNames } from './fittings.js';
 
 // A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=, ?boss=, ?whirl=, ?whirlboss=, ?bounty=, ?fit=)
@@ -33,8 +34,9 @@ export function startWeapons(text, data, slots = data.slots.weapons) {
 export function finishRun(sim, storage, data, { bank = true } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
-  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win }) : { saved: true };
-  return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved };
+  const before = loadSave(storage, data);
+  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec }) : { saved: true };
+  return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? badgeWords(data, before, b.save, r.hull) : '' };
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

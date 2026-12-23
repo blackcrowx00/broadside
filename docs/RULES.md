@@ -395,7 +395,7 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing. A won run is also counted (HULL-14).
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only.
 - **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4). Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** Refund All gives back `meta.refundShare` (1.0, all of it) of the doubloons spent and resets every rank and ship level (SHIP-5) and takes back every fitting (FIT-7), so no choice is a mistake.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
@@ -557,7 +557,7 @@ Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the
 - **HULL-9** The Junkyard Raft starts every run with one weapon at random, any of `web/data/weapons.js`, each as likely, at level `randomWeapon`. It comes from its own random stream, **start** (DET-3), so the same seed always gives the same weapon and nothing else in the run changes (DET-4). Its special is 30% more gold from coins (`goldPct`, paid as CREW-8 pays the Quartermaster's, and added to it).
 - **HULL-10** The Turtle Ship's special is iron spikes: a foe that does touch damage to the ship is hurt on the spot by `spikeDamage` × the ship's damage bonus, at most as often as it can touch (FOE-4). Bosses that touch the ship too. The results show the Iron Spikes' damage on their own line.
 - **HULL-11** The Galleon's special is room for one more weapon (`weaponSlots`): it holds `slots.weapons` + 1 (7), where every other ship holds 6 (GUN-2). Crew slots are the same.
-- **HULL-12** The Flying Dutchman's special (`ghostHull`): rocks and islands don't stop it (TERR-4) and seaweed doesn't slow it (TERR-3). They are no shelter either: while the ship is over a rock or island, foes and foes' cannonballs come through that one too, and a foe left inside when the ship has gone sails on out. A storm ring, a whirlpool's arena and foes hold and hurt it like any ship.
+- **HULL-12** The Flying Dutchman's special (`ghostHull`): rocks and islands don't stop it (TERR-4) and seaweed doesn't slow it (TERR-3). They are no shelter either: while the ship is over a rock or island, foes and foes' cannonballs come through that one too, and a foe left inside when the ship has gone sails on out (one that keeps its distance may wait in there while the ship is near). A storm ring, a whirlpool's arena and foes hold and hurt it like any ship.
 - **HULL-13** A crowd pushes a big ship less: FOE-2's push on the ship is cut by the ship's `pushCutPct` (Bomb Ketch 30, Frigate 50, Turtle Ship 60, Galleon 75; no other ship has one). It is the ship's push only; foes push each other as before.
 - **HULL-14** A ship with `needsWins` can't be bought until that many runs were won (the Flying Dutchman: 1). The save counts wins in `bossWins`, there only once there is one, so `save.version` didn't change for it; wins from before 0.4.10 were not counted. Its captain level comes first (CPT-4): until then the button names the level. Test runs don't count. Playtest mode with unlimited money (TEST-3) or everything open (TEST-7) counts one win. The button says "Beat the boss first".
 - **HULL-8** The Ships screen shows the ships as a row of cards to swipe along, opened with the picked ship in view. Each card says what is special about its ship. On a short screen the whole screen scrolls, so every card and button stays whole.
@@ -600,7 +600,18 @@ All drawing only: the simulation never reads them and the body radius never chan
   - **Figurehead** (`figurehead`) while the Iron Figurehead is aboard.
   - **Sail pattern:** `stripes` from Sailmaker level `look.stripesAtSailmaker` (1), `emblem` instead from level `look.emblemAtSailmaker` (3). Otherwise no pattern part (`plain` is not used). Bigger sails, one of the owner's examples, aren't drawn yet; the sail patterns stand in for them, and bigger sails are deferred.
 - **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
-- **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once.
+- **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once. Flags and sail patterns come from Sailing badges (below); none of this paint ever needs one.
+
+### Sailing badges (0.4.12)
+
+Looks only, never power (the owner, 2026-12-23).
+
+- **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to `badges.fullMinutes` (240, about 15 to 20 runs). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.12 was not kept.
+- **BDG-2** At `badges.flagMinutes` (100) the ship earns its mast flag, and at the full bar its sail pattern: one of each for every ship, `badges.ships`.
+- **BDG-3** An earned flag or pattern goes on any ship, like paint, and is free. The Ships screen shows them all under the paint; one not earned yet says how many minutes are left, and a tap says in which ship. It can't be put on.
+- **BDG-4** The mast flag flies from the masthead toward the stern, in its own colours, in place of the drawn pennant. A sail pattern is woven in the trim colour on every sail; the LOOK-1 stripes and emblem still show over it.
+- **BDG-5** The save's `paint` holds `flag` and `pattern` only while one is on; an unknown one is dropped.
+- **BDG-6** Each owned ship's card shows its bar. The results say how far the run brought the badge, or what it just earned.
 
 ### Seaweed, rocks and islands (0.3.3)
 
@@ -1136,6 +1147,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons; galleon: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
+| `badges.flagMinutes`, `badges.fullMinutes` | 100, 240 | `web/data/badges.js` |
 | `captain.xpPerMinute` | 10 | `web/data/captain.js` |
 | `captain.xpPerLeg` | 50 | `web/data/captain.js` |
 | `captain.xpPerWhirl` | 50 | `web/data/captain.js` |

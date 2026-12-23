@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (Corvin: Sailing badges, 0.4.12)
+- **A badge counts minutes at sea, not runs.** Reason: the owner asked for about 15 to 25 runs a bar; with runs, quitting at once would fill it. 240 minutes is about 15 to 20 runs.
+- **Each ship earns one flag of its own (at 100 minutes) and one sail pattern of its own (at 240),** and they go on any ship. Reason: a reason to sail every ship, and something to show within the first 8 or so runs.
+- **They take the trim colour from the paint and nothing in the paint is locked.** Reason: the owner, "all of today's paint stays free".
+- **`paint.flag` and `paint.pattern` are the one place for such looks.** Captain levels can hand out more flags and sails through them.
+
 ## 2026-12-23 (the owner and Corvin: captain levels, 0.4.11)
 - **Captain levels, 20 ranks, and ships that open by level** (CPT rules). The owner's idea; they approved the plan in crows-nest-hq `lab/pitches/broadside-captain-level/`. Levels open things and never make a ship stronger.
 - **Everyone starts on the Junkyard Raft, free, and the Sloop is a gift at level 2** (the owner: "you have to upgrade your way through it"). The bot finishes leg 1 on the raft in 37 of 40 runs, and each of those earns the Sloop at once.
@@ -9,7 +15,7 @@ Newest first. Each entry: date, decision, reason.
 - **The ship a run reads its numbers from by default is still the Sloop** (`ship.hullId`), so the bots, `npm run simulate` and older replays are unchanged.
 
 ## 2026-12-23 (Corvin: Galleon, Flying Dutchman and crowd pushes, 0.4.10)
-- **Sailing badges move to 0.4.11.** Reason: two ships and a crowd rule are enough for one review.
+- **Sailing badges get an update of their own.** Reason: two ships and a crowd rule are enough for one review.
 - **How much less a crowd pushes:** Bomb Ketch 30%, Frigate 50%, Turtle Ship 60%, Galleon 75%. Reason: bigger ship, smaller push. It helps the Frigate, which the 0.5.0 balance pass has to take into account.
 - **The Galleon is the slowest to turn, not to sail** (70, like the Frigate and Turtle Ship). Reason: HULL-4, under 70 some boss attacks can't be dodged.
 - **An island doesn't shelter the Flying Dutchman:** foes and shots come through the one it is on. Reason: otherwise it could wait inside an island where nothing reaches it.

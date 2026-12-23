@@ -304,13 +304,14 @@ function botInPort() {
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
   const xpBefore = xpNow();
-  const { results: r, save: s, banked, saved } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
+  const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts) });
   save = s;
   const t = resultText(DATA, r, s, banked, saved);
   coinLine = () => resultText(DATA, r, save, banked, saved).doubloons;
   $('overtitle').textContent = t.title;
   $('overtext').textContent = t.line;
   $('overgold').textContent = t.gold;
+  $('overbadge').textContent = badge; $('overbadge').hidden = !badge; // BDG-6
   $('overcoins').textContent = t.doubloons;
   const x = xpText(DATA, r, xpBefore, banked, saved);
   $('overxp').textContent = x.line; $('overup').textContent = x.up; $('overup').hidden = !x.up;

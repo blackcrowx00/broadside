@@ -3,7 +3,7 @@
 // One character per pixel; codes are listed in web/art/palettes.js ('.' is clear).
 
 // Sloop, 36 x 36: the starting ship. One mast, square sail and jib, 3 guns a side. frames[direction][frame].
-export const sloop = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const sloop = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[19,7],[19,8],[18,8],[18,8],[18,8],[18,8],[18,8],[17,8],[17,7],[17,7],[18,7],[18,7],[18,7],[18,7],[18,7],[19,7]], frames: [
   // facing E
   [
     [
@@ -2894,7 +2894,7 @@ export const sloop = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, bob: [0,
 } };
 
 // Brigantine, 44 x 44: two masts (square sails forward, a gaff sail aft), 4 guns a side.
-export const brigantine = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const brigantine = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[18,9],[18,8],[19,7],[20,6],[22,6],[24,6],[25,7],[26,8],[26,9],[26,10],[25,12],[24,12],[22,12],[20,12],[19,12],[18,10]], frames: [
   // facing E
   [
     [
@@ -6328,7 +6328,7 @@ export const brigantine = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob
 } };
 
 // Frigate, 52 x 52: three masts, two rows of guns, a raised stern.
-export const frigate = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const frigate = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[25,11],[25,11],[26,11],[26,11],[26,11],[26,11],[26,11],[27,11],[27,11],[27,12],[26,12],[26,12],[26,12],[26,12],[26,12],[25,12]], frames: [
   // facing E
   [
     [
@@ -10396,7 +10396,7 @@ export const frigate = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob: [
 } };
 
 // Schooner, 44 x 44: long and narrow, two fore-and-aft sails.
-export const schooner = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const schooner = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[17,10],[18,9],[19,7],[20,7],[22,6],[24,7],[25,7],[26,9],[27,10],[26,11],[25,13],[24,14],[22,14],[20,14],[19,13],[18,11]], frames: [
   // facing E
   [
     [
@@ -13593,7 +13593,7 @@ export const schooner = { w: 44, h: 44, anchor: [22,27], fps: 6, dirs: 16, bob: 
 } };
 
 // Bomb Ketch, 48 x 48: broad, a mortar on the foredeck, a square-rigged main mast and a small mizzen.
-export const bombKetch = { w: 48, h: 48, anchor: [24,29], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const bombKetch = { w: 48, h: 48, anchor: [24,29], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[23,11],[23,11],[24,11],[24,11],[24,11],[24,11],[24,11],[25,11],[25,11],[25,11],[24,12],[24,12],[24,12],[24,12],[24,12],[23,11]], frames: [
   // facing E
   [
     [
@@ -17284,7 +17284,7 @@ export const bombKetch = { w: 48, h: 48, anchor: [24,29], fps: 6, dirs: 16, bob:
 } };
 
 // Junkyard Raft, 36 x 36: logs on barrels, a crate for a cabin, a crooked mast with a patched sail.
-export const junkyardRaft = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const junkyardRaft = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[20,7],[20,8],[20,8],[20,9],[20,10],[19,10],[18,11],[17,10],[16,10],[16,9],[16,9],[16,8],[16,7],[17,7],[18,6],[19,7]], frames: [
   // facing E
   [
     [
@@ -20174,7 +20174,7 @@ export const junkyardRaft = { w: 36, h: 36, anchor: [18,22], fps: 6, dirs: 16, b
 } };
 
 // Turtle Ship, 52 x 52: a green iron shell with spikes, two square sails, a dragon's head at the bow.
-export const turtleShip = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const turtleShip = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[20,15],[20,13],[21,12],[24,10],[26,10],[28,10],[31,12],[32,13],[32,15],[32,17],[31,19],[28,20],[26,21],[24,20],[21,19],[20,17]], frames: [
   // facing E
   [
     [
@@ -24245,7 +24245,7 @@ export const turtleShip = { w: 52, h: 52, anchor: [26,31], fps: 6, dirs: 16, bob
 } };
 
 // Galleon, 60 x 60: high castles at stern and bow, two gun decks, three tall masts.
-export const galleon = { w: 60, h: 60, anchor: [30,37], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const galleon = { w: 60, h: 60, anchor: [30,37], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[29,15],[29,15],[29,14],[29,14],[30,14],[31,14],[31,14],[31,15],[31,15],[31,16],[31,16],[31,16],[30,16],[29,16],[29,16],[29,16]], frames: [
   // facing E
   [
     [
@@ -28881,7 +28881,7 @@ export const galleon = { w: 60, h: 60, anchor: [30,37], fps: 6, dirs: 16, bob: [
 } };
 
 // Flying Dutchman, 48 x 48: drowned grey-green timbers with a ghostly light inside, two masts of torn sails.
-export const flyingDutchman = { w: 48, h: 48, anchor: [24,29], fps: 6, dirs: 16, bob: [0,-1,0], frames: [
+export const flyingDutchman = { w: 48, h: 48, anchor: [24,29], fps: 6, dirs: 16, bob: [0,-1,0], mast: [[20,11],[21,10],[21,9],[23,8],[24,8],[25,8],[27,9],[27,10],[28,11],[27,12],[27,13],[25,13],[24,14],[23,13],[21,13],[21,12]], frames: [
   // facing E
   [
     [

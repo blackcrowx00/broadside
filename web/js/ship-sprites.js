@@ -3,6 +3,8 @@
 // picture drawn after the hull, so a new look needs no new painting: every part
 // is painted ahead with the hull (`jobs`), and changing the look never stutters.
 import * as PLAYER from '../art/sprites/player.js';
+import * as FLAGS from '../art/sprites/flags.js';
+import { PATTERNS, TO_TRIM } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
@@ -13,37 +15,58 @@ export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `p
 export function dressShip(hull, paint) {
   const spr = PLAYER[hull], dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim] };
   const from = new Map(), jobs = [], codes = Object.keys(dye).join('');
-  const re = codes ? new RegExp(`[${codes}]`, 'g') : null;
-  const coat = rows => { // each pixel is swapped once, from its original code
-    const out = re ? rows.map(r => r.replace(re, c => dye[c])) : rows;
+  const re = codes ? new RegExp(`[${codes}]`, 'g') : null, on = Object.hasOwn(PATTERNS, paint.pattern || '') ? PATTERNS[paint.pattern] : null;
+  // BDG-3: a pattern's pixels of the sails take the trim's colour; (x, y) is where the grid lies in the drawing.
+  const weave = (rows, x, y) => (on ? rows.map((r, j) => r.replace(/[csSE]/g, (c, i) => (on(i + x, j + y) ? TO_TRIM[c] : c))) : rows);
+  const coat = (rows, x = 0, y = 0) => { // each pixel is swapped once, from its original code
+    const cloth = weave(rows, x, y), out = re ? cloth.map(r => r.replace(re, c => dye[c])) : cloth === rows ? rows : cloth;
     from.set(out, rows);
     jobs.push([out, false, false], [rows, false, true]);
     return out;
   };
-  const frames = spr.frames.map(f => f.map(coat));
-  const parts = Object.fromEntries(PARTS.map(p => [p, spr.parts[p].map(a => a && { x: a.x, y: a.y, rows: coat(a.rows) })]));
-  return { ...spr, frames, parts, jobs, white: rows => from.get(rows) };
+  const frames = spr.frames.map(f => f.map((rows, k) => coat(rows, 0, -spr.bob[k])));
+  const parts = Object.fromEntries(PARTS.map(p => [p, spr.parts[p].map(a => a && { x: a.x, y: a.y, rows: coat(a.rows, a.x, a.y) })]));
+  const flag = Object.hasOwn(FLAGS, paint.flag || '') ? FLAGS[paint.flag] : null; // BDG-4
+  if (flag) for (const rows of flag.frames) for (const flip of [false, true]) { from.set(rows, rows); jobs.push([rows, flip, false], [rows, flip, true]); }
+  return { ...spr, frames, parts, jobs, flag, white: rows => from.get(rows) };
+}
+
+// BDG-4: where the flag's picture goes in the drawing. It flies toward the stern: left when the ship sails right.
+function flagAt(ship, dir) {
+  const [x, y] = ship.mast[dir], F = ship.flag, left = Math.cos(dir * 2 * Math.PI / ship.dirs) >= 0;
+  return { x: left ? x - F.w + 1 : x, y: y - F.anchor[1], left };
 }
 
 // Draw it with its anchor on (x, y): direction `dir`, frame `fr`, the parts in `look`.
 export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
   const left = Math.round(x) - ship.anchor[0], top = Math.round(y) - ship.anchor[1];
-  const pic = rows => (white ? bank.get(ship.white(rows), false, true) : bank.get(rows));
+  const cloth = ship.flag && flagAt(ship, dir);
+  const pic = (rows, flip = false) => (white ? bank.get(ship.white(rows), flip, true) : bank.get(rows, flip));
   ctx.drawImage(pic(ship.frames[dir][fr]), left, top);
   for (const name of look) {
     const a = ship.parts[name][dir];
     if (a) ctx.drawImage(pic(a.rows), left + a.x, top + a.y + ship.bob[fr]);
   }
+  if (cloth) ctx.drawImage(pic(ship.flag.frames[fr], cloth.left), left + cloth.x, top + cloth.y + ship.bob[fr]);
 }
 
 // A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):
 // seen from the side, bow a little toward the viewer, plain, cropped to the drawing, `scale` CSS px per art px.
+export const paintKey = (hull, p) => [hull, p.sail, p.trim, p.pattern, p.flag].filter(Boolean).join(':');
+// One drawing with its flag in the same grid, with room around it for the flag.
+function withFlag(ship, dir, fr) {
+  if (!ship.flag) return ship.frames[dir][fr];
+  const P = 10, at = flagAt(ship, dir), rows = ship.frames[dir][fr], blank = '.'.repeat(rows[0].length + 2 * P);
+  const g = [...Array(P).fill(blank), ...rows.map(r => '.'.repeat(P) + r + '.'.repeat(P)), ...Array(P).fill(blank)].map(r => [...r]);
+  ship.flag.frames[fr].forEach((r, y) => [...(at.left ? [...r].reverse() : r)].forEach((c, x) => { if (c !== '.') g[y + at.y + P + ship.bob[fr]][x + at.x + P] = c; }));
+  return g.map(r => r.join(''));
+}
 const POSE = { dir: 1, frame: 0 };
 export function shipPicture(canvas, data, hull, paint, scale) {
-  const key = `${hull}:${paint.sail}:${paint.trim}`;
+  const key = paintKey(hull, paint);
   if (canvas.dataset.shown === key) return;
   canvas.dataset.shown = key;
-  const ship = dressShip(hull, paint), rows = ship.frames[POSE.dir][POSE.frame], k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
+  const ship = dressShip(hull, paint), rows = withFlag(ship, POSE.dir, POSE.frame), k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
   const used = rows.map((r, y) => (/[^.]/.test(r) ? y : -1)).filter(y => y >= 0), top = used[0], h = used.at(-1) - top + 1;
   const left = Math.min(...rows.map(r => r.search(/[^.]/)).filter(x => x >= 0)), w = Math.max(...rows.map(r => r.search(/\.*$/))) - left;
   const art = createSpriteBank('sunny').get(rows);

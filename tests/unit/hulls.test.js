@@ -412,6 +412,11 @@ test('HULL-12 an island is no shelter for it: foes and their shots come through,
     fireFoeShot(t, 110, 0, -1, 0, DATA.foes.sloop, 0); ticks(t, 120);
     assert.equal(t.ship.hull < hp, hurt, hull);
   }
+  // Only the island it is on: another one still stops a shot.
+  const t = run(null, { hull: 'flyingDutchman' }), on = { kind: 'island', x: 0, y: 0, r: 40 }, other = { kind: 'island', x: 100, y: 0, r: 30 }, hp = t.ship.hull; t.guns = [];
+  Object.defineProperty(t, 'terrain', { get: () => ({ leg: 0, x0: -1, y0: -1, w: 3, cellPx: 60, grid: [on, on, other, on, on, other, on, on, other], all: [on, other] }), set: () => {} });
+  fireFoeShot(t, 140, 0, -1, 0, { ...DATA.foes.sloop, shotRangePx: 400 }, 0); ticks(t, 120);
+  assert.equal(t.ship.hull, hp); assert.equal(t.foeShots.n, 0);
 });
 
 test('HULL-13 FOE-2 a crowd pushes a big ship less, by its pushCutPct', () => {

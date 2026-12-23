@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { camera } from './poly3d.js';
+import { flag, FLAGS, FLAG_SIZE } from './flags.js';
 import { renderFoam, over, toRows, fromRows, headingFor } from './model.js';
 import { shipFoam } from './ships.js';
 import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, DUTCH_LOOK, BOUNTY_LOOK } from './fleet.js';
@@ -90,6 +92,10 @@ function buildShip(K, { dirs = 16, look = PLAYER_LOOK, pattern = 'band', parts =
     }
   }
   const out = { w, h, anchor: [ax, ay], fps: 6, dirs, bob: BOB, frames };
+  if (parts) { // where a badge's flag flies from (BDG-4): the masthead on each heading
+    const M = K.masts ? K.masts.find(m => m.flag) : { x: 1.6, top: 23.5, y: 1.9 };
+    out.mast = Array.from({ length: dirs }, (_, d) => camera(headingFor(d, dirs), ax, ay).screen([M.x, M.y || 0, M.top]).slice(0, 2).map(Math.round));
+  }
   if (parts) out.parts = partSets;
   return out;
 }
@@ -136,6 +142,9 @@ writeFile('player.js', "The player's ships: nine hulls, 16 directions (E, ESE, S
   ['galleon', buildShip(CLASSES.galleon), 'Galleon, 60 x 60: high castles at stern and bow, two gun decks, three tall masts.'],
   ['flyingDutchman', buildShip(CLASSES.flyingDutchman, { look: DUTCH_LOOK }), 'Flying Dutchman, 48 x 48: drowned grey-green timbers with a ghostly light inside, two masts of torn sails.'],
 ], shipTail);
+
+writeFile('flags.js', 'The mast flags a ship\'s badge earns (BDG rules), 10 x 9. They fly to the right; mirror them to fly left. The mast is at the left edge.',
+  FLAGS.map(id => [id, { ...FLAG_SIZE, frames: flag(id) }, `The ${id} flag.`]));
 
 // The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge
 // on the dark seas, where a black ship with a black outline can't be seen.

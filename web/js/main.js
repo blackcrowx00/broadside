@@ -15,7 +15,6 @@
 //   ?whirlboss=ghostAdmiral  the boss in the whirlpools (an id from web/data/whirl.js)
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
-//   &whirlboss=ghostAdmiral   and this boss is in it
 //   ?bounty=5      the Bounty Captain comes this many seconds in
 //   ?wild=5        each leg's first rogue wave, spiky rocks and tornado come this many seconds in
 //   ?fit=ramBow,extraSails  with these fittings on (FIT-1)

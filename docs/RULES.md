@@ -709,7 +709,7 @@ The owner's idea: "Davy Jones" ("Poseidon, Leviathan, Davy Jones, a skeleton shi
 - **DAVY-4** **The Locker:** a red circle, 62 px, shows round him for 2.8 seconds, and all that time the water draws the ship to him at 40 px a second (the slowest ship sails 70). Then it slams shut.
 - **DAVY-5** **Dive:** he sinks for 1.8 seconds, out of reach and harmless. Then a red circle shows on the ship for 1.3 seconds: he comes up there. After that he lies open and harmless for 2 seconds: the time to hit him.
 - **DAVY-6** **Drowned sailors:** 2 come up with him (3 on leg 3) on the far side of the arena; bubbles show where. They swim straight at the ship and drop nothing (WHIRL-13). There are never more than 4. Each has 2% of his hit points.
-- **DAVY-7** The ring holds him and his sailors in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit.
+- **DAVY-7** The ring holds him and his sailors in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still is hit. A ship that is already within about 40 px of him when the Locker opens can be drawn into touching him, but can always get clear of the slam.
 
 #### The fourth boss: the Giant Squid (0.6.1)
 

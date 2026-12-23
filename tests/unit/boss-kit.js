@@ -40,17 +40,19 @@ export function begin(id, name, { ship = [-80, 0], boss = [0, 0], ...opts } = {}
 }
 
 const hurts = s => s.warns.some(w => w.dmg > 0);
-// Hull lost if the ship holds course k of 16 (-1: it stays still) from 0.25 s after the first red shows until it is over.
-export function lost(make, k, done) {
+// Hull lost if the ship holds course k of 16 (-1: it stays still) from 0.25 s after the first red shows until it is over,
+// or for `hold` ticks and then stops. A fight lost on the way counts as everything: the hull comes back with it (WHIRL-16).
+export function lost(make, k, done, hold = Infinity) {
   const s = make(), a = k * Math.PI / 8;
   until(s, () => hurts(s)); const h = s.ship.hull;
-  ticks(s, 15); until(s, () => !s.arena || done(s), k < 0 ? IDLE : { mx: Math.cos(a), my: Math.sin(a) });
-  return h - s.ship.hull;
+  ticks(s, 15); for (let n = 0; n < 6000 && s.arena && !done(s); n++) step(s, k < 0 || n >= hold ? IDLE : { mx: Math.cos(a), my: Math.sin(a) });
+  return s.whirls.some(w => w.result === 'loss') ? Infinity : h - s.ship.hull;
 }
 export function wayOut(what, make, done, { still = true } = {}) {
   if (still) assert.ok(lost(make, -1, done) > 0, `${what}: a ship that stays still is hit`);
-  for (let k = 0; k < 16; k++) if (lost(make, k, done) === 0) return;
-  assert.fail(`${what}: no way out`);
+  let least = Infinity;
+  for (const hold of [Infinity, 40, 25]) for (let k = 0; k < 16; k++) { const l = lost(make, k, done, hold); if (l === 0) return; least = Math.min(least, l); }
+  assert.fail(`${what}: no way out (at best ${least.toFixed(1)} hull lost, touches and strikes together)`);
 }
 
 // What every such boss must do. `ids`: the rules, by what is checked.

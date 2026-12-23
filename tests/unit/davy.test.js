@@ -88,11 +88,21 @@ test('DAVY-7 data check: the slowest ship gets out of every strike from where it
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [70, 0], [-50, 50]];
   const alone = k => { k.sailors = [0, 0, 0]; k.crosses = [1, 1, 1]; };
   for (const ship of starts) for (const boss of at) {
-    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue;
+    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than he ever comes himself (nearPx): there the Locker can drag a ship into one touch
     for (const name of ['anchors', 'locker', 'dive']) for (const seed of [1, 2]) {
       const far = name === 'locker' && Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) > K.lockerPx + K.lockerPullPxPerSec * K.lockerSec;
       wayOut(`${name}, ship ${ship}, Davy ${boss}, seed ${seed}`, () => begin(ID, name, { ship, boss, seed, leg: 3, hull: SLOWEST, patch: alone }), done, { still: !far });
     }
+  }
+});
+
+test('DAVY-7 data check: on leg 3 there is a way out of all the crosses in a row', () => {
+  for (const ship of [[-80, 0], [0, 118], [-83, 83]]) for (const seed of [1, 2]) {
+    // One course for each cross, tried in every order: a player steers anew for each.
+    const make = () => begin(ID, 'anchors', { ship, seed, leg: 3, hull: SLOWEST, patch: k => { k.sailors = [0, 0, 0]; } }), every = T(K.chainWarnSec);
+    const go = list => { const s = make(), h = s.ship.hull; for (const c of list) for (let n = 0; n < every && s.arena; n++) step(s, n < 15 ? IDLE : { mx: Math.cos(c * Math.PI / 4), my: Math.sin(c * Math.PI / 4) }); return h - s.ship.hull; };
+    let list = [];
+    for (let q = 0; q < K.crosses[2]; q++) { const c = [0, 1, 2, 3, 4, 5, 6, 7].find(c => go([...list, c]) === 0); assert.ok(c != null, `ship ${ship}, seed ${seed}, cross ${q + 1}`); list = [...list, c]; }
   }
 });
 

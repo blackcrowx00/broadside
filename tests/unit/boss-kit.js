@@ -94,3 +94,20 @@ export function common(id, ids) {
     assert.deepEqual(go(), go());
   });
 }
+
+// A way out of `n` warnings in a row, `every` ticks apart: a course for each, held a while, as a player steers anew each time.
+export function rowOut(what, make, every, n, done) {
+  const go = list => {
+    const s = make(), h = s.ship.hull;
+    let going = IDLE; // it takes a quarter second to see the next one; until then the ship goes on as it was
+    for (const [c, hold] of list) for (let t = 0; t < every && s.arena; t++) {
+      if (t >= 15) going = t > hold ? IDLE : { mx: Math.cos(c * Math.PI / 8), my: Math.sin(c * Math.PI / 8) };
+      step(s, going);
+    }
+    if (list.length === n) for (let t = 0; t < 600 && s.arena && !done(s); t++) step(s, IDLE);
+    return s.whirls.some(w => w.result === 'loss') ? Infinity : h - s.ship.hull;
+  };
+  const tries = [Infinity, 55, 75].flatMap(hold => Array.from({ length: 16 }, (_, c) => [c, hold]));
+  const find = list => list.length === n || tries.some(t => go([...list, t]) === 0 && find([...list, t]));
+  assert.ok(find([]), `${what}: no way out of all ${n} in a row`);
+}

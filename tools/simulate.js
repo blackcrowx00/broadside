@@ -128,12 +128,12 @@ if (!isMainThread) {
   const covers = out.filter(r => r.god && !r.err), coverWins = covers.filter(r => r.ending === 'victory').length;
   console.log(`\nHow runs end: play ${wins} Victory, ${plays.length - wins} sunk (${plays.map(r => r.ending === 'victory' ? 'V' : r.leg).join(' ')}); unsinkable ${coverWins} of ${covers.length} sank the boss.`);
   console.log(`${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
-  // The test cave (CAVE rules): every trip must end within 10 minutes of play.
+  // The cave (CAVE rules): every trip must end within 25 minutes of play.
   let lost = 0, trips = 0;
   const outs = [];
   for (const gun of Object.keys(DATA.cave.guns)) for (let k = 0; k < nSeeds * 2; k++) {
     const seed = 1000 + k * 7919, s = createCave(DATA, { seed, gun });
-    while (s.mode === 'walk' && s.tick < 600 * HZ) { caveStep(s, caveBot(s)); s.ev.length = 0; }
+    while (s.mode === 'walk' && s.tick < 1500 * HZ) { caveStep(s, caveBot(s)); s.ev.length = 0; }
     trips++;
     if (s.mode === 'walk' || !Number.isFinite(s.me.x + s.me.y + s.me.hp)) { lost++; console.log(`  STUCK cave seed ${seed} (${gun}): level ${s.level} after ${(s.tick / HZ).toFixed(0)} s`); } else outs.push(caveResults(s));
   }

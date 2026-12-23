@@ -18,6 +18,8 @@ export function createFootView(canvas, data) {
     b, resize,
     get w() { return w; }, get h() { return h; }, get scale() { return scale; },
     camera: (map, x, y) => [along(x, w, map.w * map.px), along(y, h, map.h * map.px)],
+    // The same, but (x, y) is always in the middle, even at the land's edge: nothing you walk to is under a button.
+    centred: (x, y) => [Math.round(x - w / 2), Math.round(y - h / 2)],
     // Darkness in rings round (x, y), in view pixels: none inside `near`, `most` from `far` out.
     dark(x, y, near, far, most, color = '31, 18, 32') {
       const g = b.createRadialGradient(x, y, 0, x, y, far), rings = 4;

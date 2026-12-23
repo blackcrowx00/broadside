@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner played the test cave; 0.7.2)
+- **The cave goes to 25 levels, with more layouts that are random every time; Fire is at the bottom left; health packs drop, and snakes drop meat, but not every time.** Reason: the owner, after playing 0.7.0 ("Caves are good").
+- **"Climb down" moves next to Fire.** Reason: Corvin's call; the right thumb walks now, so the left one does both. The island's button stays at the bottom right, because nothing is fired there.
+- **Five places of five levels, and two new looks (moss and fire).** Reason: the owner's "lower down the theme changes".
+- **Packs replace the small hearts.** Reason: Corvin's reading of the owner's "need health packs", that the hearts didn't look like any; the pack is the one from the sea and heals 20 in place of 12.
+- **Every fight on the way down is a little harder, set so the bot brings the treasure out about half the time.** Reason: Corvin's call; at the first setting it did so 95% of the time.
+- **The view keeps the pirate in the middle, even at a cave's edge.** Reason: in a level's bottom left corner the pirate would be under Fire (Jack).
+- **It still saves nothing, and is open from the start.** Reason: what it pays and the captain level that opens it are 0.8.0, which the owner hasn't asked for yet.
+
 ## 2026-12-23 (Corvin: the start island, 0.7.1)
 - **"Go ashore" is the title's main button, and "Set sail" stays beside it.** Reason: the owner's idea is to start on the island and launch from there; but someone starting run after run shouldn't have to walk each time.
 - **Places open by a button, not by walking into them.** Reason: closing a screen would otherwise put you straight back into it.

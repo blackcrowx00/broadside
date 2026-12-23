@@ -1,9 +1,9 @@
-// The test cave, on foot (CAVE rules).
+// The cave, on foot (CAVE rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { createCave, caveStep, caveNear, caveCommand, caveResults } from '../../web/engine/cave.js';
-import { makeLevel, WALL, THING } from '../../web/engine/cavegen.js';
+import { makeLevel, levelNumbers, layoutOf, WALL, THING } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
@@ -43,12 +43,12 @@ test('CAVE-1 the cave opens from the title, never during a run, and a trip start
   assert.equal(flowEvent(f, 'home'), 'title');
   for (const mode of ['play', 'paused', 'port', 'levelUp', 'over']) { f.mode = mode; for (const ev of ['cave', 'caveGo', 'caveAsk', 'caveEnd']) assert.equal(flowEvent(f, ev), mode, `${ev} in ${mode}`); }
   for (const gun of Object.keys(C.guns)) { const s = createCave(DATA, { seed: 3, gun }); assert.deepEqual([s.level, s.gun, s.shots, s.gold, s.sword], [1, gun, C.shotsStart, 0, 1]); }
-  assert.equal(C.levels, 5);
+  assert.equal(C.levels, 25);
   assert.throws(() => createCave(DATA, { gun: 'broadside' }));
 });
 
 test('CAVE-1 the same seed and inputs give the same trip, and another seed another cave', () => {
-  const trip = seed => { const s = createCave(DATA, { seed }); while (s.mode === 'walk' && s.tick < 90 * HZ) caveStep(s, caveBot(s)); s.ev.length = 0; return JSON.stringify({ ...s, data: 0, map: { ...s.map, block: [...s.map.block] }, field: [...s.field] }); };
+  const trip = seed => { const s = createCave(DATA, { seed }); while (s.mode === 'walk' && s.tick < 90 * HZ) caveStep(s, caveBot(s)); s.ev.length = 0; return JSON.stringify({ ...s, data: 0, map: { ...s.map, block: [...s.map.block] }, field: [...s.field] }); /* the whole state */ };
   assert.equal(trip(7), trip(7));
   assert.notEqual(trip(7), trip(8));
 });
@@ -78,22 +78,49 @@ test('CAVE-2 walking: full speed at full strength, half at half, and never into 
 
 test('CAVE-3 every level: the ladder, the chest, the foes and every thing to smash can be reached, and foes start well away', () => {
   for (let seed = 1; seed <= 60; seed++) for (let level = 1; level <= C.levels; level++) {
-    const L = makeLevel(DATA, seed, level), what = `seed ${seed} level ${level}`, { w, h, block } = L.map;
-    assert.deepEqual([w, h], C.size[level - 1]);
+    const L = makeLevel(DATA, seed, level), is = levelNumbers(C, level), what = `seed ${seed} level ${level} (${L.layout})`, { w, h, block } = L.map;
+    const more = Math.floor(C.size.each * (level - 1));
+    assert.ok(w >= C.size.w[0] + more && w <= C.size.w[1] + more && h >= C.size.h[0] + (more >> 1) && h <= C.size.h[1] + (more >> 1), `${what}: ${w} x ${h}`);
     const d = steps(L.map, L.up, t => block[t] !== WALL);
     for (let t = 0; t < block.length; t++) { assert.equal(d[t] >= 0, block[t] !== WALL, what); if (t % w === 0 || t % w === w - 1 || t < 2 * w || t >= w * (h - 1)) assert.equal(block[t], WALL, `${what}: closed all round`); }
-    assert.equal(L.things.length, C.smash[level - 1], what);
-    assert.equal(L.foes.length, C.foeCount[level - 1], what);
+    assert.equal(L.things.length, is.smash, what);
+    assert.equal(L.foes.length, is.foeCount, what);
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
-    for (const f of L.foes) { assert.ok(C.foeMix[level - 1][f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
+    for (const f of L.foes) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
     const spots = [L.up, L.chest, ...L.things.map(o => o.t)];
     assert.equal(new Set(spots).size, spots.length, `${what}: one thing a tile`);
     for (const o of L.things) assert.equal(block[o.t], THING);
     assert.equal(block[L.up], 0);
   }
-  for (const look of C.look) for (const part of ['Floor', 'Face', 'Top']) assert.ok(FOOT[look + part], look + part);
-  for (const mix of C.foeMix) for (const k of Object.keys(mix)) assert.ok(C.foes[k] && FOOT[k], k);
-  for (const list of ['size', 'smash', 'foeCount', 'look', 'foeMix', 'foeHpMult', 'goldEach']) assert.equal(C[list].length, C.levels, list);
+  const [top, low] = [levelNumbers(C, 1), levelNumbers(C, C.levels)];
+  for (const k of ['smash', 'foeCount', 'foeHp', 'foeHurt', 'goldEach']) assert.ok(low[k] > top[k], `${k} grows on the way down`);
+});
+
+test('CAVE-13 five places of five levels, each with its own look, foes and name', () => {
+  assert.equal(C.bands.length * C.bandLevels, C.levels);
+  for (let level = 1; level <= C.levels; level++) assert.equal(levelNumbers(C, level).band, C.bands[Math.floor((level - 1) / 5)]);
+  assert.equal(new Set(C.bands.map(b => b.look)).size, 5);
+  assert.equal(caveSays(DATA, createCave(DATA, { level: 6 }), { k: 'arrive' }), 'Level 6, the Mossy Grotto');
+  assert.equal(caveSays(DATA, createCave(DATA, { level: 12 }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
+  for (const { look } of C.bands) for (const part of ['Floor', 'Face', 'Top']) assert.ok(FOOT[look + part], look + part);
+  for (const { foeMix } of C.bands) { assert.equal(Object.values(foeMix).reduce((a, b) => a + b), 100); for (const k of Object.keys(foeMix)) assert.ok(C.foes[k] && FOOT[k], k); }
+});
+
+test('CAVE-14 eight layouts: a random round of all of them, never the same twice running, and a new cave every trip', () => {
+  const firsts = new Set(), shapes = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const all = Array.from({ length: C.levels }, (_, i) => layoutOf(C, seed, i + 1));
+    for (let i = 1; i < all.length; i++) assert.notEqual(all[i], all[i - 1], `seed ${seed} level ${i + 1}`);
+    for (let i = 0; i + 8 <= all.length; i += 8) assert.equal(new Set(all.slice(i, i + 8)).size, 8);
+    firsts.add(all[0]);
+    const L = makeLevel(DATA, seed, 1); assert.equal(L.layout, all[0]); shapes.add(L.map.block.join(''));
+  }
+  assert.equal(firsts.size, 8); assert.equal(shapes.size, 200);
+  // The digging works for each: no level falls back to the plain open hall.
+  for (let seed = 1; seed <= 40; seed++) for (let level = 1; level <= C.levels; level++) {
+    const { map: { w, h, block }, layout } = makeLevel(DATA, seed, level);
+    assert.ok(block.filter(v => v === WALL).length > 2 * h + 3 * (w - 2), `seed ${seed} level ${level} (${layout})`);
+  }
 });
 
 test('CAVE-4 a hit hurts once, then nothing does for a moment; at 0 the trip is lost; an unsinkable captain is safe here too', () => {
@@ -143,7 +170,7 @@ test('CAVE-5 the sword swings by itself: at a foe on any side, at a thing only a
 
 test('CAVE-6 the way down: not before the fifth, always by the last, never on the bottom level, on a free spot, and only by its button', () => {
   let ways = 0;
-  for (let seed = 1; seed <= 40; seed++) for (const level of [1, 3, 5]) {
+  for (let seed = 1; seed <= 40; seed++) for (const level of [1, 13, C.levels]) {
     const s = createCave(DATA, { seed, level, god: true });
     let n = 0;
     while (s.things.length || s.foes.length) {
@@ -183,14 +210,14 @@ test('CAVE-6 the last one is the last slimelet: it still uncovers the way down',
 
 test('CAVE-7 holes: about 1 in 5, 2 or 3 levels, never past the bottom, never from the level above it, and never fatal', () => {
   const seen = { 0: 0, 2: 0, 3: 0 };
-  for (let seed = 1; seed <= 300; seed++) for (const level of [1, 3, 4]) {
+  for (let seed = 1; seed <= 300; seed++) for (const level of [1, C.levels - 2, C.levels - 1]) {
     const s = createCave(DATA, { seed, level });
     s.tried = 99; s.foes = []; s.chest.open = true; s.me.face = 0;
     const o = s.things[0]; s.things = [o]; o.hp = 1; [s.me.x, s.me.y] = middle(s.map, o.t);
     caveStep(s, STILL);
     assert.ok(s.way, `seed ${seed}`);
     const f = s.way.falls;
-    if (level === 4) assert.equal(f, 0); else if (level === 3) assert.ok(f === 0 || f === 2); else seen[f]++;
+    if (level === C.levels - 1) assert.equal(f, 0); else if (level === C.levels - 2) assert.ok(f === 0 || f === 2); else seen[f]++;
     if (!f) continue;
     s.me.hp = 3; [s.me.x, s.me.y] = middle(s.map, s.way.t);
     assert.ok(caveCommand(s, 'down'));
@@ -245,19 +272,23 @@ test('CAVE-9 foes sleep until you are near; a slime splits in two; strikes and t
     }
   }
   const deep = createCave(DATA, { seed: 4, level: 5 });
-  for (const f of deep.foes) assert.equal(f.hp, Math.round(C.foes[f.kind].hp * C.foeHpMult[4]));
+  for (const f of deep.foes) assert.equal(f.hp, Math.round(C.foes[f.kind].hp * levelNumbers(C, 5).foeHp));
 });
 
-test('CAVE-10 drops fly to you when you are near; a heart at full health and powder in a full gun wait', () => {
+test('CAVE-10 drops fly to you when you are near; health packs, meat and powder you can\'t use wait; not every foe drops something', () => {
   const s = hall(), put = kind => { s.drops = [{ kind, x: 175, y: 160, n: 4, at: -99 }]; go(s, 20); return s.drops.length; };
   assert.equal(put('gold'), 0); assert.equal(s.gold, 4);
-  assert.equal(put('heart'), 1, 'full health'); s.me.hp = 55; assert.equal(put('heart'), 0); assert.equal(s.me.hp, C.health, 'never over the most');
+  for (const kind of ['pack', 'meat']) { s.me.hp = C.health; assert.equal(put(kind), 1, 'full health'); s.me.hp = 55; assert.equal(put(kind), 0); assert.equal(s.me.hp, C.health, 'never over the most'); s.me.hp = 10; put(kind); assert.equal(s.me.hp, 10 + C.heals[kind]); }
   s.shots = C.shotsMax; assert.equal(put('powder'), 1); s.shots = 1; assert.equal(put('powder'), 0); assert.equal(s.shots, 1 + C.powderShots);
   s.drops = [{ kind: 'gold', x: 200, y: 160, n: 4, at: -99 }]; go(s, 30); assert.equal(s.drops.length, 1, 'too far');
-  for (const k of ['smash', 'foe']) assert.ok(Object.values(C.drops[k]).reduce((a, b) => a + b) <= 100);
+  const drops = kind => { const got = { none: 0 }, q = hall(); for (let i = 0; i < 600; i++) { q.drops = []; q.foes = []; q.me.swingAt = -99; foe(q, kind, 175, 160, { hp: 1, ready: 1e9 }); go(q, 1); const d = q.drops[0]; got[d ? d.kind : 'none'] = (got[d ? d.kind : 'none'] || 0) + 1; } return got; };
+  const snake = drops('snake'), crab = drops('caveCrab');
+  assert.ok(snake.meat > 160 && snake.meat < 260 && !snake.pack && snake.none > 40, JSON.stringify(snake));
+  assert.ok(crab.pack > 50 && crab.pack < 120 && !crab.meat && crab.none > 70, JSON.stringify(crab));
+  for (const from of Object.values(C.drops)) assert.ok(Object.values(from).reduce((a, b) => a + b) < 100);
 });
 
-test('CAVE-11 a chest opens once, as you touch it: a prize that always helps on levels 1 to 4, the treasure at the bottom', () => {
+test('CAVE-11 a chest opens once, as you touch it: a prize that always helps above the bottom, the treasure at the bottom', () => {
   const got = {};
   for (let seed = 1; seed <= 80; seed++) {
     const s = hall({ seed }); s.me.hp = 20; s.shots = 2; [s.me.x, s.me.y] = middle(s.map, s.chest.t);
@@ -270,7 +301,7 @@ test('CAVE-11 a chest opens once, as you touch it: a prize that always helps on 
     assert.ok(caveSays(DATA, s, { k: 'chest' }));
   }
   assert.deepEqual(Object.keys(got).sort(), ['health', 'powder', 'sword']);
-  const b = hall({ level: 5 }); [b.me.x, b.me.y] = middle(b.map, b.chest.t); go(b, 1);
+  const b = hall({ level: C.levels }); [b.me.x, b.me.y] = middle(b.map, b.chest.t); go(b, 1);
   assert.deepEqual([b.chest.prize, b.gold, b.treasure], ['treasure', C.treasureGold, true]);
 });
 
@@ -298,9 +329,10 @@ test('CAVE-3 CAVE-6 the bot always gets to the end of a trip, with every gun', (
   let out = 0;
   for (const gun of Object.keys(C.guns)) for (let seed = 1; seed <= 12; seed++) {
     const s = createCave(DATA, { seed, gun });
-    while (s.mode === 'walk' && s.tick < 600 * HZ) { caveStep(s, caveBot(s)); s.ev.length = 0; }
+    while (s.mode === 'walk' && s.tick < 1500 * HZ) { caveStep(s, caveBot(s)); s.ev.length = 0; }
     assert.equal(s.mode, 'over', `${gun} seed ${seed} stuck on level ${s.level}`);
     if (s.ending === 'out') { out++; assert.ok(s.treasure); }
+    assert.ok(s.deepest >= 5, `${gun} seed ${seed}: level ${s.deepest}`);
   }
-  assert.ok(out > 18, `${out} of 36`);
+  assert.ok(out >= 9, `${out} of 36`);
 });

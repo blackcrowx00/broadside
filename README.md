@@ -10,6 +10,14 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.7.2: 25 levels of caves (2026-12-23)
+
+- **The cave goes down 25 levels now,** through five places: the Sandy Caves, the Mossy Grotto, the Crypt, the Crystal Halls and the Fire Deep. Foes get tougher all the way, and swords go up to level 10.
+- **Never the same cave twice.** Eight kinds of level, from pillared halls to winding tunnels, shuffled and dug afresh on every trip.
+- **Fire is at the bottom left,** with "Climb down" next to it. Walk with your right thumb.
+- **Health packs** sometimes drop from foes and smashed things, and **snakes sometimes leave meat**.
+- Nothing from the cave is saved yet.
+
 ### 0.7.1: the start island (2026-12-23)
 
 - **"Go ashore" on the title.** Walk about a little island with your pirate. The boat shed has your ships, the hut is the Shipyard, the notice board is your Voyage log, and the cave to try is there too (its button has left the title). Your own ship waits at the pier, in its own paint: walk out and set sail.

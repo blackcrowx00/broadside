@@ -1,9 +1,9 @@
-// The Ships screen (HULL-1, HULL-2, LOOK-3), opened from the title and the
-// Shipyard: the three hulls in the current paint with their stats, Buy (after a
-// confirm step) or Pick, and the paint. Every change is saved before it shows
+// The Ships screen (HULL-1, HULL-2, SHIP-1, LOOK-3), opened from the title and the
+// Shipyard: a row of hulls to swipe along, in the current paint, with their stats, Buy
+// (after a confirm step) or Pick, the next level, and the paint. Every change is saved before it shows
 // (save.js); if the save fails, nothing changes and the screen says so. The
 // words are in ships.js.
-import { shipsView } from '../engine/hulls.js';
+import { shipsView, topLevel } from '../engine/hulls.js';
 import { LEGEND, PALETTES } from '../art/palettes.js';
 import { SAIL_DYES, TRIM_DYES } from '../art/sprites/player.js';
 import { changeShips, loadSave } from './save.js';
@@ -12,7 +12,7 @@ import { createLock, lockOpen, lockAllows } from './picker.js';
 import { shipPicture } from './ship-sprites.js';
 import { paintView } from './looks.js';
 import { coins } from './shipyard.js';
-import { statWords, buttonWords, priceWords, askWords, shipsMessage } from './ships.js';
+import { statWords, specialWords, nextWords, levelButton, buttonWords, priceWords, askWords, shipsMessage } from './ships.js';
 
 const PREVIEW_SCALE = 2; // CSS px per art px
 const ink = code => PALETTES.sunny.colors[LEGEND[code]];
@@ -27,18 +27,26 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
   const ready = () => flow.mode === 'ships' && lockAllows(lock, nowSec());
   let asking = ''; // the hull the confirm step is up for
   let message = '', failed = false;
+  let showPicked = false; // just opened: bring the picked ship into view
 
   const cards = shipsView(data, getSave()).map(({ id, name }) => {
     const card = el('div', 'hullcard'), pic = el('canvas', 'icon'), words = el('div', 'words');
     pic.setAttribute('role', 'img');
     pic.dataset.hull = id;
     words.append(el('b', '', name));
-    const lines = statWords(data, id), price = el('span', 'cost'), btn = el('button', 'buy');
-    for (const line of lines.slice(0, -1)) words.append(el('span', 'what', line));
+    const stats = statWords(data, id).map(() => el('span', 'what')), guns = stats.at(-1), special = el('span', 'what special'), next = el('span', 'gives'), says = el('span'), acts = el('div', 'acts');
+    const under = el('span', 'under'), price = el('span', 'cost'), pips = el('span', 'pips'), btn = el('button', 'buy'), up = el('button', 'level');
+    pips.setAttribute('role', 'img');
+    for (let k = 0; k < topLevel(data); k++) pips.append(el('span', 'pip'));
+    under.append(price, pips);
+    words.append(...stats.slice(0, -1));
+    guns.classList.add('guns');
+    up.append(says, next); acts.append(btn, up);
+    up.addEventListener('click', () => change('level', id));
     btn.addEventListener('click', () => use(id));
-    card.append(pic, words, price, el('span', 'what guns', lines.at(-1)), btn);
+    card.append(pic, words, under, guns, special, acts);
     $('hullcards').append(card);
-    return { id, name, card, pic, price, btn };
+    return { id, name, card, pic, price, btn, stats, special, next, says, pips, up };
   });
   const swatches = ['sail', 'trim'].flatMap(part => paintView(data, getSave(), part).map(({ id, name }) => {
     const btn = el('button', 'swatch'), chip = el('span', 'dye'), dye = (part === 'sail' ? SAIL_DYES : TRIM_DYES)[id];
@@ -61,10 +69,24 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       shipPicture(c.pic, data, v.id, save.paint, PREVIEW_SCALE); // LOOK-3: the paint shows at once
       c.card.classList.toggle('on', v.picked);
       c.price.textContent = priceWords(v);
+      c.price.hidden = v.owned; c.pips.hidden = c.up.hidden = !v.owned; // SHIP-1: only an owned ship has levels to buy
+      statWords(data, v.id, v.level).forEach((line, k) => { c.stats[k].textContent = line; });
+      c.special.textContent = specialWords(data, v.id, v.level);
+      c.next.textContent = nextWords(data, v);
+      c.pips.setAttribute('aria-label', `Level ${v.level} of ${topLevel(data)}`);
+      [...c.pips.children].forEach((p, k) => p.classList.toggle('on', k < v.level));
+      c.says.textContent = levelButton(v);
+      c.up.disabled = v.levelCost == null || v.levelShort > 0 || !!asking;
+      c.up.setAttribute('aria-label', c.up.disabled ? `${v.name} level: ${levelButton(v)}` : `Buy level ${v.level + 1} for the ${v.name}, ${coins(v.levelCost)}: ${nextWords(data, v)}`);
       c.btn.textContent = buttonWords(v);
       c.btn.disabled = v.picked || !(v.owned || v.canBuy) || !!asking;
       c.btn.setAttribute('aria-label', v.picked ? `${v.name}: picked` : v.owned ? `Pick the ${v.name}` : v.canBuy ? `Buy the ${v.name} for ${coins(v.price)}` : `${v.name}: ${buttonWords(v)}`);
     });
+    if (showPicked && $('hullcards').clientWidth) {
+      showPicked = false;
+      const row = $('hullcards'), card = cards.find(c => c.card.classList.contains('on')).card;
+      row.scrollLeft = card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
+    }
     for (const s of swatches) {
       const on = save.paint[s.part] === s.id;
       s.btn.setAttribute('aria-pressed', String(on));
@@ -112,6 +134,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     render,
     open() {
       if (flowEvent(flow, 'ships') !== 'ships') return;
+      showPicked = true;
       setSave(loadSave(storage, data)); // what the phone holds now
       asking = message = '';
       failed = false;

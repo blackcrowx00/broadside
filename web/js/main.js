@@ -11,12 +11,13 @@
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
 //   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
 //                 an evolution's name, such as stormParrot, starts already evolved)
-//   ?hull=frigate  sail this hull, owned or not
+//   ?hull=frigate  sail this hull, owned or not, at level 0; ?hull=frigate:5 at level 5 (SHIP-1)
+//   ?whirlboss=ghostAdmiral  the boss in the whirlpools (kraken or ghostAdmiral)
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   &whirlboss=ghostAdmiral   and this boss is in it
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss or ?whirl is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl or ?whirlboss is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, bossIndex, bossAge } from '../engine/sim.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
@@ -34,12 +35,14 @@ import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
 import { bossWords, arenaWords, whirlNotice } from './hud.js';
+import { levelOf } from '../engine/hulls.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
+const [hullName, hullLevel] = (q.get('hull') || '').split(':');
 const opts = {
   seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : null,
   leg: Number(q.get('leg') || 1),
@@ -47,7 +50,7 @@ const opts = {
   god: q.get('god') === '1',
   target: Number(q.get('target') || 0),
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA) : null,
-  hull: Object.hasOwn(DATA.hulls, q.get('hull') || '') ? q.get('hull') : null,
+  hull: Object.hasOwn(DATA.hulls, hullName) ? hullName : null, hullLevel: hullLevel || 0,
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
   whirlBoss: q.get('whirlboss'),
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
@@ -67,7 +70,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {

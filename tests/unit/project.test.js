@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 0.4.4 in package.json, web/version.js and web/sw.js', () => {
+test('version: 0.4.5 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '0.4.4');
+  assert.equal(pkg.version, '0.4.5');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -189,7 +189,7 @@ test('FOE-2 data check: crowd.maxPushPx × sim.tickHz stays below ship.speedPxPe
 });
 
 test('HULL-4 data check: for every hull the push limit stays below its speed (FOE-2) and its radius plus a crate\'s stays below flotsam.minDistPx (HEAL-3)', () => {
-  assert.equal(Object.keys(DATA.hulls).length, 3);
+  assert.equal(Object.keys(DATA.hulls).length, 5);
   for (const [id, h] of Object.entries(DATA.hulls)) {
     assert.ok(DATA.crowd.maxPushPx * DATA.sim.tickHz < h.speedPxPerSec, `${id}: speed ${h.speedPxPerSec}`);
     assert.ok(h.radiusPx + DATA.flotsam.radiusPx < DATA.flotsam.minDistPx, `${id}: radius ${h.radiusPx}`);
@@ -204,6 +204,19 @@ test('HULL-1 HULL-3 data check: the starting weapons match RULES.md, the Sloop h
   assert.deepEqual([s.hull, s.speedPxPerSec, s.turnDegPerSec, s.radiusPx, s.startWeapons], [hull, speedPxPerSec, turnDegPerSec, radiusPx, [{ id: DATA.run.startWeapon, level: 1 }]]);
   const player = await import('../../web/art/sprites/player.js');
   for (const id of Object.keys(DATA.hulls)) assert.equal(player[id].dirs, 16, id);
+});
+
+test('SHIP-2 SHIP-3 SHIP-4 data check: ship levels match RULES.md, and every ship has a level 5 of its own', () => {
+  const row = k => startingValues().find(r => r.keys[0] === k).value;
+  assert.deepEqual(DATA.hullLevels.costs, JSON.parse(row('hullLevels.costs')));
+  assert.deepEqual(DATA.hullLevels.gives, row('hullLevels.gives').split('; ').map(p => p.split(' ')).map(([k, v]) => ({ [k]: Number(v) })));
+  assert.equal(DATA.hullLevels.gives.length, DATA.hullLevels.costs.length - 1);
+  const guns = Object.fromEntries(row('hulls.*.top.weapon').split('; ').map(p => p.split(': ')));
+  for (const [id, h] of Object.entries(DATA.hulls)) {
+    assert.equal(h.top.weapon, guns[id], id);
+    assert.equal(Object.keys(h.top).length, 1, id);
+    if (h.top.weapon) assert.ok(h.startWeapons.some(w => w.id === h.top.weapon && w.level < DATA.weapons.maxLevel), id);
+  }
 });
 
 test('LOOK-3 data check: the paint names cover exactly the drawn dyes, and the defaults match RULES.md', async () => {

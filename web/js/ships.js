@@ -1,19 +1,36 @@
 // The Ships screen's words (HULL-1, HULL-2, LOOK-3), kept pure so Node tests
 // them. The screen itself is ships-ui.js; the rules are in web/engine/hulls.js.
 import { coins } from './shipyard.js';
+import { hullBonus, startingWeapons, topLevel } from '../engine/hulls.js';
 
-// A hull's stats in plain words, one short line each, set against the other hulls.
-export function statWords(data, id) {
+// A hull's stats in plain words at its level (SHIP-3), one short line each, set against the other hulls.
+export function statWords(data, id, level = 0) {
   const h = data.hulls[id], turns = Object.values(data.hulls).map(x => x.turnDegPerSec), sizes = Object.values(data.hulls).map(x => x.radiusPx);
-  const guns = h.startWeapons.map(w => data.weapons[w.id].name + (w.level > 1 ? ` level ${w.level}` : ''));
+  const more = hullBonus(data, id, level);
+  const guns = startingWeapons(data, id, level).map(w => data.weapons[w.id].name + (w.level > 1 ? ` level ${w.level}` : ''));
   return [
-    `${h.hull} hull`,
-    `Speed ${h.speedPxPerSec}`,
+    `${h.hull + (more.maxHull || 0)} hull`,
+    `Speed ${Math.round(h.speedPxPerSec * (1 + (more.speedPct || 0) / 100))}`,
     h.turnDegPerSec < Math.max(...turns) ? 'Turns slowly' : 'Turns fast',
     h.radiusPx === Math.min(...sizes) ? 'Small target' : h.radiusPx === Math.max(...sizes) ? 'Large target' : 'Medium target',
     `Guns: ${guns.join(', ')}`,
   ];
 }
+
+// HULL-7, SHIP-4: what is special about a ship at its level; '' if nothing is.
+export function specialWords(data, id, level = 0) {
+  const b = hullBonus(data, id, level);
+  return b.pickupPct ? `Picks up from ${b.pickupPct}% further` : b.blastPct ? `Explosions ${b.blastPct}% bigger` : b.rerolls ? `${b.rerolls} more reroll each run` : '';
+}
+// What level `n` gives (SHIP-3, SHIP-4), short enough for the button.
+export function levelGives(data, id, n) {
+  const g = n >= topLevel(data) ? data.hulls[id].top : data.hullLevels.gives[n - 1];
+  if (g.weapon) return `${data.weapons[g.weapon].name} level ${startingWeapons(data, id, n).find(w => w.id === g.weapon).level}`;
+  return g.maxHull ? `+${g.maxHull} hull` : g.speedPct ? `+${g.speedPct}% speed` : g.damagePct ? `+${g.damagePct}% damage`
+    : g.pickupPct ? `+${g.pickupPct}% pickup reach` : g.blastPct ? `+${g.blastPct}% blast size` : `+${g.rerolls} reroll a run`;
+}
+export const nextWords = (data, v) => (!v.owned || v.levelCost == null ? '' : levelGives(data, v.id, v.level + 1));
+export const levelButton = v => (v.levelCost == null ? 'Top level' : v.levelShort ? `Need ${v.levelShort} more` : `Level ${v.level + 1}: ${v.levelCost}`);
 
 // `v` is one entry of shipsView. The button says why when it is off.
 export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
@@ -23,9 +40,10 @@ export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coin
 
 // What just happened; `r` is what changeShips returned.
 export function shipsMessage(data, cmd, id, r) {
-  if (r.error === 'notSaved') return `Couldn't save: phone storage is full or blocked. ${cmd === 'buy' ? 'Nothing was bought, no doubloons were spent.' : 'Nothing was changed.'}`;
+  if (r.error === 'notSaved') return `Couldn't save: phone storage is full or blocked. ${cmd === 'buy' || cmd === 'level' ? 'Nothing was bought, no doubloons were spent.' : 'Nothing was changed.'}`;
   if (r.error) return '';
   if (cmd === 'buy') return `The ${data.hulls[id].name} is yours. You sail it from the next run on. Saved.`;
+  if (cmd === 'level') return `The ${data.hulls[id].name} is now level ${r.level}: ${levelGives(data, id, r.level)}. Saved.`;
   if (cmd === 'pick') return `You sail the ${data.hulls[id].name} from the next run on. Saved.`;
   return cmd === 'sail' ? `${data.look.sails[id]} sails. Saved.` : `${data.look.trims[id]} flag and trim. Saved.`;
 }

@@ -31,9 +31,12 @@ export function startBoss(s) {
   emit(s, EV.BOSS, x, y);
 }
 
+// BOSS-13: the most one attack and the fort's touch can take from this ship.
+export const attackLimit = (data, hull) => Math.min(data.boss.attackMaxDamage, data.boss.attackMaxShare * hullBase(data, hull).hull);
+
 // BOSS-13: what is left of a hit from the boss (`dmg` after CREW-7) under the limit for this attack.
 export function bossHit(s, dmg) {
-  const B = s.boss, d = Math.min(dmg, Math.max(0, s.data.boss.attackMaxDamage - B.taken));
+  const B = s.boss, d = Math.min(dmg, Math.max(0, attackLimit(s.data, s.hull) - B.taken));
   B.taken += d;
   return d;
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { createRun, step, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
-import { stageOf } from '../../web/engine/fort.js';
+import { stageOf, attackLimit } from '../../web/engine/fort.js';
 import { under } from '../../web/engine/attacks.js';
 import { bossWords } from '../../web/js/hud.js';
 import { isTestRun } from '../../web/js/results.js';
@@ -327,8 +327,16 @@ test('BOSS-22 data check: from a standstill the slowest hull leaves a charge lan
   assert.ok(B.slamGapPx >= 2 * B.slamRadiusPx + 2 * Math.max(...Object.values(DATA.hulls).map(h => h.radiusPx)));
 });
 
+test('BOSS-13 a light ship loses at most boss.attackMaxShare of its own hull to one attack, whatever its level', () => {
+  assert.deepEqual(Object.keys(DATA.hulls).map(id => attackLimit(DATA, id)), Object.values(DATA.hulls).map(h => Math.min(30, h.hull * 0.3)));
+  const s = attack('slams', { dx: 34, hull: 'schooner', hullLevel: 1 }), h = s.ship.maxHull;
+  until(s, () => s.boss.phase === 'rest');
+  s.data.boss.speedPxPerSec = 0; ticks(s, 60);
+  assert.ok(near(h - s.ship.hull, attackLimit(DATA, 'schooner')), `${h - s.ship.hull}`);
+});
+
 test('BOSS-23 data check: three attacks at the damage limit never sink a ship with full hull', () => {
-  assert.ok(3 * B.attackMaxDamage < Math.min(...Object.values(DATA.hulls).map(h => h.hull)));
+  for (const id of Object.keys(DATA.hulls)) assert.ok(3 * attackLimit(DATA, id) < DATA.hulls[id].hull, id);
   assert.ok(B.attackMaxDamage >= Math.max(B.touchDamage, B.slamDamage, B.shotDamage));
 });
 

@@ -22,8 +22,8 @@ export const costWords = v => (v.cost == null ? 'All ranks bought' : coins(v.cos
 
 // What just happened; `r` is what changeShipyard returned.
 export function yardMessage(data, cmd, id, r) {
-  if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. ${cmd === 'refund' ? 'Nothing was refunded; you still have your ranks and no doubloons were paid back.' : 'Nothing was bought and no doubloons were spent.'}`;
+  if (r.error === 'notSaved') return `Couldn't save: this phone's storage is full or blocked. ${cmd === 'refund' ? 'Nothing was refunded; you still have your ranks and levels, and no doubloons were paid back.' : 'Nothing was bought and no doubloons were spent.'}`;
   if (r.error) return '';
-  if (cmd === 'refund') return `${coins(r.back)} refunded. Every rank is back to 0. Saved.`;
+  if (cmd === 'refund') return `${coins(r.back)} refunded. Every rank and ship level is back to 0. Saved.`;
   return `${data.meta.shipyard[id].name} is now rank ${r.rank}. Saved.`;
 }

@@ -15,6 +15,7 @@ import * as K from './kraken.js';
 import * as AD from './admiral.js';
 import * as DJ from './davy.js';
 import { giantSquid } from './squid.js';
+import * as LV from './leviathan.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
 import { spikyRock } from './hazards.js';
@@ -195,6 +196,9 @@ writeFile('boss.js', 'Bosses.', [
   ['davyJones', { w: 80, h: 72, anchor: [40, 54], fps: 4, frames: DJ.davyJones() }, 'Davy Jones, 80 x 72: up to his chest in the sea, with an anchor and a lantern (DAVY-1).'],
   ['drownedSailor', { w: 24, h: 24, anchor: [12, 16], fps: 4, frames: DJ.drownedSailor() }, 'A drowned sailor, 24 x 24 (DAVY-6).'],
   ['giantSquid', { w: 72, h: 76, anchor: [36, 58], fps: 4, frames: giantSquid() }, 'The Giant Squid, 72 x 76 (SQUID-1).'],
+  ['leviathanHead', { w: 68, h: 64, anchor: [26, 48], fps: 4, frames: LV.leviathanHead() }, "The Leviathan's head and neck, 68 x 64 (LEV-1)."],
+  ['leviathanCoil', { w: 34, h: 30, anchor: [17, 19], fps: 5, frames: LV.leviathanCoil() }, 'A hump of its body, 34 x 30 (LEV-2).'],
+  ['leviathanTail', { w: 28, h: 30, anchor: [14, 23], fps: 5, frames: LV.leviathanTail() }, 'Its tail, 28 x 30 (LEV-2).'],
   ['krakenArm', { w: 30, h: 46, anchor: [14, 38], fps: 5, frames: K.krakenArm() }, "A Kraken arm standing up, 30 x 46 (KRAK-1)."],
   ...[6, 4.5, 3, 2].map((r, i) => { const { n, frames } = K.armPiece(r); return [`armPiece${i}`, { w: n, h: n, anchor: [n >> 1, n >> 1], fps: 1, frames }, `A piece of an arm lying on the water, ${i ? 'thinner' : 'the thickest'} (KRAK-2).`]; }),
 ]);

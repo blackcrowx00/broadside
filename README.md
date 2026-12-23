@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.2: the Leviathan (2026-12-23)
+
+- **A fifth whirlpool boss, from leg 2 on:** a giant sea serpent with a body you can hit anywhere. It lunges, thrashes its whole length, and dives to coil round you. Get out of the circle before it squeezes.
+
 ### 0.6.1: the Giant Squid (2026-12-23)
 
 - **A fourth whirlpool boss, on any leg.** It lashes with two long arms, blots the water with ink that slows you, and jets right across the arena. Get out of its lane, then hit it while it catches its breath.

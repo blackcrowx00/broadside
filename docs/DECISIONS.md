@@ -9,6 +9,12 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: the Leviathan, 0.6.2)
+- **One boss for the owner's two ideas, "Leviathan" and "a larger sea serpent"**, as the roadmap has it.
+- **Its body follows the head's own path and can be hit anywhere, at half.** Reason: a long body is what makes it a sea serpent, and a gun that aims at the nearest foe must not be wasted on a coil. Half, so a blast over many coils isn't worth more than the head.
+- **While it circles the ship to crush it, it is under water.** Reason: solid coils would wall the ship in with no way out.
+- **It comes from leg 2 on.** Reason: leg 1 has the two simpler bosses to choose from.
+
 ## 2026-12-23 (Corvin: the Giant Squid, 0.6.1)
 - **It can come on any leg, for everyone.** Reason: until now a first leg always held the Kraken; a second first-leg boss makes new captains' runs differ sooner.
 - **Twice the usual hit points.** Reason: it can be hit all the time, and at 1.2 times the bot won 61 of 62 fights; now it wins about 7 in 10, like the Kraken's first leg.

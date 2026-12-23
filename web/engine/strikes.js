@@ -34,6 +34,7 @@ export function updateStriker(s, moves) {
   if (i < 0 || f.hp[i] <= 0) return;
   f.hx[i] = 0; f.hy[i] = 0;
   chaseShip(s, k, i);
+  if (moves.always) moves.always(s, k, i);
   m.ticks++;
   if (m.phase === 'solid') {
     if (m.ticks < m.next) { if (moves.rest) moves.rest(s, k, i); return; }

@@ -173,7 +173,7 @@ export async function checkStrikers({ browser, base, ok, shotsDir, only }) {
       if (w.order[2].indexOf(name) < j && name !== 'daze') continue;
       await page.evaluate(({ j, name }) => {
         const s = window.__game.sim, A = s.arena, m = A.mind; // the ship left of the middle, the boss right of it, alone
-        for (let i = s.foes.n - 1; i >= 0; i--) if (s.foes.uid[i] !== A.uid) s.foes.hp[i] = 0; else { s.foes.x[i] = A.x + 45; s.foes.y[i] = A.y + 5; s.foes.act[i] = 0; }
+        for (let i = s.foes.n - 1; i >= 0; i--) if (s.defs[s.foes.type[i]].body) continue; else if (s.foes.uid[i] !== A.uid) s.foes.hp[i] = 0; else { s.foes.x[i] = A.x + 45; s.foes.y[i] = A.y + 5; s.foes.act[i] = 0; }
         s.warns = []; s.inks = []; A.ticks = 0; s.ship.x = A.x - 50; s.ship.y = A.y; s.ship.vx = s.ship.vy = 0;
         if (name === 'daze') Object.assign(m, { phase: 'daze', ticks: -1e6 }); else Object.assign(m, { phase: 'solid', ticks: 0, next: 1, strikes: j });
       }, { j, name });

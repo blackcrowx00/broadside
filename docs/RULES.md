@@ -660,7 +660,7 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 #### In the arena
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
-- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are four: the Kraken, the Ghost Admiral, Davy Jones and the Giant Squid.
+- **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are five: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid and the Leviathan.
 - **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights. (Fort Barnacle has 24000.)
 - **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
@@ -721,6 +721,17 @@ The owner's idea: "a giant squid". Its trick is speed. It takes its strikes in t
 - **SQUID-4** **Ink** (from leg 2): five blots land round the ship. Ink slows it like seaweed for 5 seconds (as KRAK-5) and does no harm. A jet always comes next.
 - **SQUID-5** **Jet:** a lane lights up from the squid through the ship to the ring for 1.2 seconds. Then it shoots down that lane, touching the ship once at most and leaving a trail of ink for 4 seconds, and lies winded and harmless for 1.4 seconds: the time to hit it.
 - **SQUID-6** The ring holds it in. Data check, as ADM-8: the slowest ship gets out of every strike, also beside the ring and in ink, and one that stays still is hit.
+
+#### The fifth boss: the Leviathan (0.6.2)
+
+The owner's idea: "Leviathan" and "a larger sea serpent", as one boss. Its trick is its long body. It takes its strikes in turn, like Davy Jones (DAVY rules, introduction).
+
+- **LEV-1** It can be drawn from leg 2 on, for every captain. Its hit points are `whirl.bossHp` × 2.
+- **LEV-2** **The body:** 6 coils and a tail follow its head, going exactly where the head has been, 20 px apart. Between strikes it swims round the arena, 80 px from the middle. A coil passes half of what hits it on to the Leviathan and never sinks on its own. Touching it hurts, but touching several coils at once is one touch. While its head is harmless, so is its body.
+- **LEV-3** **Lunge:** a lane lights up from its head through the ship to the ring for 1.2 seconds. Then it shoots down that lane, body and all, and lies open and harmless for 1.6 seconds: the time to hit it.
+- **LEV-4** **Thrash:** red circles show round its head and every other coil for 1.3 seconds, then all of them break at once. Far from its body is safe.
+- **LEV-5** **Coil:** a red circle, 58 px, shows on the ship for 2.4 seconds while the Leviathan circles it under water, out of reach and harmless. When the circle is full, it squeezes: a ship still inside is hit.
+- **LEV-6** The ring holds it in. Data check, as ADM-8: the slowest ship gets out of every strike from where the warning finds it, also beside the ring, and one that stays still in its reach is hit.
 
 ### Balance pass 2 (2026-12-22)
 
@@ -1064,6 +1075,53 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirlBosses.giantSquid.trailEverySec` | 0.1 | `web/data/whirl.js` |
 | `whirlBosses.giantSquid.trailPx` | 14 | `web/data/whirl.js` |
 | `whirlBosses.giantSquid.trailSec` | 4 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.name` | "The Leviathan" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.firstLeg` | 2 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.hpMult` | 2 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.lunge` | "It takes aim!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.ram` | "Out of its way!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.thrash` | "Keep off its body!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.coil` | "It circles you! Get out!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.daze` | "Hit it now!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.says.other` | "Hit it anywhere!" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.touchDamage` | 12 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.radiusPx` | 15 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coverRadiusPx` | 19 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.sprite` | "leviathanHead" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.moves` | "sail" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.name` | "Leviathan" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.touchDamage` | 8 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.radiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.coverRadiusPx` | 12 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.sprite` | "leviathanCoil" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.body` | true | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanCoil.bodyMult` | 0.5 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.name` | "Leviathan" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.touchDamage` | 8 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.radiusPx` | 7 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.coverRadiusPx` | 9 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.sprite` | "leviathanTail" | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.body` | true | `web/data/whirl.js` |
+| `whirlBosses.leviathan.parts.leviathanTail.bodyMult` | 0.5 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.damageMult` | [1, 1.2, 1.4] | `web/data/whirl.js` |
+| `whirlBosses.leviathan.order` | [["lunge", "thrash", "coil"], ["lunge", "thrash", "coil"], ["lunge", "coil", "lunge", "thrash"]] | `web/data/whirl.js` |
+| `whirlBosses.leviathan.introSec` | 3 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.restSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.dazeSec` | 1.6 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coils` | 7 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilEveryPx` | 20 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.cruisePx` | 80 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.cruisePxPerSec` | 44 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.lungeWarnSec` | 1.2 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.lungePxPerSec` | 200 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.thrashWarnSec` | 1.3 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.thrashPx` | 27 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.thrashDamage` | 14 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilSec` | 2.4 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilPx` | 58 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilInPx` | 30 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilPxPerSec` | 170 | `web/data/whirl.js` |
+| `whirlBosses.leviathan.coilDamage` | 18 | `web/data/whirl.js` |
 | `crowd.maxPushPx` | 1.0 (must stay below `ship.speedPxPerSec` ÷ `sim.tickHz`) | `web/data/sim.js` |
 | `limits.shotHitMemory` | 12 (was 8; must be at least the highest `pierce`, 9) | `web/data/sim.js` |
 | `limits.harpoons`, `limits.harpoonHitMemory` | 8, 12 | `web/data/sim.js` |

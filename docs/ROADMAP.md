@@ -146,7 +146,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.5.5 | done: more permanent upgrades: armor, slow healing, faster guns, critical hits, more XP and coins, picking the first weapon; with its own balance check | |
 | 0.6.0 | done: whirlpool boss 3, Davy Jones (level 16's prize in the captain plan) | |
 | 0.6.1 | done: whirlpool boss 4: the Giant Squid | |
-| 0.6.2 | Whirlpool boss 5: the Leviathan, as the larger sea serpent | |
+| 0.6.2 | done: whirlpool boss 5: the Leviathan, as the larger sea serpent | |
 | 0.6.3 | Whirlpool boss 6: the Skeleton Ship and its crew | |
 | 0.6.4 | Whirlpool boss 7: the Giant Mermaid | |
 | 0.6.5 | Whirlpool boss 8: Poseidon, the hardest | |

@@ -422,7 +422,7 @@ test('HULL-12 an island is no shelter for it: foes and their shots come through,
 test('HULL-13 FOE-2 a crowd pushes a big ship less, by its pushCutPct', () => {
   const shove = hull => { const s = run(d => { d.foes.raider.speedPxPerSec = 0; d.crowd.strength = 0; }, { hull, god: true }); s.guns = []; for (let k = 0; k < 6; k++) spawnFoe(s, 'raider', 6, 0); const x = s.ship.x; ticks(s, 1); return x - s.ship.x; };
   assert.ok(near(shove('sloop'), DATA.crowd.maxPushPx));
-  for (const [id, cut] of [['bombKetch', 30], ['frigate', 50], ['turtleShip', 60], ['galleon', 75], ['brigantine', 0], ['flyingDutchman', 0]]) assert.ok(near(shove(id), DATA.crowd.maxPushPx * (1 - cut / 100)), `${id} ${shove(id)}`);
+  for (const [id, cut] of [['bombKetch', 30], ['frigate', 30], ['turtleShip', 60], ['galleon', 75], ['brigantine', 0], ['flyingDutchman', 0]]) assert.ok(near(shove(id), DATA.crowd.maxPushPx * (1 - cut / 100)), `${id} ${shove(id)}`);
 });
 
 test('HULL-14 the Flying Dutchman can be bought only after a won run; wins are counted in the save, not in test runs', () => {

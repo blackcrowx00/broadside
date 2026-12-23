@@ -539,13 +539,14 @@ The Junkyard Raft and the Sloop are free. The Brigantine and Frigate are tougher
 | Sloop (`sloop`) | free | 100 | 80 | 360°/s | 8 | Deck Cannons |
 | Brigantine (`brigantine`) | 150 | 150 | 76 | 360°/s | 9 | Deck Cannons and Swivel Gun, both level 1 |
 | Schooner (`schooner`) | 250 | 80 | 90 | 360°/s | 8 | Harpoon Line level 3 |
-| Frigate (`frigate`) | 350 | 175 | 70 | 240°/s | 9 | Deck Cannons level 2 |
+| Frigate (`frigate`) | 350 | 150 | 70 | 240°/s | 9 | Deck Cannons level 2 |
 | Bomb Ketch (`bombKetch`) | 400 | 160 | 72 | 300°/s | 9 | Mortar and Powder Kegs, both level 1 |
 | Turtle Ship (`turtleShip`) | 600 | 170 | 70 | 200°/s | 9 | Deck Cannons level 1 |
 | Galleon (`galleon`) | 1000 | 225 | 70 | 150°/s | 9 | Deck Cannons level 1 |
-| Flying Dutchman (`flyingDutchman`) | 1200 | 60 | 84 | 360°/s | 8 | Deck Cannons and Boarding Crew, both level 1 |
+| Flying Dutchman (`flyingDutchman`) | 1200 | 80 | 84 | 360°/s | 8 | Deck Cannons and Boarding Crew, both level 1 |
 
 Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the Frigate's hull and body radius (were 180 and 10).
+Changed in balance pass 3 (2026-12-23): the Frigate's hull (was 175) and push cut (was 50), and the Flying Dutchman's hull (was 60).
 
 - **HULL-1** Everyone starts with the Junkyard Raft (the owner, 2026-12-23), and the Sloop is a gift at captain level 2. The others are bought once, for good, with doubloons, in any order once their level opens them (CPT-4; the Flying Dutchman also needs a won run, HULL-14). The Buy button is on the Ships screen (HULL-2). A hull can't be bought twice or for more doubloons than are banked. Buying one also picks it.
 - **HULL-2** One owned hull is picked at a time, on a Ships screen opened from the title and the Shipyard. It is used by every new run until another is picked, and can't change during a run. Hulls not owned show their price and stats and can't be picked; one not open yet says at which level it opens, or that the boss must be beaten first.
@@ -558,7 +559,7 @@ Changed in balance pass 2 (2026-12-22): the Brigantine's hull (was 120), and the
 - **HULL-10** The Turtle Ship's special is iron spikes: a foe that does touch damage to the ship is hurt on the spot by `spikeDamage` × the ship's damage bonus, at most as often as it can touch (FOE-4). Bosses that touch the ship too. The results show the Iron Spikes' damage on their own line.
 - **HULL-11** The Galleon's special is room for one more weapon (`weaponSlots`): it holds `slots.weapons` + 1 (7), where every other ship holds 6 (GUN-2). Crew slots are the same.
 - **HULL-12** The Flying Dutchman's special (`ghostHull`): rocks and islands don't stop it (TERR-4) and seaweed doesn't slow it (TERR-3). They are no shelter either: while the ship is over a rock or island, foes and foes' cannonballs come through that one too, and a foe left inside when the ship has gone sails on out (one that keeps its distance may wait in there while the ship is near). A storm ring, a whirlpool's arena and foes hold and hurt it like any ship.
-- **HULL-13** A crowd pushes a big ship less: FOE-2's push on the ship is cut by the ship's `pushCutPct` (Bomb Ketch 30, Frigate 50, Turtle Ship 60, Galleon 75; no other ship has one). It is the ship's push only; foes push each other as before.
+- **HULL-13** A crowd pushes a big ship less: FOE-2's push on the ship is cut by the ship's `pushCutPct` (Bomb Ketch and Frigate 30, Turtle Ship 60, Galleon 75; no other ship has one). It is the ship's push only; foes push each other as before.
 - **HULL-14** A ship with `needsWins` can't be bought until that many runs were won (the Flying Dutchman: 1). The save counts wins in `bossWins`, there only once there is one, so `save.version` didn't change for it; wins from before 0.4.10 were not counted. Its captain level comes first (CPT-4): until then the button names the level. Test runs don't count. Playtest mode with unlimited money (TEST-3) or everything open (TEST-7) counts one win. The button says "Beat the boss first".
 - **HULL-8** The Ships screen shows the ships as a row of cards to swipe along, opened with the picked ship in view. Each card says what is special about its ship. On a short screen the whole screen scrolls, so every card and button stays whole.
 - **SHIP-1** Every ship, the Sloop too, has levels 0 to 5, bought one at a time with doubloons on the Ships screen. Only an owned ship's level can be bought, never for more doubloons than are banked. A level counts only while sailing that ship, from the next run on.
@@ -697,8 +698,8 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 
 - Level 6 by about 1:00, level 15 by the end of leg 1, level 25 by the end of leg 2, about level 30 at the boss.
 - About 100 to 150 gold at the first port.
-- About 50 to 70 doubloons for an average run in the Sloop (was 30 to 60, set before there were hulls to buy; balance pass 2), so the first Shipyard rank comes after one run and the Brigantine after about three.
-- The bot with 0 Shipyard ranks wins 35% to 55% in the Sloop, 55% to 60% in the Brigantine and 60% to 65% in the Frigate.
+- About 80 to 110 doubloons for an average run in the Sloop (was 50 to 70, set before the whirlpool hoards, the Bounty Captain, ship levels and the bigger ships; balance pass 3), so the first Shipyard rank comes after one run and the Brigantine after about two.
+- The bot with 0 Shipyard ranks wins 35% to 55% in the Sloop, 55% to 60% in the Brigantine and 60% to 65% in the Frigate. Ships that cost more than the Frigate may win up to about 75%.
 - An evolution in 30% to 50% of the plain bot's runs, and a fair chance at the boss without one.
 - The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
@@ -720,10 +721,10 @@ For the owner's own testing (asked for on 2026-12-23).
 
 - **TEST-1** Tapping the version number on the title opens the Playtest screen. It can't be opened during a run.
 - **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 75 seconds).
-- **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port).
+- **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port). Every badge is full (BDG-3).
 - **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
-- **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Switching it starts a fresh copy, like "Unlimited money".
+- **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Every badge is full too (BDG-3). Switching it starts a fresh copy, like "Unlimited money".
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 
 ## Captain levels
@@ -1117,7 +1118,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `meta.refundShare` | 1.0 | `web/data/meta.js` |
 | `meta.shipyard` | as in the Shipyard table, section 8 | `web/data/meta.js` |
 | `hulls.sloop.price`, `hulls.brigantine.price`, `hulls.frigate.price` | 0, 150, 350 | `web/data/hulls.js` |
-| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 150, 175 (0.4.3; the Brigantine was 125) | `web/data/hulls.js` |
+| `hulls.sloop.hull`, `hulls.brigantine.hull`, `hulls.frigate.hull` | 100, 150, 150 (balance pass 3, 2026-12-23; the Frigate was 175) | `web/data/hulls.js` |
 | `hulls.sloop.speedPxPerSec`, `hulls.brigantine.speedPxPerSec`, `hulls.frigate.speedPxPerSec` | 80, 76, 70 | `web/data/hulls.js` |
 | `hulls.sloop.turnDegPerSec`, `hulls.brigantine.turnDegPerSec`, `hulls.frigate.turnDegPerSec` | 360, 360, 240 | `web/data/hulls.js` |
 | `hulls.sloop.radiusPx`, `hulls.brigantine.radiusPx`, `hulls.frigate.radiusPx` | 8, 9, 9 (balance pass 2, 2026-12-22; was 8, 9, 10) | `web/data/hulls.js` |
@@ -1138,12 +1139,12 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.junkyardRaft.special.goldPct`, `hulls.turtleShip.special.spikeDamage` | 30, 60 | `web/data/hulls.js` |
 | `hulls.junkyardRaft.top.goldPct`, `hulls.turtleShip.top.spikeDamage` | 20, 30 | `web/data/hulls.js` |
 | `hulls.galleon.price`, `hulls.flyingDutchman.price`, `hulls.flyingDutchman.needsWins` | 1000, 1200, 1 | `web/data/hulls.js` |
-| `hulls.galleon.hull`, `hulls.flyingDutchman.hull` | 225, 60 | `web/data/hulls.js` |
+| `hulls.galleon.hull`, `hulls.flyingDutchman.hull` | 225, 80 (balance pass 3, 2026-12-23; the Dutchman was 60) | `web/data/hulls.js` |
 | `hulls.galleon.speedPxPerSec`, `hulls.flyingDutchman.speedPxPerSec` | 70, 84 | `web/data/hulls.js` |
 | `hulls.galleon.turnDegPerSec`, `hulls.flyingDutchman.turnDegPerSec` | 150, 360 | `web/data/hulls.js` |
 | `hulls.galleon.radiusPx`, `hulls.flyingDutchman.radiusPx` | 9, 8 | `web/data/hulls.js` |
 | `hulls.galleon.special.weaponSlots`, `hulls.flyingDutchman.special.ghostHull`, `hulls.flyingDutchman.top.hullPerSink` | 1, 1, 0.1 | `web/data/hulls.js` |
-| `hulls.bombKetch.pushCutPct`, `hulls.frigate.pushCutPct`, `hulls.turtleShip.pushCutPct`, `hulls.galleon.pushCutPct` | 30, 50, 60, 75 | `web/data/hulls.js` |
+| `hulls.bombKetch.pushCutPct`, `hulls.frigate.pushCutPct`, `hulls.turtleShip.pushCutPct`, `hulls.galleon.pushCutPct` | 30, 30, 60, 75 (balance pass 3, 2026-12-23; the Frigate was 50) | `web/data/hulls.js` |
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons; galleon: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |

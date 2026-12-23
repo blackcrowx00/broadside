@@ -174,6 +174,7 @@ canvas[hidden] { display: none !important; }
   background: var(--slate-d); border: 3px solid var(--ink); border-radius: 4px;
   box-shadow: inset 0 0 0 2px var(--slate-l), 0 4px 0 rgba(31, 18, 32, .7);
 }
+@media (max-height: 460px) { .banner { top: auto; bottom: max(12px, calc(var(--safe-b) + 6px)); } } /* on a phone, under the ship and not over its sails */
 .banner[hidden] { display: none; }
 .banner h2 { margin: 0; font-size: 20px; font-weight: 900; color: var(--gold-l); text-shadow: 0 2px 0 var(--ink); }
 .banner p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: var(--foam); }
@@ -208,6 +209,7 @@ canvas[hidden] { display: none !important; }
 
 /* The Shipwright (SHOP rules). */
 #shop { gap: 8px; }
+@media (max-width: 760px) { #shop h2, #chest h2 { margin-left: 190px; } } /* an iPhone SE: the title clears the HUD's counts, four digits and all */
 #shop .offers { flex-wrap: nowrap; gap: 8px; align-self: stretch; } /* the row is the safe width; the cards share it */
 #shop .offer {
   display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; max-width: 172px; min-height: 120px;

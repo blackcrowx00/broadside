@@ -59,6 +59,8 @@ test('BDG-3 an earned look goes on, for all ships, and comes off again; one not 
   for (const sail of Object.keys(DATA.look.sails)) assert.notEqual(setPaint(DATA, b, 'sail', sail).error, 'locked', 'LOOK-3 paint never needs a badge');
   assert.equal(lockedWords(DATA, look(sailed({ sloop: 239 }), 'pattern', 'slashes')), 'Slashes sails: sail the Sloop 1 more minute.');
   const copy = playtestStorage(store(), DATA); copy.useCopy(true); assert.ok(looksOf(DATA, loadSave(copy, DATA), 'flag').every(l => !l.left), 'playtest mode with unlimited money has them all');
+  copy.useCopy(false, true); assert.ok(looksOf(DATA, loadSave(copy, DATA), 'flag').every(l => !l.left), 'and with everything open');
+  const own = playtestStorage(store(sailed({ sloop: 43 })), DATA); own.useCopy(false, false); assert.equal(minutesOf(DATA, loadSave(own, DATA), 'sloop'), 43, 'without either, your own minutes');
 });
 
 test('BDG-3 BDG-4 a pattern changes sail pixels only, to the trim\'s colour, on every frame and part; it stays put as the ship bobs', () => {
@@ -85,6 +87,8 @@ test('BDG-4 the flag flies from the masthead toward the stern, over the ship, an
       const [pic, x] = seen.at(-1), mast = 100 - d.anchor[0] + d.mast[dir][0];
       assert.deepEqual([seen.length, pic.rows, pic.flip, x], [2, F.frames[0], flip, flip ? mast - F.w + 1 : mast]);
     }
+    const flagY = k => { seen.length = 0; drawShip(ctx, bank, d, 100, 100, 0, k, []); return seen.at(-1)[2]; }, bob = PLAYER[hull].bob;
+    bob.forEach((b, k) => assert.equal(flagY(k) - flagY(0), b - bob[0], `${hull}: the flag bobs with the ship, frame ${k}`));
     seen.length = 0; drawShip(ctx, bank, dressShip(hull, { sail: 'canvas', trim: 'blue' }), 100, 100, 0, 0, []); assert.equal(seen.length, 1);
   }
 });

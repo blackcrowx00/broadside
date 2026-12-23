@@ -70,7 +70,7 @@ test('MERM-5 a bubble that touches the ship hurts once and pops', () => {
 test('MERM-6 data check: the slowest ship gets out of every strike from where it shows, also beside the ring; one that stays still is hit', () => {
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [45, 0], [-30, 30]];
   for (const ship of starts) for (const boss of at) for (const seed of [1, 2, 3]) {
-    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue;
+    if (Math.hypot(boss[0] - ship[0], boss[1] - ship[1]) < 45) continue; // closer than she comes between strikes: touching her, not a strike
     wayOut(`note, ship ${ship}, mermaid ${boss}, seed ${seed}`, () => begin(ID, 'song', { ship, boss, seed, leg: 3, hull: SLOWEST, patch: k => { k.notes = [1, 1, 1]; } }), done);
     if (seed === 1) wayOut(`tail, ship ${ship}, mermaid ${boss}`, () => begin(ID, 'tail', { ship, boss, leg: 3, hull: SLOWEST }), done);
   }

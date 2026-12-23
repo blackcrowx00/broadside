@@ -97,6 +97,14 @@ function steerArena(s) {
     const a = song.a + Math.PI, d = Math.max(BOT.songNearPx, Math.hypot(p.x - song.x, p.y - song.y)), dx = song.x + Math.cos(a) * d - p.x, dy = song.y + Math.sin(a) * d - p.y, far = Math.hypot(dx, dy);
     return far < 8 ? { mx: 0, my: 0 } : { mx: dx / far, my: dy / far };
   }
+  const sides = warns.filter(w => w.shape === 'lane' && w.wide > A.r); // POS-3: into the open lane between the two, the same way
+  if (sides.length === 2) {
+    const c = Math.cos(sides[0].a), n = Math.sin(sides[0].a), off = -n * ((sides[0].x + sides[1].x) / 2 - p.x) + c * ((sides[0].y + sides[1].y) / 2 - p.y);
+    let along = 0;
+    for (let k = 0; k <= 8 && !along; k++) for (const w of [k * 12, -k * 12]) { const x = p.x - n * off + c * w, y = p.y + c * off + n * w; if (Math.hypot(x - A.x, y - A.y) < A.r - R && clear(x, y)) { along = w || 1e-3; break; } }
+    const dx = -n * off + c * along, dy = c * off + n * along, far = Math.hypot(dx, dy);
+    return far < 6 ? { mx: 0, my: 0 } : { mx: dx / far, my: dy / far };
+  }
   if (bad(p.x, p.y) || !clear(p.x, p.y)) for (let go = 10; go <= 80; go += 10) for (let k = 0; k < 16; k++) {
     const a = k * Math.PI / 8, mx = Math.cos(a), my = Math.sin(a), x = p.x + mx * go, y = p.y + my * go;
     if (!bad(x, y) && clear(x, y)) return { mx, my };

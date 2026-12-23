@@ -9,6 +9,13 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: Poseidon, 0.6.5)
+- **On leg 3 only, and the hardest.** Reason: the roadmap has him as the hardest. Over 48 bot runs each he was beaten about 1 time in 3 there; Davy Jones, the next hardest, a bit under 1 in 2.
+- **He grows angry at 60% of his hit points instead of having more kinds of strike.** Reason: the player has learned his strikes by then and now sees more of each, which is harder but still fair.
+- **His throws don't overlap.** Reason: with a new one every 0.8 seconds a test found a ship beside the ring with no way out, and with one every second only a perfect course worked. Now there is always time.
+- **The open lane in the tide is always the same distance from the ship**, as the Mermaid's quiet slice.
+- **The bot sails into the open lane and waits there**, as in the Mermaid's song.
+
 ## 2026-12-23 (Corvin: the Giant Mermaid, 0.6.4)
 - **Her song hits everywhere but one quiet slice.** Reason: every other boss shows where not to be; she shows the one place to be. The red always covers most of the arena, so nobody can miss it.
 - **The slice is always the same distance from the ship, not the same angle.** Reason: across the arena an equal angle is a much longer way to sail, and the slowest ship could not make it.

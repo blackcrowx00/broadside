@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.6.5: Poseidon (2026-12-23)
+
+- **The eighth and hardest whirlpool boss, on leg 3:** Poseidon himself. He parts the sea (get in the gap!), throws his trident three ways, and calls down lightning and tritons. Hurt him enough and he gets angry. Hit him when he is spent.
+- That is the last of the whirlpool bosses you asked for: there are eight now.
+
 ### 0.6.4: the Giant Mermaid (2026-12-23)
 
 - **A seventh whirlpool boss, on any leg:** a giant mermaid with a deadly song. When the water turns red, sail to the quiet slice and wait. Dodge the splashes of her tail, pop her bubbles, and hit her when she is out of breath.

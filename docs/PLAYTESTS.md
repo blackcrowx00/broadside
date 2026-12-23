@@ -15,7 +15,7 @@ By Corvin, the plain bot, whole runs, no Shipyard ranks, first seeds of the list
 | Ram Bow and Extra Sails, final numbers (120 damage, 10 hull) | 53% (16 of 30) | 113 |
 
 - With 40 runs a win rate is good to about 8 points either way, so these say "no part is a big help to the bot", not which is best. The bot never rams on purpose, or uses its speed. That is for people to judge.
-- The bounty: the bot, which doesn't hunt, sank the captain in 28 of the 86 runs where one came and left again (Sloop, Frigate and Schooner, 30 seeds each). In most of the rest it had taken off a third to nearly all of their health.
+- The bounty: the bot, which doesn't hunt, sank the captain in 28 of the 83 runs that saw one through (Sloop, Frigate and Schooner, 30 seeds each). In most of the rest it had taken off a third to nearly all of their health.
 - `npm run simulate`: 0 stuck, 2 lull flags as before. The stall test passes. The Sloop's runs differ from 0.4.8, because a captain now comes.
 
 ## 2026-12-23: Junkyard Raft and Turtle Ship (0.4.8)

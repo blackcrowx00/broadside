@@ -26,6 +26,7 @@ import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel } from './hulls.js';
+import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
@@ -38,14 +39,14 @@ import { admiralHarmless, admiralRushing } from './admiral.js';
 import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
-export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34 };
+export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34, WAVE: 35 };
 
 // How a foe moves (data `move`), as small numbers for the pool.
-export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12, sail: 13, bounty: 14 };
+export const MOVE = { chase: 0, wobble: 1, jet: 2, dive: 3, keepDistance: 4, charge: 5, swimPast: 6, boss: 7, fade: 8, thief: 9, shell: 10, nest: 11, fixed: 12, sail: 13, bounty: 14, spikes: 15 };
 
 // Every foe type in pool order: the data's foes, then the boss (BOSS-1), then the whirlpool's
-// bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), then the Bounty Captain, with
-// the definition each uses. The renderer draws from the same list.
+// bosses and their parts (WHIRL-10; `whirl`: sinking one doesn't win the run), then the Bounty Captain and
+// the spiky rocks (WILD-4), with the definition each uses. The renderer draws from the same list.
 export function foeTypes(data) {
   const types = Object.keys(data.foes), defs = types.map(t => data.foes[t]);
   const b = data.boss;
@@ -56,6 +57,7 @@ export function foeTypes(data) {
     defs.push({ hp: 1, speedPxPerSec: 0, firstLeg: w.firstLeg, ...x, gem: null, coinChance: 0, coinValue: 0, move: w.moves || 'fixed', boss: true, whirl: true, whirlHead: t === id });
   }
   types.push('bountyCaptain'); defs.push({ ...data.bounty.captain, bounty: true }); // BNTY-2
+  types.push('spikyRock'); defs.push(data.hazards.spikyRock); // WILD-4
   return { types, defs };
 }
 
@@ -162,7 +164,8 @@ export function seaPools(data) {
 // crew ([{ id, level }], also for testing), bossAge (seconds: start on the last leg with the boss
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it); for testing;
-// fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4).
+// fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
+// wildSec (each leg's first rogue wave and spiky rocks come at this second; for testing) and noWild (calm seas, CPT-4).
 export function createRun(data, opts = {}) {
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
@@ -182,6 +185,7 @@ export function createRun(data, opts = {}) {
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
     bounty: null, // the Bounty Captain (bounty.js)
+    wild: null, // this leg's rogue waves and spiky rocks (hazards.js)
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,
@@ -239,6 +243,7 @@ export function createRun(data, opts = {}) {
   refreshTerrain(s);
   planWhirl(s);
   s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
+  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -768,10 +773,10 @@ export const hitByBoss = (s, dmg, x, y) => hurt(s, bossHit(s, dmg * s.stats.hitM
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1) or faded (ADM-2).
+// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1) or faded (ADM-2), or a spiky rock still rising (WILD-4).
 export function isDiving(s, i) {
   const mv = s.foes.mv[i];
-  return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed || mv === MOVE.sail) && s.foes.act[i] === 1;
+  return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed || mv === MOVE.sail || mv === MOVE.spikes) && s.foes.act[i] === 1;
 }
 // GUN-11: afloat, with hit points left, and not diving or faded.
 export const targetable = (s, i) => s.foes.hp[i] > 0 && !s.foes.gone[i] && !isDiving(s, i);
@@ -898,7 +903,7 @@ function updateFoes(s) {
     // FOE-6 / FOE-14: too far away. Tuna swim off; others come back on the ring, keeping hp and timers (FOE-17).
     // BOSS-5: never the boss.
     if (dist > recycle && mv !== MOVE.boss) {
-      if (mv === MOVE.swimPast || mv === MOVE.thief || mv === MOVE.nest || mv === MOVE.bounty) { f.gone[i] = 1; continue; }
+      if (mv === MOVE.swimPast || mv === MOVE.thief || mv === MOVE.nest || mv === MOVE.bounty || mv === MOVE.spikes) { f.gone[i] = 1; continue; }
       shedFoe(s, i); // no hook or boarder comes along
       const [rx, ry] = clearAway(s, ...ringPoint(s), f.r[i]);
       f.x[i] = rx; f.y[i] = ry;
@@ -906,6 +911,7 @@ function updateFoes(s) {
     }
     const ux = dx / dist, uy = dy / dist;
     const t = f.timer[i];
+    if (mv === MOVE.spikes) { f.mvx[i] = 1; f.mvy[i] = 0; continue; } // WILD-5: hazards.js
     if (mv === MOVE.nest) { // FOE-24: it never moves or touches the ship; it only sends out crabs
       if (t >= def.broodSec - EPS && dist <= def.broodRangePx) { f.timer[i] = 0; brood.push(def, x, y, ux, uy); }
       f.mvx[i] = dx; f.mvy[i] = 0;
@@ -1417,6 +1423,7 @@ function removeSunk(s) {
     const def = s.defs[f.type[i]];
     let x = f.x[i], y = f.y[i];
     emit(s, EV.SINK, x, y, 0, f.type[i]);
+    if (def.hazard) { removeAt(f, i); continue; } // WILD-6: no drops, and it isn't a sunk foe
     const b = solidAt(s, x, y, 0); // TERR-8: sunk over land (a nest, a gull), it leaves its drops on the shore nearest the ship
     if (b) { const dx = s.ship.x - b.x, dy = s.ship.y - b.y, k = (b.r + s.data.terrain.dropOutPx) / (Math.hypot(dx, dy) || 1); x = b.x + dx * k; y = b.y + dy * k; }
     if (def.bounty) bountyOver(s, 'sunk'); // BNTY-5
@@ -1660,6 +1667,7 @@ function castOff(s) {
   s.coverage = 0;
   s.mode = 'sea';
   planWhirl(s);
+  planWild(s);
 }
 
 function portCommand(s, cmd, arg) {
@@ -1742,7 +1750,7 @@ export function results(s) {
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], noBounty: s.noBounty, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], noBounty: s.noBounty, noWild: s.noWild, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
 }
 
@@ -1819,6 +1827,7 @@ export function step(s, input) {
   s.coverage = coverageNow(s); // CAP-2: every tick, before spawning
   if (sea) { spawner(s); flotsamTick(s); if (s.phase === 'waves') updateBounty(s); }
   updateFoes(s);
+  if (sea && !s.boss) updateWild(s);
   if (s.phase === 'waves') updateWhirl(s);
   if (!sea) updateArena(s);
   if (s.boss) updateWarnings(s);
@@ -1887,6 +1896,7 @@ export function fingerprint(s) {
   mixWhirl(s, mix);
   if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
+  mixWild(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

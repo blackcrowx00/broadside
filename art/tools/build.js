@@ -15,6 +15,7 @@ import * as K from './kraken.js';
 import * as AD from './admiral.js';
 import * as I from './items.js';
 import * as T from './tiles.js';
+import { spikyRock } from './hazards.js';
 import * as I3 from './icons.js';
 import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
@@ -176,6 +177,7 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
   ['snapper', { w: 26, h: 18, anchor: [12, 14], fps: 5, frames: C.snapper(false) }, 'Snapper Turtle, 26 x 18: swimming (FOE-23).'],
   ['snapperShut', { w: 26, h: 18, anchor: [12, 14], fps: 3, frames: C.snapper(true) }, 'Snapper Turtle with its shell shut, 26 x 18, same anchor.'],
   ['crabNest', { w: 30, h: 24, anchor: [15, 17], fps: 3, frames: C.crabNest() }, 'Crab Nest, 30 x 24: a heap on an island with eyes in the dark (FOE-24).'],
+  ['spikyRock', { w: 28, h: 28, anchor: [14, 19], fps: 3, frames: spikyRock() }, 'Spiky Rocks, 28 x 28: violet spears with red tips, foam round the foot (WILD-4).'],
 ]);
 
 writeFile('boss.js', 'Bosses.', [

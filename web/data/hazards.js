@@ -1,0 +1,37 @@
+// Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike. They open at
+// captain level 12. Skua owns these numbers (docs/RULES.md).
+export const hazards = {
+  enabled: true,
+  // WILD-2, WILD-3: the rogue wave
+  wave: {
+    fromSec: 45,      // of each leg: the first one shows from here on
+    everySec: 70,     // the next one's window opens this much later
+    jitterSec: 25,    // and each shows somewhere in this much of its window
+    warnSec: 3,       // its path shows this long before it rolls
+    widePx: 120,      // its path, across
+    lengthPx: 520,    // and along, the middle where the ship was
+    thickPx: 22,      // the wave itself, front to back
+    speedPxPerSec: 150,
+    shipShare: 0.45,  // of the ship's most hull
+    keepShare: 0.1,   // it never takes the ship below this much of it
+    foeDamage: 130,   // times the leg's leg.hpMult
+  },
+  // WILD-4 to WILD-6: spiky rocks
+  rocks: {
+    fromSec: 25,
+    everySec: 40,
+    jitterSec: 12,
+    count: [1, 2, 3], // by leg
+    minDistPx: 75,    // how far from the ship they come up
+    maxDistPx: 130,
+    riseSec: 1.5,     // the water boils this long first
+    staySec: 25,
+    hitSec: 0.5,      // they hurt what touches them this often
+    shipDamage: 8,
+    foeDamage: 14,    // times the leg's leg.hpMult
+  },
+  spikyRock: {
+    name: 'Spiky Rocks', hp: 70, speedPxPerSec: 0, touchDamage: 0, radiusPx: 11, coverRadiusPx: 13, gem: null, coinChance: 0, coinValue: 0, firstLeg: 1,
+    move: 'spikes', hazard: true, sprite: 'spikyRock',
+  },
+};

@@ -26,7 +26,7 @@ const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ);
 // The longest a whole run may take before it counts as stuck: every leg, a
 // generous storm, and a long boss fight (BOSS-6 makes it end).
 const LIMIT = (DATA.run.legs * (Math.max(...DATA.leg.durationSec) + 120) + 900) * HZ;
-const exempt = new Set([DATA.boss.id, ...Object.keys(DATA.foes).filter(t => DATA.foes[t].elite || DATA.foes[t].everySec || Object.values(DATA.foes).some(f => f.splitsInto === t))]);
+const exempt = new Set([DATA.boss.id, 'spikyRock', ...Object.keys(DATA.foes).filter(t => DATA.foes[t].elite || DATA.foes[t].everySec || Object.values(DATA.foes).some(f => f.splitsInto === t))]);
 
 function check(s) {
   const p = s.ship;

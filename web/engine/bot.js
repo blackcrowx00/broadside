@@ -8,7 +8,7 @@
 // Barnacle it dodges what shows on the water and circles close by (steerFort). Pure, so Node tests, `npm run simulate`
 // and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
-import { bossIndex, offerInfo, wrapAngle } from './sim.js';
+import { MOVE, bossIndex, offerInfo, wrapAngle } from './sim.js';
 import { bossRushing } from './fort.js';
 import { hullBase } from './hulls.js';
 import { whirlOpen } from './whirl.js';
@@ -34,7 +34,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62 };
+const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, wavePush: 4, waveOffPx: 10 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -72,7 +72,9 @@ function steer(s) {
     const dx = w.x - p.x, dy = w.y - p.y, d = Math.hypot(dx, dy) || 1;
     if (d < w.r + BOT.weedSeePx && mx * dx + my * dy > 0) { mx -= dx / d * BOT.weedPush; my -= dy / d * BOT.weedPush; }
   }
-  for (const b of s.terrain.all) {
+  const spikes = [];
+  if (s.wild) for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] === MOVE.spikes) spikes.push({ x: s.foes.x[i], y: s.foes.y[i], r: s.foes.r[i] + 2 }); // WILD-5
+  for (const b of [...s.terrain.all, ...spikes]) {
     if (b.kind === 'seaweed') continue;
     const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1, into = (mx * dx + my * dy) / d;
     if (d > b.r + R + BOT.rockSeePx || into <= 0) continue;
@@ -165,6 +167,11 @@ function steerFreely(s) {
   for (let i = 0; i < s.bombs.n; i++) { // out of a bomb's ring (FOE-22)
     const b = s.bombs, dx = p.x - b.x[i], dy = p.y - b.y[i], d = Math.hypot(dx, dy) || 1;
     if (d < b.r[i] + 20) { fx += dx / d * BOT.bombPush; fy += dy / d * BOT.bombPush; }
+  }
+  const q = s.wild && s.wild.wave;
+  if (q) { // WILD-2: out of a rogue wave's path, by the nearer side, until it has passed
+    const c = Math.cos(q.a), n = Math.sin(q.a), dx = p.x - q.x, dy = p.y - q.y, along = dx * c + dy * n, across = dy * c - dx * n;
+    if (along > q.at - 20 && along < q.len + 20 && Math.abs(across) < q.wide / 2 + hullBase(s.data, s.hull).radiusPx + BOT.waveOffPx) { const side = across >= 0 ? 1 : -1; fx -= n * side * BOT.wavePush; fy += c * side * BOT.wavePush; }
   }
   if (whirlOpen(s)) { // sail in with a sound hull, else stay clear of it (WHIRL-7)
     const dx = s.whirl.x - p.x, dy = s.whirl.y - p.y, d = Math.hypot(dx, dy) || 1, go = p.hull > p.maxHull * BOT.whirlHull;

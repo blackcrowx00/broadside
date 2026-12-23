@@ -9,6 +9,12 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: wild seas, 0.5.2)
+- **The rogue wave and the spiky rocks are what captain level 12, "Wild seas", opens**, not something every new player meets. Reason: that level already promised them, and it keeps the first runs simple.
+- **The wave shows its path for 3 seconds, takes 45% of the hull and never leaves less than 10%.** Reason: the owner's "massive damage, but it never sinks you outright". A tenth, not a single point, so the next cannonball isn't the wave's doing.
+- **Spiky rocks drop nothing and aren't counted as sunk foes.** Reason: captain levels never make a ship stronger, and rocks that pay would be worth waiting for.
+- **Weapons aim at spiky rocks as at any foe.** Reason: the owner wants them "shot apart", and the guns aim themselves. A rock between you and a crowd does draw fire for a moment.
+
 ## 2026-12-23 (Corvin: balance pass 3, 0.5.0)
 - **Frigate: 150 hull (was 175), and crowds push it 30% less (was 50%).** Reason: with softer pushes the bot won 83% of the first 60 runs, against a target of 60% to 65%, and either change alone left it at 69% or more. On 180 fresh seeds it is a small change: 69% before, 65% after.
 - **The Flying Dutchman keeps 60 hull.** Reason: the owner agreed to "the lightest hull of all (60)". At 80 the bot wins about 40% in place of about 31%, but it would no longer be the lightest, so that is a question for the owner.

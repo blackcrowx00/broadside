@@ -21,7 +21,7 @@ export const captain = {
     { rank: 'Sailing Master', opens: 'Bomb Ketch', hull: 'bombKetch' },
     { rank: 'Midshipman', opens: 'Fittings', feature: 'fittings' },
     { rank: 'Lieutenant', opens: 'Turtle Ship', hull: 'turtleShip' },
-    { rank: 'Commander', opens: 'Wild seas', soon: true },
+    { rank: 'Commander', opens: 'Wild seas', feature: 'wild' },
     { rank: 'Captain', opens: 'A figurehead', soon: true },
     { rank: 'Commodore', opens: 'Galleon', hull: 'galleon' },
     { rank: 'Rear Admiral', opens: 'Patterned sails', soon: true },

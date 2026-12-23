@@ -1700,6 +1700,7 @@ export function results(s) {
     ending: s.ending, win, leg: s.leg,
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
+    legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win),
     seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, damage, // DET-7, HULL-6, SHIP-7: a replay needs the seed, the inputs, the ranks, the hull and its level
   };

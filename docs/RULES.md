@@ -669,6 +669,18 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 
+## Captain levels
+
+One level for the player, kept between runs (the owner's idea and go-ahead, 2026-12-23).
+
+- **CPT-1** Every finished run earns captain XP, won, lost or quit: `captain.xpPerMinute` (10) for each full minute at sea, `captain.xpPerLeg` (50) for each leg finished, `captain.xpPerWhirl` (50) for each whirlpool boss sunk and `captain.xpForWin` (200) for sinking Fort Barnacle. A leg is finished when the ship reaches port. A test run earns none.
+- **CPT-2** Everyone starts at level 1. Level 2 costs `captain.firstCost` (100) XP, level 3 `captain.costBase` (230), and each one after that `captain.costStep` (30) more than the last.
+- **CPT-3** Each of the 20 levels has its own rank, from Castaway to Pirate Legend.
+- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought or sailed before its level. Levels never make a ship stronger by themselves.
+- **CPT-5** A level whose prize isn't in the game yet says "Coming soon". Anyone past that level gets it when it arrives.
+- **CPT-6** Level 20 is the top. XP earned after that is still counted.
+- **CPT-7** The Voyage log shows every level: its rank, what it opens, and which are open, next or still locked.
+
 ## Deferred (not in v1)
 
 - Rarity tiers (Rope, Brass, Silver, Gold), Cursed items and the one-rule-bender limit.
@@ -1049,6 +1061,13 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
+| `captain.xpPerMinute` | 10 | `web/data/captain.js` |
+| `captain.xpPerLeg` | 50 | `web/data/captain.js` |
+| `captain.xpPerWhirl` | 50 | `web/data/captain.js` |
+| `captain.xpForWin` | 200 | `web/data/captain.js` |
+| `captain.firstCost` | 100 | `web/data/captain.js` |
+| `captain.costBase` | 230 | `web/data/captain.js` |
+| `captain.costStep` | 30 | `web/data/captain.js` |
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
 | `save.version` | 2 (was 1) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |

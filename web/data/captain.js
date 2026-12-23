@@ -1,0 +1,34 @@
+// Captain levels (CPT rules): one level for the player, raised by the XP every run earns. Levels open
+// things; they never make a ship stronger. Skua owns these numbers (docs/RULES.md, "Starting values").
+export const captain = {
+  xpPerMinute: 10, // CPT-1: each full minute at sea
+  xpPerLeg: 50,    // each leg finished
+  xpPerWhirl: 50,  // each whirlpool boss sunk
+  xpForWin: 200,   // Fort Barnacle sunk
+  firstCost: 100,  // CPT-2: what level 2 costs
+  costBase: 230,   // level 3
+  costStep: 30,    // each level after that costs this much more
+  // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens; `soon` marks what isn't built yet (CPT-5).
+  levels: [
+    { rank: 'Castaway', opens: 'Junkyard Raft', hull: 'junkyardRaft' },
+    { rank: 'Deckhand', opens: 'Sloop', hull: 'sloop' },
+    { rank: 'Powder Monkey', opens: 'Brigantine', hull: 'brigantine' },
+    { rank: 'Ordinary Seaman', opens: 'A flag for your mast', soon: true },
+    { rank: 'Able Seaman', opens: 'Schooner', hull: 'schooner' },
+    { rank: 'Gunner', opens: 'More Shipyard ranks', soon: true },
+    { rank: 'Boatswain', opens: 'Frigate', hull: 'frigate' },
+    { rank: 'Quartermaster', opens: 'Bounty Captain', soon: true },
+    { rank: 'Sailing Master', opens: 'Bomb Ketch', hull: 'bombKetch' },
+    { rank: 'Midshipman', opens: 'Fittings', soon: true },
+    { rank: 'Lieutenant', opens: 'Turtle Ship', hull: 'turtleShip' },
+    { rank: 'Commander', opens: 'Wild seas', soon: true },
+    { rank: 'Captain', opens: 'A figurehead', soon: true },
+    { rank: 'Commodore', opens: 'Galleon', hull: 'galleon' },
+    { rank: 'Rear Admiral', opens: 'Patterned sails', soon: true },
+    { rank: 'Vice Admiral', opens: 'Davy Jones', soon: true },
+    { rank: 'Admiral', opens: "An admiral's flag", soon: true },
+    { rank: 'Admiral of the Fleet', opens: 'Flying Dutchman', hull: 'flyingDutchman' },
+    { rank: 'Pirate Lord', opens: 'Golden sails', soon: true },
+    { rank: 'Pirate Legend', opens: 'The caves', soon: true },
+  ],
+};

@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-22 (the owner: Fort Barnacle's new fight)
+- **The arena's storm ring only stops ships, like a rock; it never hurts.** Reason: the owner's answer, and the same as their rule for rocks.
+- **The boss no longer gets angry after 150 seconds; three stages by its health make it harder instead** (when the new fight is built; BOSS-4 stays until then). Reason: the owner agreed that it should depend on how you fight, not on the clock.
+- **It is built after the whirlpool, on the whirlpool's arena and attacks.** Reason: the owner said to keep that order, and both fights need the same parts. Rules: `docs/fort-barnacle-rules.md`.
+
 ## 2026-12-22 (Corvin: the whirlpool, 0.4.2)
 - **The whirlpool is built before Fort Barnacle's new fight, not after it.** Reason: the owner said "Build the whirlpool". The round arena (`web/engine/whirl.js`) and the attacks that show on the water first (`web/engine/attacks.js`) are written for any boss, so Fort Barnacle's fight can use them next.
 - **The Kraken has 1000, 2400 and 3800 hit points by leg**, down from the draft's 1200, 4000 and 7000. Reason: with the draft's numbers the bot won 12 of 23 fights on leg 1, 4 of 21 on leg 2 and 3 of 18 on leg 3; now it wins 19 of 30, 15 of 30 and 11 of 21 with the Sloop.

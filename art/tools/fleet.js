@@ -138,6 +138,9 @@ export const PIRATE_LOOK = {
   emblem: 'E', emblemDark: 'O',
 };
 
+// the Bounty Captain (BNTY-2): the same black hull under blood-red sails, trimmed in stolen gold
+export const BOUNTY_LOOK = { ...PIRATE_LOOK, sail: ['O', 'r', 'R', 'q'], trim: ['y', 'Y', 'u'] };
+
 const T = (ramp, cuts) => tone(ramp, cuts);
 
 // ---------- model helpers ----------

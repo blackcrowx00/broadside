@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderFoam, over, toRows, fromRows, headingFor } from './model.js';
 import { shipFoam } from './ships.js';
-import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK } from './fleet.js';
+import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, BOUNTY_LOOK } from './fleet.js';
 import * as E from './enemies.js';
 import * as C from './creatures.js';
 import { boss } from './boss.js';
@@ -150,6 +150,7 @@ writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face le
   ['serpent', { w: 32, h: 32, anchor: [16, 23], fps: 6, frames: E.serpent() }, 'Sea serpent, 32 x 32: the coils roll toward the head.'],
   ['shark', { w: 16, h: 16, anchor: [8, 12], fps: 5, frames: E.shark() }, 'Shark fin, 16 x 16: small and quick.'],
   ['pirateSloop', edged(buildShip(CLASSES.sloop, { dirs: 8, look: PIRATE_LOOK, pattern: 'emblem', parts: false })), 'Enemy pirate sloop, 36 x 36: black sails, a tarred hull, red trim and a skull mark. 8 directions (E, SE, ... clockwise) x 3 frames; not mirrored.'],
+  ['bountyShip', edged(buildShip(CLASSES.brigantine, { dirs: 8, look: BOUNTY_LOOK, pattern: 'emblem', parts: false })), 'The Bounty Captain\'s ship, 44 x 44 (BNTY-2): a brigantine with blood-red sails, a skull mark and gold trim. 8 directions x 3 frames; not mirrored.'],
   ['squid', { w: 24, h: 24, anchor: [12, 21], fps: 6, frames: C.squid() }, 'Squid, 24 x 24: tentacles lash, the mantle pulses.'],
   ['crab', { w: 20, h: 16, anchor: [10, 14], fps: 8, frames: C.crab() }, 'Crab, 20 x 16: scuttles and snips.'],
   ['mermaid', { w: 24, h: 24, anchor: [13, 21], fps: 5, frames: C.mermaid() }, 'Mermaid, 24 x 24: hair sways, the tail flicks, the trident rises.'],

@@ -11,6 +11,7 @@ import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex } from './view.js';
 import { buoyArrow } from './hud.js';
+import { bountyIndex } from '../engine/bounty.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
@@ -432,8 +433,9 @@ export function createRenderer(canvas, data) {
     if (s.arena && s.arena.mind.phase === 'daze') for (let i = 0; i < f.n; i++) if (f.uid[i] === s.arena.uid) bank.draw(b, EFFECTS.dazed, EFFECTS.dazed.frames[bank.frameAt(EFFECTS.dazed, time)], f.x[i], f.y[i] - foeSprites[f.type[i]].anchor[1] + 8); // ADM-7
 
     // STORM-8: the arrow to the buoy while it is off the drawn screen, inside the safe areas.
-    // The same arrow points to an open whirlpool (WHIRL-2).
-    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : null;
+    // The same arrow points to an open whirlpool (WHIRL-2), or else to the Bounty Captain.
+    const bi2 = bountyIndex(s); // BNTY-6
+    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : null;
     if (goal && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
       const k = dpr / scale; // game px per CSS px

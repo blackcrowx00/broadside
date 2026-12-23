@@ -4,6 +4,7 @@
 // changing the old; any other keys in the bank are carried along untouched.
 // The numbers are in web/data/meta.js. web/js/save.js writes the result.
 import { paidForHulls, returnHulls, paidForLevels, returnLevels } from './hulls.js';
+import { paidForFittings, returnFittings } from './fittings.js';
 
 const yardOf = data => (data.meta && data.meta.shipyard) || {};
 const has = (data, id) => Object.hasOwn(yardOf(data), id);
@@ -81,16 +82,16 @@ export function buyRank(data, bank, id) {
   return { bank: { ...bank, doubloons: bank.doubloons - cost, ranks: { ...cleanRanks(data, bank.ranks), [id]: rank }, paid: { ...bank.paid, ranks: { ...paid, [id]: [...(paid[id] || []), cost] } } }, cost, rank };
 }
 
-// What Refund All would pay now (META-4): ranks and ship levels (SHIP-5). Hulls count only if meta.refundHulls is on (HULL-5).
-const spentInAll = (data, bank) => spentOn(data, bank) + paidForLevels(data, bank) + (data.meta.refundHulls ? paidForHulls(data, bank) : 0);
+// What Refund All would pay now (META-4): ranks, ship levels (SHIP-5) and fittings (FIT-7). Hulls count only if meta.refundHulls is on (HULL-5).
+const spentInAll = (data, bank) => spentOn(data, bank) + paidForLevels(data, bank) + paidForFittings(data, bank) + (data.meta.refundHulls ? paidForHulls(data, bank) : 0);
 export const refundValue = (data, bank) => Math.floor(spentInAll(data, bank) * data.meta.refundShare);
 
-// META-4, SHIP-5: every rank and ship level back to 0 and the doubloons returned. { bank, back } or { error: 'nothing' }.
+// META-4, SHIP-5: every rank and ship level back to 0, the fittings gone and the doubloons returned. { bank, back } or { error: 'nothing' }.
 export function refundAll(data, bank) {
   if (!spentInAll(data, bank)) return { error: 'nothing' };
   const back = refundValue(data, bank), ranks = cleanRanks(data, bank.ranks), paid = cleanPaid(data, bank);
   for (const id in yardOf(data)) { delete ranks[id]; delete paid[id]; }
-  const next = returnLevels(data, { ...bank, doubloons: bank.doubloons + back, ranks, paid: { ...bank.paid, ranks: paid } });
+  const next = returnFittings(data, returnLevels(data, { ...bank, doubloons: bank.doubloons + back, ranks, paid: { ...bank.paid, ranks: paid } }));
   return { bank: data.meta.refundHulls ? returnHulls(data, next) : next, back };
 }
 

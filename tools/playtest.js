@@ -114,7 +114,7 @@ function evolvedStart(id) {
 
 function runOne({ setup, seed, god, start, patch, ranks, hull, hullLevel, evolved, bot }) {
   const data = dataFor(setup, patch);
-  const exempt = new Set([data.boss.id, ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec || Object.values(data.foes).some(f => f.splitsInto === t))]);
+  const exempt = new Set([data.boss.id, 'spikyRock', ...Object.keys(data.foes).filter(t => data.foes[t].elite || data.foes[t].everySec || Object.values(data.foes).some(f => f.splitsInto === t))]);
   const cap = DATA.caps.maxCoverage;
   // The longest a whole run may take: every leg, a generous storm, a long boss fight (BOSS-6 makes it end).
   const limit = (data.run.legs * (Math.max(...data.leg.durationSec) + 120) + 900) * HZ;

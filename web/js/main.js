@@ -17,9 +17,10 @@
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
 //   &whirlboss=ghostAdmiral   and this boss is in it
 //   ?bounty=5      the Bounty Captain comes this many seconds in
+//   ?wild=5        each leg's first rogue wave and spiky rocks come this many seconds in
 //   ?fit=ramBow,extraSails  with these fittings on (FIT-1)
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty or ?fit is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild or ?fit is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, shopAllLocked, bossIndex, bossAge } from '../engine/sim.js';
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';
@@ -42,7 +43,7 @@ import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
@@ -63,6 +64,7 @@ const urlOpts = {
   whirlBoss: q.get('whirlboss'),
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
   bounty: q.has('bounty') ? Math.max(0, Number(q.get('bounty')) || 0) : null,
+  wild: q.has('wild') ? Math.max(0, Number(q.get('wild')) || 0) : null,
   fittings: q.has('fit') ? cleanFitted(DATA, q.get('fit').split(',')) : null,
   debug: q.get('debug') === '1',
 };
@@ -81,7 +83,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -215,6 +217,18 @@ function bountyBanner() {
   $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
   $('legend').classList.remove('boss');
   setIcon($('legendicon'), 'wanted');
+}
+
+// The wild seas' banners (WILD-7), each once a run (the wave's once a leg).
+const wildSaid = new Set();
+function wildBanner() {
+  const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase !== 'waves' ? null : wildNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || wildSaid.has(key)) return;
+  wildSaid.add(key);
+  noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.remove('boss');
+  setIcon($('legendicon'), 'storm');
 }
 
 // --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
@@ -477,6 +491,7 @@ function frame(now) {
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
   bountyBanner();
+  wildBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

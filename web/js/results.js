@@ -7,9 +7,9 @@ import { bankRun, loadSave } from './save.js';
 import { badgeWords } from './badges.js';
 import { fittedNames } from './fittings.js';
 
-// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=, ?boss=, ?whirl=, ?whirlboss=, ?bounty=, ?fit=)
+// A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=, ?boss=, ?whirl=, ?whirlboss=, ?bounty=, ?wild=, ?fit=)
 // or in playtest mode never banks doubloons into the family's save. ?seed and ?debug still bank.
-export const isTestRun = o => !!(o.playtest || o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull || o.bossAge != null || o.whirl != null || o.whirlBoss || o.bounty != null || o.fittings);
+export const isTestRun = o => !!(o.playtest || o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull || o.bossAge != null || o.whirl != null || o.whirlBoss || o.bounty != null || o.wild != null || o.fittings);
 
 // ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
 // levels instead of the Deck Cannons. An evolution's name (?weapon=stormParrot) starts with

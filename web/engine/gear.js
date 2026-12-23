@@ -60,7 +60,7 @@ export function throwHooks(s, g, dt) {
   for (let k = 0; k < n; k++) {
     const e = s.best[k];
     hitFoe(s, e, g.damage * s.stats.damageMult, g.code);
-    const drag = f.hp[e] > 0 && !s.defs[f.type[e]].boss && s.defs[f.type[e]].move !== 'nest'; // FOE-24: a nest stays put
+    const drag = f.hp[e] > 0 && !s.defs[f.type[e]].boss && s.defs[f.type[e]].move !== 'nest' && !s.defs[f.type[e]].hazard; // FOE-24, WILD-6: a nest or a rock stays put
     // k 1: a drag follows, so the drawing stays on the foe (one already within stopPx is only struck).
     emit(s, EV.HARPOON, f.x[e], f.y[e], 0, drag && Math.sqrt(s.bestD[k]) > g.stopPx ? 1 : 0);
     if (!drag) continue;

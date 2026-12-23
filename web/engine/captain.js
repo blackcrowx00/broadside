@@ -32,7 +32,7 @@ export const opensAt = (data, hull) => Math.max(1, data.captain.levels.findIndex
 export const isOpen = (data, xp, hull) => levelAt(data, xp) >= opensAt(data, hull);
 // The same for a Shipyard upgrade (META-3).
 export const yardOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.yard && l.yard.includes(id)) + 1);
-// The same for a part of the game: 'bounty' (BNTY-1) or 'fittings' (FIT-1).
+// The same for a part of the game: 'bounty' (BNTY-1), 'fittings' (FIT-1) or 'wild' (WILD-1).
 export const featureOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.feature === id) + 1);
 export const featureOpen = (data, xp, id) => levelAt(data, xp) >= featureOpensAt(data, id);
 // The XP that reaches the top level (TEST-7).

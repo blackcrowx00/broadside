@@ -12,10 +12,10 @@ export function data(patch) {
 }
 
 // A run for unit tests: waves off unless opts.waves is true, and on open sea (no TERR
-// rules) unless `patch` turns terrain on, and with no whirlpool or Bounty Captain unless it
-// turns them on: they have their own tests (terrain.test.js, whirl.test.js, bounty.test.js).
+// rules) unless `patch` turns terrain on, and with no whirlpool, Bounty Captain or wild seas unless it
+// turns them on: they have their own tests (terrain.test.js, whirl.test.js, bounty.test.js, hazards.test.js).
 export function run(patch, opts = {}) {
-  return createRun(data(d => { d.terrain.enabled = false; d.whirl.enabled = false; d.bounty.enabled = false; if (patch) patch(d); }), { seed: 1, waves: false, ...opts });
+  return createRun(data(d => { d.terrain.enabled = false; d.whirl.enabled = false; d.bounty.enabled = false; d.hazards.enabled = false; if (patch) patch(d); }), { seed: 1, waves: false, ...opts });
 }
 
 export function ticks(s, n, input = IDLE) {

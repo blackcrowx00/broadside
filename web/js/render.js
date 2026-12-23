@@ -83,7 +83,7 @@ export function createRenderer(canvas, data) {
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
     return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
-      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], ink: PALETTES[name].colors[LEGEND.O],
+      red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], white: PALETTES[name].colors[LEGEND.E], shallows: PALETTES[name].colors[LEGEND.A], swell: PALETTES[name].colors[LEGEND.b], ink: PALETTES[name].colors[LEGEND.O],
       shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
   };
   // Every sprite a leg can draw, to paint ahead. A sprite drawn below belongs in this list
@@ -127,7 +127,7 @@ export function createRenderer(canvas, data) {
   const fx = { n: 0, kind: new Uint8Array(FX_MAX), x: new Float32Array(FX_MAX), y: new Float32Array(FX_MAX), v: new Float32Array(FX_MAX), age: new Float32Array(FX_MAX) };
   let fxNext = 0, lastShipX = 0;
   const order = new Int32Array(data.limits.foes);
-  let hurtFlash = 0;
+  let hurtFlash = 0, hpLeg = 0; // hpLeg: the leg's place in leg.hpMult, for the rocks' health bars
 
   function pushFx(kind, x, y, v = 0) {
     const i = fxNext; fxNext = (fxNext + 1) % FX_MAX; if (fx.n < FX_MAX) fx.n++;
@@ -177,6 +177,7 @@ export function createRenderer(canvas, data) {
       else if (t === EV.BOLT) pushFx(FX.BOLT, ev.x[i], ev.y[i]);
       else if (t === EV.WHIP) pushFx(FX.WHIP, ev.x[i], ev.y[i], ev.v[i]);
       else if (t === EV.STAR) pushFx(FX.STAR, ev.x[i], ev.y[i], ev.v[i]);
+      else if (t === EV.WAVE) shake = Math.max(shake, 0.12);
       else if (t === EV.SLAM) { shake = Math.max(shake, 0.12); pushFx(FX.SPLASH, ev.x[i], ev.y[i]); }
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
     }
@@ -203,7 +204,7 @@ export function createRenderer(canvas, data) {
     bank = sea.bank;
     drainEvents(s);
     const p = s.ship;
-    lastShipX = p.x;
+    lastShipX = p.x; hpLeg = s.leg - 1;
     let camX = Math.round(p.x - bufW / 2), camY = Math.round(p.y - bufH / 2);
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
     if (hurtFlash > 0) hurtFlash -= frameDt;
@@ -293,6 +294,9 @@ export function createRenderer(canvas, data) {
       b.restore();
     }
 
+    const wave = !s.arena && s.wild && s.wild.wave;
+    if (wave && wave.at < wave.len / 2) drawWarning({ shape: 'lane', ...wave }); // WILD-2: red until it has rolled past the middle
+
     // Foes, back to front.
     const f = s.foes;
     let n = 0;
@@ -309,6 +313,7 @@ export function createRenderer(canvas, data) {
       drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
     };
     const drawFoe = i => {
+      if (f.mv[i] === MOVE.spikes) { drawSpikes(f, i); return; }
       if (f.mv[i] === MOVE.fixed && f.aux[i] === 2 && f.hp[i] > 0) { drawDownArm(s, i); return; } // KRAK-2
       const spr = (f.mv[i] === MOVE.shell && f.act[i] && shutSprites[f.type[i]]) || (f.mv[i] === MOVE.boss && s.boss && FORT_LOOKS[s.boss.stage]) || foeSprites[f.type[i]];
       const stopped = f.slowLeft[i] > 0 && f.slowPct[i] >= 100; // EVO-10: its picture holds still too
@@ -336,6 +341,7 @@ export function createRenderer(canvas, data) {
     for (let k = 0; k < n; k++) if (f.mv[sorted[k]] === MOVE.thief) drawFoe(sorted[k]); // FOE-19: gulls fly over everything afloat
 
     drawBoarders(s);
+    if (wave && wave.age >= wave.ticks) drawWave(wave);
 
     // The Port Buoy (STORM-3).
     if (s.storm) {
@@ -497,6 +503,38 @@ export function createRenderer(canvas, data) {
     b.globalAlpha = 0.16; path(1); b.fill();
     b.globalAlpha = 0.34; path(u); b.fill();
     b.globalAlpha = 1; path(1); b.stroke();
+  }
+
+  // WILD-3: the rogue wave, a wall of water with foam breaking along its front.
+  function drawWave(q) {
+    const T = data.hazards.wave.thickPx, c = Math.cos(q.a), n = Math.sin(q.a), h = q.wide / 2;
+    const band = (from, to, color, alpha) => {
+      b.fillStyle = color; b.globalAlpha = alpha; b.beginPath();
+      for (const [d, side] of [[from, -h], [to, -h], [to, h], [from, h]]) b.lineTo(q.x + c * (q.at + d) - n * side, q.y + n * (q.at + d) + c * side);
+      b.closePath(); b.fill();
+    };
+    band(-T / 2 - 14, -T / 2, sea.foam, 0.25); // the wash behind it
+    band(-T / 2, T / 2, sea.swell, 0.9);
+    band(-T / 6, T / 2, sea.shallows, 0.95);
+    b.globalAlpha = 1;
+    for (let pass = 0; pass < 2; pass++) for (let k = 0, side = -h; side <= h; side += 5, k++) {
+      const up = Math.sin(k * 1.9 + time * 9) * 2, d = T / 2 - 2 + up - pass * 2;
+      b.fillStyle = pass ? sea.white : sea.foam;
+      disc(q.x + c * (q.at + d) - n * side, q.y + n * (q.at + d) + c * side, (pass ? 2 : 4) + (k % 3 === 0 ? 1 : 0));
+    }
+  }
+
+  // WILD-4, WILD-6: the water boils where spiky rocks will rise; once up, they have a health bar.
+  function drawSpikes(f, i) {
+    const x = Math.round(f.x[i]), y = Math.round(f.y[i]), R = data.hazards.rocks, D = data.hazards.spikyRock;
+    if (f.act[i]) { b.fillStyle = sea.red; ring(x, y, f.r[i] + 2, 1); drawTell({ shape: 'bubbles', x, y, r: f.r[i] }, Math.min(1, f.timer[i] / R.riseSec)); return; }
+    const spr = ENEMIES[D.sprite], up = Math.min(1, (f.timer[i] - R.riseSec) * 6), left = R.riseSec + R.staySec - f.timer[i];
+    if (left < 2 && Math.floor(time * 8) % 2) b.globalAlpha = 0.5; // about to go
+    bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.3)], x, y + Math.round((1 - up) * 6), false, f.flash[i] > 0);
+    b.globalAlpha = 1;
+    const w = 20, top = y - spr.anchor[1] - 5, hp = f.hp[i] / (D.hp * data.leg.hpMult[hpLeg]);
+    b.fillStyle = sea.ink; b.fillRect(x - w / 2 - 1, top - 1, w + 2, 4);
+    b.fillStyle = sea.red; b.fillRect(x - w / 2, top, Math.max(1, Math.round(w * Math.min(1, hp))), 2);
   }
 
   // The warnings that only tell (BOSS-16 to BOSS-18).

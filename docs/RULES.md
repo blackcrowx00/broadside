@@ -276,7 +276,7 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **CAP-2** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (5) world px (72 × 33 = 2,376 cells on the 360 × 165 view). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
 - **CAP-3** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens. This does not grow by leg.
 - **CAP-4** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
-- **CAP-5** Elites, tuna (FOE-15), gulls (FOE-19), Little Jellies (FOE-20), Crab Nests (FOE-24) and the boss ignore the caps and always spawn, but they count toward them.
+- **CAP-5** Elites, tuna (FOE-15), gulls (FOE-19), Little Jellies (FOE-20), Crab Nests (FOE-24), spiky rocks (WILD-4) and the boss ignore the caps and always spawn, but they count toward them.
 - **CAP-6** The data switch `caps.enabled` (true) turns CAP-1 to CAP-5 on or off together.
 - **CAP-7 (playtest check)** In `npm run simulate`, coverage should fall below `caps.lullTargetCoverage` (0.10) by the end of every lull. Petrel reports each lull that misses as a balance flag, with its seed and time; it does not fail the build.
 
@@ -419,7 +419,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Seven seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9) and **bounty** (BNTY-1). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Eight seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1) and **wild** (WILD-1). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -715,6 +715,18 @@ The owner agreed on 2026-12-23: "A named pirate with a price on their head. Sink
 - **BNTY-5** Sinking them wins `bounty.reward` (25) doubloons, added to what the run earns (META-1), not multiplied by a win, and kept if the run is lost or quit. They drop a large gem and 10 gold too.
 - **BNTY-6** A banner says who has come and what for, and how it ended. While they are here, their name, health and the seconds left show at the top, and the arrow points to them when they are off screen (unless it is pointing to the buoy or a whirlpool).
 
+### Wild seas (0.5.2)
+
+The owner's idea: "A rogue wave that covers part of the map and hits you or enemies: massive damage, but it never sinks you outright. [...] Spiky rocks that hurt both sides, have a health bar, last only so long and can be shot apart." The round grey rocks and the islands (TERR-4) still hurt nobody.
+
+- **WILD-1** Wild seas open at captain level 12 (CPT-4). From then on every leg has its rogue waves and spiky rocks, while its waves of foes last: none in a storm, an arena or the last fight (rocks already up when a storm comes stay their time). Times, places and directions are drawn at the start of the leg from a random stream of their own, **wild** (DET-3).
+- **WILD-2** The rogue wave: the first shows between `hazards.wave.fromSec` (45) and `jitterSec` (25) later, and there is one more every `everySec` (70), as long as it is over before the leg is. Its path lies across the ship's place at that moment, `widePx` (120) wide and `lengthPx` (520) long, and shows in red for `warnSec` (3) before the wave rolls down it at `speedPxPerSec` (150). The slowest ship can get out in time (a data check).
+- **WILD-3** The wave hits everything in its path once. The ship loses `shipShare` (45%) of its most hull (less the Iron Figurehead's cut, CREW-7), but the wave never takes it below `keepShare` (10%) of its most hull, so it can't sink a ship. Foes lose `foeDamage` (130) times `leg.hpMult`, and one it sinks leaves its drops and counts as sunk. A Snapper Turtle's shell doesn't stop it (FOE-23 is about your weapons). It rolls over rocks and islands, and misses what is under water, faded, in the air or on land (a Crab Nest).
+- **WILD-4** Spiky rocks: `hazards.rocks.count` (1, 2, 3 by leg) at a time, the first between `fromSec` (25) and `jitterSec` (12) later, then every `everySec` (40), whatever the caps say (CAP-5). They come up spread round the ship, `minDistPx` to `maxDistPx` (75 to 130) away and clear of rocks and islands (TERR-6). The water boils there for `riseSec` (1.5) first, and nothing can hit them or be hurt by them until they are up.
+- **WILD-5** They stop every ship, the Flying Dutchman too, and every foe afloat; one that touches them is hurt every `hitSec` (0.5): the ship by `shipDamage` (8, a hit like any other), foes by `foeDamage` (14) times `leg.hpMult`. Gulls, faded ghosts and diving mermaids pass.
+- **WILD-6** They have `hazards.spikyRock.hp` (70) hit points times `leg.hpMult`, shown in a bar over them, and every weapon aims at them like at a foe, but a harpoon can't drag them and a whirlpool can't draw them in. Shot apart, or `staySec` (25) after they came up, they are gone: no drops, no XP, and they aren't a sunk foe.
+- **WILD-7** They are violet spears with red tips, so nobody takes them for the harmless rocks. A banner tells of each leg's first rogue wave and of the run's first spiky rocks.
+
 ## Playtest mode (0.4.6)
 
 For the owner's own testing (asked for on 2026-12-23).
@@ -734,7 +746,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **CPT-1** Every finished run earns captain XP, won, lost or quit: `captain.xpPerMinute` (10) for each full minute at sea, `captain.xpPerLeg` (50) for each leg finished, `captain.xpPerWhirl` (50) for each whirlpool boss sunk and `captain.xpForWin` (200) for sinking Fort Barnacle. A leg is finished when the ship reaches port. A test run earns none.
 - **CPT-2** Everyone starts at level 1. Level 2 costs `captain.firstCost` (100) XP, level 3 `captain.costBase` (230), and each one after that `captain.costStep` (30) more than the last.
 - **CPT-3** Each of the 20 levels has its own rank, from Castaway to Pirate Legend.
-- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain stays away until theirs. Levels never make a ship stronger by themselves.
+- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain and the wild seas (WILD-1) stay away until theirs. Levels never make a ship stronger by themselves.
 - **CPT-5** A level whose prize isn't in the game yet says "Coming soon". Anyone past that level gets it when it arrives.
 - **CPT-6** Level 20 is the top. XP earned after that is still counted.
 - **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels, Shipyard ranks and fittings are gone, with nothing paid back. Its doubloons, paint and won runs (`bossWins`, HULL-14) stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.
@@ -800,6 +812,16 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `bounty.captain.touchDamage`, `bounty.captain.shotDamage` | 12, 10 | `web/data/bounty.js` |
 | `bounty.captain.holdRangePx`, `bounty.captain.escapePx` | 100, 300 | `web/data/bounty.js` |
 | `bounty.captain.shotSec`, `bounty.captain.shotCount`, `bounty.captain.shotSpreadDeg` | 2.5, 3, 30 | `web/data/bounty.js` |
+| `hazards.enabled` | true (false: calm seas, for tests) | `web/data/hazards.js` |
+| `hazards.wave.fromSec`, `hazards.wave.everySec`, `hazards.wave.jitterSec`, `hazards.wave.warnSec` | 45, 70, 25, 3 | `web/data/hazards.js` |
+| `hazards.wave.widePx`, `hazards.wave.lengthPx`, `hazards.wave.thickPx`, `hazards.wave.speedPxPerSec` | 120, 520, 22, 150 | `web/data/hazards.js` |
+| `hazards.wave.shipShare`, `hazards.wave.keepShare`, `hazards.wave.foeDamage` | 0.45, 0.1, 130 | `web/data/hazards.js` |
+| `hazards.rocks.fromSec`, `hazards.rocks.everySec`, `hazards.rocks.jitterSec` | 25, 40, 12 | `web/data/hazards.js` |
+| `hazards.rocks.count` | [1, 2, 3] (by leg) | `web/data/hazards.js` |
+| `hazards.rocks.minDistPx`, `hazards.rocks.maxDistPx` | 75, 130 | `web/data/hazards.js` |
+| `hazards.rocks.riseSec`, `hazards.rocks.staySec`, `hazards.rocks.hitSec` | 1.5, 25, 0.5 | `web/data/hazards.js` |
+| `hazards.rocks.shipDamage`, `hazards.rocks.foeDamage` | 8, 14 | `web/data/hazards.js` |
+| `hazards.spikyRock.hp`, `hazards.spikyRock.radiusPx` | 70, 11 | `web/data/hazards.js` |
 | `fittings.slots` | 2 | `web/data/fittings.js` |
 | `fittings.bowArcDeg` | 120 | `web/data/fittings.js` |
 | `whirl.enabled` | true | `web/data/whirl.js` |

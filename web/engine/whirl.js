@@ -55,7 +55,7 @@ export function updateWhirl(s) {
   // WHIRL-5
   const f = s.foes;
   for (let i = 0; i < f.n; i++) {
-    if (f.gone[i] || f.hp[i] <= 0 || f.mv[i] === MOVE.nest) continue;
+    if (f.gone[i] || f.hp[i] <= 0 || f.mv[i] === MOVE.nest || f.mv[i] === MOVE.spikes) continue;
     const dx = w.x - f.x[i], dy = w.y - f.y[i], dist = Math.hypot(dx, dy);
     if (dist >= d.pullPx) continue;
     const go = Math.min(dist, d.foePullPxPerSec * (1 - dist / d.pullPx) / tickHz(s));
@@ -217,7 +217,7 @@ export function leaveArena(s) {
   // WHIRL-17
   s.safeUntil = s.tick + ticksOf(s, d.whirl.safeSec);
   for (let i = 0; i < f.n; i++) {
-    if (f.mv[i] === MOVE.nest) continue;
+    if (f.mv[i] === MOVE.nest || f.mv[i] === MOVE.spikes) continue;
     const dx = f.x[i] - p.x, dy = f.y[i] - p.y, dist = Math.hypot(dx, dy);
     if (dist >= d.whirl.clearPx) continue;
     const a = dist > 1e-6 ? Math.atan2(dy, dx) : i * SPIRAL;

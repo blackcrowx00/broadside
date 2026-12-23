@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.2: wild seas (2026-12-23)
+
+- **Rogue waves.** From captain level 12 a great wave rolls across the sea a few times a leg. Its path shows red for three seconds. It takes almost half your hull, but it never sinks you, and it hits your enemies just as hard.
+- **Spiky rocks.** Violet spears that come up out of boiling water. They hurt you and your enemies alike, have a health bar, last 25 seconds and can be shot apart. The round grey rocks are as harmless as ever.
+- Want to see them sooner? Tap the version number on the title and switch on "Everything open".
+
 ### 0.5.1: a shorter first leg (2026-12-23)
 
 - **Leg 1 lasts 3 and a half minutes** instead of 4 and a half. Legs 2 and 3 are as they were.

@@ -2,6 +2,22 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: Bounty Captain and Fittings (0.4.9)
+
+By Corvin, the plain bot, whole runs, no Shipyard ranks, first seeds of the list.
+
+| Sloop with | Wins | Doubloons a run |
+|---|---|---|
+| no fittings | 55% (22 of 40) | 115 |
+| Ram Bow | 38% (15 of 40), at 80 damage | 90 |
+| Copper Bottom | 45% (18 of 40) | 92 |
+| Extra Sails | 38% (15 of 40), at 15 hull | 86 |
+| Ram Bow and Extra Sails, final numbers (120 damage, 10 hull) | 53% (16 of 30) | 113 |
+
+- With 40 runs a win rate is good to about 8 points either way, so these say "no part is a big help to the bot", not which is best. The bot never rams on purpose, or uses its speed. That is for people to judge.
+- The bounty: the bot, which doesn't hunt, sank the captain in 28 of the 86 runs where one came and left again (Sloop, Frigate and Schooner, 30 seeds each). In most of the rest it had taken off a third to nearly all of their health.
+- `npm run simulate`: 0 stuck, 2 lull flags as before. The stall test passes. The Sloop's runs differ from 0.4.8, because a captain now comes.
+
 ## 2026-12-23: Junkyard Raft and Turtle Ship (0.4.8)
 
 By Corvin, the plain bot, whole runs, no Shipyard ranks, first seeds of the list (40 at level 0, 30 at level 5).

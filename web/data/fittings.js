@@ -5,8 +5,8 @@ export const fittings = {
   slots: 2,
   bowArcDeg: 120, // FIT-5: how wide the front of the ship is
   parts: {
-    ramBow:       { name: 'Ram Bow', price: 150, gives: { bowDamage: 80 }, costs: { cooldownCutPct: -5 } },
+    ramBow:       { name: 'Ram Bow', price: 150, gives: { bowDamage: 120 }, costs: { cooldownCutPct: -5 } },
     copperBottom: { name: 'Copper Bottom', price: 150, gives: { weedProof: 1 }, costs: { maxHull: -5 } },
-    extraSails:   { name: 'Extra Sails', price: 150, gives: { speedPct: 10 }, costs: { maxHull: -15 } },
+    extraSails:   { name: 'Extra Sails', price: 150, gives: { speedPct: 10 }, costs: { maxHull: -10 } },
   },
 };

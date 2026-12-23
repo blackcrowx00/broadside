@@ -36,6 +36,7 @@ import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarder
 import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, keepIn, updateArena, arenaResult, endFight, calmOver, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult, updateWarnings } from './attacks.js';
 import { admiralHarmless, admiralRushing } from './admiral.js';
+import { bossAt } from './strikes.js';
 import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
@@ -1005,7 +1006,8 @@ function updateFoes(s) {
         break;
       case MOVE.sail: // ADM-3: admiral.js sets the way it and its boats sail
         vx = f.hx[i]; vy = f.hy[i]; s.pushX[i] = 0; s.pushY[i] = 0;
-        if (def.whirlHead) { harmless = f.act[i] === 1 || admiralHarmless(s); clamp = !harmless && !admiralRushing(s); }
+        harmless = f.act[i] === 1 || ((def.whirlHead || def.body) && admiralHarmless(s)); // LEV-2: a body is as harmless as its head
+        clamp = !harmless && !def.body && !(def.whirlHead && admiralRushing(s));
         break;
       default: // FOE-2, FOE-9: chase
         vx = ux * f.spd[i]; vy = uy * f.spd[i];
@@ -1044,6 +1046,7 @@ function updateFoes(s) {
     if (nd <= reach + slack && f.dmg[i] > 0 && f.touchCd[i] <= EPS) {
       if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i], p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
       f.touchCd[i] = d.foe.touchCooldownSec;
+      if (def.body || (def.whirlHead && s.arena.mind.path)) for (let j = 0; j < f.n; j++) if (s.defs[f.type[j]].body || s.defs[f.type[j]].whirlHead) f.touchCd[j] = d.foe.touchCooldownSec; // LEV-2: one body, one touch
       if (ram) ramFoe(s, ram, i);
       if (s.stats.spikeDamage) hitFoe(s, i, s.stats.spikeDamage * s.stats.damageMult, s.dmgIds.indexOf(SPIKES)); // HULL-10
       if (s.stats.bowDamage && Math.abs(wrapAngle(Math.atan2(-dy, -dx) - p.heading)) <= d.fittings.bowArcDeg * Math.PI / 360) hitFoe(s, i, s.stats.bowDamage * s.stats.damageMult, s.dmgIds.indexOf(BOW)); // FIT-5
@@ -1217,14 +1220,15 @@ function fireGuns(s) {
 // One weapon hit on foe e: its hit points, the flash, and the weapon's damage
 // total for the results (RUN-9; only what the foe had left counts).
 export function hitFoe(s, e, dmg, src) {
-  const f = s.foes;
+  const f = s.foes, hitX = f.x[e], hitY = f.y[e], bodyMult = s.defs[f.type[e]].bodyMult;
+  if (bodyMult && s.arena) { f.flash[e] = s.data.fx.hitFlashSec; e = Math.max(0, bossAt(s)); dmg *= bodyMult; } // LEV-2: a coil passes it on
   if (f.mv[e] === MOVE.shell && f.act[e]) dmg *= s.defs[f.type[e]].shutDamageMult; // FOE-23
   const crit = s.stats.critChance > 0 && rand(s.rng.crit) < s.stats.critChance; // GUN-18
   if (crit) dmg *= s.stats.critMult;
   s.dmgTotal[src] += Math.min(dmg, Math.max(0, f.hp[e]));
   f.hp[e] -= dmg;
   f.flash[e] = s.data.fx.hitFlashSec;
-  emit(s, EV.HIT, f.x[e], f.y[e], dmg, crit ? 1 : 0);
+  emit(s, EV.HIT, hitX, hitY, dmg, crit ? 1 : 0);
 }
 
 // A blast hurts every foe whose body reaches within `radius` of (x, y), except

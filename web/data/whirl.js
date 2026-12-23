@@ -94,4 +94,20 @@ export const whirlBosses = {
     inkCount: 5, inkWarnSec: 0.8, inkPx: 24, inkSpreadPx: 44, inkSlowPct: 40, inkSec: 5, // SQUID-4
     jetWarnSec: 1.2, jetPxPerSec: 210, trailEverySec: 0.1, trailPx: 14, trailSec: 4, // SQUID-5
   },
+  leviathan: { // LEV rules
+    name: 'The Leviathan', firstLeg: 2, hpMult: 2,
+    says: { lunge: 'It takes aim!', ram: 'Out of its way!', thrash: 'Keep off its body!', coil: 'It circles you! Get out!', daze: 'Hit it now!', other: 'Hit it anywhere!' },
+    touchDamage: 12, radiusPx: 15, coverRadiusPx: 19, sprite: 'leviathanHead', moves: 'sail',
+    parts: { // LEV-2: `body`: it goes where the head has been, and passes `bodyMult` of what hits it on
+      leviathanCoil: { name: 'Leviathan', touchDamage: 8, radiusPx: 9, coverRadiusPx: 12, sprite: 'leviathanCoil', body: true, bodyMult: 0.5 },
+      leviathanTail: { name: 'Leviathan', touchDamage: 8, radiusPx: 7, coverRadiusPx: 9, sprite: 'leviathanTail', body: true, bodyMult: 0.5 },
+    },
+    damageMult: [1, 1.2, 1.4],
+    order: [['lunge', 'thrash', 'coil'], ['lunge', 'thrash', 'coil'], ['lunge', 'coil', 'lunge', 'thrash']],
+    introSec: 3, restSec: 1.2, dazeSec: 1.6,
+    coils: 7, coilEveryPx: 20, cruisePx: 80, cruisePxPerSec: 44, // LEV-2
+    lungeWarnSec: 1.2, lungePxPerSec: 200, // LEV-3
+    thrashWarnSec: 1.3, thrashPx: 27, thrashDamage: 14, // LEV-4
+    coilSec: 2.4, coilPx: 58, coilInPx: 30, coilPxPerSec: 170, coilDamage: 18, // LEV-5
+  },
 };

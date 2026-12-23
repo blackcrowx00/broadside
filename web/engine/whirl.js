@@ -11,10 +11,11 @@ import { startKraken, updateKraken } from './kraken.js';
 import { startAdmiral, updateAdmiral } from './admiral.js';
 import { startDavy, updateDavy } from './davy.js';
 import { startSquid, updateSquid } from './squid.js';
+import { startLeviathan, updateLeviathan } from './leviathan.js';
 
 const MINDS = {
   kraken: { start: startKraken, update: updateKraken }, ghostAdmiral: { start: startAdmiral, update: updateAdmiral }, davyJones: { start: startDavy, update: updateDavy },
-  giantSquid: { start: startSquid, update: updateSquid },
+  giantSquid: { start: startSquid, update: updateSquid }, leviathan: { start: startLeviathan, update: updateLeviathan },
 };
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
 

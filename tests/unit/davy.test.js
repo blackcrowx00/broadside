@@ -7,7 +7,7 @@ import { under } from '../../web/engine/attacks.js';
 import { lockedBosses, costOf } from '../../web/engine/captain.js';
 import { arenaWords, whirlNotice } from '../../web/js/hud.js';
 import { ticks, near, data, IDLE } from './helpers.js';
-import { common, begin, meet, mind, bossOf, until, place, putBoss, wayOut, T, HZ, SLOWEST } from './boss-kit.js';
+import { common, begin, meet, mind, bossOf, until, place, putBoss, wayOut, rowOut, T, HZ, SLOWEST } from './boss-kit.js';
 
 const ID = 'davyJones', K = DATA.whirlBosses[ID], done = s => mind(s).phase === 'solid' || mind(s).phase === 'daze';
 const totalTo = L => { let xp = 0; for (let l = 2; l <= L; l++) xp += costOf(DATA, l); return xp; };
@@ -98,11 +98,7 @@ test('DAVY-7 data check: the slowest ship gets out of every strike from where it
 
 test('DAVY-7 data check: on leg 3 there is a way out of all the crosses in a row', () => {
   for (const ship of [[-80, 0], [0, 118], [-83, 83]]) for (const seed of [1, 2]) {
-    // One course for each cross, tried in every order: a player steers anew for each.
-    const make = () => begin(ID, 'anchors', { ship, seed, leg: 3, hull: SLOWEST, patch: k => { k.sailors = [0, 0, 0]; } }), every = T(K.chainWarnSec);
-    const go = list => { const s = make(), h = s.ship.hull; for (const c of list) for (let n = 0; n < every && s.arena; n++) step(s, n < 15 ? IDLE : { mx: Math.cos(c * Math.PI / 4), my: Math.sin(c * Math.PI / 4) }); return h - s.ship.hull; };
-    let list = [];
-    for (let q = 0; q < K.crosses[2]; q++) { const c = [0, 1, 2, 3, 4, 5, 6, 7].find(c => go([...list, c]) === 0); assert.ok(c != null, `ship ${ship}, seed ${seed}, cross ${q + 1}`); list = [...list, c]; }
+    rowOut(`ship ${ship}, seed ${seed}`, () => begin(ID, 'anchors', { ship, seed, leg: 3, hull: SLOWEST, patch: k => { k.sailors = [0, 0, 0]; } }), T(K.chainWarnSec), K.crosses[2], s => !s.warns.length);
   }
 });
 

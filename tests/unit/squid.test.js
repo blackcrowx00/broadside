@@ -7,7 +7,7 @@ import { under, inkMult } from '../../web/engine/attacks.js';
 import { lockedBosses } from '../../web/engine/captain.js';
 import { arenaWords, whirlNotice } from '../../web/js/hud.js';
 import { ticks, near, data, IDLE } from './helpers.js';
-import { common, begin, meet, mind, bossOf, until, place, wayOut, T, HZ, SLOWEST } from './boss-kit.js';
+import { common, begin, meet, mind, bossOf, until, place, wayOut, rowOut, T, HZ, SLOWEST } from './boss-kit.js';
 
 const ID = 'giantSquid', K = DATA.whirlBosses[ID], done = s => mind(s).phase === 'solid' || mind(s).phase === 'daze';
 common(ID, { turns: 'SQUID-1', hp: 'SQUID-1', ring: 'SQUID-6' });
@@ -56,11 +56,20 @@ test('SQUID-5 the jet: a lane through the ship shows, it rushes down it to the r
 test('SQUID-6 data check: the slowest ship gets out of every strike from where it shows, also beside the ring and in ink; one that stays still is hit', () => {
   const starts = [[-80, 0], [0, 118], [118, 0], [-83, 83], [40, -110]], at = [[0, 0], [70, 0], [-50, 50]];
   for (const ship of starts) for (const boss of at) {
-    const d = Math.hypot(boss[0] - ship[0], boss[1] - ship[1]); if (d < 45) continue;
+    const d = Math.hypot(boss[0] - ship[0], boss[1] - ship[1]); if (d < 45) continue; // closer than it comes between strikes: touching it, not a strike
     for (const [name, inked] of [['lash', 0], ['jet', 0], ['jet', 1]]) {
       const make = () => { const s = begin(ID, name, { ship, boss, leg: 2, hull: SLOWEST, patch: k => { k.lashes = [1, 1, 1]; } }); if (inked) s.inks.push({ x: s.ship.x, y: s.ship.y, r: K.inkPx, slowPct: K.inkSlowPct, left: 600 }); if (name === 'jet') s.warns[0].dmg = 1e-9; return s; };
       wayOut(`${name}${inked ? ' in ink' : ''}, ship ${ship}, squid ${boss}`, make, done, { still: name === 'jet' || d < K.lashPx });
     }
+  }
+});
+
+test('SQUID-6 data check: on leg 3 there is a way out of all the lashes in a row, and of all the ink and the jet after it', () => {
+  for (const ship of [[-80, 0], [0, 100], [-50, 0]]) for (const seed of [1, 2]) {
+    const opts = { ship, seed, leg: 3, hull: SLOWEST };
+    rowOut(`lashes, ship ${ship}, seed ${seed}`, () => begin(ID, 'lash', opts), T(K.lashEverySec), K.lashes[2], done);
+    // One course while the ink comes down, one for the jet (it shows restSec after the ink has landed).
+    rowOut(`ink then jet, ship ${ship}, seed ${seed}`, () => begin(ID, 'ink', opts), T(K.inkWarnSec + K.restSec), 2, s => ['ram', 'jet'].includes(mind(s).phase) === false);
   }
 });
 

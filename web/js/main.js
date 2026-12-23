@@ -83,7 +83,7 @@ let sim = newRun(opts.leg);
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {

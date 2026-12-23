@@ -485,7 +485,7 @@ if (part('run')) {
   await page.keyboard.press('Enter');
   await page.waitForSelector('#shipyard:not([hidden])');
   const b = await buttonsOf(page, 'shipyard');
-  ok(b.length === 10 && b.every(x => x.w >= 44 && x.h >= 44), `the Shipyard: ${b.length} buttons all 44 px`);
+  ok(b.length === 18 && b.every(x => x.w >= 44 && x.h >= 44), `the Shipyard: ${b.length} buttons all 44 px`);
   // META-9: every card can be swiped wholly into view, and everything outside the row is on screen.
   const cardsIn = await page.evaluate(() => {
     const row = document.getElementById('yardcards'), all = [...row.children], seen = all.map(c => {
@@ -497,7 +497,7 @@ if (part('run')) {
     const rest = [...document.querySelectorAll('#shipyard header *, .yardfoot *')].filter(e => e.offsetParent && document.getElementById('shipyard').contains(e)).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; });
     return [seen.length, seen.every(Boolean), rest, row.scrollWidth > row.clientWidth];
   });
-  ok(cardsIn.join() === '8,true,true,true', `META-9 the Shipyard's ${cardsIn[0]} cards swipe into view whole on an iPhone SE (${cardsIn.join()})`);
+  ok(cardsIn.join() === '16,true,true,true', `META-9 the Shipyard's ${cardsIn[0]} cards swipe into view whole on an iPhone SE (${cardsIn.join()})`);
   ok(b.some(x => x.disabled && x.text === 'Max rank'), 'a rank over the max in the save counts as the max');
   ok(await page.evaluate(() => document.activeElement.classList.contains('buy')), 'the keyboard starts on a Buy button');
   await page.keyboard.press('Enter');
@@ -512,6 +512,17 @@ if (part('run')) {
   await page.setViewportSize({ width: 667, height: 375 }); await sleep(LOCK);
   ok(await page.isVisible('#shipyard'), 'turning the phone comes back to the Shipyard');
   ok(!/refund/i.test(await page.textContent('#shipyard')), 'META-4 nothing on the Shipyard offers a refund');
+  { // META-11: the Armoury's guns, in place of the cards.
+    ok(await page.isHidden('#yardguns'), 'META-11 no Starting guns button without the Armoury');
+    await page.evaluate(() => { const k = 'broadside.save', v = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...v, ranks: { ...v.ranks, armoury: 2 } })); });
+    await page.tap('#yardback'); await page.waitForSelector('#title:not([hidden])'); await page.tap('#title [data-yard]'); await sleep(LOCK);
+    await page.tap('#yardguns'); await sleep(LOCK); await page.tap('[data-gun="0:mortar"]'); await sleep(LOCK); await page.tap('[data-gun="1:parrot"]'); await sleep(LOCK);
+    ok((await saved()).guns.join() === 'mortar,parrot' && (await page.textContent('#yardmsg')).includes('starts with Mortar level 3 and Parrot Familiar'), 'META-11 both guns are chosen, saved and named');
+    const g = await buttonsOf(page, 'shipyard'), fits = await page.$$eval('#gunpick .swatch', all => all.every(e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth && e.getBoundingClientRect().bottom <= innerHeight));
+    ok(g.length === 25 && g.every(x => x.w >= 44 && x.h >= 44) && fits, `META-11 its ${g.length} buttons are at least 44 px and fit an iPhone SE`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, 'guns.png') });
+    await page.tap('#yardguns'); ok(await page.isVisible('#yardcards'), 'and back to the upgrades');
+  }
   await page.tap('#yardback');
   await page.waitForSelector('#title:not([hidden])', { timeout: 2000 }).catch(() => {});
   ok(await page.isVisible('#title') && (await page.textContent('#bank')) === '150 doubloons banked', 'Back to the title, with the new bank');

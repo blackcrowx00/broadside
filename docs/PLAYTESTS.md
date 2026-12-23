@@ -2,6 +2,23 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-23: eight more Shipyard ranks (0.5.5)
+
+By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, wild seas on, ship level 0.
+
+| Ranks | Wins | Sunk by leg | Doubloons |
+|---|---|---|---|
+| None | 47% (28) | 0 / 16 / 16 | 96 |
+| Some of the first eight (2 Hull Planks, 2 Gun Crew, 1 each of three others) | 57% (34) | 0 / 12 / 14 | 111 |
+| Those, and as many of the new ones | 78% (47) | 0 / 7 / 6 | 148 |
+| Every one of the first eight | 92% (55) | 0 / 0 / 5 | 150 |
+| Every one of the new eight | 78% (47) | 0 / 7 / 6 | 158 |
+| All sixteen | 97% (58) | 0 / 2 / 0 | 198 |
+| Critical hits only, as first tried (3% and 25%) | 55% (33) | 0 / 21 / 6 | 112 |
+
+- A captain with everything bought nearly always wins; it was so before too. Harder seas for them are for a later version.
+- Not tried on a real iPhone.
+
 ## 2026-12-23: wild seas (0.5.2, 0.5.3)
 
 By Corvin, the plain bot in the Sloop, 60 whole runs each on the same seeds, no ranks, ship level 0.

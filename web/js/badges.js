@@ -1,6 +1,6 @@
-import { levelAt } from '../engine/captain.js';
 // Sailing badges (BDG rules) and captain prizes (CPT-9): what a save has earned and the words for it, kept pure so Node tests it.
 // The numbers and names are in web/data/badges.js. The simulation never reads any of this.
+import { levelAt } from '../engine/captain.js';
 const KINDS = ['flag', 'pattern'], LIST = { flag: 'flags', pattern: 'patterns' };
 const names = (data, kind) => ({ ...data.badges[LIST[kind]], ...data.badges.prizes[kind] });
 // CPT-9: the captain level that opens this look; 0 if none does.

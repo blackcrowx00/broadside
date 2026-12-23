@@ -24,8 +24,8 @@
 // seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
-import { cleanRanks, shipyardBonus } from './shipyard.js';
-import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel } from './hulls.js';
+import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
+import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -174,9 +174,11 @@ export function createRun(data, opts = {}) {
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
   const dmgIds = dmgIdsOf(data), rng = makeStreams(seed);
-  const startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
+  let startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
   const surprise = data.hulls[knownHull(data, opts.hull)].randomWeapon;
   if (surprise && !startWeapons.length) startWeapons.push({ id: weaponIds[randInt(rng.start, weaponIds.length)], level: surprise }); // HULL-9
+  const guns = cleanGuns(data, opts.ranks, opts.guns);
+  if (!(opts.weapons && opts.weapons.length)) startWeapons = armShip(startWeapons, guns, data.slots.weapons + (hullBonus(data, opts.hull, opts.hullLevel).weaponSlots || 0)); // META-11
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
@@ -211,6 +213,7 @@ export function createRun(data, opts = {}) {
     // The ship's stats from crew and Shipyard (CREW-2 to CREW-4); recomputeStats fills them.
     stats: {},
     // The Shipyard ranks this run began with (a copy: a later buy can't change it) and their bonuses (META-5).
+    startGuns: guns, // META-11: the guns chosen, for the results
     ranks: cleanRanks(data, opts.ranks), shipyard: shipyardBonus(data, opts.ranks),
     weaponIds, crewIds: idsOf(data.crew),
     // Damage per weapon for the results (RUN-9): total dealt and ticks owned, by dmgIds index.
@@ -270,7 +273,7 @@ export const legSec = (data, leg) => { const v = data.leg.durationSec; return Ar
 const REACH = ['rangePx', 'shotSpeedPxPerSec', 'leapPx']; // what the Spyglass stretches (CREW-6)
 export function recomputeStats(s) {
   const d = s.data, base = hullBase(d, s.hull); // HULL-3
-  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0, weaponSlots: 0, ghostHull: 0 };
+  const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0, weaponSlots: 0, ghostHull: 0, critPct: 0, critDamagePct: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
     for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
@@ -292,6 +295,7 @@ export function recomputeStats(s) {
   st.packMult = 1 + sum.packPct / 100; // META-8
   st.spikeDamage = sum.spikeDamage; // HULL-10
   st.bowDamage = sum.bowDamage; st.ghost = sum.ghostHull > 0; st.weedProof = sum.weedProof > 0 || st.ghost; // FIT-5, FIT-6, HULL-12
+  st.critChance = sum.critPct / 100; st.critMult = 1 + (d.gun.critDamagePct + sum.critDamagePct) / 100; // GUN-18
   st.weaponSlots = d.slots.weapons + sum.weaponSlots; // HULL-11
   s.ship.maxHull = st.maxHull;
   if (s.ship.hull > st.maxHull) s.ship.hull = st.maxHull;
@@ -1215,10 +1219,12 @@ function fireGuns(s) {
 export function hitFoe(s, e, dmg, src) {
   const f = s.foes;
   if (f.mv[e] === MOVE.shell && f.act[e]) dmg *= s.defs[f.type[e]].shutDamageMult; // FOE-23
+  const crit = s.stats.critChance > 0 && rand(s.rng.crit) < s.stats.critChance; // GUN-18
+  if (crit) dmg *= s.stats.critMult;
   s.dmgTotal[src] += Math.min(dmg, Math.max(0, f.hp[e]));
   f.hp[e] -= dmg;
   f.flash[e] = s.data.fx.hitFlashSec;
-  emit(s, EV.HIT, f.x[e], f.y[e], dmg);
+  emit(s, EV.HIT, f.x[e], f.y[e], dmg, crit ? 1 : 0);
 }
 
 // A blast hurts every foe whose body reaches within `radius` of (x, y), except
@@ -1750,7 +1756,7 @@ export function results(s) {
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], noBounty: s.noBounty, noWild: s.noWild, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], noBounty: s.noBounty, noWild: s.noWild, damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
 }
 

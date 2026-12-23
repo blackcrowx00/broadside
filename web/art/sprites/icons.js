@@ -1234,6 +1234,182 @@ export const seaChest = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// Shipyard: Iron Plating
+export const ironPlating = { w: 16, h: 16, frames: [
+  [
+    '.OOOOOOOOOOOOOO.',
+    'ONNNNNNNNNNNNNnO',
+    'ONunnnnnnnnnunMO',
+    'ONnnnnnnnnnnnnMO',
+    'OnMMMMMMMMMMMMmO',
+    '.OOOOOOOOOOOOOO.',
+    'ONNNNNNNONNNNNnO',
+    'ONunnnnMONnnunMO',
+    'ONnnnnnMONnnnnMO',
+    'OnMMMMMmOnMMMMmO',
+    '.OOOOOOOOOOOOOO.',
+    'ONNNNNNNNNNNNNnO',
+    'ONunnnnnnnnnunMO',
+    'ONnnnnnnnnnnnnMO',
+    'OnMMMMMMMMMMMMmO',
+    '.OOOOOOOOOOOOOO.',
+  ],
+] };
+
+// Shipyard: Caulking
+export const caulking = { w: 16, h: 16, frames: [
+  [
+    '............OhTO',
+    '...........OhWwO',
+    '..........OhWwO.',
+    '.........OhWwO..',
+    '........OhWwO...',
+    '...OOOOOiTtOO...',
+    '..OnNNNNTtTNnO..',
+    '.OnMooooottoMmO.',
+    '.OnmoooooooommO.',
+    '.OhWnNNNNNnWWwO.',
+    '.OhWWWWWWWWWWwO.',
+    '.OnNNnnnnnnnMmO.',
+    '..OhWWWWWWWWwO..',
+    '..OhWWWWWWWWwO..',
+    '..OnNnnnnnnMmO..',
+    '...OOOOOOOOOO...',
+  ],
+] };
+
+// Shipyard: Dry Powder
+export const dryPowder = { w: 16, h: 16, frames: [
+  [
+    '..........OO....',
+    '.........OuYO...',
+    '........OuYYyO..',
+    '.......OEYYyO...',
+    '.OO...OEiSyO....',
+    'OhhO.OEiSsO.....',
+    'OhWhOEiiSsO.....',
+    'OwWWEiiSScO.....',
+    '.OwYiiiSSsO.....',
+    '..OYYiSSScO.....',
+    '..OyYYSScO......',
+    '...OyYYscO......',
+    '....OyYyO.......',
+    '.....OoO........',
+    '....OoooO.......',
+    '.....OOO........',
+  ],
+] };
+
+// Shipyard: Sea Stories
+export const seaStories = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '..OOOOO..OOOOO..',
+    '.OiiiiiOOiiiiiO.',
+    'OiEEEEEiiEEEEEiO',
+    'OiEooEEiiEEPEEiO',
+    'OiEEEEEiiEEPPEiO',
+    'OiEoooEiiEEPPPiO',
+    'OiEEEEEiiEEPEEiO',
+    'OiEooEEiiEWWWWiO',
+    'OiEEEEEiiEEWWEiO',
+    'OiEoooEiiEaaaaiO',
+    'OiTTTTTttTTTTTiO',
+    'ORRRRRRrrRRRRRRO',
+    'OrrrrrrOOrrrrrrO',
+    '.OOOOOO..OOOOOO.',
+    '................',
+  ],
+] };
+
+// Shipyard: Deep Pockets
+export const deepPockets = { w: 16, h: 16, frames: [
+  [
+    '.....OO..OO.....',
+    '....OuYOOuYO....',
+    '.OOOuYYyuYYyOOO.',
+    'OuYOuYYyuYYyOuYO',
+    'uYYyYyyuYyyyuYYy',
+    'OlllllllllllllPO',
+    'OlPPPPPPPPPPPPpO',
+    'OPPPPPPYYPPPPPpO',
+    'OPlPPPPYyPPPPlpO',
+    'OPPPPPPPPPPPPPpO',
+    'OPlPPPPPPPPPPlpO',
+    'OPPPPPPPPPPPPPpO',
+    '.OPlPPPPPPPPlpO.',
+    '.OpPPlPlPlPPPpO.',
+    '..OppppppppppO..',
+    '...OOOOOOOOOO...',
+  ],
+] };
+
+// Shipyard: Keen Eye
+export const keenEye = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '....OOOOOOOO....',
+    '..OOkkkkkkkkOO..',
+    '.OkkKKKKKKKKkkO.',
+    'OkKKEEEEEEEEKKkO',
+    'OKEEEEPPPPEEEEKO',
+    'KEEEEPlPPPpEEEEK',
+    'EEEEPlPooPPpEEEE',
+    'EEEEPPoooopPEEEE',
+    'KEEEEPPoopPEEEEK',
+    'OKEEEEPPppEEEEKO',
+    'OkKKEEEEEEEEKKkO',
+    '.OkkKKKKKKKKkkO.',
+    '..OOkkkkkkkkOO..',
+    '....OOOOOOOO....',
+    '................',
+  ],
+] };
+
+// Shipyard: Heavy Shot
+export const heavyShot = { w: 16, h: 16, frames: [
+  [
+    '..O...OuO...O...',
+    '.OuO..OYO..OuO..',
+    '..OYOOuFuOOYO...',
+    '...OfFFFFFfO....',
+    '..OfFMMMMMFfO...',
+    '.OuFMNNnMMmFuOO.',
+    'OYFMNEnnnMMmFYuO',
+    '.OOFMNnnnMMmOOO.',
+    'OuYFMnnnMMMmFYuO',
+    '.OOFMMMMMMmmFOO.',
+    '.OuFmMMMmmmFuO..',
+    '..OYfmmmmmfYO...',
+    '.OYOOfFFFfOOYO..',
+    'OuO..OuYuO..OuO.',
+    '.O....OYO....O..',
+    '.......O........',
+  ],
+] };
+
+// Shipyard: Armoury
+export const armoury = { w: 16, h: 16, frames: [
+  [
+    '...OO..OO..OO...',
+    '..OnNOOnNOOnNO..',
+    '..OnMOOnMOOnMOO.',
+    '.OhhhhhhhhhhhhhO',
+    '.OwWWWWWWWWWWWwO',
+    '..OnMOOnMOOnMOO.',
+    '..OnMOOnMOOnMO..',
+    '..OnMOOnMOOnMO..',
+    '.OyYuOyYuOyYuO..',
+    '.OhWwOhWwOhWwO..',
+    '.OhWwOhWwOhWwOO.',
+    '.OhhhhhhhhhhhhhO',
+    '.OwWWWWWWWWWWWwO',
+    '.OhWWwhWWwhWWwO.',
+    '..OwwOOwwOOwwO..',
+    '...OO..OO..OO...',
+  ],
+] };
+
 // Fitting: Ram Bow
 export const ramBow = { w: 16, h: 16, frames: [
   [

@@ -4,7 +4,8 @@ export const meta = {
   goldPerDoubloon: 10, // META-1 (owner agreed)
   winMult: 1.5,        // META-1 (owner agreed)
   // META-3, META-5. Bought on the Shipyard screen; ranks start at 0.
-  // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7; banishes, packPct and startGold: META-8).
+  // Each rank adds its effect keys once (the same keys as crew, CREW-2; rerolls: LVL-7; banishes, packPct and startGold: META-8;
+  // critPct, critDamagePct and guns: META-10, META-11).
   shipyard: {
     hullPlanks:  { name: 'Hull Planks', maxHull: 10, maxRanks: 5, costBase: 40, costStep: 20 },
     gunCrew:     { name: 'Gun Crew', damagePct: 5, maxRanks: 5, costBase: 50, costStep: 25 },
@@ -15,6 +16,16 @@ export const meta = {
     blackSpots:  { name: 'Black Spots', banishes: 1, maxRanks: 2, costBase: 50, costStep: 50 },
     seaBiscuits: { name: 'Sea Biscuits', packPct: 20, maxRanks: 3, costBase: 50, costStep: 50 },
     seaChest:    { name: 'Sea Chest', startGold: 15, maxRanks: 3, costBase: 50, costStep: 75 },
+    // META-10
+    ironPlating: { name: 'Iron Plating', hitCutPct: 2, maxRanks: 5, costBase: 60, costStep: 40 },
+    caulking:    { name: 'Caulking', hullPerSec: 0.025, maxRanks: 4, costBase: 60, costStep: 40 },
+    dryPowder:   { name: 'Dry Powder', cooldownCutPct: 2, maxRanks: 4, costBase: 70, costStep: 40 },
+    seaStories:  { name: 'Sea Stories', xpPct: 3, maxRanks: 3, costBase: 60, costStep: 50 },
+    deepPockets: { name: 'Deep Pockets', goldPct: 5, maxRanks: 3, costBase: 60, costStep: 50 },
+    keenEye:     { name: 'Keen Eye', critPct: 2, maxRanks: 5, costBase: 60, costStep: 40 },
+    heavyShot:   { name: 'Heavy Shot', critDamagePct: 20, maxRanks: 4, costBase: 60, costStep: 40 },
+    // META-11
+    armoury:     { name: 'Armoury', guns: 1, maxRanks: 2, costBase: 200, costStep: 200 },
   },
 };
 

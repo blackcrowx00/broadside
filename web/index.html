@@ -97,8 +97,13 @@
 </section>
 
 <section id="shipyard" class="screen" hidden>
-  <header><div class="buttons"><button id="yardback">Back</button><button data-ships>Ships</button></div><h2>Shipyard</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="yardbank"></span></p></header>
+  <header><div class="buttons"><button id="yardback">Back</button><button data-ships>Ships</button><button id="yardguns" hidden>Starting guns</button></div><h2>Shipyard</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="yardbank"></span></p></header>
   <div class="row" id="yardcards"></div>
+  <div id="gunpick" hidden>
+    <div class="paintrow" id="gunfirst" role="group" aria-label="First gun"><span>First gun</span></div>
+    <div class="paintrow" id="gunsecond" role="group" aria-label="Second gun"><span>Second gun</span></div>
+    <p class="small">Your first gun takes the place of the ship's own, at its level. The second comes aboard too.</p>
+  </div>
   <div class="yardfoot">
     <p id="yardmsg" aria-live="polite"></p>
   </div>

@@ -86,7 +86,7 @@ test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earne
   assert.equal(nextWords(DATA, 1e6), 'You reached the top!'); assert.equal(barShare(DATA, 215), 0.5); assert.equal(barShare(DATA, 1e6), 1);
   const r = { timeAtSeaSec: 600, legsDone: 1, whirlsWon: 1, win: false };
   assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
-  assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman! Opened: A flag for your mast.");
+  assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman! Opened: A flag and 2 Shipyard ranks.");
   assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
   assert.deepEqual(xpText(DATA, r, 0, true, false), { line: '+200 captain XP · not saved', up: '' });
   const d = structuredClone(DATA); d.captain.levels[3].soon = true;
@@ -125,10 +125,12 @@ test('CPT-4 HULL-1 a new captain sails the raft; a ship can\'t be bought, sailed
   assert.equal(priceWords(shipsView(DATA, at(1))[1]), 'A gift'); assert.equal(at(2).doubloons, 99999);
 });
 
-test('CPT-4 META-3 the three new Shipyard ranks open at level 6; the first five are open from the start', () => {
+test('CPT-4 META-3 META-10 the Shipyard ranks open at levels 4, 6, 8, 10 and 12; the first five are open from the start', () => {
   const at = L => ({ ...emptySave(DATA), doubloons: 99999, captainXp: totalTo(L) }), late = C.levels[5].yard;
   assert.deepEqual(late, ['blackSpots', 'seaBiscuits', 'seaChest']);
-  for (const v of yardView(DATA, at(5))) assert.deepEqual([v.opens, v.canBuy, buyWords(v)], late.includes(v.id) ? [6, false, 'Opens at level 6'] : [1, true, 'Buy'], v.id);
+  const from = { ironPlating: 4, caulking: 4, dryPowder: 8, seaStories: 8, deepPockets: 8, keenEye: 10, heavyShot: 10, armoury: 12 };
+  for (const v of yardView(DATA, at(1))) if (from[v.id]) { assert.equal(v.opens, from[v.id]); assert.equal(buyRank(DATA, at(v.opens - 1), v.id).error, 'locked'); assert.equal(buyRank(DATA, at(v.opens), v.id).rank, 1); }
+  for (const v of yardView(DATA, at(5))) if (!from[v.id]) assert.deepEqual([v.opens, v.canBuy, buyWords(v)], late.includes(v.id) ? [6, false, 'Opens at level 6'] : [1, true, 'Buy'], v.id);
   for (const id of late) { assert.equal(buyRank(DATA, at(5), id).error, 'locked'); assert.equal(buyRank(DATA, at(6), id).rank, 1); }
 });
 

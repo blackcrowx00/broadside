@@ -9,8 +9,14 @@ Newest first. Each entry: date, decision, reason.
 - **A Shipwright reroll is refused while all four offers are locked.** Reason: the owner's yes; it spent 5 gold and the port's one reroll for nothing.
 - **Versions 0.5.1 to 0.6.5 are approved**, one after the other. Reason: owner said "you can complete all of 0.5-0.6".
 
+## 2026-12-23 (Corvin: more permanent upgrades, 0.5.5)
+- **Eight new Shipyard ranks cover the rest of the owner's list; "hold a second item" is the two fittings a ship already takes.** Reason: Fittings are this game's held items, and both slots are open from captain level 10.
+- **The new ranks are smaller than first tried.** Reason: at about half as much again, they alone took the bot from 47% wins to 92%, and with every rank it never lost. Now they alone give 78%, and with every rank 97% (92% before them). Buying all sixteen takes about 6,450 doubloons, about 70 average runs' worth, so it is a long climb.
+- **They open at captain levels 4, 8, 10 and 12, beside those levels' other prizes.** Reason: a new captain's Shipyard stays short.
+- **A chosen gun takes the ship's first gun's place at the same level, for every ship.** Reason: one choice to understand. The raft's surprise is its charm, but choosing is what the Armoury is for, and a player can leave it on "Own gun".
+
 ## 2026-12-23 (Corvin: captain-level looks, 0.5.4)
-- **Captain prizes have a row of their own on the Ships screen, and all the paint that was free stays free.** Reason: the owner said looks never need anything they didn't before; in the badge rows, the buttons would have gone under 44 px on an iPhone SE.
+- **Captain prizes have a row of their own on the Ships screen, and all the paint that was free stays free.** Reason: the owner: "all of today's paint stays free"; in the badge rows, the buttons would have gone under 44 px on an iPhone SE.
 - **Golden sails are a sail pattern, not an eighth sail colour.** Reason: every sail colour is free (LOOK-3).
 - **Level 13 gives a choice of three figureheads and level 15 of three patterns.** Reason: a choice is more fun, and it costs no extra screens.
 

@@ -115,6 +115,7 @@ Rules only; how the pad and prompts look is Heron's.
 - **GUN-8** Mortar: each cooldown, if a foe is inside the reference view and within `rangePx`, it lobs `shells` shells at the farthest such foes (one per foe, farthest first). Each shell lands where it was aimed after `flightSec` (0.8), passing over foes in flight, and damages every foe within `blastPx`.
 - **GUN-9** A foe whose hit points reach 0 sinks and drops its loot (FOE-5).
 - **GUN-10** The data switch `gun.mode` ("allAround", the owner's decision) selects GUN-3. Setting it to "sides" swaps GUN-3 for the unused alternates GUN-S1 to GUN-S3 below, with no other code change.
+- **GUN-18** Critical hits: each hit of the ship's (weapons, evolutions, spikes and the Ram Bow) has the ship's chance (`critPct`, 0 without Keen Eye, META-10) to do `gun.critDamagePct` (50) percent more, plus Heavy Shot's. The roll comes from a random stream of its own, **crit** (DET-3), drawn only when the chance is above 0. A gold star marks one. The sea's dangers (WILD rules) are never critical.
 
 Weapons in v1 (level tables in `web/data/weapons.js`):
 
@@ -395,10 +396,12 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 ## 8. Meta upgrades (between runs)
 
 - **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind, and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only.
-- **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4). Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
+- **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4), those of META-10 at 4 to 12. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** There are no refunds (the owner, 2026-12-23: Refund All "should be removed entirely"). Ranks, ships, ship levels and fittings are bought for good.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
 - **META-8** Three ranks do something new. Black Spots add banishes to the run's one (LVL-9). Sea Biscuits make every health pack mend more (`packPct`), crates' packs too. The Sea Chest puts gold (`startGold`) aboard as the run begins; it wasn't earned at sea, so it makes no doubloons (GOLD-2).
+- **META-10** Eight more ranks (the owner's list of permanent upgrades, 2026-12-22): Iron Plating (hits hurt less, `hitCutPct`, as CREW-7), Caulking (slow healing, `hullPerSec`), Dry Powder (guns load faster, `cooldownCutPct`, within CREW-3's limit), Sea Stories (`xpPct`), Deep Pockets (`goldPct`), Keen Eye (`critPct`) and Heavy Shot (`critDamagePct`, both GUN-18), and the Armoury. They open at captain levels 4 (Iron Plating, Caulking), 8 (Dry Powder, Sea Stories, Deep Pockets), 10 (Keen Eye, Heavy Shot) and 12 (Armoury).
+- **META-11** The Armoury lets the player choose starting guns, on the Shipyard ("Starting guns"), for all ships. Rank 1: the first gun, which takes the place of the ship's first at the same level (the Junkyard Raft's surprise too). Rank 2: a second gun as well, aboard at level 1 if there is a free slot. A gun the ship has already changes nothing. The save's `guns` holds the choice, only while there is one; a replay needs it, and the results name it.
 - **META-9** The Shipyard shows its upgrades as a row of cards to swipe along, each card and button whole.
 - **META-6** The save holds doubloons, captain XP and ranks, with a version number. It is written at the end of each run and after each Shipyard change. An older save is migrated; one from before the captain levels starts again (CPT-8).
 
@@ -414,12 +417,20 @@ Shipyard v1 (`web/data/meta.js`):
 | Black Spots | +1 banish per run | 2 | 50 | 50 |
 | Sea Biscuits | health packs mend 20% more | 3 | 50 | 50 |
 | Sea Chest | +15 gold as the run begins | 3 | 50 | 75 |
+| Iron Plating | 2% less damage from hits | 5 | 60 | 40 |
+| Caulking | +0.025 hull a second (1.5 a minute) | 4 | 60 | 40 |
+| Dry Powder | guns load 2% faster | 4 | 70 | 40 |
+| Sea Stories | +3% XP from gems | 3 | 60 | 50 |
+| Deep Pockets | +5% gold from coins | 3 | 60 | 50 |
+| Keen Eye | +2% of hits are critical | 5 | 60 | 40 |
+| Heavy Shot | critical hits do 20% more | 4 | 60 | 40 |
+| Armoury | choose the first gun, then a second one | 2 | 200 | 200 |
 
 ## 9. Determinism
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Eight seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1) and **wild** (WILD-1). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Nine seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -968,6 +979,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `stats.minCooldownMult` | 0.4 | `web/data/ship.js` |
 | `gun.mode` | "allAround" (owner's decision) | `web/data/weapons.js` |
 | `gun.sideSpreadDeg` | 20 (unused alternate, sides only) | `web/data/weapons.js` |
+| `gun.critDamagePct` | 50 | `web/data/weapons.js` |
 | `gun.sideArcDeg` | 45 (unused alternate, sides only) | `web/data/weapons.js` |
 | `slots.weapons` | 6 | `web/data/weapons.js` |
 | `weapons.maxLevel` | 8 | `web/data/weapons.js` |

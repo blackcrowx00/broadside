@@ -2,6 +2,7 @@
 //   { version: 3, doubloons, captainXp (once any is earned, CPT-1), ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
 //     bossWins: runs won (only once there is one, HULL-14),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
+//     guns: [first, second] (only once one is chosen, META-11),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -12,7 +13,7 @@
 // test checks). `storage` is passed in (localStorage in the browser, a stand-in
 // in Node tests); a storage that throws (private browsing) never stops the game.
 
-import { cleanRanks, cleanPaid, buyRank } from '../engine/shipyard.js';
+import { cleanRanks, cleanPaid, buyRank, cleanGuns, chooseGun } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
@@ -36,9 +37,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, ...rest } = raw, levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -130,6 +131,14 @@ export function buyInYard(storage, data, id) {
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
   const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : isBadgeLook(cmd) ? setBadgeLook(data, before, cmd, id) : setPaint(data, before, cmd, id);
+  if (r.error) return { ...r, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { ...r, save: r.bank };
+}
+
+// META-11: choose a starting gun.
+export function changeGun(storage, data, slot, id) {
+  const before = loadSave(storage, data), r = chooseGun(data, before, slot, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };

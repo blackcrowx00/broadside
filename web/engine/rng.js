@@ -4,7 +4,7 @@
 // A run has eight streams (DET-3): sea, loot, tavern, whirl, boss, start, bounty and wild. Each stream's seed is
 // made from the run seed and the stream's name, and each keeps its own state,
 // so drawing from one never changes another (DET-4).
-export const STREAMS = ['sea', 'loot', 'tavern', 'whirl', 'boss', 'start', 'bounty', 'wild'];
+export const STREAMS = ['sea', 'loot', 'tavern', 'whirl', 'boss', 'start', 'bounty', 'wild', 'crit'];
 
 export function makeRng(seed) {
   return { s: seed >>> 0 };

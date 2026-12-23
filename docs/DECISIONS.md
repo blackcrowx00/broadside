@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (Corvin: the start island, 0.7.1)
+- **"Go ashore" is the title's main button, and "Set sail" stays beside it.** Reason: the owner's idea is to start on the island and launch from there; but someone starting run after run shouldn't have to walk each time.
+- **Places open by a button, not by walking into them.** Reason: closing a screen would otherwise put you straight back into it.
+- **The island uses the same screens as the title.** Reason: one Shipyard to keep right, and the prices and rules are the same wherever you open it.
+- **The cave's button moved from the title to the island.** Reason: the title has four buttons on a small phone already, and a cave belongs on an island.
+
 ## 2026-12-23 (the owner: 0.7.0 and 0.7.1; Corvin: the test cave)
 - **0.7.0 and 0.7.1 are approved.** Reason: owner said "Please build 0.7.0 and 0.7.1".
 - **The test cave is on the title and saves nothing.** Reason: it is there to try walking, fighting and the way down. What a cave should pay, and how you find one at sea, belong to 0.8.0, after the owner has played it.

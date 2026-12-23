@@ -40,7 +40,7 @@ test('CAVE-1 the cave opens from the title, never during a run, and a trip start
   assert.equal(flowEvent(f, 'landscape'), 'cavePaused', 'turning the phone back never goes on by itself');
   flowEvent(f, 'caveStay');
   assert.equal(flowEvent(f, 'caveEnd'), 'caveOver');
-  assert.equal(flowEvent(f, 'title'), 'title');
+  assert.equal(flowEvent(f, 'home'), 'title');
   for (const mode of ['play', 'paused', 'port', 'levelUp', 'over']) { f.mode = mode; for (const ev of ['cave', 'caveGo', 'caveAsk', 'caveEnd']) assert.equal(flowEvent(f, ev), mode, `${ev} in ${mode}`); }
   for (const gun of Object.keys(C.guns)) { const s = createCave(DATA, { seed: 3, gun }); assert.deepEqual([s.level, s.gun, s.shots, s.gold, s.sword], [1, gun, C.shotsStart, 0, 1]); }
   assert.equal(C.levels, 5);

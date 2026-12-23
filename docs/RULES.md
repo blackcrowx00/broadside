@@ -815,7 +815,7 @@ The owner's idea: "A rogue wave that covers part of the map and hits you or enem
 
 One small cave for the owner to try before more is built (roadmap: 0.8.0 is the caves in full). From the owner's idea of 2026-12-22, with Corvin's picks.
 
-- **CAVE-1** "Cave (test)" on the title opens it; it can't be opened during a run. You choose one of three guns (CAVE-8) and climb down to level 1 of `cave.levels` (5). Nothing from the test cave is saved: no gold, doubloons, XP or run count.
+- **CAVE-1** The cave on the start island (ISLE-3) opens it (in 0.7.0 a button on the title); it can't be opened during a run. You choose one of three guns (CAVE-8) and climb down to level 1 of `cave.levels` (5). Nothing from the test cave is saved: no gold, doubloons, XP or run count.
 - **CAVE-2** The pirate walks where the thumb pad or the keys point, at `foot.speedPxPerSec` (72) at full strength, stops at walls and at things to smash, and slides along them.
 - **CAVE-3** Each level is dug from the trip's seed: rooms in which every spot can be reached, things to smash (`cave.smash`), foes (`cave.foeCount`, `cave.foeMix`) at least `cave.foeGapTiles` (7) steps from where you arrive, and a chest far from there. Levels 1 and 2 are sand, 3 and 4 a crypt, 5 crystal (`cave.look`).
 - **CAVE-4** You have `cave.health` (60). After a hit nothing hurts you for `cave.safeSec` (0.8) seconds, nor as you arrive on a level. At 0 the trip is lost.
@@ -827,6 +827,16 @@ One small cave for the owner to try before more is built (roadmap: 0.8.0 is the 
 - **CAVE-10** Smashed things and beaten foes may drop gold, a heart (`cave.heartHeals`, 12) or powder (`cave.powderShots`, 2 shots). They fly to you when you are near; a heart or powder you can't use waits.
 - **CAVE-11** A chest opens as you touch it. On levels 1 to 4 it holds a sharper sword (5 levels, `cave.sword.damage`), `cave.chest.maxHealth` (15) more health, or a full load of powder. At the bottom it holds the treasure, `cave.treasureGold` (150) gold. A hole skips the chests of the levels it drops past.
 - **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. Climb out and you keep the gold; lose or give up and you leave it behind. (In the test you are only told what it would be worth.)
+
+## The start island (0.7.1)
+
+The owner's idea of 2026-12-22: start the game on an island as a little pirate, choose a ship and gear there, then launch.
+
+- **ISLE-1** "Go ashore" on the title opens the island; "Title" goes back. It can't be opened during a run. "Set sail", "Ships" and "Shipyard" on the title still work at once, for anyone in a hurry.
+- **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. Nothing here can hurt.
+- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the test cave (CAVE-1). The places are in `island.places`, each with a sign.
+- **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
+- **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood. A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
 
 ## Playtest mode (0.4.6)
 
@@ -1558,6 +1568,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `captain.costStep` | 30 | `web/data/captain.js` |
 | `foot.viewWPx`, `foot.viewHPx`, `foot.tilePx` | 300, 138, 16 | `web/data/cave.js` |
 | `foot.speedPxPerSec`, `foot.radiusPx`, `foot.reachPx` | 72, 5, 15 | `web/data/cave.js` |
+| `island.start`, `island.ship` | in tiles: as in the file | `web/data/island.js` |
+| `island.map`, `island.places` | as in the file | `web/data/island.js` |
 | `cave.levels`, `cave.foeGapTiles`, `cave.wakeTiles` | 5, 7, 8 | `web/data/cave.js` |
 | `cave.size` | 28 x 18, 32 x 20, 34 x 22, 38 x 24, 40 x 26 tiles, by level | `web/data/cave.js` |
 | `cave.smash` | [20, 22, 24, 26, 26] | `web/data/cave.js` |

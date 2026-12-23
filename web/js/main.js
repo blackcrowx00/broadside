@@ -49,6 +49,7 @@ import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { createCaveUI } from './cave-ui.js';
+import { createIslandUI } from './island-ui.js';
 import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
@@ -89,12 +90,13 @@ function newRun(leg) {
 }
 
 const input = createInput(DATA.pad, {
-  canStartPad: () => flow.mode === 'play' || flow.mode === 'cave',
+  canStartPad: () => flow.mode === 'play' || flow.mode === 'cave' || flow.mode === 'island',
   onPauseButton: () => { flowEvent(flow, 'pauseButton'); input.reset(); },
   onPauseKey: () => { flowEvent(flow, 'pauseKey'); input.reset(); },
   onKey: e => {
     const k = keyCard(e.code);
-    if (flow.mode === 'cave') { if (caveUI.key(e)) e.preventDefault(); }
+    if (flow.mode === 'island') { if (islandUI.key(e)) e.preventDefault(); }
+    else if (flow.mode === 'cave') { if (caveUI.key(e)) e.preventDefault(); }
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
@@ -384,6 +386,9 @@ createPlaytestUI({ flow, apply(p, was) {
 
 // The test cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst });
+// The start island (ISLE rules): each place opens the screen the title's buttons do.
+const islandUI = createIslandUI({ data: DATA, flow, canvas: $('game'), input, getSave: () => save, getHull: () => opts.hull || save.hull,
+  open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), cave: () => flowEvent(flow, 'cave') } });
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {
@@ -404,7 +409,7 @@ function start(leg) {
   }
 }
 for (const btn of document.querySelectorAll('[data-leg]')) btn.addEventListener('click', () => start(opts.leg));
-for (const btn of document.querySelectorAll('[data-again]')) btn.addEventListener('click', () => flowEvent(flow, 'title'));
+for (const btn of document.querySelectorAll('[data-again]')) btn.addEventListener('click', () => flowEvent(flow, 'home')); // ISLE-5
 $('continue').addEventListener('click', () => { flowEvent(flow, 'continue'); input.reset(); });
 $('quit').addEventListener('click', () => flowEvent(flow, 'quit'));
 
@@ -415,7 +420,7 @@ portrait.addEventListener ? portrait.addEventListener('change', orient) : portra
 orient();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { flowEvent(flow, 'hidden'); input.reset(); } });
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
-addEventListener('resize', () => { renderer.resize(); caveUI.resize(); });
+addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
 const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage', caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
@@ -423,9 +428,9 @@ function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'voyage' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'voyage' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
-  caveUI.show(flow.mode);
+  caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
@@ -476,9 +481,9 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'voyage', 'caveStart']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'voyage', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
-window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, version: VERSION };
+window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
 const readInput = s => (opts.auto ? botInput(s) : input.read());
 
@@ -511,7 +516,7 @@ function frame(now) {
   if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
   tavernUI.frame(dt);
   const t1 = performance.now();
-  if (!caveUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
+  if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
   renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
   drawPad($('pad'), input.pad);
   const t2 = performance.now();

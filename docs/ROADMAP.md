@@ -151,7 +151,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.6.4 | done: whirlpool boss 7: the Giant Mermaid | |
 | 0.6.5 | done: whirlpool boss 8: Poseidon, the hardest | |
 | 0.7.0 | done: caves on foot, the test: one small cave of 5 levels (CAVE rules) | the owner plays it before more is built |
-| 0.7.1 | The start island, with the same walking pirate | 0.7.0 |
+| 0.7.1 | done: the start island, with the same walking pirate (ISLE rules) | 0.7.0 |
 | 0.8.0 | The caves in full, opened at captain level 20 | 0.7.0, captain levels |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |

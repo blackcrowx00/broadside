@@ -24,6 +24,7 @@ import { tavern, highTide, wheel } from './tavern.js';
 import { meta, save, playtest } from './meta.js';
 import { captain } from './captain.js';
 import { foot, cave } from './cave.js';
+import { island } from './island.js';
 
 export const DATA = {
   run, leg, storm, port,
@@ -37,5 +38,5 @@ export const DATA = {
   waves, wave, swarm, caps, coverage,
   whirl, arena, whirlBosses, bounty, hazards, fittings,
   shop, tavern, highTide, wheel, meta, save, playtest, captain,
-  foot, cave,
+  foot, cave, island,
 };

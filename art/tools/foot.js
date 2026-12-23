@@ -281,3 +281,74 @@ export function caveTiles(look) {
 }
 export const LOOK_NAMES = Object.keys(LOOKS);
 export { flipX };
+
+// ---- the start island (0.7.1): a boat shed, the Shipyard's hut, a cave mouth, a notice board, the pier
+const planks = (g, x0, y0, x1, y1, [dark, mid, light], step = 4) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) g[y][x] = (y - y0) % step === step - 1 ? dark : (y - y0) % step === 0 ? light : mid; };
+const box = (g, x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) g[y][x] = c; };
+// a roof seen from the front, in rows of shingles, narrower at the top
+function roof(g, x0, x1, y0, y1, slope, [dark, mid, light]) {
+  for (let y = y0; y < y1; y++) { const k = Math.round((y1 - 1 - y) * slope); for (let x = x0 + k; x < x1 - k; x++) g[y][x] = (y - y0) % 4 === 3 ? dark : (x + ((y - y0) >> 2) * 3) % 6 === 0 ? dark : (y - y0) % 4 === 0 ? light : mid; }
+}
+export const yardHut = () => {
+  const g = grid(54, 50);
+  planks(g, 5, 22, 49, 48, ['w', 'W', 'h']); box(g, 5, 22, 7, 48, 'w'); box(g, 47, 22, 49, 48, 'd');
+  roof(g, 1, 53, 4, 23, 0.5, ['r', 'R', 'q']);
+  box(g, 1, 22, 53, 24, 'd');
+  box(g, 21, 30, 33, 48, 'd'); planks(g, 22, 31, 32, 48, ['d', 'w', 'W'], 5); g[40][30] = 'Y'; g[41][30] = 'y'; // the door
+  for (const x of [10, 38]) { box(g, x, 30, x + 8, 38, 'd'); box(g, x + 1, 31, x + 7, 37, 'F'); box(g, x + 1, 31, x + 7, 32, 'E'); box(g, x + 3, 31, x + 4, 37, 'd'); box(g, x + 1, 34, x + 7, 35, 'd'); }
+  paste(g, outline(pad(G('.NNNNN..\n.nMMMn.N\n..nMMnn.\n...MM...\n..nMMn..\n.NNNNNN.'), 10, 8, 1, 1)), 22, 11); // an anvil on the gable
+  return [rows(outline(g))];
+};
+export const boatShed = () => {
+  const g = grid(54, 46);
+  roof(g, 1, 53, 4, 19, 0.4, ['l', 'P', 'p']);
+  recolor(g, {});
+  box(g, 4, 19, 50, 44, 'O'); box(g, 5, 20, 49, 43, 'd'); // open at the front, dark inside
+  for (const x of [3, 25, 48]) { box(g, x, 18, x + 3, 45, 'W'); box(g, x, 18, x + 1, 45, 'h'); }
+  box(g, 1, 18, 53, 20, 'w');
+  const boat = G(`
+    .......d..........
+    .......dSS........
+    .......dSSS.......
+    .......dSSSS......
+    .......dSSSSS.....
+    .......d..........
+    hhhhhhhhhhhhhhhhhh
+    .WWWWWWWWWWWWWWWW.
+    ..wWWWWWWWWWWWWw..
+    ...wwwwwwwwwwww...`);
+  paste(g, boat, 7, 31); paste(g, boat, 29, 31);
+  box(g, 6, 41, 24, 43, 'w'); box(g, 29, 41, 47, 43, 'w');
+  return [rows(outline(g))];
+};
+export const caveMouth = () => {
+  const m = mask(54, 48); ellipse(m, 27, 32, 26, 22); ellipse(m, 16, 22, 12, 12); ellipse(m, 36, 18, 13, 14); rect(m, 0, 46, 54, 48, false);
+  const g = shade(m, ['m', 'M', 'n', 'N'], { rim: 3, base: 2 });
+  for (const [x, y, n] of [[8, 26, 5], [40, 14, 6], [18, 15, 4], [44, 30, 5], [31, 9, 4]]) for (let i = 0; i < n; i++) { g[y + i][x + (i >> 1)] = 'M'; }
+  const dark = mask(54, 48); ellipse(dark, 27, 34, 10, 12); rect(dark, 17, 34, 37, 46); rect(dark, 0, 46, 54, 48, false);
+  paste(g, outline(fill2(dark, 'O'), 'm'), 0, 0);
+  paste(g, G(LADDER), 24, 32); box(g, 24, 46, 30, 47, 'd');
+  for (const x of [13, 40]) paste(g, outline(pad(G('..F..\n.fFf.\n.FEF.\n.fFf.\n.WWW.\n..W..\n..w..'), 7, 9, 1, 1)), x - 1, 27);
+  for (const [x, y] of [[4, 44], [6, 43], [46, 44], [49, 43]]) { g[y][x] = 'v'; g[y - 1][x + 1] = 'V'; g[y][x + 1] = 'G'; }
+  return [rows(outline(g))];
+};
+const fill2 = (m, c) => m.map(r => r.map(v => (v ? c : '.')));
+export const noticeBoard = () => { const g = grid(24, 26);
+  box(g, 3, 8, 5, 25, 'w'); box(g, 19, 8, 21, 25, 'w'); planks(g, 1, 4, 23, 18, ['w', 'W', 'h']); box(g, 0, 2, 24, 4, 'w');
+  box(g, 4, 6, 11, 15, 'S'); box(g, 13, 7, 20, 13, 's'); for (const y of [8, 10, 12]) box(g, 5, y, 10, y + 1, 'c'); box(g, 14, 9, 19, 10, 'c'); box(g, 14, 11, 17, 12, 'c'); g[6][7] = 'R'; g[7][16] = 'R';
+  return [rows(outline(pad(g, 26, 28, 1, 1)))]; };
+export const pier = () => { const g = grid(16, 16, 'W'); // planks across; posts are drawn apart
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) g[y][x] = y % 5 === 4 ? 'd' : y % 5 === 0 ? 'h' : 'W';
+  g[2][3] = 'w'; g[2][12] = 'w'; g[7][8] = 'w'; g[12][5] = 'w'; return [rows(g)]; };
+export const pierPost = () => [rows(outline(pad(G('hhW\nWWw\nWWw\nWWw\nWww\nwwd\nwwd'), 5, 9, 1, 1)))];
+export const barrel = () => [rows(outline(pad(G(`
+  ..WWWWWW..
+  .WhhhhhhW.
+  WWWWWWWWWw
+  nnnnnnnnnM
+  WhWWhWWWww
+  WhWWhWWWww
+  WhWWhWWWww
+  nnnnnnnnnM
+  wWWWWWWWww
+  .wwwwwwww.`), 14, 14, 2, 2)))];

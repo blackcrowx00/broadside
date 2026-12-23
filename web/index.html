@@ -29,10 +29,10 @@
   <div class="titlehead"><canvas id="titleship" role="img"></canvas><h1>Broadside</h1></div>
   <p>Steer with your thumb anywhere on the sea (or the arrow keys / WASD). Your cannons fire on their own at the nearest foe.</p>
   <div class="row">
-    <button data-leg="1" class="big">Set sail</button>
+    <button id="ashore" class="big">Go ashore</button>
+    <button data-leg="1">Set sail</button>
     <button data-ships>Ships</button>
     <button data-yard>Shipyard</button>
-    <button data-cave>Cave (test)</button>
   </div>
   <div class="row"><button id="rankbtn"><span id="titlerank"></span><span class="bar xp"><span id="titlexp"></span></span></button>
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
@@ -135,6 +135,10 @@
   <p id="partsmsg" aria-live="polite"></p>
 </section>
 
+<div id="isle" hidden><div id="islesigns" aria-hidden="true"></div><span class="chip"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="islebank"></span></span></div>
+<button id="isleback" class="foot" hidden>Title</button>
+<button id="isledo" class="foot" hidden></button>
+
 <div id="cavehud" hidden>
   <div class="bars"><div class="meter"><canvas data-icon="hudHull" data-scale="2" aria-hidden="true"></canvas><div class="bar hullbar"><div id="cavehp"></div></div><span id="cavehpno" class="badge"></span></div></div>
   <div class="readout"><span class="chip leg" id="cavelevel"></span><span class="chip"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="cavegold"></span></span><span class="chip" id="cavesword"></span></div>
@@ -168,7 +172,7 @@
   <p id="cavetext"></p>
   <p id="cavecount"></p>
   <p class="small" id="caveseed"></p>
-  <div class="row"><button id="caveagain" class="big">Go again</button><button id="cavehome">Title</button></div>
+  <div class="row"><button id="caveagain" class="big">Go again</button><button id="cavehome">Leave</button></div>
 </section>
 
 <section id="legend" class="banner" hidden aria-live="polite">

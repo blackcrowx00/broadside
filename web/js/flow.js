@@ -9,9 +9,10 @@
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
 // voyage (the Voyage log, from the title), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?),
-// cavePaused and caveOver (how the trip went).
+// cavePaused and caveOver (how the trip went), and island (the start island, ISLE rules). A screen opened on the
+// island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
-  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title' };
+  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', home: 'title' };
 }
 
 export const canTick = f => f.mode === 'play';
@@ -24,7 +25,9 @@ function set(f, mode) {
 export function flowEvent(f, ev) {
   const m = f.mode;
   switch (ev) {
-    case 'start': if (m === 'title' || m === 'over') set(f, 'play'); break;
+    case 'start': if (m === 'title' || m === 'over' || m === 'island') { if (m !== 'over') f.home = m; set(f, 'play'); } break;
+    case 'island': if (m === 'title') set(f, 'island'); break; // ISLE-1: never during a run
+    case 'home': if (m === 'over' || m === 'caveOver') set(f, f.home); break; // ISLE-5
     case 'pauseButton': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-6
     case 'pauseKey': if (m === 'play') set(f, 'paused'); else if (m === 'paused') set(f, 'play'); else if (m === 'cave') set(f, 'cavePaused'); else if (m === 'cavePaused' || m === 'caveAsk') set(f, 'cave'); break; // MOVE-7
     case 'continue': if (m === 'paused') set(f, 'play'); break;
@@ -52,18 +55,18 @@ export function flowEvent(f, ev) {
     case 'tavernLeave': if (m === 'tavern' || m === 'tide' || m === 'wheel' || m === 'wheelPick') set(f, 'port'); break; // TAV-10
     case 'castOff': if (m === 'port' || m === 'shop') set(f, 'play'); break; // PORT-3
     case 'runOver': if (m !== 'rotate') set(f, 'over'); else f.before = 'over'; break;
-    case 'shipyard': if (m === 'title' || m === 'over') { f.yardFrom = m; set(f, 'shipyard'); } break; // META-3: between runs only
+    case 'shipyard': if (m === 'title' || m === 'over' || m === 'island') { f.yardFrom = m; set(f, 'shipyard'); } break; // META-3: between runs only
     case 'shipyardBack': if (m === 'shipyard') set(f, f.yardFrom); break;
-    case 'ships': if (m === 'title' || m === 'shipyard') { f.shipsFrom = m; set(f, 'ships'); } break; // HULL-2: never during a run
+    case 'ships': if (m === 'title' || m === 'shipyard' || m === 'island') { f.shipsFrom = m; set(f, 'ships'); } break; // HULL-2: never during a run
     case 'shipsBack': if (m === 'ships') set(f, f.shipsFrom); break;
     case 'fittings': if (m === 'ships') set(f, 'fittings'); break; // FIT-3: so never during a run
     case 'fittingsBack': if (m === 'fittings') set(f, 'ships'); break;
     case 'playtest': if (m === 'title') set(f, 'playtest'); break; // TEST-1: never during a run
     case 'playtestBack': if (m === 'playtest') set(f, 'title'); break;
-    case 'voyage': if (m === 'title') set(f, 'voyage'); break; // CPT-7
-    case 'voyageBack': if (m === 'voyage') set(f, 'title'); break;
-    case 'cave': if (m === 'title') set(f, 'caveStart'); break; // CAVE-1: never during a run
-    case 'caveBack': if (m === 'caveStart') set(f, 'title'); break;
+    case 'voyage': if (m === 'title' || m === 'island') { f.home = m; set(f, 'voyage'); } break; // CPT-7
+    case 'voyageBack': if (m === 'voyage') set(f, f.home); break;
+    case 'cave': if (m === 'title' || m === 'island') { f.home = m; set(f, 'caveStart'); } break; // CAVE-1: never during a run
+    case 'caveBack': if (m === 'caveStart') set(f, f.home); break;
     case 'caveGo': if (m === 'caveStart' || m === 'caveOver') set(f, 'cave'); break;
     case 'caveAsk': if (m === 'cave') set(f, 'caveAsk'); break; // CAVE-12
     case 'caveStay': if (m === 'caveAsk' || m === 'cavePaused') set(f, 'cave'); break;

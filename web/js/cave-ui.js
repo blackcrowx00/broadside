@@ -50,7 +50,6 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
     flowEvent(flow, 'caveEnd');
   }
   const stay = () => { flowEvent(flow, 'caveStay'); input.reset(); };
-  for (const b of document.querySelectorAll('[data-cave]')) b.addEventListener('click', () => flowEvent(flow, 'cave'));
   $('caveback').addEventListener('click', () => flowEvent(flow, 'caveBack'));
   $('cavedo').addEventListener('click', act);
   $('cavestay').addEventListener('click', stay);
@@ -58,7 +57,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst })
   $('caveleave').addEventListener('click', () => { if (flow.mode === 'caveAsk' && caveCommand(s, 'leave')) end(); });
   $('cavequit').addEventListener('click', () => { if (flow.mode === 'cavePaused' && caveCommand(s, 'quit')) end(); });
   $('caveagain').addEventListener('click', go);
-  $('cavehome').addEventListener('click', () => flowEvent(flow, 'title'));
+  $('cavehome').addEventListener('click', () => flowEvent(flow, 'home')); // ISLE-5
   // Fire goes off as the thumb lands, and again while it is held.
   $('cavefire').addEventListener('pointerdown', e => { held = true; taps = 1; e.preventDefault(); });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.target === $('cavefire') || $('cavefire').contains(e.target)) held = false; });

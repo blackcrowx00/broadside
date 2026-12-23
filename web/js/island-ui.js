@@ -1,0 +1,91 @@
+// The start island's screen (ISLE rules): walk about, and a button by each place. Draws it too.
+// The rules are in web/engine/island.js, the map in web/data/island.js.
+import { createIsland, islandStep, islandNear } from '../engine/island.js';
+import * as FOOT from '../art/sprites/foot.js';
+import * as TILES from '../art/sprites/tiles.js';
+import { flowEvent } from './flow.js';
+import { createClock, advanceFoot } from './loop.js';
+import { createFootView, pirateLook } from './foot-view.js';
+import { createSpriteBank } from './sprites.js';
+import { dressShip, drawShip, paintKey } from './ship-sprites.js';
+import { coins } from './shipyard.js';
+
+const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
+
+export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open }) {
+  const $ = id => document.getElementById(id), I = data.island, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
+  const s = createIsland(data);
+  let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null;
+  const signs = Object.entries(I.places).map(([id, p]) => {
+    const el = document.createElement('span');
+    el.className = 'islesign'; el.dataset.sign = id; el.textContent = p.name;
+    $('islesigns').append(el);
+    const at = p.sign || [p.at[0], p.solid[1] - 0.1];
+    return { el, x: at[0] * px, y: at[1] * px };
+  });
+  const act = () => { if (flow.mode !== 'island' || !near) return; const id = near; input.reset(); open[id](); };
+  $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
+  $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
+  $('isledo').addEventListener('click', act);
+
+  function draw(dt) {
+    time += dt;
+    const { b } = view, { map, me } = s, [cx, cy] = view.camera(map, me.x, me.y), save = getSave(), hull = getHull();
+    const put = (spr, k, x, y, flip = false) => bank.draw(b, spr, spr.frames[k], x - cx, y - cy, flip);
+    const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2);
+    for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
+      const shore = tx < 0 || ty < 0 || tx >= map.w || ty >= map.h ? 0 : s.shore[ty * map.w + tx];
+      put(TILES.deepWater, wave, tx * px, ty * px);
+      if (shore) { const spr = TILES[`shore${shore}`]; put(spr, surf % spr.frames.length, tx * px, ty * px); }
+      if (s.kind(tx, ty) === '=') put(FOOT.pier, 0, tx * px, ty * px);
+    }
+    const all = [];
+    I.map.forEach((row, ty) => [...row].forEach((c, tx) => {
+      const x = (tx + 0.5) * px, y = (ty + 0.5) * px;
+      if (c === 'T') all.push({ y, draw: () => put(TILES.palm, 0, x, y + 6) });
+      else if (c === 'o') all.push({ y, draw: () => put(FOOT.caveRock, 0, x, y) });
+      else if (c === 'b') all.push({ y, draw: () => put(FOOT.barrel, 0, x, y) });
+      else if (c === '=' && ty % 2 === 0 && s.shore[ty * map.w + tx] < 15) all.push({ y: y - 8, draw: () => put(FOOT.pierPost, 0, s.kind(tx - 1, ty) === '=' ? x + 8 : x - 8, y) });
+    }));
+    for (const p of Object.values(I.places)) if (p.sprite) { const y = (p.solid[1] + p.solid[3]) * px; all.push({ y, draw: () => put(FOOT[p.sprite], 0, (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
+    // Your ship, in its own paint, at the pier (ISLE-4).
+    if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint); }
+    all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy, SHIP_DIR, Math.floor(time * 2) % 3, []) });
+    const [spr, flip] = pirateLook(FOOT, me.face);
+    all.push({ y: me.y, draw: () => {
+      b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(me.x - cx) - 6, Math.round(me.y - cy) + 3, 12, 3);
+      put(spr, me.moving ? Math.floor(s.tick / data.sim.tickHz * 8) % 4 : 0, me.x, me.y + 4, flip);
+    } });
+    all.sort((p, q) => p.y - q.y);
+    for (const o of all) o.draw();
+    view.show();
+    const k = view.scale / (devicePixelRatio || 1);
+    for (const g of signs) g.el.style.transform = `translate(${Math.round((g.x - cx) * k)}px, ${Math.round((g.y - cy) * k)}px) translate(-50%, -100%)`;
+  }
+
+  return {
+    get island() { return s; },
+    resize() { if (view) view.resize(); },
+    key(e) { if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
+    show(mode) {
+      const here = mode === 'island';
+      $('isle').hidden = $('isleback').hidden = !here;
+      if (!here) { $('isledo').hidden = true; near = null; return; }
+      if (!view) { view = createFootView(canvas, data); bank = createSpriteBank(); }
+      view.resize();
+      $('islebank').textContent = coins(getSave().doubloons);
+      if (document.activeElement) document.activeElement.blur(); // so Enter uses the place, not the last button
+      clock.acc = 0; input.reset();
+    },
+    // Every frame. True if the island was drawn (so the sea isn't).
+    frame(dt, mode) {
+      if (mode !== 'island' || !view) return false;
+      advanceFoot(clock, () => { islandStep(s, input.read()); return true; }, dt);
+      near = islandNear(s);
+      $('isledo').hidden = !near;
+      if (near && $('isledo').textContent !== I.places[near].button) $('isledo').textContent = I.places[near].button;
+      draw(dt);
+      return true;
+    },
+  };
+}

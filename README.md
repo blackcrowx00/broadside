@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.5.4: captain's prizes (2026-12-23)
+
+- **Captain levels now give your ship new looks:** an anchor flag (level 4), a figurehead (level 13: mermaid, serpent or swan), new sail patterns (level 15), an admiral's flag (level 17) and golden sails (level 19). If you're past the level already, they're waiting for you on the Ships screen.
+
 ### 0.5.3: tornadoes (2026-12-23)
 
 - **A tornado wanders over the water** once or twice a leg, from captain level 12. It spins your enemies round and hurts whatever touches its middle, you too. You can always sail out of it.

@@ -60,11 +60,12 @@ test('CPT-4 each ship opens at its own level, and not before', () => {
 });
 
 test('CPT-5 CPT-7 the Voyage log: open, coming soon, next and locked', () => {
-  const log = voyageLog(DATA, totalTo(5));
+  const d = structuredClone(DATA); d.captain.levels[3].soon = true; // a level whose prize isn't built
+  const log = voyageLog(d, totalTo(5));
   assert.equal(log.length, 20); assert.equal(log.filter(r => r.here).length, 1); assert.ok(log[4].here);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(k => log[k].state), ['open', 'open', 'soon', 'open', 'next', 'locked']);
   // What isn't built says so until it is, and then it is open to anyone past its level.
-  const d = structuredClone(DATA); delete d.captain.levels[3].soon;
+  delete d.captain.levels[3].soon;
   assert.equal(voyageLog(d, totalTo(5))[3].state, 'open');
   const later = voyageLog(DATA, totalTo(20)); assert.ok(later.every(r => r.state === 'open' || r.state === 'soon'));
 });
@@ -85,10 +86,12 @@ test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earne
   assert.equal(nextWords(DATA, 1e6), 'You reached the top!'); assert.equal(barShare(DATA, 215), 0.5); assert.equal(barShare(DATA, 1e6), 1);
   const r = { timeAtSeaSec: 600, legsDone: 1, whirlsWon: 1, win: false };
   assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
-  assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman!");
+  assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman! Opened: A flag for your mast.");
   assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
   assert.deepEqual(xpText(DATA, r, 0, true, false), { line: '+200 captain XP · not saved', up: '' });
-  assert.deepEqual(voyageLog(DATA, 400).slice(1, 8).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Locked', 'Locked', 'Locked']);
+  const d = structuredClone(DATA); d.captain.levels[3].soon = true;
+  assert.equal(xpText(d, r, 400).up, "Level 4: you're now an Ordinary Seaman!");
+  assert.deepEqual(voyageLog(d, 400).slice(1, 8).map(stateWords), ['Open', 'Open', 'Next · coming soon', 'Locked', 'Locked', 'Locked', 'Locked']);
 });
 
 test('CPT-1 CPT-6 the XP is banked with the doubloons in one write, survives a reload, and a test run earns none', () => {

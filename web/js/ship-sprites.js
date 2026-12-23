@@ -4,7 +4,7 @@
 // is painted ahead with the hull (`jobs`), and changing the look never stutters.
 import * as PLAYER from '../art/sprites/player.js';
 import * as FLAGS from '../art/sprites/flags.js';
-import { PATTERNS, TO_TRIM } from './patterns.js';
+import { PATTERNS, TO_TRIM, goldCloth } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
@@ -16,8 +16,9 @@ export function dressShip(hull, paint) {
   const spr = PLAYER[hull], dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim] };
   const from = new Map(), jobs = [], codes = Object.keys(dye).join('');
   const re = codes ? new RegExp(`[${codes}]`, 'g') : null, on = Object.hasOwn(PATTERNS, paint.pattern || '') ? PATTERNS[paint.pattern] : null;
+  const sew = paint.pattern === 'gold' ? goldCloth : on && ((c, x, y) => (on(x, y) ? TO_TRIM[c] : c)); // CPT-9
   // BDG-3: a pattern's pixels of the sails take the trim's colour; (x, y) is where the grid lies in the drawing.
-  const weave = (rows, x, y) => (on ? rows.map((r, j) => r.replace(/[csSE]/g, (c, i) => (on(i + x, j + y) ? TO_TRIM[c] : c))) : rows);
+  const weave = (rows, x, y) => (sew ? rows.map((r, j) => r.replace(/[csSE]/g, (c, i) => sew(c, i + x, j + y))) : rows);
   const coat = (rows, x = 0, y = 0) => { // each pixel is swapped once, from its original code
     const cloth = weave(rows, x, y), out = re ? cloth.map(r => r.replace(re, c => dye[c])) : cloth === rows ? rows : cloth;
     from.set(out, rows);
@@ -26,9 +27,10 @@ export function dressShip(hull, paint) {
   };
   const frames = spr.frames.map(f => f.map((rows, k) => coat(rows, 0, -spr.bob[k])));
   const parts = Object.fromEntries(PARTS.map(p => [p, spr.parts[p].map(a => a && { x: a.x, y: a.y, rows: coat(a.rows, a.x, a.y) })]));
+  const bow = Object.hasOwn(spr.bows, paint.bow || '') ? spr.bows[paint.bow].map(a => a && { x: a.x, y: a.y, rows: coat(a.rows, a.x, a.y) }) : null; // CPT-9
   const flag = Object.hasOwn(FLAGS, paint.flag || '') ? FLAGS[paint.flag] : null; // BDG-4
   if (flag) for (const rows of flag.frames) for (const flip of [false, true]) { from.set(rows, rows); jobs.push([rows, flip, false], [rows, flip, true]); }
-  return { ...spr, frames, parts, jobs, flag, white: rows => from.get(rows) };
+  return { ...spr, frames, parts, jobs, flag, bow, white: rows => from.get(rows) };
 }
 
 // BDG-4: where the flag's picture goes in the drawing. It flies toward the stern: left when the ship sails right.
@@ -43,6 +45,8 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
   const cloth = ship.flag && flagAt(ship, dir);
   const pic = (rows, flip = false) => (white ? bank.get(ship.white(rows), flip, true) : bank.get(rows, flip));
   ctx.drawImage(pic(ship.frames[dir][fr]), left, top);
+  const head = ship.bow && !look.includes('figurehead') && ship.bow[dir]; // the Iron Figurehead takes its place
+  if (head) ctx.drawImage(pic(head.rows), left + head.x, top + head.y + ship.bob[fr]);
   for (const name of look) {
     const a = ship.parts[name][dir];
     if (a) ctx.drawImage(pic(a.rows), left + a.x, top + a.y + ship.bob[fr]);
@@ -52,13 +56,15 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
 
 // A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):
 // seen from the side, bow a little toward the viewer, plain, cropped to the drawing, `scale` CSS px per art px.
-export const paintKey = (hull, p) => [hull, p.sail, p.trim, p.pattern, p.flag].filter(Boolean).join(':');
-// One drawing with its flag in the same grid, with room around it for the flag.
+export const paintKey = (hull, p) => [hull, p.sail, p.trim, p.pattern, p.flag, p.bow].filter(Boolean).join(':');
+// One drawing with its flag and figurehead in the same grid, with room around it for them.
 function withFlag(ship, dir, fr) {
-  if (!ship.flag) return ship.frames[dir][fr];
-  const P = 10, at = flagAt(ship, dir), rows = ship.frames[dir][fr], blank = '.'.repeat(rows[0].length + 2 * P);
+  const head = ship.bow && ship.bow[dir];
+  if (!ship.flag && !head) return ship.frames[dir][fr];
+  const P = 14, at = ship.flag && flagAt(ship, dir), rows = ship.frames[dir][fr], blank = '.'.repeat(rows[0].length + 2 * P);
   const g = [...Array(P).fill(blank), ...rows.map(r => '.'.repeat(P) + r + '.'.repeat(P)), ...Array(P).fill(blank)].map(r => [...r]);
-  ship.flag.frames[fr].forEach((r, y) => [...(at.left ? [...r].reverse() : r)].forEach((c, x) => { if (c !== '.') g[y + at.y + P + ship.bob[fr]][x + at.x + P] = c; }));
+  if (head) head.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') g[y + head.y + P + ship.bob[fr]][x + head.x + P] = c; }));
+  if (at) ship.flag.frames[fr].forEach((r, y) => [...(at.left ? [...r].reverse() : r)].forEach((c, x) => { if (c !== '.') g[y + at.y + P + ship.bob[fr]][x + at.x + P] = c; }));
   return g.map(r => r.join(''));
 }
 const POSE = { dir: 1, frame: 0 };

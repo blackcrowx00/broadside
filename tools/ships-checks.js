@@ -68,7 +68,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.tap('[data-paint="trim:gold"]');
     s = await saved();
     ok(await picture() !== before && s.paint.sail === 'crimson' && s.paint.trim === 'gold' && s.doubloons === 50, 'LOOK-3 paint is free, saved at once, and shows on the ships at once');
-    ok(await page.getAttribute('[data-paint="trim:gold"]', 'aria-pressed') === 'true' && (await page.$$eval('.swatch', b => b.filter(x => x.getAttribute('aria-pressed') === 'true').length)) === 4, 'one sail colour, trim colour, pattern and flag are marked');
+    ok(await page.getAttribute('[data-paint="trim:gold"]', 'aria-pressed') === 'true' && (await page.$$eval('.swatch', b => b.filter(x => x.getAttribute('aria-pressed') === 'true').length)) === 5, 'one sail colour, trim colour, pattern, flag and figurehead are marked');
     await shot(page, 'painted');
     await sleep(LOCK);
     await page.tap(btn('sloop'));
@@ -283,10 +283,13 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok(paint.flag === 'skull' && paint.pattern === 'slashes', 'BDG-3 earned ones go on and are saved');
     ok(await page.$$eval('.look', b => b.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.scrollWidth <= e.clientWidth; })), 'every look is at least 44 px and its words fit');
     await shot(page, 'badges');
+    await tap('bow:serpent'); await tap('flag:admiral');
+    ok((await page.textContent('#shipsmsg')).includes('Admiral flag') && (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint.bow, KEY)) === 'serpent', 'CPT-9 a captain level\'s prize goes on');
+    await shot(page, 'prizes'); await tap('flag:skull');
     await page.tap('#shipsback'); await page.tap('#title [data-leg]'); await page.waitForFunction(() => window.__game.sim.tick > 5 && window.__game.renderer.info.ready);
     const late0 = await page.evaluate(() => window.__game.renderer.info.painted);
     for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) { await page.keyboard.down(key); await sleep(600); await page.keyboard.up(key); }
-    ok(await page.evaluate(() => window.__game.renderer.info.painted) === late0 && (await page.evaluate(() => window.__game.renderer.info.ship)).endsWith(':slashes:skull'), 'BDG-4 the flag and pattern sail along, and nothing is painted late');
+    ok(await page.evaluate(() => window.__game.renderer.info.painted) === late0 && (await page.evaluate(() => window.__game.renderer.info.ship)).endsWith(':slashes:skull:serpent'), 'BDG-4 the flag and pattern sail along, and nothing is painted late');
     await shot(page, 'badges-sea');
     await page.evaluate(() => { window.__game.sim.ship.hull = 0; }); await page.waitForSelector('#over:not([hidden])');
     ok(/^Galleon badge: 43 of 240/.test(await page.textContent('#overbadge')), 'BDG-6 the results say how far the badge is');

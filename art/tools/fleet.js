@@ -226,6 +226,31 @@ function box(c, hx, hy, hz, toneFn, group, extra = {}) {
   ];
   return quads.map(([a, b, cc, d, n]) => ({ pts: [V(...a), V(...b), V(...cc), V(...d)], tone: toneFn, group, hint: n, ...extra }));
 }
+// The figureheads a captain level opens (CPT-9), from the stem at [x, y, z] out over the water. They keep off
+// the sail and trim codes, so paint never changes them.
+function bowFaces(kind, [x, , z]) {
+  const o = { bias: 1.2, grow: 0.3 }, at = (a, b) => [x + a, 0, z + b], F = [];
+  const limb = (pts, r, tone) => pts.slice(1).forEach((q, k) => F.push(...beam(at(...pts[k]), at(...q), r[k], tone, 'figb', o)));
+  if (kind === 'mermaid') { // a green tail along the stem, arms back, long red hair
+    const TAIL = tone(['G', 'v', 'V'], [0.35, 0.7]), SKIN = tone(['k', 'K'], [0.4]), HAIR = tone(['r', 'R', 'q'], [0.35, 0.75]);
+    limb([[-1.6, -1.8], [0.4, -0.8], [1.8, 0.8]], [0.7, 0.95], TAIL);
+    limb([[1.8, 0.8], [2.7, 2.6]], [0.8], SKIN);
+    F.push(...box(at(3.1, 3.7), 0.8, 0.8, 0.8, SKIN, 'figb', o), ...box(at(2.4, 4.1), 0.8, 1.0, 0.9, HAIR, 'figb', { ...o, bias: 1.3 }));
+    limb([[1.9, 3.8], [0.9, 2.0]], [0.7], HAIR);
+  } else if (kind === 'serpent') { // a rearing sea serpent with gold eyes and an open red mouth
+    const SCALE = tone(['G', 'v', 'V'], [0.35, 0.7]), GOLD = tone(['y', 'Y'], [0.4]);
+    limb([[-1.6, -1.6], [1.0, -0.4], [2.2, 1.8], [1.6, 4.0]], [0.9, 0.95, 0.85], SCALE);
+    F.push(...box(at(2.7, 4.7), 1.5, 0.9, 0.7, SCALE, 'figb', o), ...box(at(3.6, 3.7), 0.8, 0.5, 0.35, () => 'R', 'figb', o), ...box(at(2.4, 5.4), 0.4, 1.0, 0.35, GOLD, 'figb', { ...o, bias: 1.4 }));
+    limb([[0.7, 1.4], [0.4, 3.2]], [0.4], GOLD);
+  } else { // a white swan, its neck curved and its wings back along the bow
+    const DOWN = tone(['n', 'N', 'i'], [0.25, 0.5]);
+    limb([[-1.6, -1.4], [1.2, -0.2]], [1.2], DOWN);
+    for (const s of [1, -1]) F.push(...beam([x + 0.8, s * 0.9, z + 0.4], [x - 2.8, s * 1.9, z + 1.6], 0.6, DOWN, 'figb', o));
+    limb([[1.2, 0], [2.8, 1.4], [2.0, 3.2], [2.8, 4.6]], [0.75, 0.65, 0.65], DOWN);
+    F.push(...box(at(3.1, 4.8), 0.8, 0.7, 0.65, DOWN, 'figb', o), ...beam(at(3.7, 4.7), at(5.0, 4.2), 0.45, () => 'f', 'figb', { ...o, bias: 1.4 }));
+  }
+  return F;
+}
 const rotZ = (p, b, mx) => {
   const c = Math.cos(b), s = Math.sin(b);
   return [(p[0] - mx) * c - p[1] * s + mx, (p[0] - mx) * s + p[1] * c, p[2]];
@@ -438,6 +463,7 @@ export function shipFaces(K, opt = {}) {
   }
 
   // ---------- upgrade parts ----------
+  if (opt.bow) F.push(...bowFaces(opt.bow, [XB - 0.4, 0, K.fb * 0.62]));
   if (opt.figurehead) {
     // a gilded figure under the bowsprit, with gold scrollwork along the bow
     const bx = XB - 0.2, bz = K.fb * 0.62;
@@ -529,6 +555,7 @@ function raftFaces(K, opt) {
   // one iron gun a side
   for (const s of [1, -1]) F.push(...beam([2.4, s * (B - 1.8), Z + 1.0], [2.4, s * (B + 0.8), Z + 1.1], 0.5, IRON, 'guns'));
   // ---------- upgrade parts ----------
+  if (opt.bow) F.push(...bowFaces(opt.bow, [XB - 0.6, 0, Z + 0.6]));
   if (opt.figurehead) { // a gilded duck
     F.push(...box([XB - 0.6, 0, Z + 1.3], 1.5, 1.1, 0.8, GOLD, 'fig', { bias: 0.4 }), ...box([XB + 0.5, 0, Z + 2.9], 0.8, 0.8, 0.8, GOLD, 'fig', { bias: 0.5 }), ...beam([XB + 1.0, 0, Z + 2.7], [XB + 2.3, 0, Z + 2.6], 0.35, () => 'f', 'fig', { bias: 0.6 }));
   }

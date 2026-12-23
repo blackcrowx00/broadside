@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { camera } from './poly3d.js';
-import { flag, FLAGS, FLAG_SIZE } from './flags.js';
+import { flag, FLAGS, flagSize } from './flags.js';
 import { renderFoam, over, toRows, fromRows, headingFor } from './model.js';
 import { shipFoam } from './ships.js';
 import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, DUTCH_LOOK, BOUNTY_LOOK } from './fleet.js';
@@ -74,10 +74,11 @@ function diffPatch(base, withPart) {
   }
   return { x: x0, y: y0, rows };
 }
+const BOWS = ['mermaid', 'serpent', 'swan']; // CPT-9: the figureheads a captain level opens
 function buildShip(K, { dirs = 16, look = PLAYER_LOOK, pattern = 'band', parts = true } = {}) {
   const w = K.size, h = K.size, [ax, ay] = K.anchor;
   const W = hullW(K);
-  const frames = [], partSets = Object.fromEntries(PARTS.map(p => [p, []]));
+  const frames = [], partSets = Object.fromEntries(PARTS.map(p => [p, []])), bows = Object.fromEntries(BOWS.map(p => [p, []]));
   for (let d = 0; d < dirs; d++) {
     const heading = headingFor(d, dirs);
     const fr = [];
@@ -90,6 +91,7 @@ function buildShip(K, { dirs = 16, look = PLAYER_LOOK, pattern = 'band', parts =
     if (parts) {
       const base = renderShip(K, { frame: 0, heading, look, pattern });
       for (const p of PARTS) partSets[p].push(diffPatch(base, renderShip(K, { frame: 0, heading, look, pattern, ...PART_OPT[p] })));
+      for (const p of BOWS) bows[p].push(diffPatch(base, renderShip(K, { frame: 0, heading, look, pattern, bow: p })));
     }
   }
   const out = { w, h, anchor: [ax, ay], fps: 6, dirs, bob: BOB, frames };
@@ -97,7 +99,7 @@ function buildShip(K, { dirs = 16, look = PLAYER_LOOK, pattern = 'band', parts =
     const M = K.masts ? K.masts.find(m => m.flag) : { x: 1.6, top: 23.5, y: 1.9 };
     out.mast = Array.from({ length: dirs }, (_, d) => camera(headingFor(d, dirs), ax, ay).screen([M.x, M.y || 0, M.top]).slice(0, 2).map(Math.round));
   }
-  if (parts) out.parts = partSets;
+  if (parts) { out.parts = partSets; out.bows = bows; }
   return out;
 }
 
@@ -144,8 +146,8 @@ writeFile('player.js', "The player's ships: nine hulls, 16 directions (E, ESE, S
   ['flyingDutchman', buildShip(CLASSES.flyingDutchman, { look: DUTCH_LOOK }), 'Flying Dutchman, 48 x 48: drowned grey-green timbers with a ghostly light inside, two masts of torn sails.'],
 ], shipTail);
 
-writeFile('flags.js', 'The mast flags a ship\'s badge earns (BDG rules), 10 x 9. They fly to the right; mirror them to fly left. The mast is at the left edge.',
-  FLAGS.map(id => [id, { ...FLAG_SIZE, frames: flag(id) }, `The ${id} flag.`]));
+writeFile('flags.js', 'The mast flags a ship\'s badge earns (BDG rules), 10 x 9, and the captain levels\' (CPT-9): the admiral\'s is 14 x 11. They fly to the right; mirror them to fly left. The mast is at the left edge.',
+  FLAGS.map(id => [id, { ...flagSize(id), frames: flag(id) }, `The ${id} flag.`]));
 
 // The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge
 // on the dark seas, where a black ship with a black outline can't be seen.

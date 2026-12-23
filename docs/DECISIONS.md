@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-23 (the owner and Corvin: Schooner, Bomb Ketch and ship levels, 0.4.5)
+- **The sea stays the same as a ship levels up** (the owner: "Yes build please", to Corvin's question). Reason: the levels are the reward for the grind. A harder mode can come later.
+- **Prices are the ideas page's:** 250 and 400 for the ships, 60 to 300 a level. Reason: the owner picked them there.
+- **The Schooner's Harpoon Line starts at level 3, not the draft's 1.** Reason: with level 1 the bot won 5 of 24 runs. Its 80 hull, which the owner was told, stays.
+- **The Bomb Ketch has 160 hull, not the draft's 130.** Reason: the bot won 9 of 24 runs with 130, too few for the dearest ship.
+- **One attack of Fort Barnacle takes at most 30% of a light ship's hull** (24 for the Schooner). Reason: the rule that three hits never sink a full ship (BOSS-23) must hold for 80 hull too. Nothing changes for the other ships.
+- **Refund All pays for levels but not ships.** Reason: the ideas page said so, and buying a level then needs no "are you sure?".
+- **The save keeps, for each ship, the list of prices paid for its levels.** Reason: one record gives both the level and the refund, so they can't disagree. Older saves need no change.
+- **The Ships screen is a row to swipe along.** Reason: five cards don't fit side by side on a phone, and more ships are coming.
+
 ## 2026-12-23 (the owner and Corvin: the Ghost Admiral, 0.4.4)
 - **The second whirlpool boss is the Ghost Admiral, and keeps that name for now** (the owner: "Build ghost ship and let's keep it that for now"). Davy Jones stays an idea for a boss of his own.
 - **It has a second strike, the shells, that the draft didn't have.** Reason: with one strike it only ever did the same thing while solid; lanes ask you to sit still between them, shells ask you to keep moving.

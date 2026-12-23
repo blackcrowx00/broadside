@@ -10,6 +10,14 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.4.5: two new ships, and ship levels (2026-12-23)
+- The **Schooner** (250 doubloons): the fastest ship. It picks up loot from 30% further away and starts with a strong Harpoon Line, but it has only 80 hull.
+- The **Bomb Ketch** (400): explosions are 25% bigger, and it starts with the Mortar and Powder Kegs. It is slow, with nothing for close range at the start.
+- **Every ship has 5 levels to buy**, the Sloop too, on the Ships screen. Levels 1 to 4 add hull, speed or damage. Level 5 improves what is special about that ship.
+- **Refund All** gives back what you paid for levels too. Your ships stay yours.
+- The Ships screen is a row of cards now: swipe along it.
+- The Ghost Admiral's "It rams!" shows as soon as its red lane does.
+
 ### 0.4.4: the Ghost Admiral (2026-12-23)
 - A second boss lives in the whirlpools, from leg 2 on: the **Ghost Admiral**, a great ghost ship.
 - It fires **three lanes** at once (sail between them) and drops **shells** where you are (keep moving).

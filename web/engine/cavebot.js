@@ -30,7 +30,7 @@ function think(s, deep) {
   }
   if (!foe0(s) && trip && trip.mx !== undefined) return trip;
   if (s.cart && s.cart.rides === 0 && near === 'cart' && s.chest.open) { caveCommand(s, 'cart'); return { mx: 0, my: 0 }; }
-  const riddle = trip || !boss && s.chest.open && s.tick - s.levelAt < 90 * s.hz ? solve(s) || (s.cart && s.cart.rides === 0 ? { t: tileAt(s.map, ...cartSpot(s)) } : null) : null; // CAVE-39: for a while, not for ever
+  const riddle = trip || (!out && !boss && s.chest.open && s.tick - s.levelAt < 90 * s.hz ? solve(s) || (s.cart && s.cart.rides === 0 ? { t: tileAt(s.map, ...cartSpot(s)) } : null) : null); // CAVE-39: for a while, not for ever
   let foe = null, fd = Infinity;
   for (const f of s.foes) { const d = Math.hypot(f.x - m.x, f.y - m.y); if (f.awake && d < fd) { fd = d; foe = f; } }
   const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);

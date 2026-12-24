@@ -164,7 +164,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.8.5 | done: a thieving monkey, and the parrot comes along (CAVE-34, CAVE-35) | |
 | 0.8.6 | done: relics and a museum on the start island, the deep below (no bottom), and the cave of the day (CAVE-36 to CAVE-38) | |
 | 0.8.7 | done: puzzle rooms with levers, stones to push and a barred door (CAVE-39) | |
-| 0.8.8 | A wrecked ship, an underground lake and mine carts | |
+| 0.8.8 | done: a wrecked ship, a lake with a raft, and a mine with a cart (CAVE-40 to CAVE-42) | |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |
 | 0.9.2 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |

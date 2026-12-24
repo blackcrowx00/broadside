@@ -668,8 +668,8 @@ export const lever = () => Object.values(SIGNS).flatMap(t => [false, true].map(d
   box(g, 4, 0, 11, 7, 'd'); paste(g, G(t), 5, 1);
   return rows(outline(pad(g, 17, 23, 1, 1))); }));
 // The lake, its raft, and the mine's rails and cart (CAVE-41, CAVE-42).
-export const water = () => [0, 1, 2, 3].map(k => { const g = grid(16, 16, '1'); for (let i = 0; i < 4; i++) { const x = (i * 5 + k * 2) % 12, y = 2 + i * 4 + (k + i) % 2; for (let n = 0; n < 4; n++) g[y][x + n] = '2'; if (i === k) { g[y][x + 1] = '3'; g[y][x + 2] = '3'; } } return rows(g); });
-export const shore = () => { const g = grid(16, 16); box(g, 0, 0, 16, 2, 'O'); for (let x = 0; x < 16; x++) if (x % 5 !== 2) g[2 + (x % 7 === 3 ? 1 : 0)][x] = '3'; return [rows(g)]; };
+export const water = () => [0, 1, 2, 3].map(k => { const g = grid(16, 16, 'b'); for (let i = 0; i < 4; i++) { const x = (i * 5 + k * 2) % 12, y = 2 + i * 4 + (k + i) % 2; for (let n = 0; n < 4; n++) g[y][x + n] = 'B'; if (i === k) { g[y][x + 1] = 'a'; g[y][x + 2] = 'A'; } } return rows(g); });
+export const shore = () => { const g = grid(16, 16); box(g, 0, 0, 16, 2, 'O'); for (let x = 0; x < 16; x++) if (x % 5 !== 2) g[2 + (x % 7 === 3 ? 1 : 0)][x] = 'a'; return [rows(g)]; };
 export const raft = () => { const g = grid(24, 20); for (let i = 0; i < 5; i++) { box(g, 1 + i % 2, 1 + i * 3, 22 + i % 2, 4 + i * 3, 'W'); box(g, 1 + i % 2, 1 + i * 3, 22 + i % 2, 2 + i * 3, 'h'); box(g, 1 + i % 2, 3 + i * 3, 22 + i % 2, 4 + i * 3, 'w'); } box(g, 5, 1, 7, 16, 'i'); box(g, 17, 1, 19, 16, 'i'); return [rows(outline(pad(g, 26, 22, 1, 1)))]; };
 export const rails = () => { const N = 1, S = 2, E = 4, W = 8; return [E | W, N | S, N | E, N | W, S | E, S | W].map(to => { const g = grid(16, 16), v = to & (N | S), h = to & (E | W);
   const tie = (x, y, a, b) => box(g, x, y, x + a, y + b, 'w');

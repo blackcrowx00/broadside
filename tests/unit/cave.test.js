@@ -6,10 +6,11 @@ import { DATA } from '../../web/data/index.js';
 import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden, leverNear } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
-import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
+import { steps, middle, tileAt, blocked, moveBody, clearLine, WATER } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, leverWords, armWords, dealWords, sightPx, bestWords, dayOf, dayWords } from '../../web/js/cave.js';
 import { spotOf, mimicOn, thiefOn, relicOn, relicFor, bossAt, nextBoss } from '../../web/engine/cavespots.js';
+import { siteOn, siteNear, cartSpot, shoreBy } from '../../web/engine/cavesites.js';
 import { puzzleOn, STONE, DOOR } from '../../web/engine/cavepuzzle.js';
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept, daySeed, betterDay, isDay } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, keepRelic, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
@@ -830,6 +831,57 @@ test('CAVE-39 whatever you push where, waiting a little always frees you, and no
   let r = 7; const dice = n => { r = (r * 16807) % 2147483647; return r % n; };
   for (const s of riddles('stones', 12)) { const all = s.puzzle.stones.map(o => o.home); for (let k = 0; k < 40; k++) { const o = s.puzzle.stones[dice(2)], w = s.map.w, d = [1, -1, w, -w][dice(4)]; if (o.down || s.map.block[o.t - d] !== 0) continue; stand(s, o.t - d); go(s, 25, { mx: Math.abs(d) < w ? Math.sign(d) : 0, my: Math.abs(d) < w ? 0 : Math.sign(d) }); }
     go(s, HZ * 13); const d = steps(s.map, tileAt(s.map, s.me.x, s.me.y), t => s.map.block[t] === 0 || s.map.block[t] === THING); assert.ok(d[s.up] >= 0 && d[s.chest.t] >= 0); stand(s, s.up + s.map.w); go(s, HZ * 7); assert.ok(s.puzzle.stones.every((o, i) => o.down || o.t === all[i])); }
+});
+
+// Real levels of this kind, calm: no foes, no spikes.
+const sites = (kind, n) => { const out = []; for (let seed = 1; seed <= 400 && out.length < n; seed++) for (let level = 2; level <= 30 && out.length < n; level++) { if (bossAt(C, level) || siteOn(C, seed, level, l => specialOf(C, seed, l)) !== kind) continue; const s = createCave(DATA, { seed, level, god: true }); if (s.site !== kind) continue; s.foes = []; s.traps = []; s.me.swingAt = 1e9; s.bird.ready = 1e9; s.ev.length = 0; out.push(s); } assert.equal(out.length, n, kind); return out; };
+
+test('CAVE-40 a wrecked ship, a lake or a mine: at most one in a place, on a plain level, and the way down needs none of them', () => {
+  const n = { wreck: 0, lake: 0, mine: 0 }; let places = 0;
+  for (let seed = 1; seed <= 50; seed++) for (let place = 0; place < 6; place++) {
+    const at = [1, 2, 3, 4, 5].map(i => place * 5 + i).filter(l => siteOn(C, seed, l, k => specialOf(C, seed, k))); places++; assert.ok(at.length <= 1);
+    for (const level of at) {
+      const s = createCave(DATA, { seed, level }), what = `seed ${seed} level ${level}`; if (!s.site) continue;
+      n[s.site]++; assert.ok(level >= C.sites.kinds[s.site].from && !bossAt(C, level) && !s.special, what);
+      const d = walkable(s), isle = new Set(s.raft ? s.raft.isle : []), must = [s.chest.t, s.arm0?.t, s.spot?.t, s.relic?.t, s.puzzle && s.puzzle.door.t + s.map.w, ...s.things.map(o => o.t), ...s.traps.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))].filter(t => t !== undefined && t !== null);
+      assert.ok(must.every(t => d[t] >= 0 && !isle.has(t)), `${what}: all in reach on foot`); assert.ok([...s.map.block.keys()].every(t => s.map.block[t] !== 0 || d[t] >= 0 || isle.has(t)), `${what}: no pocket but the island`);
+      for (const V of [s.secret, s.puzzle && { t: s.puzzle.door.t, room: s.puzzle.door.room }]) if (V) assert.ok([V.t, ...V.room].every(t => s.map.block[t] !== WATER && !isle.has(t)), `${what}: no room in the lake`);
+    }
+  }
+  const all = n.wreck + n.lake + n.mine; assert.ok(all / places > 0.45 && all / places < 0.75, `${all / places} a place`); for (const k in n) assert.ok(n[k] > 25, `${k} ${n[k]}`);
+  for (const kind of Object.keys(C.sites.kinds)) { const [s] = sites(kind, 1); assert.ok(caveSays(DATA, s, { k: 'arrive' }).includes(C.sites.kinds[kind].say)); }
+  const [w] = sites('wreck', 1); assert.equal(w.raft, null); for (const seed of [1, 2, 3, 4]) for (let l = 6; l < 25; l++) { const s = createCave(DATA, { seed, level: l }); if (s.site === 'wreck') assert.ok(s.foes.every(f => f.kind === 'mimic' || f.kind === 'monkey' || C.sites.kinds.wreck.foeMix[f.kind])); }
+  for (const kind of ['wreck', 'lake', 'mine']) for (const c of sites(kind, 2)) { const s = createCave(DATA, { seed: c.seed, level: c.level, god: true }); for (let i = 0; i < HZ * 200 && s.level === c.level; i++) { caveStep(s, caveBot(s)); s.ev.length = 0; } assert.notEqual(s.level, c.level, `${kind}: the bot gets through`); }
+});
+
+test('CAVE-41 the lake: nobody walks on it, shots and bats cross it, the raft takes you to the island and back, and nothing is lost in it', () => {
+  for (const s of sites('lake', 6)) {
+    const w = s.map.w, isle = new Set(s.raft.isle), on = () => tileAt(s.map, s.me.x, s.me.y), prizes = s.drops.filter(o => o.isle);
+    assert.deepEqual(prizes.map(o => o.kind).sort(), ['gem', 'gem', 'gift']); assert.ok(prizes.every(o => isle.has(tileAt(s.map, o.x, o.y)))); assert.equal(walkable(s)[s.raft.isle[0]], -1);
+    stand(s, s.raft.pier); const [rx, ry] = middle(s.map, s.raft.dock), [px, py] = middle(s.map, s.raft.pier), out = { mx: Math.sign(rx - px), my: Math.sign(ry - py) }; go(s, 20, out); assert.ok(s.map.block[on()] !== WATER, 'not on foot');
+    stand(s, s.raft.pier); assert.equal(caveNear(s), 'raft'); assert.equal(nearWords.raft, 'Take the raft'); assert.ok(caveCommand(s, 'raft')); assert.equal(s.aboard, 'raft'); assert.equal(s.map.block[on()], WATER); assert.equal(caveNear(s), 'shore');
+    // Out: the bot steers, the rules hold every step of the way.
+    const bot = createCave(DATA, { seed: s.seed, level: s.level, god: true }); bot.foes = []; bot.traps = []; bot.chest.open = true; let sailed = 0, was = 0;
+    for (let i = 0; i < HZ * 80 && bot.drops.some(o => o.isle); i++) { const g = bot.gold; caveStep(bot, { ...caveBot(bot), fire: false }); const t = tileAt(bot.map, bot.me.x, bot.me.y); if (bot.aboard) { sailed++; assert.equal(bot.map.block[t], WATER); assert.deepEqual([bot.raft.x, bot.raft.y], [bot.me.x, bot.me.y]); } else assert.notEqual(bot.map.block[t], WATER); was += bot.gold - g; }
+    assert.ok(sailed > 10 && !bot.drops.some(o => o.isle) && was > 0, 'all of it fetched'); assert.ok(bot.ev.some(e => e.k === 'gift'));
+    for (let i = 0; i < HZ * 60 && isle.has(tileAt(bot.map, bot.me.x, bot.me.y)) | !!bot.aboard; i++) caveStep(bot, caveBot(bot)); assert.ok(walkable(bot)[tileAt(bot.map, bot.me.x, bot.me.y)] >= 0, 'and back on the shore');
+    // What a bat drops over the water drifts ashore; from the raft the way down still opens where you can walk to it.
+    for (let i = 0; i < 30; i++) foe(s, 'bat', s.me.x, s.me.y, { hp: 1 }); const n = s.drops.length; s.tried = 99; s.lit = [{ x: s.me.x, y: s.me.y, left: 1, blast: 9, damage: 99 }]; go(s, 1); assert.deepEqual(s.drops.filter(o => s.map.block[tileAt(s.map, o.x, o.y)] !== 0), []); assert.ok(s.drops.length > n); assert.ok(s.way && walkable(s)[s.way.t] >= 0 && !isle.has(s.way.t));
+    assert.ok(caveCommand(s, 'shore')); assert.equal(s.aboard, ''); assert.ok(s.map.block[on()] === 0); assert.equal(caveCommand(s, 'shore'), false);
+    s.bird.ready = 0; stand(s, s.raft.isle[0] - w); [s.raft.x, s.raft.y] = [s.me.x, s.me.y]; s.aboard = 'raft'; const left = s.drops.filter(o => o.isle && Math.hypot(o.x - s.me.x, o.y - s.me.y) > C.pickupPx * 1.5).length; go(s, 60); assert.ok(s.drops.filter(o => o.isle).length >= left, 'the parrot leaves them'); assert.ok(shoreBy(s) >= 0);
+    s.me.hp = s.me.maxHp; s.god = false; const t = [...s.map.block.keys()].find(k => s.map.block[k] === WATER && s.map.block[k + 1] === WATER && s.map.block[k + 2] === WATER), [x, y] = middle(s.map, t); assert.ok(clearLine(s.map, x, y, x + 32, y), 'you see across');
+  }
+});
+
+test('CAVE-42 the mine: rails without a gap, the cart rides end to end and back, runs foes down once a ride, and keeps you from harm', () => {
+  for (const s of sites('mine', 6)) {
+    const R = s.cart.rails, w = s.map.w, d = walkable(s); assert.ok(R.length > 8 && R.every((t, i) => s.map.block[t] === 0 && d[t] >= 0 && (!i || [1, w].includes(Math.abs(t - R[i - 1])))), 'in one piece'); assert.equal(s.drops.filter(o => o.isle && R.includes(tileAt(s.map, o.x, o.y))).length, C.sites.cart.coins);
+    for (const o of [...s.things, s.arm0, s.spot, s.relic].filter(Boolean)) assert.ok(!R.includes(o.t));
+    stand(s, R[0]); assert.equal(caveNear(s), 'cart'); assert.equal(nearWords.cart, 'Ride the cart'); assert.ok(caveCommand(s, 'cart')); s.god = false; const [mx, my] = middle(s.map, R[4]), f = foe(s, 'golem', mx, my, { hp: 5000, ready: 1e9 }), hp = s.me.hp, gold = s.gold; let secs = 0;
+    for (; s.aboard && secs < HZ * 20; secs++) { [f.x, f.y] = [mx, my]; const was = [s.me.x, s.me.y]; go(s, 1, { mx: 0, my: 1 }); assert.ok(R.includes(tileAt(s.map, s.me.x, s.me.y)), 'on the rails'); assert.ok(Math.hypot(s.me.x - was[0], s.me.y - was[1]) < 12, 'no leaps'); if (s.aboard) assert.equal(caveNear(s), null); }
+    assert.equal(s.aboard, ''); assert.equal(tileAt(s.map, s.me.x, s.me.y), R.at(-1)); assert.equal(s.me.hp, hp, 'nothing hurts you aboard'); assert.equal(f.hp, 5000 - C.sites.cart.damage, 'once'); assert.ok(s.gold > gold, 'the coins on the way'); assert.equal(Math.hypot(cartSpot(s)[0] - s.me.x, cartSpot(s)[1] - s.me.y), 0);
+    s.foes = []; assert.equal(siteNear(s), 'cart'); assert.ok(caveCommand(s, 'cart')); go(s, secs + 5); assert.equal(tileAt(s.map, s.me.x, s.me.y), R[0], 'and back');
+  }
 });
 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };

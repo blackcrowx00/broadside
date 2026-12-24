@@ -15,7 +15,7 @@ const BLURB = { highTide: 'Guess higher or lower, and cash out when you like.', 
 const ICON = { highTide: 'highTide', wheel: 'windWheel' };
 const SCREEN = { highTide: 'tide', wheel: 'wheel' };
 
-export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion }) {
+export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, hear = () => {} }) {
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   // A tap that opened a screen (or turned a card) never also presses what appears under it.
@@ -125,6 +125,8 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion }
     played = true;
     lockOpen(lock, nowSec());
     renderTide();
+    const v = tideView(getSim()), end = v ? null : getSim().tavern.last;
+    if (cmd !== 'highTideStake') hear(end && end.lost ? 'nope' : 'coin'); // SND-1
     if (!at || at === document.body || at.disabled || !at.offsetParent) focusFirst('tide');
   }
   const setStake = n => { stake = n; renderStake(); };
@@ -175,6 +177,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion }
     lockOpen(lock, nowSec());
     renderWheel();
     focusFirst('wheel');
+    hear('chest'); // SND-1: when it stops, never before
   }
   // Called every frame: the spin's clock counts only while the wheel is on screen.
   function frame(dt) {

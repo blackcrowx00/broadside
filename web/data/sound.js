@@ -1,0 +1,123 @@
+// Every sound and tune (docs/RULES.md, "Sound and music", SND-1 to SND-10). The game makes them itself from these
+// numbers (web/js/synth.js): there are no audio files. The simulation never reads this.
+//
+// A sound is a list of layers: wave, from and to (Hz; `to` left out: steady), sec, vol, `at` (seconds in, 0 if left out).
+// Waves: 'sine', 'tri', 'reed' (a squeezebox) and 'noise' (from and to say how bright).
+// A tune is a list of parts played in `order`; in a part every voice has the same number of steps.
+// Notes: 'D5:2' is D5 for two steps, '-' a rest; 'F#4' and 'Bb3' work too.
+export const sound = {
+  key: 'broadside.sound', // where the phone keeps what is on (SND-3)
+  rate: 22050, // samples a second
+  fxVol: 0.5, musicVol: 0.3, // of 1
+  quietTimes: 0.4, // SND-6: the music under a menu
+  fadeSec: 0.6, // from one tune to the next
+  mostAtOnce: 14, // SND-5
+  sliceMs: 3, // SND-9: the most time a frame gives to making a tune
+  nearPx: 90, farPx: 230, // SND-7: in the cave, full volume up to the first, silent from the second
+
+  // gapSec: SND-5, the shortest time between two of the same. top: always heard.
+  fx: {
+    tap: { gapSec: 0.03, layers: [{ wave: 'tri', from: 700, to: 520, sec: 0.05, vol: 0.3 }] },
+    shot: { gapSec: 0.09, layers: [{ wave: 'noise', from: 5200, to: 700, sec: 0.16, vol: 0.4 }, { wave: 'sine', from: 210, to: 70, sec: 0.14, vol: 0.5 }] },
+    foeShot: { gapSec: 0.15, layers: [{ wave: 'noise', from: 2600, to: 400, sec: 0.18, vol: 0.3 }, { wave: 'sine', from: 160, to: 60, sec: 0.16, vol: 0.35 }] },
+    hit: { gapSec: 0.08, layers: [{ wave: 'noise', from: 3600, to: 1600, sec: 0.05, vol: 0.22 }, { wave: 'tri', from: 330, to: 200, sec: 0.06, vol: 0.22 }] },
+    sink: { gapSec: 0.1, layers: [{ wave: 'sine', from: 420, to: 130, sec: 0.2, vol: 0.32 }, { wave: 'noise', from: 1800, to: 500, sec: 0.18, vol: 0.18 }] },
+    splash: { gapSec: 0.25, layers: [{ wave: 'noise', from: 4200, to: 900, sec: 0.16, vol: 0.12 }] },
+    lob: { gapSec: 0.15, layers: [{ wave: 'sine', from: 190, to: 520, sec: 0.16, vol: 0.28 }] },
+    boom: { gapSec: 0.14, layers: [{ wave: 'noise', from: 2400, to: 160, sec: 0.4, vol: 0.55 }, { wave: 'sine', from: 170, to: 45, sec: 0.34, vol: 0.6 }] },
+    zap: { gapSec: 0.15, layers: [{ wave: 'reed', from: 1500, to: 240, sec: 0.12, vol: 0.22 }, { wave: 'noise', from: 9000, to: 3000, sec: 0.1, vol: 0.2 }] },
+    whip: { gapSec: 0.15, layers: [{ wave: 'noise', from: 1500, to: 8000, sec: 0.1, vol: 0.28 }] },
+    gem: { gapSec: 0.06, layers: [{ wave: 'tri', from: 990, to: 1320, sec: 0.07, vol: 0.2 }] },
+    coin: { gapSec: 0.08, layers: [{ wave: 'tri', from: 1319, sec: 0.06, vol: 0.26 }, { wave: 'tri', from: 1760, sec: 0.16, vol: 0.26, at: 0.06 }] },
+    heal: { gapSec: 0.2, layers: [{ wave: 'sine', from: 523, sec: 0.12, vol: 0.35 }, { wave: 'sine', from: 659, sec: 0.12, vol: 0.35, at: 0.08 }, { wave: 'sine', from: 784, sec: 0.22, vol: 0.35, at: 0.16 }] },
+    hurt: { gapSec: 0.2, top: true, layers: [{ wave: 'noise', from: 1500, to: 300, sec: 0.2, vol: 0.5 }, { wave: 'reed', from: 260, to: 110, sec: 0.2, vol: 0.45 }] },
+    crack: { gapSec: 0.08, layers: [{ wave: 'noise', from: 6500, to: 1200, sec: 0.1, vol: 0.4 }, { wave: 'tri', from: 300, to: 140, sec: 0.09, vol: 0.35 }] },
+    level: { gapSec: 0.3, top: true, layers: [{ wave: 'reed', from: 587, sec: 0.12, vol: 0.4 }, { wave: 'reed', from: 740, sec: 0.12, vol: 0.4, at: 0.1 }, { wave: 'reed', from: 880, sec: 0.12, vol: 0.4, at: 0.2 }, { wave: 'reed', from: 1175, sec: 0.34, vol: 0.4, at: 0.3 }] },
+    chest: { gapSec: 0.3, top: true, layers: [{ wave: 'noise', from: 900, to: 2600, sec: 0.16, vol: 0.2 }, { wave: 'tri', from: 659, sec: 0.14, vol: 0.4, at: 0.12 }, { wave: 'tri', from: 831, sec: 0.14, vol: 0.4, at: 0.22 }, { wave: 'tri', from: 988, sec: 0.14, vol: 0.4, at: 0.32 }, { wave: 'tri', from: 1319, sec: 0.4, vol: 0.4, at: 0.42 }] },
+    buy: { gapSec: 0.1, layers: [{ wave: 'tri', from: 880, sec: 0.07, vol: 0.3 }, { wave: 'tri', from: 660, sec: 0.07, vol: 0.3, at: 0.07 }, { wave: 'tri', from: 1175, sec: 0.2, vol: 0.3, at: 0.14 }] },
+    horn: { gapSec: 1, top: true, layers: [{ wave: 'reed', from: 147, sec: 0.5, vol: 0.5 }, { wave: 'reed', from: 220, sec: 0.5, vol: 0.35 }, { wave: 'reed', from: 156, sec: 0.8, vol: 0.5, at: 0.5 }, { wave: 'reed', from: 233, sec: 0.8, vol: 0.35, at: 0.5 }] },
+    thunder: { gapSec: 1, top: true, layers: [{ wave: 'noise', from: 1500, to: 90, sec: 1.3, vol: 0.7 }, { wave: 'sine', from: 90, to: 45, sec: 1.1, vol: 0.5 }] },
+    wave: { gapSec: 1, top: true, layers: [{ wave: 'noise', from: 500, to: 3200, sec: 0.6, vol: 0.32 }, { wave: 'noise', from: 3200, to: 400, sec: 0.7, vol: 0.32, at: 0.55 }] },
+    win: { gapSec: 1, top: true, layers: [{ wave: 'reed', from: 587, sec: 0.18, vol: 0.4 }, { wave: 'reed', from: 587, sec: 0.1, vol: 0.4, at: 0.2 }, { wave: 'reed', from: 740, sec: 0.18, vol: 0.4, at: 0.32 }, { wave: 'reed', from: 880, sec: 0.18, vol: 0.4, at: 0.52 }, { wave: 'reed', from: 1175, sec: 0.8, vol: 0.4, at: 0.72 }, { wave: 'reed', from: 740, sec: 0.8, vol: 0.3, at: 0.72 }, { wave: 'reed', from: 294, sec: 0.8, vol: 0.3, at: 0.72 }] },
+    lose: { gapSec: 1, top: true, layers: [{ wave: 'reed', from: 440, sec: 0.25, vol: 0.4 }, { wave: 'reed', from: 415, sec: 0.25, vol: 0.4, at: 0.27 }, { wave: 'reed', from: 392, sec: 0.25, vol: 0.4, at: 0.54 }, { wave: 'reed', from: 294, to: 270, sec: 0.8, vol: 0.4, at: 0.81 }] },
+    swing: { gapSec: 0.12, layers: [{ wave: 'noise', from: 1200, to: 4200, sec: 0.1, vol: 0.16 }] },
+    clang: { gapSec: 0.1, layers: [{ wave: 'tri', from: 1480, to: 1380, sec: 0.12, vol: 0.25 }, { wave: 'tri', from: 2210, to: 2090, sec: 0.08, vol: 0.18 }] },
+    warn: { gapSec: 0.25, layers: [{ wave: 'reed', from: 330, to: 440, sec: 0.14, vol: 0.25 }] },
+    rumble: { gapSec: 0.3, layers: [{ wave: 'noise', from: 500, to: 180, sec: 0.35, vol: 0.45 }, { wave: 'sine', from: 95, to: 70, sec: 0.35, vol: 0.35 }] },
+    stairs: { gapSec: 0.5, layers: [{ wave: 'tri', from: 392, sec: 0.09, vol: 0.35 }, { wave: 'tri', from: 330, sec: 0.09, vol: 0.35, at: 0.12 }, { wave: 'tri', from: 262, sec: 0.16, vol: 0.35, at: 0.24 }] },
+    find: { gapSec: 0.3, top: true, layers: [{ wave: 'sine', from: 784, sec: 0.12, vol: 0.35 }, { wave: 'sine', from: 1047, sec: 0.12, vol: 0.35, at: 0.1 }, { wave: 'sine', from: 1568, sec: 0.4, vol: 0.35, at: 0.2 }] },
+    nope: { gapSec: 0.3, layers: [{ wave: 'reed', from: 196, sec: 0.1, vol: 0.32 }, { wave: 'reed', from: 165, sec: 0.18, vol: 0.32, at: 0.12 }] },
+    chatter: { gapSec: 0.4, layers: [{ wave: 'reed', from: 900, to: 1300, sec: 0.07, vol: 0.25 }, { wave: 'reed', from: 1000, to: 1400, sec: 0.07, vol: 0.25, at: 0.1 }, { wave: 'reed', from: 1100, to: 700, sec: 0.12, vol: 0.25, at: 0.2 }] },
+  },
+
+  // SND-1: what each event of the simulation (EV in web/engine/sim.js) sounds like; '' is on purpose.
+  sea: {
+    FIRE: 'shot', HIT: 'hit', SINK: 'sink', PICKUP: 'gem', HURT: 'hurt', LEVEL: 'level', SPLASH: 'splash', HEAL: 'heal', FOE_FIRE: 'foeShot', SPAWN: '', COIN: 'coin', SWIM_AWAY: '',
+    BLAST: 'boom', KEG: 'lob', LOB: 'lob', CHEST: 'chest', STORM: 'thunder', BOSS: 'horn', VOLLEY: 'foeShot', STORM_SINK: '', CRATE: '', CRATE_OPEN: 'crack', HARPOON: 'whip', BOARDER_HOME: '',
+    FLARE_OUT: '', BOLT: 'zap', WHIP: 'whip', STAR: 'boom', BOMB: 'boom', WHIRL: 'wave', WHIRL_OUT: 'wave', ARENA: 'horn', SLAM: 'boom', STAGE: 'horn', WAVE: 'wave',
+  },
+  // The same for the cave's events (`say` in web/engine/cave.js and cavepuzzle.js).
+  cave: {
+    arrive: 'stairs', ate: 'heal', barred: 'nope', beaten: 'sink', bites: 'crack', blast: 'boom', boss: 'horn', bossBeaten: 'win', bought: 'buy', burst: 'boom', calls: 'warn', chest: 'chest', chip: 'clang', dead: '', deal: 'find',
+    fell: 'lob', fire: 'shot', gift: 'chest', gone: 'chatter', got: 'gem', home: 'rumble', lever: 'clang', lit: 'lob', locked: 'nope', ouch: 'hurt', push: 'rumble', relic: 'find', secret: 'find', sharper: 'level', smash: 'crack', spark: 'hit',
+    stole: 'chatter', sunk: 'splash', swing: 'swing', took: 'clang', vault: 'find', wake: '', warn: 'warn', way: 'find', wrongLever: 'nope',
+  },
+  // Screens where money going up or down is heard.
+  spendIn: ['shop', 'shipyard', 'ships', 'fittings'],
+
+  tunes: {
+    // The title, the port, the island and the menus: a slow waltz in G.
+    harbour: { stepSec: 0.25, order: 'aab', parts: {
+      a: [
+        { wave: 'reed', vol: 0.34, notes: 'B4:2 D5:2 G5:2 E5:3 D5 B4:2 C5:2 E5:2 G5:2 F#5:3 E5 D5:2 B4:2 D5:2 G5:2 E5:3 D5 B4:2 A4:3 B4 A4:2 G4:4 -:2' },
+        { wave: 'tri', vol: 0.5, notes: 'G3:6 E3:6 C3:6 D3:6 G3:6 E3:6 D3:6 G3:6' },
+        { wave: 'tri', vol: 0.2, pluck: true, notes: '-:2 B3:2 D4:2 -:2 B3:2 G3:2 -:2 G3:2 E4:2 -:2 A3:2 F#4:2 -:2 B3:2 D4:2 -:2 B3:2 G3:2 -:2 F#3:2 C4:2 -:2 B3:2 D4:2' },
+      ],
+      b: [
+        { wave: 'reed', vol: 0.34, notes: 'E5:3 F#5 G5:2 D5:3 B4 G4:2 C5:3 B4 A4:2 D5:5 - E5:3 F#5 G5:2 D5:2 B4:2 D5:2 C5:2 A4:2 F#4:2 G4:5 -' },
+        { wave: 'tri', vol: 0.5, notes: 'C3:6 G3:6 A3:6 D3:6 C3:6 G3:6 D3:6 G3:6' },
+        { wave: 'tri', vol: 0.2, pluck: true, notes: '-:2 G3:2 E4:2 -:2 B3:2 D4:2 -:2 C4:2 E4:2 -:2 F#3:2 A3:2 -:2 G3:2 E4:2 -:2 B3:2 D4:2 -:2 A3:2 C4:2 -:2 B3:2 D4:2' },
+      ],
+    } },
+    // At sea: a jig in D (Dorian).
+    sea: { stepSec: 0.18, order: 'aabb', parts: {
+      a: [
+        { wave: 'reed', vol: 0.34, notes: 'D5:2 A4 D5 E5 F5 F5:2 E5 D5:3 E5:2 C5 G4 C5 D5 E5:2 D5 C5:3 D5:2 A4 D5 E5 F5 A5:2 G5 F5:3 E5 F5 E5 C5:2 E5 D5:5 -' },
+        { wave: 'tri', vol: 0.5, pluck: true, notes: 'D3:3 A3:3 D3:3 A3:3 C3:3 G3:3 C3:3 G3:3 D3:3 A3:3 F3:3 C4:3 C3:3 G3:3 D3:3 A3:3' },
+        { wave: 'noise', vol: 0.1, pluck: true, notes: 'C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 C7 C7' },
+      ],
+      b: [
+        { wave: 'reed', vol: 0.34, notes: 'A5:2 F5 A5 G5 F5 G5:2 E5 C5:3 F5:2 D5 F5 E5 D5 E5:2 C5 A4:3 A5:2 F5 C6:2 A5 G5:2 A5 G5 E5 C5 E5:2 E5 C5 D5 E5 D5:5 -' },
+        { wave: 'tri', vol: 0.5, pluck: true, notes: 'F3:3 C4:3 C3:3 G3:3 D3:3 A3:3 A3:3 E3:3 F3:3 C4:3 C3:3 G3:3 A3:3 E3:3 D3:3 A3:3' },
+        { wave: 'noise', vol: 0.1, pluck: true, notes: 'C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 C7 C7' },
+      ],
+    } },
+    // Bosses, at sea and in the cave: a march in A minor.
+    boss: { stepSec: 0.15, order: 'aab', parts: {
+      a: [
+        { wave: 'reed', vol: 0.34, notes: 'A4:3 C5 E5:2 D5 C5 E5:3 D5 C5:4 A4:2 C5:2 F5:3 E5 E5:2 D5 B4 G#4:4 A4:3 C5 E5:2 A5:2 F5:3 E5 D5:4 B4:2 D5:2 G#5:2 E5:2 A5:6 -:2' },
+        { wave: 'tri', vol: 0.5, pluck: true, notes: 'A2 A2 A3 A2 A2 A3 A2 A3 A2 A2 A3 A2 A2 A3 A2 A3 F2 F2 F3 F2 F2 F3 F2 F3 E2 E2 E3 E2 E2 E3 E2 E3 A2 A2 A3 A2 A2 A3 A2 A3 D3 D3 D4 D3 D3 D4 D3 D4 E2 E2 E3 E2 E2 E3 E2 E3 A2 A2 A3 A2 A2 A3 G3 G#3' },
+        { wave: 'noise', vol: 0.12, pluck: true, notes: 'C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C7 C7 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 C7 C7 C7' },
+      ],
+      b: [
+        { wave: 'reed', vol: 0.34, notes: 'C5:2 C5 D5 E5:4 F5:2 F5 E5 C5:4 B4:2 B4 D5 G5:4 E5:2 D5 C5 B4:4 D5:2 F5:2 A5:3 G5 E5:2 C5:2 A4:4 G#4:2 B4:2 E5:2 D5:2 A4:6 -:2' },
+        { wave: 'tri', vol: 0.5, pluck: true, notes: 'A2 A2 A3 A2 A2 A3 A2 A3 F2 F2 F3 F2 F2 F3 F2 F3 G2 G2 G3 G2 G2 G3 G2 G3 E2 E2 E3 E2 E2 E3 E2 E3 D3 D3 D4 D3 D3 D4 D3 D4 A2 A2 A3 A2 A2 A3 A2 A3 E2 E2 E3 E2 E2 E3 E2 E3 A2 A2 A3 A2 A2 A3 G3 G#3' },
+        { wave: 'noise', vol: 0.12, pluck: true, notes: 'C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C7 C7 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 - C8 C8 C5 - C8 - C7 C7 C7 C7' },
+      ],
+    } },
+    // The caves: slow and sparse, in E (Phrygian), with drips.
+    cave: { stepSec: 0.3, order: 'ab', parts: {
+      a: [
+        { wave: 'sine', vol: 0.4, notes: 'E4:3 G4 B4:4 A4:2 F4:2 C5:4 B4:3 A4 G4:4 F4:2 D4:2 E4:4' },
+        { wave: 'tri', vol: 0.42, notes: 'E3:8 F3:8 E3:8 D3:4 E3:4' },
+        { wave: 'sine', vol: 0.14, pluck: true, notes: '-:5 B6 -:2 -:3 E6 -:4 -:6 G6 - -:2 B6 -:5' },
+      ],
+      b: [
+        { wave: 'sine', vol: 0.4, notes: 'G4:3 A4 B4:4 C5:2 B4:2 A4:4 F4:3 G4 A4:2 F4:2 E4:6 -:2' },
+        { wave: 'tri', vol: 0.42, notes: 'G3:8 A3:8 F3:8 E3:8' },
+        { wave: 'sine', vol: 0.14, pluck: true, notes: '-:2 D6 -:5 -:6 E6 - -:4 C7 -:3 -:3 B6 -:4' },
+      ],
+    } },
+  },
+  loudest: 0.8, // SND-9: each tune and sound made peaks at most here, of 1
+};

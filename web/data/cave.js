@@ -32,7 +32,9 @@ export const cave = {
   size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
   // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
   layouts: ['cavern', 'rooms', 'tunnels', 'pillars', 'ring', 'cells', 'river', 'cross'],
-  boss: 'cinderbones',
+  boss: 'cinderbones', // the last one, who guards the treasure (CAVE-19)
+  bosses: { 5: 'pincers', 10: 'puffKing', 15: 'boneBosun', 20: 'shatterhorn', 25: 'cinderbones' }, // CAVE-30: who waits on which level
+  den: { smash: 12, foeCount: 2, w: [24, 27], h: [17, 19] }, // CAVE-30: the hall of every boss but the last
   lair: { smash: 24, foeCount: 5 }, // CAVE-19: the bottom level, one great round hall
   wallPct: 43, smoothTimes: 4, minFloorPct: 32, // how the rooms are dug
   foeGapTiles: 7,  // no foe starts nearer than this many steps
@@ -41,7 +43,7 @@ export const cave = {
   health: 60, safeSec: 0.8, // CAVE-4
   keepPct: 50,     // CAVE-21: how much of its gold a lost trip keeps
   startPrizes: 2,  // CAVE-22: chest prizes in the bag for each place a trip starts below
-  tripVersion: 2,  // CAVE-23: a kept trip of a version newer than this one, or one that makes no sense, is dropped
+  tripVersion: 3,  // CAVE-23: a kept trip of a version newer than this one, or one that makes no sense, is dropped
   // CAVE-15: every trip starts with the first; each other one waits in the first chest opened on its level or below.
   swords: [
     { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', sweep: 'slash', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },
@@ -101,7 +103,25 @@ export const cave = {
       slam: { warnSec: 1.3, radiusPx: 50, shutPx: 28, wallPx: 14, // no slam at someone this close to it and to a wall
         damage: 8, flames: 8, flameSec: 2.2, flameRadiusPx: 6, flameDamage: 4 },
       throws: { warnSec: 0.7, count: 5, angryCount: 8, spreadDeg: 90, speedPxPerSec: 90, rangePx: 130, damage: 5, radiusPx: 3 },
-      calls: { at: [66, 33], kind: 'bat', count: 3 }, goldDrops: 8 },
+      calls: { at: [66, 33], kind: 'bat', count: 3 }, goldTimes: 4, goldDrops: 8 },
+    // CAVE-30: a boss for each other place, made of the same moves.
+    pincers: { name: 'Old Pincers', boss: true, hp: 140, touch: 4, speedPxPerSec: 36, radiusPx: 13, goSec: 1.2, restSec: 0, heavy: true, moves: 'crushes', gunPct: 60, angryPct: 40, angryGoSec: 0.8,
+      charge: { warnSec: 0.85, speedPxPerSec: 170, sec: 0.7, dazedSec: 1.6, damage: 6 },
+      slam: { warnSec: 1.2, radiusPx: 42, shutPx: 28, wallPx: 14, damage: 6, flames: 0 },
+      calls: { at: [50], kind: 'caveCrab', count: 2 }, feeds: 2, goldTimes: 2, goldDrops: 6 },
+    puffKing: { name: 'The Puffcap King', boss: true, hp: 115, touch: 3, speedPxPerSec: 16, radiusPx: 13, goSec: 1.2, restSec: 0, heavy: true, moves: 'crushes', gunPct: 60, angryPct: 40, angryGoSec: 0.8,
+      slam: { warnSec: 1.3, radiusPx: 46, shutPx: 28, wallPx: 14, damage: 6, flames: 8, flameSec: 2.4, flameRadiusPx: 6, flameDamage: 2, look: 'sporeCloud' },
+      throws: { warnSec: 0.8, count: 7, angryCount: 9, spreadDeg: 360, speedPxPerSec: 65, rangePx: 110, damage: 3, radiusPx: 3, look: 'spore' },
+      calls: { at: [60, 30], kind: 'slime', count: 1 }, feeds: 2, goldTimes: 2, goldDrops: 6 },
+    boneBosun: { name: 'The Bone Bosun', boss: true, hp: 250, touch: 4, speedPxPerSec: 32, radiusPx: 11, goSec: 1.1, restSec: 0, heavy: true, moves: 'crushes', gunPct: 60, angryPct: 40, angryGoSec: 0.7,
+      charge: { warnSec: 0.8, speedPxPerSec: 185, sec: 0.6, dazedSec: 1.5, damage: 6 },
+      throws: { warnSec: 0.7, count: 4, angryCount: 6, spreadDeg: 75, speedPxPerSec: 90, rangePx: 130, damage: 3, radiusPx: 3 },
+      calls: { at: [60, 30], kind: 'skeleton', count: 1 }, feeds: 2, goldTimes: 2, goldDrops: 7 },
+    shatterhorn: { name: 'Shatterhorn', boss: true, hp: 290, touch: 4, speedPxPerSec: 24, radiusPx: 14, goSec: 1.2, restSec: 0, heavy: true, moves: 'crushes', gunPct: 60, angryPct: 40, angryGoSec: 0.8,
+      charge: { warnSec: 0.9, speedPxPerSec: 180, sec: 0.7, dazedSec: 1.6, damage: 7 },
+      slam: { warnSec: 1.35, radiusPx: 52, shutPx: 30, wallPx: 14, damage: 7, flames: 0 },
+      throws: { warnSec: 0.8, count: 9, angryCount: 13, spreadDeg: 360, speedPxPerSec: 75, rangePx: 120, damage: 3, radiusPx: 3, look: 'splinter' },
+      calls: { at: [], kind: 'bat', count: 0 }, feeds: 2, goldTimes: 2, goldDrops: 8 },
     fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },
   },
   drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 25, pack: 5, powder: 9, bread: 3, bomb: 4 }, foe: { gold: 44, pack: 14, powder: 18, bomb: 4 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing

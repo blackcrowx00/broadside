@@ -159,6 +159,12 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.8.0 | done: the caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
 | 0.8.1 | done: a Full screen button, a Home Screen icon, and a code to move progress to the Home Screen game | |
 | 0.8.2 | done: cave extras: axes and pikes, spikes and secret rooms, ore and gems, bombs, and food to carry (CAVE-24 to CAVE-29) | |
+| 0.8.3 | done: a boss for every place: Old Pincers, the Puffcap King, the Bone Bosun and Shatterhorn (CAVE-30) | |
+| 0.8.4 | A trader who takes cave gold, old shrines with a deal, and chests that bite | |
+| 0.8.5 | A thieving monkey, and the parrot comes along | |
+| 0.8.6 | Relics and a museum on the start island, the deep below (no bottom), and the cave of the day | |
+| 0.8.7 | Puzzle rooms: levers, blocks to push, a locked door | |
+| 0.8.8 | A wrecked ship, an underground lake and mine carts | |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |
 | 0.9.2 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |

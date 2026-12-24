@@ -29,7 +29,7 @@ export function layoutOf(C, seed, level) {
 export function specialOf(C, seed, level) {
   const place = Math.ceil(level / C.bandLevels), first = (place - 1) * C.bandLevels + 1, r = makeRng(streamSeed(seed, `cave special ${place}`));
   const free = [];
-  for (let l = first + 1; l < first + C.bandLevels; l++) if (l < C.levels) free.push(l);
+  for (let l = first + 1; l < first + C.bandLevels; l++) if (!C.bosses[l]) free.push(l);
   for (const [kind, { pct }] of Object.entries(C.special)) {
     const at = free.splice(randInt(r, free.length), 1)[0];
     if (rand(r) * 100 < pct && at === level) return kind;
@@ -166,8 +166,8 @@ function dig(C, r, w, h, layout) {
 }
 
 export function makeLevel(data, seed, level) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), lair = level === C.levels, is = { ...levelNumbers(C, level), ...(lair && C.lair) }, layout = lair ? 'lair' : layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
-  const w = between(r, ...C.size.w) + more, h = between(r, ...C.size.h) + Math.floor(more / 2);
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), boss = C.bosses[level], lair = !!boss, last = level === C.levels, hall = last ? C.lair : C.den, is = { ...levelNumbers(C, level), ...(lair && hall) }, layout = lair ? 'lair' : layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
+  const den = lair && !last, w = den ? between(r, ...C.den.w) : between(r, ...C.size.w) + more, h = den ? between(r, ...C.den.h) : between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
   // Nearly always right the first time; an open hall if 40 tries were all too small.
   for (let i = 0; i < 40; i++) { dug = dig(C, r, w, h, layout); if (dug.floor >= w * h * C.minFloorPct / 100) break; }
@@ -190,8 +190,8 @@ export function makeLevel(data, seed, level) {
   const things = [], foes = [];
   let bossAt = null;
   if (lair) { // the boss sleeps by its treasure, nearer the middle than the chest is, and nothing stands there, or it wouldn't notice you
-    const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y), room = C.foes[C.boss].radiusPx + map.px / 2;
-    bossAt = { kind: C.boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 };
+    const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y), room = C.foes[boss].radiusPx + map.px / 2;
+    bossAt = { kind: boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 };
     for (const t of floor) { const [tx, ty] = middle(map, t); if (Math.max(Math.abs(tx - bossAt.x), Math.abs(ty - bossAt.y)) < room) taken.add(t); }
   }
   for (let i = 0; i < Math.floor(is.smash * (P ? P.smashTimes : 1)); i++) {

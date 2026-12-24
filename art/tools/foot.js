@@ -212,11 +212,50 @@ export const golem = () => [[0, 0], [0, 1], [1, 0]].map(([up, leg]) => { // stan
   for (const [x, y] of leg ? [[9, 20], [16, 21]] : [[9, 21], [16, 21]]) paste(g, G('4554\n4554\n4444'), x, y);
   return rows(outline(g));
 });
+// The other bosses (CAVE-30), in the same six poses.
+const POSES = ['stand', 'step', 'up', 'charge', 'dazed', 'asleep'];
+export const boneBosun = () => POSES.map(p => CAPTAIN(p, { coats: ['l', 'P', 'p', 'L'], fire: false }));
+export const pincers = () => POSES.map((pose, f) => { // a crab as big as a cart, barnacles on its shell
+  const g = grid(60, 42), low = { step: 1, charge: 2, dazed: 3, asleep: 7 }[pose] || 0, red = ['r', 'R', 'q'];
+  if (pose !== 'asleep') for (const [i, x] of [13, 18, 23].entries()) for (const s of [0, 1]) { const y = 30 + ((i + f) % 2) * 2, a = s ? 59 - x : x, b = s ? 59 - x + 7 : x - 7; paste(g, shade(stroke(mask(60, 42), a, y - 3, b, y + 1, 1.6), red, { rim: 1, base: 1 })); paste(g, shade(stroke(mask(60, 42), b, y + 1, b + (s ? 1 : -1), y + 6, 1.3), red, { rim: 1, base: 1 })); }
+  const claw = (x, y, flip) => { const m = ellipse(mask(60, 42), x, y, 8, 6.5); poly(m, flip ? [[x + 1, y - 1], [x + 9, y - 6], [x + 9, y - 1]] : [[x - 1, y - 1], [x - 9, y - 6], [x - 9, y - 1]], false); paste(g, shade(m, red, { rim: 2, base: 2 })); };
+  const cy = pose === 'up' ? 9 : pose === 'charge' ? 20 : pose === 'asleep' ? 33 : 18 + (f % 2);
+  for (const s of [0, 1]) paste(g, shade(stroke(mask(60, 42), s ? 43 : 17, 24 + low, s ? 49 : 11, cy + 3, 2.4), red, { rim: 1, base: 1 }));
+  claw(10, cy, false); claw(50, cy, true);
+  const shell = ellipse(mask(60, 42), 30, 23 + low, 16, 11.5); paste(g, shade(shell, ['r', 'R', 'R', 'q'], { rim: 3, base: 3 }));
+  for (const [x, y] of [[22, 15], [34, 14], [28, 18], [39, 20]]) paste(g, G('.NN.\nNOON\nnNNn'), x, y + low);
+  for (const x of [24, 34]) { if (pose === 'asleep') { paste(g, G('OOO'), x, 27 + low); continue; } paste(g, G(pose === 'dazed' ? 'O.O\n.O.\nO.O' : 'EEE\nEOO\nEOO'), x, 24 + low); paste(g, G(x === 24 ? 'OO..\n..OO' : '..OO\nOO..'), x - (x === 24 ? 0 : 1), 22 + low); }
+  paste(g, G('OSOSOSO'), 27, 30 + low); return rows(outline(g));
+});
+export const puffKing = () => POSES.map((pose, f) => { // an old puffcap with a crown on
+  const g = grid(52, 52), big = pose === 'up' || pose === 'charge' ? 1 : 0, low = pose === 'asleep' ? 5 : pose === 'dazed' ? 2 : f % 2 && !big ? 1 : 0;
+  paste(g, shade(rect(ellipse(mask(52, 52), 26, 45, 12, 4.5), 16, 28 + low, 35, 45), ['s', 'S', 'E'], { rim: 3, base: 2 }));
+  const cap = ellipse(mask(52, 52), 26, 27 + low, 21 + big * 3, 16 + big * 2); rect(cap, 0, 31 + low, 52, 52, false);
+  paste(g, shade(cap, ['r', 'R', 'R', 'q'], { rim: 3, base: 3 }));
+  for (const [x, y] of [[10, 22], [20, 16], [32, 19], [40, 25], [25, 25], [14, 28]]) paste(g, G('.EE.\nEEES\nEEES\n.SS.'), x, y + low - big);
+  paste(g, G('Y..Y..Y..Y\nYu.Yu.Yu.Y\nYuYYRYYuYY\nYYuYYYYuYY\nyyyyyyyyyy'), 21, 7 + low - big * 2);
+  for (const x of [20, 29]) paste(g, G(pose === 'asleep' ? '....\nOOOO' : pose === 'dazed' ? 'O..O\n.OO.\nO..O' : 'OOO.\nOFO.\nOOO.'), x, 34 + low);
+  paste(g, G(big ? '.OOO.\nOrrrO\n.OOO.' : 'O...O\n.OOO.'), 24, 39 + low); return rows(outline(g));
+});
+export const shatterhorn = () => POSES.map((pose, f) => { // a golem grown out of the wall, with horns of crystal
+  const g = grid(60, 54), low = { step: 1, charge: 3, dazed: 3, asleep: 7 }[pose] || 0, C = ['4', '5', '6', 'N'];
+  const rock = (cx, cy, rx, ry) => paste(g, shade(ellipse(mask(60, 54), cx, cy, rx, ry), C, { rim: 3, base: 2 })), shard = (x0, y0, x1, y1, r) => paste(g, shade(poly(mask(60, 54), [[x0 - r, y0], [x1, y1], [x0 + r, y0]]), ['B', 'L', 'A', 'E'], { rim: 1, base: 1 }));
+  if (pose !== 'asleep') for (const [x, d] of [[21, f % 2], [39, 1 - f % 2]]) rock(x, 46 + d, 6, 5);
+  const up = pose === 'up', ay = up ? 13 : pose === 'charge' ? 27 : pose === 'asleep' ? 43 : 33; rock(9, ay, 7, 8); rock(51, ay, 7, 8);
+  for (const x of [15, 45]) shard(x, 24 + low, x + (x < 30 ? -4 : 4), 9 + low, 4);
+  rock(30, 32 + low, 17, 13); rock(30, 17 + low, 10, 8.5);
+  shard(22, 13 + low, 13, 1 + low, 3.5); shard(38, 13 + low, 47, 1 + low, 3.5); shard(30, 11 + low, 30, 2 + low, 2.5);
+  for (const x of [24, 33]) paste(g, G(pose === 'asleep' ? '....\nOOOO' : pose === 'dazed' ? 'O..O\n.OO.\nO..O' : 'OOOO\nOFFO\nOffO'), x, 16 + low);
+  paste(g, G('..A..\n.ALA.\nALELB\nALLLB\n.BLB.\n..B..'), 28, 29 + low); return rows(outline(g));
+});
+export const spore = () => ['V', 'v'].map(c => rows(outline(pad(G(`.${c}V.\n${c}EVv\nvVvG\n.vG.`), 8, 8, 2, 2))));
+export const splinter = () => { const a = outline(pad(G('...LE\n..LEL\n.ALL.\nBAL..\nBB...'), 9, 9, 2, 2)); return [rows(a), rows(flipX(a))]; };
+export const sporeCloud = () => [0, 1, 2].map(k => { const g = grid(11, 10); for (const [x, y] of [[2, 5], [5, 2 + k % 2], [7, 5], [4, 6 - k % 2]]) paste(g, G('.v.\nvVv\n.G.'), x, y); return rows(g); });
 // Cinderbones, the captain at the bottom (CAVE-19), 48 x 50, feet at (24, 47).
-const CAPTAIN = pose => {
+const CAPTAIN = (pose, { coats = ['x', '1', 'r', 'R'], fire = true } = {}) => {
   const g = grid(48, 50), low = { step: 0, up: 0, charge: 2, dazed: 3, asleep: 12 }[pose] || 0;
   const bone = (x0, y0, x1, y1, r = 1.7) => paste(g, shade(stroke(mask(48, 50), x0, y0 + low, x1, y1 + low, r), ['s', 'S', 'E'], { rim: 1, base: 1 }));
-  const coat = pts => paste(g, shade(poly(mask(48, 50), pts.map(([x, y]) => [x, y + low])), ['x', '1', 'r', 'R'], { rim: 2, base: 2 }));
+  const coat = pts => paste(g, shade(poly(mask(48, 50), pts.map(([x, y]) => [x, y + low])), coats, { rim: 2, base: 2 }));
   if (pose !== 'asleep') { // legs and boots
     const [a, z] = pose === 'step' ? [-3, 2] : pose === 'charge' ? [-4, 5] : [0, 0];
     bone(20, 36, 19 + a, 43 - low); bone(28, 36, 29 + z, 43 - low);
@@ -235,6 +274,12 @@ const CAPTAIN = pose => {
   const shut = pose === 'asleep', eye = shut ? 'OOOO' : pose === 'dazed' ? 'O..O\n.OO.\nO..O' : 'OOOO\nOfFO\nOffO\n.OO.';
   paste(g, G(eye), 18 + hx, (shut ? 15 : 12) + hy); paste(g, G(eye), 26 + hx, (shut ? 15 : 12) + hy);
   paste(g, G('.O.\nO.O'), 23 + hx, 16 + hy); paste(g, G('OSOSOSOS'), 20 + hx, 19 + hy);
+  if (!fire) { // the bosun: a red scarf, knotted at the side
+    const scarf = ellipse(mask(48, 50), 24 + hx, 10 + hy, 8.4, 5.6); rect(scarf, 0, 12 + hy, 48, 50, false);
+    paste(g, shade(scarf, ['r', 'R', 'q'], { rim: 2, base: 1 })); paste(g, G('.RRr\nRRr.\n.Rrr\n..rR'), 31 + hx, 10 + hy);
+    for (const [x, y] of [[19, 7], [24, 6], [28, 9], [22, 10]]) g[y + hy][x + hx] = 'S';
+    return rows(outline(g));
+  }
   const hat = poly(mask(48, 50), [[10, 11], [14, 5], [20, 2], [24, 1], [28, 2], [34, 5], [38, 11], [31, 9.5], [24, 9], [17, 9.5]].map(([x, y]) => [x + hx, y + hy + 1]));
   paste(g, shade(hat, ['O', 'o', 'x', '1'], { rim: 1, base: 1 }));
   for (let x = 12; x < 37; x++) { const y = Math.round(10.6 - Math.sin((x - 11) / 26 * Math.PI) * 1.4); if (get(g, x + hx, y + hy) !== '.') g[y + hy][x + hx] = x % 3 ? 'Y' : 'u'; }
@@ -243,7 +288,7 @@ const CAPTAIN = pose => {
   if (!shut) for (const [x, y, k] of [[13, 1, 0], [30, 1, 1], [9, 20, 2], [35, 19, 0]]) paste(out, G(['..F..\n.fF..\nfFEf.\nqffq.', '..F..\n..Ff.\n.fEFf\n.qffq', '.F...\n.fF..\n.fEf.\n.qfq.'][k]), x + (y < 5 ? hx : 0), y + (y < 5 ? hy : low));
   return rows(out);
 };
-export const cinderbones = () => ['stand', 'step', 'up', 'charge', 'dazed', 'asleep'].map(CAPTAIN);
+export const cinderbones = () => POSES.map(p => CAPTAIN(p));
 export const fireSlime = () => slime().map(r => rows(recolor(fromRows(r), { g: 'r', G: 'R', v: 'f', V: 'F' })));
 export const flame = () => ['..F....\n.fF.f..\n.fFFf..\nqfFEFf.\nqfEEFfq\n.qfFfq.', '....F..\n..f.Ff.\n.fFFFf.\n.fFEFfq\nqfFEEfq\n.qfFfq.', '...F...\n.f.Ff..\n.fFFf.f\nqfFEFf.\nqfEEFfq\n.qfFfq.'].map(t => rows(outline(pad(G(t), 9, 8, 1, 1), 'r')));
 const BONES = up => G(`

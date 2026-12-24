@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat } from '../../web/engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
@@ -82,16 +82,17 @@ test('CAVE-2 walking: full speed at full strength, half at half, and never into 
 
 test('CAVE-3 every level: the ladder, the chest, the foes and every thing to smash can be reached, and foes start well away', () => {
   for (let seed = 1; seed <= 60; seed++) for (let level = 1; level <= C.levels; level++) {
-    const L = makeLevel(DATA, seed, level), is = { ...levelNumbers(C, level), ...(level === C.levels && C.lair) }, what = `seed ${seed} level ${level} (${L.layout})`, { w, h, block } = L.map;
+    const L = makeLevel(DATA, seed, level), guard = C.bosses[level], last = level === C.levels, is = { ...levelNumbers(C, level), ...(guard && (last ? C.lair : C.den)) }, what = `seed ${seed} level ${level} (${L.layout})`, { w, h, block } = L.map;
     const more = Math.floor(C.size.each * (level - 1));
-    assert.ok(w >= C.size.w[0] + more && w <= C.size.w[1] + more && h >= C.size.h[0] + (more >> 1) && h <= C.size.h[1] + (more >> 1), `${what}: ${w} x ${h}`);
+    if (guard && !last) assert.ok(w >= C.den.w[0] && w <= C.den.w[1] && h >= C.den.h[0] && h <= C.den.h[1], `${what}: ${w} x ${h}`);
+    else assert.ok(w >= C.size.w[0] + more && w <= C.size.w[1] + more && h >= C.size.h[0] + (more >> 1) && h <= C.size.h[1] + (more >> 1), `${what}: ${w} x ${h}`);
     const d = steps(L.map, L.up, t => block[t] !== WALL);
     for (let t = 0; t < block.length; t++) { assert.equal(d[t] >= 0, block[t] !== WALL, what); if (t % w === 0 || t % w === w - 1 || t < 2 * w || t >= w * (h - 1)) assert.equal(block[t], WALL, `${what}: closed all round`); }
     const P = C.special[L.special] || { foeTimes: 1, smashTimes: 1 }; // CAVE-17
     assert.equal(L.things.filter(o => !C.veins[o.kind]).length, Math.floor(is.smash * P.smashTimes), what); // and veins, CAVE-27
-    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +(level === C.levels), what);
+    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +!!guard, what);
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
-    const boss = L.foes.filter(f => C.foes[f.kind].boss); assert.equal(boss.length, +(level === C.levels), `${what}: a boss at the bottom only`);
+    const boss = L.foes.filter(f => C.foes[f.kind].boss); assert.deepEqual(boss.map(f => f.kind), guard ? [guard] : [], `${what}: its own boss, or none`);
     for (const f of L.foes) if (!boss.includes(f)) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
     const spots = [L.up, L.chest, ...L.things.map(o => o.t)];
     assert.equal(new Set(spots).size, spots.length, `${what}: one thing a tile`);
@@ -107,7 +108,7 @@ test('CAVE-13 five places of five levels, each with its own look, foes and name'
   for (let level = 1; level <= C.levels; level++) assert.equal(levelNumbers(C, level).band, C.bands[Math.floor((level - 1) / 5)]);
   assert.equal(new Set(C.bands.map(b => b.look)).size, 5);
   assert.equal(caveSays(DATA, createCave(DATA, { level: 6 }), { k: 'arrive' }), 'Level 6, the Mossy Grotto');
-  assert.equal(caveSays(DATA, createCave(DATA, { level: 12 }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
+  assert.equal(caveSays(DATA, Object.assign(createCave(DATA, { level: 12 }), { special: '' }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
   for (const { look } of C.bands) for (const part of ['Floor', 'Face', 'Top']) assert.ok(FOOT[look + part], look + part);
   for (const { foeMix } of C.bands) { assert.equal(Object.values(foeMix).reduce((a, b) => a + b), 100); for (const k of Object.keys(foeMix)) assert.ok(C.foes[k] && FOOT[k], k); }
 });
@@ -589,6 +590,45 @@ test('CAVE-19 Cinderbones guards the treasure: a round hall, a locked chest, thr
   assert.equal(FOOT.cinderbones.frames.length, 6);
 });
 
+test('CAVE-30 a boss for every place: its own hall, moves, picture and name, and it guards the way down and the chest', () => {
+  assert.deepEqual(Object.keys(C.bosses).map(Number), C.bands.map((_, i) => (i + 1) * C.bandLevels)); assert.equal(C.bosses[C.levels], C.boss); assert.equal(new Set(Object.values(C.bosses)).size, 5);
+  for (const [l, kind] of Object.entries(C.bosses)) {
+    const level = +l, F = C.foes[kind], s = createCave(DATA, { seed: 3, level }), b = bossOf(s);
+    assert.ok(b.kind === kind && !b.awake && s.layout === 'lair' && !s.special && !s.traps.length); assert.equal(FOOT[kind].frames.length, 6);
+    for (const k of ['arrive', 'fell']) if (level < C.levels) assert.ok(caveSays(DATA, s, { k, n: 2 }).includes(`${F.name} guards the way down`));
+    for (const look of [F.throws?.look, F.slam?.look]) if (look) assert.ok(FOOT[look], look);
+    if (level === C.levels) continue;
+    // Nothing else uncovers the way, and a hole never passes a boss.
+    s.god = true; s.me.swingAt = 1e9; s.foes = [b]; s.lit = s.things.map(o => { const [x, y] = middle(s.map, o.t); return { x, y, left: 1, blast: 9, damage: 9999 }; }); go(s, 1); assert.ok(!s.way && !s.things.length, 'everything smashed, no way yet');
+    [s.me.x, s.me.y] = middle(s.map, s.chest.t); go(s, 1); assert.ok(!s.chest.open && s.ev.some(e => e.k === 'locked'));
+    b.hp = 1; s.lit = [{ x: b.x, y: b.y, left: 1, blast: 20, damage: 99 }]; go(s, 1);
+    assert.ok(!bossOf(s) && s.way && !s.bossBeaten && s.bosses === 1 && s.drops.filter(o => o.kind === 'meat').length + s.food >= 1); [s.me.x, s.me.y] = middle(s.map, s.chest.t); s.me.x += 1; go(s, 2); assert.ok(s.chest.open);
+    assert.match(caveResultWords(DATA, { ...caveResults(s), ending: 'out' }).count, /1 boss beaten/);
+  }
+  const falls = new Set(); // from every level, however lucky
+  for (let level = 1; level < C.levels; level++) if (!C.bosses[level]) for (let seed = 1; seed <= 60; seed++) { const s = createCave(DATA, { seed, level }), next = Object.keys(C.bosses).map(Number).find(l => l > level); s.traps = []; s.tried = 99; s.special = ''; s.foes = []; s.me.swingAt = 1e9; const [x, y] = middle(s.map, s.up); foe(s, 'bat', x, y, { hp: 1 }); s.lit = [{ x, y, left: 1, blast: 10, damage: 99 }]; go(s, 1); assert.ok(level + (s.way.falls || 1) <= next, `${level} + ${s.way.falls}`); falls.add(s.way.falls); }
+  assert.deepEqual([...falls].sort(), [0, 2, 3]);
+});
+
+test('CAVE-30 each boss has only its own moves, shown first; one that throws all round leaves gaps to stand in, on the lines it showed', () => {
+  for (const kind of Object.values(C.bosses)) {
+    const F = C.foes[kind], s = hall({ level: 12 }); s.air = { ...s.map, block: s.map.block.slice() }; s.god = true; s.me.swingAt = 1e9;
+    const b = foe(s, kind, 220, 160, { hp: 1000, most: 1000, called: 9, move: '', again: false, left: 1 }), seen = new Set(); let was = '';
+    for (let i = 0; i < 60 * 90; i++) { go(s, 1); if (b.phase === 'warn') seen.add(b.move); if (b.phase === 'charge') assert.ok(was === 'warn' || was === 'charge'); was = b.phase; s.balls = []; s.drops = []; }
+    assert.deepEqual([...seen].sort(), ['charge', 'slam', 'throws'].filter(k => F[k]), kind);
+    if (F.throws?.spreadDeg !== 360) continue;
+    for (const hp of [1000, 100]) {
+      Object.assign(b, { x: 160, y: 160, dx: 1, dy: 0, hp, phase: 'warn', move: 'throws', left: 1 }); s.me.x = 40; const lines = throwLines(b, F); s.balls = []; go(s, 1);
+      assert.equal(lines.length, hp === 1000 ? F.throws.count : F.throws.angryCount); assert.deepEqual(s.balls.map(o => Math.atan2(o.vy, o.vx).toFixed(4)), lines.map(a => Math.atan2(Math.sin(a), Math.cos(a)).toFixed(4)));
+      const near = F.radiusPx + 20; assert.ok(near * Math.sin(Math.PI / lines.length) > s.me.r + F.throws.radiusPx, `${kind}: room between two of ${lines.length}`);
+    }
+  }
+});
+
+test('CAVE-30 every slam can be walked out of, in every hall', () => {
+  for (const level of [5, 10, 20]) { const w = slamToSpare(DATA, { every: 32, off: 11, level }); assert.ok(w.spare >= 0.25, `${level} ${JSON.stringify(w)}`); }
+});
+
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
 const held = st => JSON.parse(st.getItem(DATA.save.key));
 
@@ -636,7 +676,8 @@ test('CAVE-23 a trip is kept as each level begins, goes on just as it was, and a
   const first = createCave(DATA, { seed: 3, level: 11, start: true }); assert.equal(resumeTrip(DATA, tripOf(first)).chest.t, first.chest.t, 'with the near chest too');
   const good = tripOf(first); assert.deepEqual(cleanTrip(DATA, JSON.parse(JSON.stringify(good))), good);
   // One kept by 0.8.1 goes on, with a fresh bag.
-  const { arm, ore, bombs, food, ...old } = good; assert.deepEqual(cleanTrip(DATA, { ...old, v: 1 }), { ...good, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0 });
+  const { arm, ore, bombs, food, bosses, ...old } = good; assert.deepEqual(cleanTrip(DATA, { ...old, v: 1 }), { ...good, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, bosses: 0 });
+  assert.deepEqual(cleanTrip(DATA, { ...old, arm, ore, bombs, food, v: 2 }), { ...good, bosses: 0 }); // and one kept by 0.8.2 (CAVE-30)
   for (const bad of [{ ...good, arm: 'toString' }, { ...good, bombs: 99 }, { ...good, food: -1 }, null, 7, {}, { ...good, v: 0 }, { ...good, level: 26 }, { ...good, gun: 'toString' }, { ...good, hp: 0 }, { ...good, hp: 1e6 }, { ...good, sword: 9 }, { ...good, gear: { boots: 9 } }, { ...good, gold: 'a' }, { ...good, seed: -1 }]) assert.equal(cleanTrip(DATA, bad), null);
   assert.deepEqual(cleanCave(DATA, { best: 'x', trip: 3 }), { best: 0, treasures: 0 });
   assert.equal(loadSave(phone({ version: 3 }), DATA).cave, undefined, 'only once a trip has begun');

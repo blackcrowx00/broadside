@@ -4,8 +4,8 @@ import { blocked } from '../../web/engine/walk.js';
 
 const G = 2, NEAR = [[1, 0], [0, 1], [1, 1], [1, -1], [2, 1], [1, 2], [2, -1], [1, -2]].flatMap(([x, y]) => [[x, y], [-x, -y]]);
 // The least time to spare, in seconds, over boss places `every` pixels apart and every spot from touching it to the ring's edge.
-export function slamToSpare(data, { every = 16, seed = 1, off = every / 2 } = {}) {
-  const s = createCave(data, { seed, level: data.cave.levels }), F = data.cave.foes[data.cave.boss], R = s.me.r;
+export function slamToSpare(data, { every = 16, seed = 1, off = every / 2, level = data.cave.levels } = {}) {
+  const s = createCave(data, { seed, level }), F = data.cave.foes[data.cave.bosses[level]], R = s.me.r;
   const map = { ...s.map, block: s.map.block.slice() }; for (const o of s.things) map.block[o.t] = 0; // rocks can be smashed, walls can't
   const fits = (x, y, r) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => !blocked(map, x + a, y + b));
   const W = F.slam.wallPx, clear = (x, y) => [-W, 0, W].every(a => [-W, 0, W].every(b => !blocked(map, x + a, y + b)));

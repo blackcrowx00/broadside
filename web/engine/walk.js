@@ -3,6 +3,7 @@
 //
 // A map is { w, h, px, block }: `block` has one number a tile, row by row; 0 can be walked on.
 
+export const WATER = 6; // a tile nobody walks on, but you see and shoot across it (CAVE-41)
 export const tileAt = (map, x, y) => {
   const tx = Math.floor(x / map.px), ty = Math.floor(y / map.px);
   return tx < 0 || ty < 0 || tx >= map.w || ty >= map.h ? -1 : ty * map.w + tx;
@@ -67,6 +68,6 @@ export function downhill(map, dist, x, y) {
 // Nothing solid on the straight line between two points.
 export function clearLine(map, x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 4);
-  for (let i = 1; i < n; i++) if (blocked(map, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (blocked(map, x, y) && map.block[tileAt(map, x, y)] !== WATER) return false; }
   return true;
 }

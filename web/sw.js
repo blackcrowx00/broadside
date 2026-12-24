@@ -62,6 +62,7 @@ const FILES = [
   'engine/cavebot.js',
   'engine/cavegen.js',
   'engine/cavepuzzle.js',
+  'engine/cavesites.js',
   'engine/cavespots.js',
   'engine/cavetrip.js',
   'engine/davy.js',

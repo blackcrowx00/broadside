@@ -110,6 +110,16 @@ export const cave = {
   },
   // CAVE-39: a barred door with a vault behind it. `rooms` are the vault's sizes in tiles, the biggest that fits first. `slide` is how many tiles a stone is from its plate.
   puzzle: { from: 2, pct: 75, rooms: [[3, 2], [3, 1], [1, 2]], kinds: ['levers', 'stones'], signs: ['sun', 'moon', 'star'], stones: 2, slide: [2, 3], pushSec: 0.3, backSec: 6, gems: 1, coins: 3 },
+  // CAVE-40 to CAVE-42: levels that are a place of their own.
+  sites: {
+    pct: 65, reachPx: 21, isleGems: 2,
+    kinds: {
+      wreck: { from: 6, say: 'A wrecked ship! How did it get down here?', foeMix: { skeleton: 36, ghost: 18, caveCrab: 24, bat: 22 }, smashMix: { rock: 0, crate: 70, pot: 30 }, goldTimes: 1.5 },
+      lake: { from: 2, say: 'A lake! Something shines on the island.' },
+      mine: { from: 2, say: 'An old mine. Does the cart still run?' },
+    },
+    cart: { speedPxPerSec: 190, widePx: 12, damage: 40, coins: 6 },
+  },
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },

@@ -519,6 +519,7 @@ const LOOKS = {
   crypt: { floor: ['M', 'n', 'N'], wall: ['O', 'm', 'M', 'n'], top: ['O', 'm'] },
   crystal: { floor: ['4', '5', '6'], wall: ['O', '1', '2', '3'], top: ['O', '1'] },
   ember: { floor: ['O', 'd', 'w'], wall: ['O', 'r', 'd', 'w'], top: ['O', 'r'] },
+  hull: { floor: ['w', 'W', 'h'], wall: ['O', 'd', 'w', 'W'], top: ['O', 'd'] }, // inside a wreck (CAVE-40)
 };
 const noise = seed => { let s = seed; return () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) / 16777216; }; };
 export function caveTiles(look) {
@@ -526,7 +527,11 @@ export function caveTiles(look) {
   out.floor = [1, 2, 3, 4].map(k => {
     const r = noise(k * 77 + look.length), g = grid(16, 16, mid);
     if (look === 'sand') { for (let i = 0; i < 3 + k; i++) { const x = r() * 14 | 0, y = r() * 15 | 0; g[y][x] = lo; g[y][x + 1] = r() < 0.5 ? lo : hi; } if (k === 4) paste(g, G('.i.i.\niiiii\n.iii.\n..i..'), 5, 6); }
-    else if (look === 'crypt') { // flagstones
+    else if (look === 'hull') { // planks along the ship, with nails; one with a hole patched
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (y % 4 === 3) g[y][x] = lo;
+      for (let y = 0; y < 4; y++) { const x = (y * 7 + k * 5) % 16; for (let i = 0; i < 3; i++) g[y * 4 + i][x] = lo; g[y * 4 + 1][(x + 2) % 16] = 'd'; }
+      if (k === 4) { box(g, 4, 4, 12, 7, 'h'); box(g, 4, 8, 12, 11, 'h'); for (const [x, y] of [[4, 4], [11, 4], [4, 10], [11, 10]]) g[y][x] = 'd'; }
+    } else if (look === 'crypt') { // flagstones
       for (let i = 0; i < 16; i++) { g[15][i] = lo; g[7][i] = lo; if (i < 7) g[i][(k * 5) % 13 + 1] = lo; else if (i > 7) g[i][(k * 5 + 7) % 13 + 1] = lo; }
       for (let i = 0; i < 4; i++) g[r() * 15 | 0][r() * 16 | 0] = hi;
       if (k === 4) for (const [x, y] of [[3, 2], [4, 3], [4, 4], [5, 5]]) g[y][x] = 'm';
@@ -542,6 +547,12 @@ export function caveTiles(look) {
   });
   out.face = [1, 2].map(k => { // stones, lit at the top, dark at the foot
     const g = grid(16, 16, W[1]);
+    if (look === 'hull') { // the ship's side: long planks, and a round window now and then
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) g[y][x] = y % 5 === 4 ? W[0] : y % 5 === 0 ? W[3] : W[2];
+      for (let x = 0; x < 16; x++) g[15][x] = W[0];
+      if (k === 2) paste(g, G('.yYy.\ny123y\nY133Y\ny113y\n.yYy.'), 5, 5);
+      return rows(g);
+    }
     for (let row = 0; row < 4; row++) for (let n = -1; n < 3; n++) {
       const x0 = n * 8 + (row + k) % 2 * 4, y0 = row * 4;
       for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) if (x0 + x >= 0 && x0 + x < 16) g[y0 + y][x0 + x] = W[row === 3 ? (y ? 1 : 2) : y === 0 ? 3 : 2];
@@ -656,3 +667,17 @@ export const lever = () => Object.values(SIGNS).flatMap(t => [false, true].map(d
   const kx = down ? 12 : 2; box(g, kx, 6, kx + 2, 8, down ? 'V' : 'R'); g[6][kx] = down ? 'E' : 'q';
   box(g, 4, 0, 11, 7, 'd'); paste(g, G(t), 5, 1);
   return rows(outline(pad(g, 17, 23, 1, 1))); }));
+// The lake, its raft, and the mine's rails and cart (CAVE-41, CAVE-42).
+export const water = () => [0, 1, 2, 3].map(k => { const g = grid(16, 16, '1'); for (let i = 0; i < 4; i++) { const x = (i * 5 + k * 2) % 12, y = 2 + i * 4 + (k + i) % 2; for (let n = 0; n < 4; n++) g[y][x + n] = '2'; if (i === k) { g[y][x + 1] = '3'; g[y][x + 2] = '3'; } } return rows(g); });
+export const shore = () => { const g = grid(16, 16); box(g, 0, 0, 16, 2, 'O'); for (let x = 0; x < 16; x++) if (x % 5 !== 2) g[2 + (x % 7 === 3 ? 1 : 0)][x] = '3'; return [rows(g)]; };
+export const raft = () => { const g = grid(24, 20); for (let i = 0; i < 5; i++) { box(g, 1 + i % 2, 1 + i * 3, 22 + i % 2, 4 + i * 3, 'W'); box(g, 1 + i % 2, 1 + i * 3, 22 + i % 2, 2 + i * 3, 'h'); box(g, 1 + i % 2, 3 + i * 3, 22 + i % 2, 4 + i * 3, 'w'); } box(g, 5, 1, 7, 16, 'i'); box(g, 17, 1, 19, 16, 'i'); return [rows(outline(pad(g, 26, 22, 1, 1)))]; };
+export const rails = () => { const N = 1, S = 2, E = 4, W = 8; return [E | W, N | S, N | E, N | W, S | E, S | W].map(to => { const g = grid(16, 16), v = to & (N | S), h = to & (E | W);
+  const tie = (x, y, a, b) => box(g, x, y, x + a, y + b, 'w');
+  if (h === (E | W)) for (const x of [1, 6, 11]) tie(x, 2, 3, 12); else if (v === (N | S)) for (const y of [1, 6, 11]) tie(2, y, 12, 3);
+  else { if (to & N) tie(2, 1, 12, 3); else tie(2, 12, 12, 3); if (to & E) tie(12, 2, 3, 12); else tie(1, 2, 3, 12); tie(6, 6, 4, 4); }
+  const line = (x0, y0, x1, y1) => { box(g, x0, y0, x1, y1, 'n'); };
+  if (h === (E | W)) { line(0, 4, 16, 5); line(0, 11, 16, 12); } else if (v === (N | S)) { line(4, 0, 5, 16); line(11, 0, 12, 16); }
+  else { const up = to & N, right = to & E, y = up ? [0, 12] : [4, 16], far = up ? 11 : 4, near = up ? 4 : 11, left = right ? 4 : 11, inner = right ? 11 : 4;
+    line(left, up ? 0 : far, left + 1, up ? far + 1 : 16); line(right ? left : 0, far, right ? 16 : left + 1, far + 1); line(inner, up ? 0 : near, inner + 1, up ? near + 1 : 16); line(right ? inner : 0, near, right ? 16 : inner + 1, near + 1); }
+  return rows(g); }); };
+export const cart = () => [20, 16].map(w => { const g = grid(20, 16), x = (20 - w) / 2; box(g, x + 1, 2, x + w - 1, 11, 'M'); box(g, x, 1, x + w, 3, 'n'); box(g, x + 1, 1, x + w - 1, 2, 'N'); box(g, x + 1, 9, x + w - 1, 11, 'm'); for (const k of [x + 3, x + w - 5]) { box(g, k, 4, k + 2, 8, 'm'); box(g, k, 11, k + 3, 14, 'O'); g[12][k + 1] = 'n'; } return rows(outline(pad(g, 22, 18, 1, 1))); });

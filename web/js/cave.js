@@ -6,7 +6,7 @@ import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/ca
 // CAVE-17, CAVE-35: how far you see on a dark level, in pixels: clear up to the first, nothing past the second. Null anywhere else.
 export const sightPx = (data, special) => (special === 'dark' ? data.cave.special.dark.seePx.map(v => v + data.cave.parrot.seeMorePx) : null);
 
-export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer' };
+export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer', raft: 'Take the raft', shore: 'Step ashore', cart: 'Ride the cart' };
 export const leverWords = o => `Pull the ${o.sign} lever`; // CAVE-39
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
 export const prizeWords = (data, s, prize = s.chest.prize) => ({
@@ -19,7 +19,7 @@ export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter((
 
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
-  const extra = s.special ? data.cave.special[s.special].say : ''; // CAVE-17
+  const extra = s.special ? data.cave.special[s.special].say : s.site ? data.cave.sites.kinds[s.site].say : ''; // CAVE-17
   const boss = data.cave.foes[bossAt(data.cave, s.level)]?.name; // CAVE-19, CAVE-30
   if (boss && s.level !== data.cave.levels && (e.k === 'arrive' || e.k === 'fell')) return `${e.k === 'fell' ? 'You fell to level' : 'Level'} ${s.level}. ${boss} guards the way down.`;
   if (e.k === 'arrive' && extra) return `Level ${s.level}. ${extra}`;

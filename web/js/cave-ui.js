@@ -14,7 +14,7 @@ import { startLevels, tripOf, resumeTrip, cleanCave, daySeed } from '../engine/c
 
 const SAY_SEC = 2.6;
 
-export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave }) {
+export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave, hear = () => {} }) {
   const $ = id => document.getElementById(id), clock = createClock(data.sim.tickHz);
   let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, bomb = false, bite = false, sayLeft = 0, from = 1, test = false;
   const mine = () => cleanCave(data, getSave().cave), today = () => dayOf(new Date());
@@ -186,6 +186,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
         hud();
         if (s.mode === 'over') end();
       }
+      hear(s); // SND-1: before the drawing empties the events
       draw(s, mode === 'cave' ? dt : 0);
       return true;
     },

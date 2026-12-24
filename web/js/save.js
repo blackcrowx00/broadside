@@ -222,6 +222,16 @@ export function playtestStorage(real, data) {
 }
 
 // The browser's storage, or null if it is switched off.
+// SND-3: what is on, for this phone only: a key of its own, so it never moves with the progress (CODE-1) and playtest
+// mode's copy (TEST-4) doesn't touch it. Both are on until switched off.
+export function loadSoundPrefs(storage, data) {
+  let v = null;
+  try { v = JSON.parse(storage.getItem(data.sound.key)); } catch { /* none, or no storage */ }
+  return { fx: plain(v).fx !== false, music: plain(v).music !== false };
+}
+export function saveSoundPrefs(storage, data, prefs) {
+  try { storage.setItem(data.sound.key, JSON.stringify({ fx: !!prefs.fx, music: !!prefs.music })); } catch { /* storage is off or full */ }
+}
 export function browserStorage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }

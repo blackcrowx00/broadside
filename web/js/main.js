@@ -28,7 +28,7 @@ import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
-import { browserStorage, playtestStorage, loadSave, isOldSave } from './save.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
 import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
@@ -52,6 +52,7 @@ import { createCaveUI } from './cave-ui.js';
 import { createMuseumUI } from './museum.js';
 import { createIslandUI } from './island-ui.js';
 import { createFullscreenUI } from './fullscreen.js';
+import { createSound, wireSound } from './sound.js';
 import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
@@ -83,6 +84,9 @@ const clock = createClock(HZ);
 const renderer = createRenderer($('game'), DATA);
 const storage = playtestStorage(browserStorage(), DATA); // the phone's, or a copy in memory (TEST-4)
 let save = loadSave(storage, DATA);
+// Sound and music (SND rules): it only listens.
+const sound = createSound({ data: DATA, prefs: loadSoundPrefs(browserStorage(), DATA), keep: p => saveSoundPrefs(browserStorage(), DATA, p) });
+wireSound(sound);
 let sim = newRun(opts.leg);
 
 function newRun(leg) {
@@ -307,7 +311,7 @@ function castOff() {
 }
 // The tavern's screens (TAV, HT and WHL rules).
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const tavernUI = createTavernUI({ data: DATA, getSim: () => sim, flow, focusFirst, reducedMotion: () => calm.matches });
+const tavernUI = createTavernUI({ data: DATA, getSim: () => sim, flow, focusFirst, reducedMotion: () => calm.matches, hear: sound.play });
 $('tavern').addEventListener('click', () => tavernUI.open());
 $('shipwright').addEventListener('click', openShop);
 $('castoff').addEventListener('click', castOff);
@@ -390,7 +394,7 @@ createPlaytestUI({ flow, apply(p, was) {
 createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); } });
 
 // The cave, on foot (CAVE rules).
-const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, getSave: () => save, setSave: s => { save = s; showBank(); } });
+const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, hear: sound.cave, getSave: () => save, setSave: s => { save = s; showBank(); } });
 const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
 // The start island (ISLE rules): each place opens the screen the title's buttons do.
 const museumUI = createMuseumUI({ data: DATA, flow, getSave: () => save }); // CAVE-36
@@ -493,7 +497,7 @@ function hud() {
 
 const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'museum', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
-window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
+window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
 const readInput = s => (opts.auto ? botInput(s) : input.read());
 
@@ -526,6 +530,8 @@ function frame(now) {
   if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
   tavernUI.frame(dt);
   const t1 = performance.now();
+  sound.sea(sim); // before the renderer empties the events
+  sound.frame({ mode: flow.mode, before: flow.before, sim, cave: caveUI.cave, money: flow.mode === 'shop' ? sim.ship.gold : save.doubloons });
   if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
   renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
   drawPad($('pad'), input.pad);

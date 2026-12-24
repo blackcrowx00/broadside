@@ -1,0 +1,136 @@
+// Plays the sounds and the music (SND rules). It only listens to the simulation's events and never changes it.
+// Nothing here may stop the game: with no sound in the browser, or none allowed yet, it does nothing.
+import { EV } from '../engine/sim.js';
+import { makeFx, startTune } from './synth.js';
+
+const NAMES = Object.fromEntries(Object.entries(EV).map(([name, n]) => [n, name]));
+
+// SND-4: which tune belongs to where the player is; '' is silence.
+export function tuneFor(mode, before, sim, cave) {
+  if (mode === 'rotate') mode = before || 'title';
+  if (mode === 'over' || mode === 'caveOver' || mode === 'quitting') return ''; // SND-8: the last notes are the win or the loss
+  if (['play', 'paused', 'levelUp', 'chest'].includes(mode)) return sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
+  if (['cave', 'caveAsk', 'caveDeal', 'cavePaused'].includes(mode)) return cave && cave.foes.some(f => f.awake && cave.data.cave.foes[f.kind].boss) ? 'boss' : 'cave';
+  return 'harbour';
+}
+export const isQuiet = mode => ['paused', 'cavePaused', 'levelUp', 'chest', 'caveAsk', 'caveDeal', 'rotate'].includes(mode); // SND-6
+
+// SND-5: may this sound start now? `last` holds when each one last did, `playing` how many are going.
+export function mayPlay(sound, last, playing, name, now) {
+  const f = sound.fx[name];
+  if (!f || now - (last[name] ?? -Infinity) < f.gapSec) return false;
+  return !!f.top || playing < sound.mostAtOnce;
+}
+// SND-7: how loud something `px` away in the cave is, of 1.
+export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px) / (sound.farPx - sound.nearPx)));
+
+export function createSound({ data, prefs, keep = () => {}, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
+  const S = data.sound, made = {}, tunes = {}, last = {};
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0;
+
+  // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
+  // game is opened again: the picture and the menus never wait for it.
+  const safe = fn => (...a) => {
+    if (broken) return false;
+    try { return fn(...a); } catch { broken = true; on = null; onName = ''; try { ctx.suspend().catch(() => {}); } catch { /* it never opened */ } return false; }
+  };
+  const wanted = () => prefs.fx || prefs.music;
+  // SND-2: a phone allows sound only after a touch, and again after a call or another app had it.
+  function wake() {
+    if (broken || !Context || !wanted() || (globalThis.document && document.hidden)) return;
+    try {
+      if (!ctx) {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* older Safari */ }
+        ctx = new Context();
+        const squash = ctx.createDynamicsCompressor();
+        squash.connect(ctx.destination);
+        [fxOut, musicOut] = [S.fxVol, 0].map(v => { const g = ctx.createGain(); g.gain.value = v; g.connect(squash); return g; });
+      }
+      if (ctx.state !== 'running') Promise.resolve(ctx.resume()).catch(() => {});
+    } catch { ctx = null; Context = null; }
+  }
+  const sleep = () => { try { if (ctx) Promise.resolve(ctx.suspend()).catch(() => {}); } catch { /* it was closed */ } };
+  const ready = () => !!ctx && ctx.state === 'running';
+  function buffer(samples) { const b = ctx.createBuffer(1, samples.length, S.rate); b.getChannelData(0).set(samples); return b; }
+
+  function play(name, vol = 1) {
+    if (!name || !prefs.fx || vol <= 0 || !ready() || !mayPlay(S, last, playing, name, ctx.currentTime)) return false;
+    last[name] = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = made[name] ||= buffer(makeFx(S, name));
+    if (vol < 1) { const g = ctx.createGain(); g.gain.value = vol; src.connect(g); g.connect(fxOut); } else src.connect(fxOut);
+    src.start();
+    playing++; src.onended = () => { playing--; }; // counted once it really plays
+    return true;
+  }
+  // Before the renderer empties them: this frame's events, each sound once.
+  function sea(sim) {
+    const ev = sim.ev;
+    if (!prefs.fx || !ready()) return;
+    for (let i = 0; i < ev.n; i++) play(S.sea[NAMES[ev.type[i]]]);
+  }
+  function cave(s) {
+    if (s !== trip) { trip = s; gold = s.gold; }
+    for (const e of s.ev) if (e.k !== 'got' || e.kind !== 'gold') play(S.cave[e.k], nearness(S, Math.hypot(e.x - s.me.x, e.y - s.me.y)));
+    if (s.gold > gold) play('coin');
+    gold = s.gold;
+  }
+
+  function stopTune(sec) {
+    if (!on) return;
+    const { src, g } = on, t = ctx.currentTime;
+    g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + sec);
+    src.stop(t + sec);
+    on = null; onName = ''; clearAt = t + sec;
+  }
+  // SND-4, SND-9: the right tune, made a little each frame the first time it is wanted.
+  function music(want) {
+    if (want !== onName) stopTune(S.fadeSec);
+    if (!want || onName === want || ctx.currentTime < clearAt) return; // the last one fades out first
+    if (!tunes[want]) {
+      if (!job || job.name !== want) job = startTune(S, want);
+      const out = job.work(S.sliceMs);
+      if (!out) return;
+      tunes[want] = buffer(out); job = null;
+    }
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = tunes[want]; src.loop = true;
+    src.connect(g); g.connect(musicOut);
+    src.start();
+    on = { src, g }; onName = want;
+  }
+  // Once a frame. `money`: what the open screen spends from.
+  function frame({ mode: m, before, sim, cave: c, money }) {
+    if (m !== mode) {
+      if (m === 'over' && mode !== 'rotate') play(sim.ending === 'victory' ? 'win' : 'lose'); // SND-8
+      if (m === 'caveOver' && mode !== 'rotate') play(c.ending === 'out' ? 'win' : 'lose');
+      mode = m; purse = null;
+    }
+    if (S.spendIn.includes(m)) { if (purse !== null && money !== purse) play(money < purse ? 'buy' : 'coin'); purse = money; }
+    if (!ready()) return;
+    music(prefs.music ? tuneFor(m, before, sim, c) : '');
+    const v = S.musicVol * (isQuiet(m) ? S.quietTimes : 1);
+    if (musicOut.want !== v) { musicOut.want = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, S.fadeSec / 4); }
+  }
+  function toggle(which) { // SND-3
+    prefs[which] = !prefs[which];
+    keep(prefs);
+    safe(() => {
+      if (!prefs.music) stopTune(0); // at once, or its end would be heard when sound comes back
+      if (wanted()) wake(); else sleep();
+      if (which === 'fx') play('tap');
+    })();
+  }
+  return { wake, sleep, play: safe(play), sea: safe(sea), cave: safe(cave), frame: safe(frame), toggle, prefs, get now() { return { state: ctx ? ctx.state : '', tune: onName, playing, last }; } };
+}
+
+// The buttons (SND-3), the taps, and the phone's own rules (SND-2).
+export function wireSound(sound) {
+  const btns = [...document.querySelectorAll('[data-snd]')], words = { fx: 'Sound', music: 'Music' };
+  const label = () => { for (const b of btns) { const v = sound.prefs[b.dataset.snd]; b.textContent = `${words[b.dataset.snd]}: ${v ? 'on' : 'off'}`; b.setAttribute('aria-pressed', String(v)); } };
+  for (const b of btns) b.addEventListener('click', () => { sound.toggle(b.dataset.snd); label(); });
+  label();
+  for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, sound.wake, { capture: true, passive: true });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.dataset.snd) sound.play('tap'); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sound.sleep(); else sound.wake(); });
+}

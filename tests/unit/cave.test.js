@@ -770,7 +770,7 @@ test('CAVE-38 the cave of the day: the same for everyone, new each day, always f
 });
 
 // Real levels with a puzzle of this kind, foes and spikes gone so nothing gets in the way.
-const riddles = (kind, n) => { const out = []; for (let seed = 1; out.length < n; seed++) for (let level = 1; level <= 30 && out.length < n; level++) { if (puzzleOn(C, seed, level, l => specialOf(C, seed, l)) !== kind) continue; const s = createCave(DATA, { seed, level, god: true }); if (s.puzzle?.kind !== kind) continue; s.foes = []; s.traps = []; s.me.swingAt = 1e9; s.bird.ready = 1e9; out.push(s); } return out; };
+const riddles = (kind, n) => { const out = []; for (let seed = 1; seed <= 400 && out.length < n; seed++) for (let level = 1; level <= 30 && out.length < n; level++) { if (puzzleOn(C, seed, level, l => specialOf(C, seed, l)) !== kind) continue; const s = createCave(DATA, { seed, level, god: true }); if (s.puzzle?.kind !== kind) continue; s.foes = []; s.traps = []; s.me.swingAt = 1e9; s.bird.ready = 1e9; out.push(s); } assert.equal(out.length, n, `enough levels with ${kind}`); return out; };
 const stand = (s, t) => { [s.me.x, s.me.y] = middle(s.map, t); };
 const ahead = (s, o) => { const f = o.plate - o.home, w = s.map.w; return Math.abs(f) >= w ? [Math.sign(f) * w, { mx: 0, my: Math.sign(f) }] : [Math.sign(f), { mx: Math.sign(f), my: 0 }]; };
 const walkable = s => steps(s.map, s.up, t => s.map.block[t] === 0 || s.map.block[t] === THING);
@@ -806,7 +806,7 @@ test('CAVE-39 levers: the right order opens the door, a wrong one starts over, a
 // What an open vault holds: a prize from the chests, gems and gold, all of it in reach.
 function vault(s) {
   const P = s.puzzle, inside = s.drops.filter(o => P.door.room.includes(tileAt(s.map, o.x, o.y))), n = k => inside.filter(o => o.kind === k).length, d = walkable(s);
-  assert.deepEqual([n('gift'), n('gem'), n('gold')], [1, C.puzzle.gems, C.puzzle.coins]); assert.ok(P.door.room.every(t => d[t] >= 0)); s.bird.ready = 0; const gift = inside.find(o => o.kind === 'gift'); go(s, 60); if (Math.hypot(gift.x - s.me.x, gift.y - s.me.y) > C.pickupPx) assert.ok(s.drops.includes(gift), 'the parrot leaves the prize');
+  assert.deepEqual([n('gift'), n('gem'), n('gold')], [1, C.puzzle.gems, C.puzzle.coins]); assert.ok(P.door.room.every(t => d[t] >= 0)); const gift = inside.find(o => o.kind === 'gift'); s.drops = [gift]; const from = walkable(s)[P.door.t], [far] = [...s.map.block.keys()].filter(t => s.map.block[t] === 0 && t !== s.up && Math.abs(Math.hypot(middle(s.map, t)[0] - gift.x, middle(s.map, t)[1] - gift.y) - C.pickupPx * 2.5) < 14); assert.ok(from >= 0 && far >= 0); stand(s, far); s.bird.ready = 0; go(s, HZ * 6); assert.ok(s.drops.includes(gift) && Math.hypot(gift.x - s.me.x, gift.y - s.me.y) > C.pickupPx, 'the parrot leaves the prize');
   const was = JSON.stringify([s.gear, s.me.maxHp]); s.drops = [gift]; [s.me.x, s.me.y] = [gift.x, gift.y]; go(s, 20); assert.ok(!s.drops.includes(gift) && JSON.stringify([s.gear, s.me.maxHp]) !== was); assert.ok(caveSays(DATA, s, s.ev.find(e => e.k === 'gift')).length > 5);
 }
 
@@ -821,6 +821,11 @@ test('CAVE-39 stones: lean on one to push it a tile at a time, onto its plate it
     }
     vault(s);
   }
+  // It won't go onto anything that stays put.
+  { const [s] = riddles('stones', 1), o = s.puzzle.stones[0], [e, push] = ahead(s, o), t = o.home + e, try1 = (set, what) => { const undo = set(); stand(s, o.home - e); go(s, HZ, push); assert.equal(o.t, o.home, `not onto ${what}`); undo(); };
+    const field = (k, v) => () => { const was = s[k]; s[k] = v; return () => { s[k] = was; }; };
+    try1(field('up', t), 'the ladder'); try1(field('chest', { t, open: true }), 'the chest'); try1(field('way', { t, falls: 0 }), 'the way down'); try1(field('traps', [{ t, phase: 0 }]), 'spikes'); try1(field('relic', { t, id: 'relicFrog' }), 'a relic'); try1(field('arm0', { t, kind: 'axe' }), 'a weapon'); try1(field('spot', { t, kind: 'trader', wares: [], met: true }), 'the trader'); try1(field('spot', { t, kind: 'shrine', deal: 'greed', met: true }), 'a shrine');
+    stand(s, o.home - e); go(s, HZ, push); assert.notEqual(o.t, o.home, 'and with nothing there it goes'); }
   // It never lands on anything, nor on you as it slides home.
   const [s] = riddles('stones', 1), o = s.puzzle.stones[0], [e, push] = ahead(s, o), [x, y] = middle(s.map, o.home + e), f = foe(s, 'golem', x, y, { ready: 1e9, left: 1e9, awake: true, hp: 999 }); s.me.swingAt = 1e9;
   stand(s, o.t - e); for (let i = 0; i < 30; i++) { [f.x, f.y] = [x, y]; go(s, 1, push); } assert.equal(o.t, o.home, 'a foe is in the way'); s.foes = []; for (let i = 0; i < HZ && o.t === o.home; i++) go(s, 1, push); stand(s, o.home); go(s, HZ * 8); assert.notEqual(o.t, o.home); stand(s, o.home - e); go(s, 2); assert.equal(o.t, o.home);

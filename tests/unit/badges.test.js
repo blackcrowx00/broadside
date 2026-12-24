@@ -120,7 +120,8 @@ const XP = L => DATA.captain.levels.slice(0, L).reduce((sum, _, k) => sum + cost
 test('CPT-9 data check: every prize look is opened by just one captain level, is named and drawn on every ship', () => {
   const all = Object.entries(B.prizes).flatMap(([kind, ids]) => Object.keys(ids).filter(id => id !== 'plain').map(id => `${kind}:${id}`));
   assert.deepEqual(DATA.captain.levels.flatMap(l => l.looks || []).sort(), all.sort());
-  assert.deepEqual(['flag:anchor', 'bow:mermaid', 'pattern:stars', 'flag:admiral', 'pattern:gold'].map(k => lookOpensAt(DATA, ...k.split(':'))), [4, 13, 15, 17, 19]);
+  assert.deepEqual(['flag:anchor', 'bow:mermaid', 'pattern:stars', 'flag:admiral', 'pattern:gold', 'flag:legend'].map(k => lookOpensAt(DATA, ...k.split(':'))), [4, 13, 15, 17, 19, 20]);
+  const size = id => FLAGS[id].w * FLAGS[id].h; assert.ok(Object.keys(FLAGS).every(id => id === 'legend' || !FLAGS[id].w || size(id) < size('legend')), 'the legend\'s is the largest flag');
   for (const id of Object.keys(B.prizes.flag)) assert.ok(FLAGS[id]);
   for (const id of Object.keys(B.prizes.pattern)) assert.ok(PATTERNS[id] || id === 'gold');
   for (const hull of HULLS) for (const id of ['mermaid', 'serpent', 'swan']) {
@@ -137,7 +138,7 @@ test('CPT-9 CPT-5 a prize goes on at its level and not before, whatever was sail
   changeShips(st, DATA, 'pattern', 'stars'); changeShips(st, DATA, 'flag', 'anchor');
   assert.deepEqual(loadSave(st, DATA).paint, { ...DATA.look.paint, flag: 'anchor', pattern: 'stars', bow: 'mermaid' });
   const off = changeShips(st, DATA, 'bow', 'plain'); assert.equal(shipsMessage(DATA, 'bow', 'plain', off), 'A bare bow. Saved.'); assert.ok(!('bow' in loadSave(st, DATA).paint));
-  for (const [L, kind, id] of [[4, 'flag', 'anchor'], [13, 'bow', 'swan'], [15, 'pattern', 'chevrons'], [17, 'flag', 'admiral'], [19, 'pattern', 'gold']]) {
+  for (const [L, kind, id] of [[4, 'flag', 'anchor'], [13, 'bow', 'swan'], [15, 'pattern', 'chevrons'], [17, 'flag', 'admiral'], [19, 'pattern', 'gold'], [20, 'flag', 'legend']]) {
     assert.equal(setBadgeLook(DATA, atLevel(L - 1), kind, id).error, 'locked'); assert.equal(setBadgeLook(DATA, atLevel(L), kind, id).error, undefined);
   }
   assert.equal(setBadgeLook(DATA, atLevel(20), 'bow', 'whale').error, 'unknown');

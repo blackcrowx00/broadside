@@ -909,6 +909,20 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 - **SND-9** Sounds and tunes are made on the phone the first time they are needed. A tune is made a little each frame (`sound.sliceMs`), so nothing stutters.
 - **SND-10** Sound only listens. The same run plays out the same with it on or off. The game goes on if the browser has no sound or its sound fails; after a failure it stays silent until the game is opened again.
 
+## Movement that is only drawn (0.9.2)
+
+Asked for by the owner on 2026-12-24. The numbers are looks, not rules, and live in `web/js/motion.js`.
+
+- **ANIM-1** The ship leaves a wake: two lines of foam that spread, break up and are gone in about a second. A ship at rest leaves none, and a jump to another place (a whirlpool, a new leg) draws no line across the sea.
+- **ANIM-2** A shot pushes the ship back a pixel or two for a moment. Fast guns don't shake it: at most one push in 0.4 seconds.
+- **ANIM-3** A foe that is hit flinches away from the ship. Bosses don't.
+- **ANIM-4** Picking up shows: a glint for a gem, a doubloon or a heart that goes up from the ship, and a gold ring for a new level.
+- **ANIM-5** A sunk boss, at a whirlpool or Fort Barnacle, breaks up in blasts and goes down.
+- **ANIM-6** When the ship sinks or the fort falls you see it for 1.6 seconds before the results. Everything is banked and saved before that moment, so closing the game in it loses nothing. Quitting goes straight to the results.
+- **ANIM-7** In the caves a beaten foe is thrown through the air, a chest throws gold, feet kick up dust, and a hit or a blast shakes the view a little.
+- **ANIM-8** With "Reduce Motion" on in the phone's settings there is no shaking, no push, no flinch and no wait before the results.
+- **ANIM-9** It is only drawn. The same run plays out the same with or without it.
+
 ## Captain levels
 
 One level for the player, kept between runs (the owner's idea and go-ahead, 2026-12-23).
@@ -916,8 +930,8 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **CPT-1** Every finished run earns captain XP, won, lost or quit: `captain.xpPerMinute` (10) for each full minute at sea, `captain.xpPerLeg` (50) for each leg finished, `captain.xpPerWhirl` (50) for each whirlpool boss sunk and `captain.xpForWin` (200) for sinking Fort Barnacle. A leg is finished when the ship reaches port. A test run earns none.
 - **CPT-2** Everyone starts at level 1. Level 2 costs `captain.firstCost` (100) XP, level 3 `captain.costBase` (230), and each one after that `captain.costStep` (30) more than the last.
 - **CPT-3** Each of the 20 levels has its own rank, from Castaway to Pirate Legend.
-- **CPT-4** Each level opens something, listed in `captain.levels`; the top one is a rank only, since the caves moved to level 10. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain and the wild seas (WILD-1) stay away until theirs. Levels never make a ship stronger by themselves.
-- **CPT-9** Five levels open looks (`looks` in `captain.levels`, names in `badges.prizes`): the Anchor flag (4), three figureheads (13: a mermaid, a serpent, a swan), three sail patterns (15: stars, chevrons, lines), the larger Admiral's flag (17) and golden sails (19). They go on any ship and come off again, free, in the "Captain's prizes" row on the Ships screen; one not open yet shows its level and can't be put on. Looks only, never power. A figurehead keeps its own colours; while the Iron Figurehead is aboard, its gilded one (LOOK-1) stands in its place. Golden sails cover any sail colour and are worn instead of a pattern. The save's `paint` holds `bow` only while one is on (as BDG-5).
+- **CPT-4** Each level opens something, listed in `captain.levels`. A ship can't be bought, sailed or levelled up before its level, and a Shipyard upgrade or a fitting can't be bought. The Bounty Captain and the wild seas (WILD-1) stay away until theirs. Levels never make a ship stronger by themselves.
+- **CPT-9** Six levels open looks (`looks` in `captain.levels`, names in `badges.prizes`): the Anchor flag (4), three figureheads (13: a mermaid, a serpent, a swan), three sail patterns (15: stars, chevrons, lines), the larger Admiral's flag (17), golden sails (19) and the Legend's flag (20), the largest: a gold skull and crown on black. They go on any ship and come off again, free, in the "Captain's prizes" row on the Ships screen; one not open yet shows its level and can't be put on. Looks only, never power. A figurehead keeps its own colours; while the Iron Figurehead is aboard, its gilded one (LOOK-1) stands in its place. Golden sails cover any sail colour and are worn instead of a pattern. The save's `paint` holds `bow` only while one is on (as BDG-5).
 - **CPT-5** A level whose prize isn't in the game yet says "Coming soon". Anyone past that level gets it when it arrives.
 - **CPT-6** Level 20 is the top. XP earned after that is still counted.
 - **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels, Shipyard ranks and fittings are gone, with nothing paid back. Its doubloons, paint and won runs (`bossWins`, HULL-14) stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.

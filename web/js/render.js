@@ -15,6 +15,7 @@ import { bountyIndex } from '../engine/bounty.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
+import { MOTION, createWake, kick, flinch, wreck, wantsCalm } from './motion.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
 import * as ENEMIES from '../art/sprites/enemies.js';
@@ -25,7 +26,7 @@ import * as ARMS from '../art/sprites/weapons.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15, GLINT: 16, RISE: 17, LEVEL: 18, WRECK: 19 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
 const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
@@ -33,6 +34,7 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   // a boarder's leap (seconds, height), and a flare's arc.
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
 const FORT_LOOKS = [BOSS.fortBarnacle, BOSS.fortBarnacle1, BOSS.fortBarnacle2]; // by stage (BOSS-19)
+const STILL = [0, 0];
 const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
 const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
 const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
@@ -126,6 +128,8 @@ export function createRenderer(canvas, data) {
   let scale = 1, bufW = 0, bufH = 0, time = 0, shake = 0;
   const fx = { n: 0, kind: new Uint8Array(FX_MAX), x: new Float32Array(FX_MAX), y: new Float32Array(FX_MAX), v: new Float32Array(FX_MAX), age: new Float32Array(FX_MAX) };
   let fxNext = 0, lastShipX = 0;
+  const wake = createWake(); // ANIM-1
+  let run = null, calm = false, kickAt = -1, kickTo = 0, pickAt = -1, endAge = 0; // ANIM-2, ANIM-4, ANIM-6
   const order = new Int32Array(data.limits.foes);
   let hurtFlash = 0, hpLeg = 0; // hpLeg: the leg's place in leg.hpMult, for the rocks' health bars
 
@@ -156,13 +160,15 @@ export function createRenderer(canvas, data) {
         const mx = ev.x[i] + Math.cos(a) * 8, my = ev.y[i] + Math.sin(a) * 8 - 4;
         pushFx(FX.FLASH, mx, my, dirIndex(a, 8));
         pushFx(FX.SMOKE, mx, my + 3, 0);
+        if (time - kickAt >= MOTION.kickGapSec) { kickAt = time; kickTo = a; } // ANIM-2
       } else if (t === EV.FOE_FIRE) {
         pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
       } else if (t === EV.HIT) pushFx(ev.k[i] ? FX.CRIT : FX.HIT, ev.x[i], ev.y[i] - 4); // GUN-18
       else if (t === EV.SINK || t === EV.STORM_SINK) {
         // pass 3: the foe goes under (facing the ship, as it was chasing it), with a splash
-        const k = ev.k[i];
-        if (sinkSprites[k]) pushFx(FX.SINK, ev.x[i], ev.y[i], (k + 1) * (ev.x[i] > lastShipX ? -1 : 1));
+        const k = ev.k[i], big = defs[k];
+        if ((big.boss && !big.whirl) || big.whirlHead) { if (big.whirl || !calm) pushFx(FX.WRECK, ev.x[i], ev.y[i], k); shake = 0.5; } // ANIM-5; the fort's fall ends the run, so ANIM-8 skips it
+        else if (sinkSprites[k]) pushFx(FX.SINK, ev.x[i], ev.y[i], (k + 1) * (ev.x[i] > lastShipX ? -1 : 1));
         else pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       else if (t === EV.CRATE_OPEN) pushFx(FX.CRATE, ev.x[i], ev.y[i]); // a crate breaks open (HEAL-5)
@@ -180,6 +186,10 @@ export function createRenderer(canvas, data) {
       else if (t === EV.WAVE) shake = Math.max(shake, 0.12);
       else if (t === EV.SLAM) { shake = Math.max(shake, 0.12); pushFx(FX.SPLASH, ev.x[i], ev.y[i]); }
       else if (t === EV.LOB) pushFx(FX.SMOKE, ev.x[i], ev.y[i], 0);
+      else if (t === EV.PICKUP) { if (time - pickAt >= MOTION.pickGapSec) { pickAt = time; pushFx(FX.GLINT, ev.x[i], ev.y[i] - 4, i); } } // ANIM-4
+      else if (t === EV.COIN) pushFx(FX.RISE, ev.x[i], ev.y[i] - 10, 0);
+      else if (t === EV.HEAL) pushFx(FX.RISE, ev.x[i], ev.y[i] - 10, 1);
+      else if (t === EV.LEVEL) pushFx(FX.LEVEL, ev.x[i], ev.y[i]);
     }
     ev.n = 0;
   }
@@ -195,17 +205,21 @@ export function createRenderer(canvas, data) {
   }
   const gemSprite = (p, i) => (p.val[i] >= data.gems.value.large ? PICKUPS.gemLarge : p.val[i] >= data.gems.value.medium ? PICKUPS.gemMedium : PICKUPS.gemSmall);
 
+  // In the moment after a run ends (ANIM-6) the ship goes down, or the beaten fort does.
   // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
   function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
+    if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); fx.n = fxNext = 0; shake = hurtFlash = endAge = 0; kickAt = pickAt = -1; } // the setting is read once a run (ANIM-8)
     dress(hull || s.hull, paint);
     const look = lookNow(s);
     time += frameDt;
+    if (s.mode === 'over') endAge = calm ? MOTION.endSec : endAge + frameDt; // ANIM-8: no moment, so the end is drawn as done
     sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
     bank = sea.bank;
     drainEvents(s);
     const p = s.ship;
     lastShipX = p.x; hpLeg = s.leg - 1;
     let camX = Math.round(p.x - bufW / 2), camY = Math.round(p.y - bufH / 2);
+    if (calm) shake = 0; // ANIM-8
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
     if (hurtFlash > 0) hurtFlash -= frameDt;
 
@@ -257,6 +271,13 @@ export function createRenderer(canvas, data) {
       if (fx.kind[i] !== FX.SINK) continue;
       const v = fx.v[i], spr = sinkSprites[Math.abs(v) - 1], fr = Math.floor(fx.age[i] * spr.fps);
       if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i], v < 0);
+    }
+    for (let i = 0; i < fx.n; i++) if (fx.kind[i] === FX.WRECK && fx.age[i] < MOTION.wreckSec) drawWreck(fx.x[i], fx.y[i], fx.v[i], fx.age[i]);
+    // ANIM-1: the wake, two lines of foam that spread and break up behind the ship.
+    if (!hull) {
+      wake.sail(p.x, p.y, time);
+      b.fillStyle = sea.foam;
+      wake.each(time, (x, y, u) => b.fillRect(Math.round(x), Math.round(y), u < 0.4 ? 2 : 1, u < 0.4 ? 2 : 1)); // whole colours only (RUN-11)
     }
     drawPool(s.gems, gemSprite, x0, y0, x1, y1, 0);
     drawPool(s.coins, () => PICKUPS.doubloon, x0, y0, x1, y1, 0.5);
@@ -313,7 +334,10 @@ export function createRenderer(canvas, data) {
     const drawShip = () => {
       shipDrawn = true;
       const fr = Math.hypot(p.vx, p.vy) > 1 ? bank.frameAt(ship, time) : 0;
-      drawDressed(b, bank, ship, p.x, p.y, dirIndex(p.heading, ship.dirs), fr, look, hurtFlash > 0);
+      const dir = dirIndex(p.heading, ship.dirs);
+      if (s.mode === 'over' && s.ending === 'sunk') { sinkShip(p, dir, fr, look); return; }
+      const [kx, ky] = calm ? [0, 0] : kick(time - kickAt, kickTo);
+      drawDressed(b, bank, ship, p.x + kx, p.y + ky, dir, fr, look, hurtFlash > 0);
     };
     const drawFoe = i => {
       if (f.mv[i] === MOVE.spikes) { drawSpikes(f, i); return; }
@@ -324,14 +348,16 @@ export function createRenderer(canvas, data) {
       const white = f.flash[i] > 0;
       let mx = f.mvx[i], my = f.mvy[i];
       if (Math.abs(mx) < 0.05 && Math.abs(my) < 0.05) { mx = p.x - f.x[i]; my = p.y - f.y[i]; }
+      const [ox, oy] = white && !calm && !defs[f.type[i]].boss ? flinch(f.x[i] - p.x, f.y[i] - p.y) : STILL; // ANIM-3
+      const fx0 = f.x[i] + ox, fy0 = f.y[i] + oy;
       const diving = isDiving(s, i);
       if (diving) b.globalAlpha = 0.35;
       if (spr.dirs) { // the pirate sloop: 8 drawn directions, never mirrored
         const frames = spr.frames[dirIndex(Math.atan2(my, mx), spr.dirs)];
-        bank.draw(b, spr, frames[bank.frameAt(spr, t)], f.x[i], f.y[i], false, white);
+        bank.draw(b, spr, frames[bank.frameAt(spr, t)], fx0, fy0, false, white);
       } else {
         const flip = f.mv[i] === MOVE.swimPast ? f.hx[i] < 0 : mx < 0;
-        bank.draw(b, spr, spr.frames[bank.frameAt(spr, t)], f.x[i], f.y[i], flip, white);
+        bank.draw(b, spr, spr.frames[bank.frameAt(spr, t)], fx0, fy0, flip, white);
       }
       if (diving) b.globalAlpha = 1;
     };
@@ -418,6 +444,15 @@ export function createRenderer(canvas, data) {
           b.fillStyle = col; const h = wide >> 1;
           b.fillRect(x - len, y - h, 2 * len + 1, wide); b.fillRect(x - h, y - len, wide, 2 * len + 1);
         }
+      } else if (k === FX.GLINT) { // ANIM-4
+        const u = fx.age[i] / MOTION.pickSec, x = Math.round(fx.x[i]), y = Math.round(fx.y[i]), r = u < 0.5 ? 2 : 1;
+        if (u < 1) { b.fillStyle = sea.white; b.fillRect(x - r, y, 2 * r + 1, 1); b.fillRect(x, y - r, 1, 2 * r + 1); }
+      } else if (k === FX.RISE) {
+        const u = fx.age[i] / MOTION.riseSec, spr = fx.v[i] ? PICKUPS.healthPack : PICKUPS.doubloon;
+        if (u < 1) bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], fx.x[i], fx.y[i] - MOTION.risePx * u * (2 - u));
+      } else if (k === FX.LEVEL) {
+        const u = fx.age[i] / MOTION.levelSec;
+        if (u < 1) { b.globalAlpha = 1 - u; b.fillStyle = sea.gold; ring(p.x, p.y, 8 + (MOTION.levelPx - 8) * u, 2); b.fillStyle = sea.white; ring(p.x, p.y, 4 + (MOTION.levelPx - 8) * u, 1); b.globalAlpha = 1; }
       } else if (k === FX.HIT) {
         const spr = EFFECTS.hit, fr = Math.floor(fx.age[i] * spr.fps);
         if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
@@ -470,6 +505,27 @@ export function createRenderer(canvas, data) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, bufW, bufH, 0, 0, bufW * scale, bufH * scale);
     return n;
+  }
+
+  // Draws something that goes under: only what is over the water line at y shows.
+  function sinking(x, y, wide, tall, down, drawIt) {
+    const w = Math.ceil(wide * 0.5 * (1 - 0.3 * down));
+    b.save(); b.beginPath(); b.rect(Math.round(x - wide), Math.round(y - 2 * tall), 2 * Math.ceil(wide), 2 * tall + 2); b.clip();
+    drawIt(Math.round(down * tall)); b.restore();
+    b.fillStyle = sea.foam;
+    for (let k = 0; k < 9; k++) { const a = k * 0.7 + time * 3; disc(x + Math.cos(a) * w, y + 1 + Math.sin(a) * w * 0.25, k % 3 ? 1 : 2); }
+  }
+  // ANIM-5: a boss breaks up: blasts all over it while it goes down.
+  function drawWreck(x, y, type, age) {
+    const spr = defs[type].whirl ? foeSprites[type] : FORT_LOOKS.at(-1), W = wreck(age), blast = ARMS[BLASTS.keg[0]], tall = spr.anchor[1];
+    const rows = spr.dirs ? spr.frames[0][0] : spr.frames[0];
+    sinking(x, y, spr.w, tall, W.down, d => bank.draw(b, spr, rows, x, y + d, false, age < 0.08));
+    for (const [across, up, since] of W.blasts) { const fr = Math.floor(since * blast.fps); if (fr < blast.frames.length) bank.draw(b, blast, blast.frames[fr], x + across * spr.w, y - up * tall * (1 - W.down)); }
+  }
+  // ANIM-6: the ship goes down with all it carries.
+  function sinkShip(p, dir, fr, look) {
+    const down = Math.min(1, endAge / MOTION.downSec) ** 2;
+    if (down < 1) sinking(p.x, p.y + 5, ship.w, ship.anchor[1] + 5, down, d => drawDressed(b, bank, ship, p.x, p.y + d, dir, fr, look, endAge < 0.08));
   }
 
   // Circles in whole game pixels, like the sprites: a filled one, and an outline `w` px wide.

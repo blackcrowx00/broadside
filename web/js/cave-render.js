@@ -8,6 +8,7 @@ import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
+import { MOTION, tumble, wantsCalm } from './motion.js';
 import { middle, WATER } from '../engine/walk.js';
 import { DOOR } from '../engine/cavepuzzle.js';
 import { cartSpot } from '../engine/cavesites.js';
@@ -21,19 +22,22 @@ const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
 export function createCaveRenderer(view, data) {
   const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b, SIGNS = data.cave.puzzle.signs;
-  let fx = [], time = 0;
+  let fx = [], time = 0, shake = 0, calm = false, dustAt = 0;
   const dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; // looks only
 
   function events(s) {
     for (const e of s.ev) {
       const add = (k, sec, more) => fx.push({ k, x: e.x, y: e.y, at: time, sec, ...more });
-      if (e.k === 'arrive') fx = [];
+      if (e.k === 'arrive') { fx = []; shake = 0; calm = wantsCalm(); }
       else if (e.k === 'swing') add('slash', 0.15, { face: e.face });
       else if (e.k === 'spark' || e.k === 'chip') add('hit', 0.2);
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
       else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
       else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone' || e.k === 'relic' || e.k === 'vault' || e.k === 'sunk' || e.k === 'home') add('smoke', 0.4);
+      if (e.k === 'beaten' && FOOT[e.kind]) add('tumble', MOTION.tumbleSec, { kind: e.kind, dx: e.x - s.me.x, dy: e.y - s.me.y }); // ANIM-7
+      if (e.k === 'chest') for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (dice(i) - 0.5) * 2.2, v = 50 + dice(i + 5) * 40; add('fleck', 0.55, { vx: Math.cos(a) * v, vy: Math.sin(a) * v }); }
+      if (e.k === 'ouch' || e.k === 'blast') shake = Math.max(shake, 0.15); else if (e.k === 'bossBeaten') shake = 0.5;
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
     s.ev.length = 0;
@@ -65,7 +69,10 @@ export function createCaveRenderer(view, data) {
     time += dt;
     events(s);
     const { map, me } = s, look = s.site === 'wreck' ? 'hull' : s.is.band.look, px = map.px, dark = sightPx(data, s.special);
-    const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
+    const [mx, my] = view.centred(me.x, me.y), shook = !calm && shake > 0 ? MOTION.shakePx : 0, sec = s.tick / hz;
+    const cx = mx + Math.round(Math.sin(time * 90) * shook), cy = my + Math.round(Math.cos(time * 70) * shook);
+    shake = Math.max(0, shake - dt);
+    if (me.moving && time - dustAt > MOTION.dustGapSec) { dustAt = time; fx.push({ k: 'dust', x: me.x, y: me.y + 4, at: time, sec: MOTION.dustSec }); }
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
     const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || [WALL, CRACK, DOOR].includes(map.block[ty * map.w + tx]);
@@ -107,6 +114,8 @@ export function createCaveRenderer(view, data) {
     b.restore();
     for (const o of s.flames) put(FOOT[o.look || 'flame'], Math.floor(time * 8 + o.x) % 3, o.x, o.y);
     const shadow = (x, y, r) => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(x - cx) - r, Math.round(y - cy) - 1, r * 2, 3); };
+
+    for (const f of fx) if (f.k === 'dust') { const k = (time - f.at) / f.sec; b.fillStyle = color('E'); b.globalAlpha = 0.6 * (1 - k); for (const side of [-1, 1]) b.fillRect(Math.round(f.x - cx + side * (2 + 3 * k)), Math.round(f.y - cy - 2 * k), 2, 1); b.globalAlpha = 1; }
 
     // Everything that stands, from the back to the front.
     const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
@@ -152,11 +161,13 @@ export function createCaveRenderer(view, data) {
     for (const f of fx) {
       if (time < f.at) continue;
       const t = time - f.at, k = t / f.sec, n = spr => Math.min(spr.frames.length - 1, Math.floor(k * spr.frames.length));
-      if (f.k === 'slash' && pike) continue;
+      if (f.k === 'dust' || (f.k === 'slash' && pike)) continue;
       if (f.k === 'slash') {
         const sweep = FOOT[W.sweep], c = bank.get(sweep.frames[n(sweep)]);
         b.save(); b.imageSmoothingEnabled = false; b.translate(Math.round(me.x - cx), Math.round(me.y - cy) - 3); b.rotate(Math.round(f.face / (Math.PI / 4)) * Math.PI / 4); b.drawImage(c, -c.width / 2, -c.height / 2); b.restore();
-      } else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
+      } else if (f.k === 'tumble') { const [ax, ay, up] = tumble(t, f.dx, f.dy); put(FOOT[f.kind], 0, f.x + ax, f.y + 2 + ay - up, f.dx > 0, Math.floor(t * 20) % 2 === 0); }
+      else if (f.k === 'fleck') { b.fillStyle = color(Math.floor(t * 14) % 2 ? 'Y' : 'E'); b.fillRect(Math.round(f.x - cx + f.vx * t), Math.round(f.y - cy + f.vy * t + 140 * t * t), 2, 2); }
+      else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
       else { const spr = f.k === 'blast' ? kegBlast34 : f.k === 'hit' ? hit : smoke; put(spr, n(spr), f.x, f.y - 3); }
     }
     if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);

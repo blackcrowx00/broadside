@@ -21,7 +21,7 @@ export const badges = {
   // CPT-9: the looks captain levels open (`looks` in web/data/captain.js), by kind. `bow` is a figurehead, and its first is what every ship has.
   prizes: {
     bow: { plain: 'None', mermaid: 'Mermaid', serpent: 'Serpent', swan: 'Swan' },
-    flag: { anchor: 'Anchor', admiral: 'Admiral' },
+    flag: { anchor: 'Anchor', admiral: 'Admiral', legend: 'Legend' },
     pattern: { stars: 'Stars', chevrons: 'Chevron', lines: 'Lines', gold: 'Golden' },
   },
 };

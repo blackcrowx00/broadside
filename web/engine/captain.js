@@ -47,7 +47,7 @@ const built = (data, l) => (l.hull ? Object.hasOwn(data.hulls, l.hull) : !l.soon
 export function voyageLog(data, xp) {
   const at = levelAt(data, xp);
   return data.captain.levels.map((l, k) => ({
-    level: k + 1, rank: l.rank, opens: l.opens, hull: l.hull || null, built: built(data, l), rankOnly: !!l.rankOnly, here: k + 1 === at,
+    level: k + 1, rank: l.rank, opens: l.opens, hull: l.hull || null, built: built(data, l), here: k + 1 === at,
     state: k + 1 > at ? (k === at ? 'next' : 'locked') : built(data, l) ? 'open' : 'soon',
   }));
 }

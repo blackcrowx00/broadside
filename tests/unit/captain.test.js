@@ -87,7 +87,7 @@ test('CPT-1 CPT-7 the words: the rank, the way to the next, and what a run earne
   const r = { timeAtSeaSec: 600, legsDone: 1, whirlsWon: 1, win: false };
   assert.deepEqual(xpText(DATA, r, 0), { line: '+200 captain XP · 100 of 230 XP to level 3', up: "Level 2: you're now a Deckhand! Opened: Sloop." });
   assert.equal(xpText(DATA, r, 100).up, ''); assert.equal(xpText(DATA, r, 400).up, "Level 4: you're now an Ordinary Seaman! Opened: A flag and 2 Shipyard ranks.");
-  assert.equal(xpText(DATA, r, totalTo(20) - 1).up, "Level 20: you're now a Pirate Legend!", 'a rank alone opens nothing');
+  assert.equal(xpText(DATA, r, totalTo(20) - 1).up, "Level 20: you're now a Pirate Legend! Opened: The legend's flag.");
   assert.deepEqual(xpText(DATA, r, 0, false), { line: '+200 captain XP · test run, not kept', up: '' });
   assert.deepEqual(xpText(DATA, r, 0, true, false), { line: '+200 captain XP · not saved', up: '' });
   const d = structuredClone(DATA); d.captain.levels[3].soon = true;

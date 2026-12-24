@@ -389,6 +389,8 @@ canvas[hidden] { display: none !important; }
 #paints, #gunpick { display: flex; flex-direction: column; gap: 5px; align-self: stretch; }
 .paintrow { display: flex; align-items: center; gap: 5px; }
 .paintrow > span { flex: none; width: 56px; font-size: 12px; font-weight: 800; line-height: 1.15; text-align: left; }
+#prizepaint { display: grid; grid-template-columns: 56px repeat(6, minmax(0, 1fr)); } /* eleven prizes: two rows, so every name fits */
+#prizepaint > span { grid-row: 1 / 3; }
 #paints .swatch, #gunpick .swatch {
   flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   padding: 0 1px; font-size: 11px; line-height: 1.1; border-width: 2px;

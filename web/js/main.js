@@ -41,6 +41,7 @@ import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
+import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
 import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice } from './hud.js';
@@ -326,6 +327,7 @@ function botInPort() {
 }
 
 // --- The run's end: bank the doubloons (not for a test run), then show the results (RUN-8, RUN-9) ---
+let endLeft = 0; // ANIM-6: seconds until the results show; the doubloons are banked before
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
   const xpBefore = xpNow();
@@ -357,6 +359,7 @@ function endOfRun() {
   $('overicon').dataset.shown = '';
   setIcon($('overicon'), win ? 'chestOpen' : 'hudSunk');
   noticeLeft = 0; syncNotice();
+  endLeft = endMoment(r.ending, wantsCalm());
   flowEvent(flow, 'runOver');
   showBank();
 }
@@ -437,9 +440,10 @@ addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.
 const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
-  if (shownMode === flow.mode) return;
-  shownMode = flow.mode;
-  for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
+  const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
+  if (shownMode === now) return;
+  shownMode = now;
+  for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
   $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
@@ -453,7 +457,7 @@ function showScreen() {
   else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'full' || flow.mode === 'move') focusFirst(flow.mode);
-  else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
+  else if (now === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -532,7 +536,8 @@ function frame(now) {
   const t1 = performance.now();
   sound.sea(sim); // before the renderer empties the events
   sound.frame({ mode: flow.mode, before: flow.before, sim, cave: caveUI.cave, money: flow.mode === 'shop' ? sim.ship.gold : save.doubloons });
-  if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
+  if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' || (flow.mode === 'over' && endLeft > 0) ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
+  if (flow.mode === 'over' && endLeft > 0) endLeft -= dt;
   renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
   drawPad($('pad'), input.pad);
   const t2 = performance.now();

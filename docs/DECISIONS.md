@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (animation and the Legend's flag, 0.9.2)
+
+- **Captain level 20 opens a special flag.** Reason: the owner's choice. It shows off the top rank and makes nobody stronger. It is black with a gold skull and crown, and the largest of all flags.
+- **The owner gave the go-ahead for animation.** It covers the ships, the foes and the effects, as the plan said; the screens and menus stay as they were.
+- **The ship is seen going down before "Ship sunk" shows, for 1.6 seconds.** Reason: the run used to stop dead. The doubloons are banked first, so nothing can be lost in that moment.
+- **The phone's "Reduce Motion" setting is followed.** Reason: shaking makes some people feel ill, and they have already told their phone.
+- **The captain's prizes take two rows on the Ships screen.** Reason: with eleven of them the names were cut off.
+
 ## 2026-12-24 (the caves at level 10, 0.9.1)
 
 - **The caves open at captain level 10 for everyone, not 20, with a sign in front that says so.** Reason: the owner's call. The Fittings stay at level 10 too, so nobody loses anything.

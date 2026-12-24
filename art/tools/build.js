@@ -154,7 +154,7 @@ writeFile('player.js', "The player's ships: nine hulls, 16 directions (E, ESE, S
   ['flyingDutchman', buildShip(CLASSES.flyingDutchman, { look: DUTCH_LOOK }), 'Flying Dutchman, 48 x 48: drowned grey-green timbers with a ghostly light inside, two masts of torn sails.'],
 ], shipTail);
 
-writeFile('flags.js', 'The mast flags a ship\'s badge earns (BDG rules), 10 x 9, and the captain levels\' (CPT-9): the admiral\'s is 14 x 11. They fly to the right; mirror them to fly left. The mast is at the left edge.',
+writeFile('flags.js', 'The mast flags a ship\'s badge earns (BDG rules), 10 x 9, and the captain levels\' (CPT-9): the admiral\'s is 14 x 11, the legend\'s 16 x 12. They fly to the right; mirror them to fly left. The mast is at the left edge.',
   FLAGS.map(id => [id, { ...flagSize(id), frames: flag(id) }, `The ${id} flag.`]));
 
 // The pirate sloop's outer outline goes in slot 9: ink on the sunny sea, a dull red edge

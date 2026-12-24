@@ -13,7 +13,7 @@ export const stateWords = r => ({ open: 'Open', next: r.built ? 'Next' : 'Next �
 export function xpText(data, r, before, banked = true, saved = true) {
   const { xp } = runXp(data, r);
   if (!banked || !saved) return { line: `+${num(xp)} captain XP · ${banked ? 'not saved' : 'test run, not kept'}`, up: '' };
-  const after = before + xp, up = gained(data, before, after), opens = up.filter(l => l.built && !l.rankOnly).map(l => l.opens);
+  const after = before + xp, up = gained(data, before, after), opens = up.filter(l => l.built).map(l => l.opens);
   return {
     line: `+${num(xp)} captain XP · ${nextWords(data, after)}`,
     up: up.length ? `Level ${up.at(-1).level}: you're now ${/^[AEIOU]/.test(up.at(-1).rank) ? 'an' : 'a'} ${up.at(-1).rank}!${opens.length ? ` Opened: ${opens.join(', ')}.` : ''}` : '',

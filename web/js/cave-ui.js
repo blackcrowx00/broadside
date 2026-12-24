@@ -1,13 +1,13 @@
 // The cave's screens and buttons (CAVE rules): choose a gun, walk, climb out, how it went.
 // The rules are in web/engine/cave.js and the words in cave.js.
-import { createCave, caveStep, caveNear, caveCommand, caveResults, bossOf, canEat } from '../engine/cave.js';
+import { leverNear, createCave, caveStep, caveNear, caveCommand, caveResults, bossOf, canEat } from '../engine/cave.js';
 import { caveBot } from '../engine/cavebot.js';
 import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, takeWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords, dayOf, dayWords } from './cave.js';
+import { nearWords, takeWords, leverWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords, dayOf, dayWords } from './cave.js';
 import { setIcon } from './icons.js';
 import { keepTrip, keepRelic, endTrip, dropTrip } from './save.js';
 import { startLevels, tripOf, resumeTrip, cleanCave, daySeed } from '../engine/cavetrip.js';
@@ -80,6 +80,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     const near = caveNear(s);
     if (near === 'up') { $('caveasktext').textContent = askWords(data, s); flowEvent(flow, 'caveAsk'); input.reset(); } // CAVE-12: a slip of the thumb never ends the trip
     else if (near === 'take') caveCommand(s, 'take'); // CAVE-24
+    else if (near === 'lever') caveCommand(s, 'lever'); // CAVE-39
     else if (near === 'trader' || near === 'shrine') { caveCommand(s, 'met'); dealScreen(); flowEvent(flow, 'caveDeal'); input.reset(); } // CAVE-31, CAVE-32
     else if (near) { caveCommand(s, 'down'); s.opened = keep(); input.reset(); }
   }
@@ -137,7 +138,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     if (up) { text('cavebossname', data.cave.foes[boss.kind].name); $('cavebosshp').style.width = `${Math.max(0, 100 * boss.hp / boss.most)}%`; }
     $('cavefire').classList.toggle('empty', s.shots <= 0 || s.deal === 'fury');
     $('cavedo').hidden = !near;
-    if (near) text('cavedo', near === 'take' ? takeWords(s) : nearWords[near]);
+    if (near) text('cavedo', near === 'take' ? takeWords(s) : near === 'lever' ? leverWords(leverNear(s)) : nearWords[near]);
     $('cavesay').hidden = !(sayLeft > 0);
   }
   function tick() {

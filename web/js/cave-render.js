@@ -9,16 +9,17 @@ import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
 import { middle } from '../engine/walk.js';
+import { DOOR } from '../engine/cavepuzzle.js';
 import { WALL, CRACK } from '../engine/cavegen.js';
 import { weaponOf, trapNow, throwLines } from '../engine/cave.js';
 
 const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2], ore: [FOOT.caveOre, 0], gem: [FOOT.caveGem, 0], crack: [null, 0] }; // and which shard
-const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder, bread: FOOT.bread, ore: FOOT.ore, gem: FOOT.gem, bomb: FOOT.bomb };
+const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder, bread: FOOT.bread, ore: FOOT.ore, gem: FOOT.gem, bomb: FOOT.bomb, gift: FOOT.caveChest };
 const TAU = Math.PI * 2, SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
 export function createCaveRenderer(view, data) {
-  const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b;
+  const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b, SIGNS = data.cave.puzzle.signs;
   let fx = [], time = 0;
   const dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; // looks only
 
@@ -31,7 +32,7 @@ export function createCaveRenderer(view, data) {
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
       else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
-      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone' || e.k === 'relic') add('smoke', 0.4);
+      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone' || e.k === 'relic' || e.k === 'vault' || e.k === 'sunk' || e.k === 'home') add('smoke', 0.4);
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
     s.ev.length = 0;
@@ -61,17 +62,19 @@ export function createCaveRenderer(view, data) {
     const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
-    const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || map.block[ty * map.w + tx] === WALL || map.block[ty * map.w + tx] === CRACK;
+    const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || [WALL, CRACK, DOOR].includes(map.block[ty * map.w + tx]);
     for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
       const roll = dice(tx * 31 + ty * 57 + s.level * 7), isWall = wall(tx, ty), isFace = isWall && !wall(tx, ty + 1);
       const spr = !isWall ? floor : isFace ? face : top;
       put(spr, isWall ? (roll < 0.75 ? 0 : 1) : roll < 0.5 ? 0 : roll < 0.75 ? 1 : roll < 0.94 ? 2 : 3, tx * px, ty * px);
       if (!dark && isFace && roll > 0.45 && roll < 0.55) put(FOOT.torch, Math.floor(time * 7 + tx) % 3, tx * px + 8, ty * px + 7);
       if (isWall && map.block[ty * map.w + tx] === CRACK) put(FOOT.crack, 0, tx * px + (s.secret && s.tick - s.secret.hitAt < 6 ? s.tick % 2 : 0), ty * px); // CAVE-26
+      if (isWall && map.block[ty * map.w + tx] === DOOR) put(FOOT.vaultDoor, 0, tx * px, ty * px); // CAVE-39
       if (!isWall && wall(tx, ty - 1)) { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(tx * px - cx, ty * px - cy, px, 3); } // the wall's shadow
     }
     const at = t => middle(map, t);
     for (const o of s.traps) put(FOOT.spikes, { down: 0, warn: 1, up: 2 }[trapNow(s, o)], ...at(o.t)); // CAVE-25
+    if (s.puzzle) for (const o of s.puzzle.stones) put(FOOT.plate, o.filled ? 1 : 0, ...at(o.plate));
     put(FOOT.ladderUp, 0, ...at(s.up));
     if (s.arm0) { const W = weaponOf(s, s.arm0.kind), [x, y] = at(s.arm0.t); put(FOOT[W.art], 7, x - 6, y + 6); if (sec % 1.6 < 0.3) put(hit, 0, x + 3, y - 5); } // CAVE-24: it glints
     if (s.way) put(s.way.falls ? FOOT.hole : FOOT.hatch, 0, ...at(s.way.t));
@@ -96,6 +99,12 @@ export function createCaveRenderer(view, data) {
     const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
     if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
     if (s.spot) { const [x, y] = at(s.spot.t), lit = s.spot.kind === 'shrine' ? (s.deal ? 0 : 1) : Math.floor(sec * 1.5) % 2; all.push({ y: y - 3, draw: () => { shadow(x, y + 5, 7); put(FOOT[s.spot.kind], lit, x, y + 5); } }); } // CAVE-31, CAVE-32
+    if (s.puzzle) { // CAVE-39
+      const P = s.puzzle, [dx, dy] = at(P.door.t);
+      P.order.forEach((sign, i) => { if (!P.open) all.push({ y: dy, draw: () => put(FOOT.signs, SIGNS.indexOf(sign) * 2 + (i < P.pulled ? 1 : 0), dx + (i - 1) * 8, dy - 12) }); });
+      for (const o of P.levers) { const [x, y] = at(o.t); all.push({ y: y + 2, draw: () => put(FOOT.lever, SIGNS.indexOf(o.sign) * 2 + (o.down ? 1 : 0), x, y + 5) }); }
+      for (const o of P.stones) if (!o.down) { const [x1, y1] = at(o.t), [x0, y0] = at(o.from), k = Math.min(1, (s.tick - o.at) / 8); all.push({ y: y0 + (y1 - y0) * k, draw: () => put(FOOT.pushStone, 0, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k) }); }
+    }
     if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(ICONS[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
     for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
     for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });

@@ -3,7 +3,7 @@
 // give the same trip. input: { mx, my, fire }.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { makeLevel, levelNumbers, WALL, THING } from './cavegen.js';
-import { setSpot, dealOf } from './cavespots.js';
+import { setSpot, dealOf, bossAt, nextBoss, relicFor } from './cavespots.js';
 import { moveBody, tileAt, middle, steps, downhill, clearLine, blocked } from './walk.js';
 
 const TAU = Math.PI * 2;
@@ -11,20 +11,21 @@ const turnBetween = (a, b) => Math.abs(((a - b) % TAU + TAU + Math.PI) % TAU - M
 const ticks = (s, sec) => Math.round(sec * s.hz);
 const say = (s, k, x, y, more) => { if (s.ev.length < 200) s.ev.push({ k, x, y, ...more }); };
 
-export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = false, start = false, trip = null } = {}) {
+export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = false, start = false, trip = null, relics = [], day = '' } = {}) {
   const C = data.cave;
   if (!C.guns[gun]) throw new Error(`no such gun: ${gun}`);
   const s = {
     data, seed: seed >>> 0, hz: data.sim.tickHz, god, gun, mode: 'walk', ending: '', tick: 0, uid: 0,
     loot: makeRng(streamSeed(seed, 'cave loot')), mind: makeRng(streamSeed(seed, 'cave foes')),
     me: { x: 0, y: 0, r: data.foot.radiusPx, hp: C.health, maxHp: C.health, face: Math.PI / 2, moving: false, swingAt: -99, swingFace: 0, hurtAt: -999, firedAt: -999 },
-    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, bosses: 0, lockedAt: -999, deepest: 0, ev: [],
+    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, bosses: 0, lockedAt: -999, deepest: 0, found: false, have: [...relics], relics: [], day, ev: [],
   };
-  s.from = Math.min(Math.max(level | 0, 1), C.levels);
+  s.from = Math.min(Math.max(level | 0, 1), start ? C.levels : C.deep.most);
   if (trip) { // CAVE-23: a kept trip goes on, at the start of its level
-    const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick } = trip;
-    Object.assign(s, { from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
+    const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, treasure, bossBeaten } = trip;
+    Object.assign(s, { from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, treasure, bossBeaten, day: trip.day, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
     arrive(s, trip.level);
+    if (trip.found) { s.found = true; s.relic = null; } // CAVE-36: this level's relic is in the museum already
     Object.assign(s.me, { hp, maxHp });
   } else {
     if (start) for (let n = Math.floor((s.from - 1) / C.bandLevels) * C.startPrizes; n > 0; n--) give(s, drawPrize(s)); // CAVE-22: a bag for the places passed over
@@ -44,6 +45,7 @@ function arrive(s, level) {
   s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
   setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
+  s.relic = null; s.found = false; if (L.relic >= 0) { const id = relicFor(s.data.cave, s.seed, level, s.have); if (id) s.relic = { t: L.relic, id }; } // CAVE-36
   if (L.thief) addFoe(s, 'monkey', L.thief.x, L.thief.y); // CAVE-34
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
@@ -81,7 +83,7 @@ function addFoe(s, kind, x, y) {
   s.foes.push({ id: ++s.uid, kind, x, y, r: f.radiusPx, hp, awake: false, phase: 'go', left: ticks(s, f.goSec * (0.5 + rand(s.mind))), ready: s.tick + ticks(s, 0.8), dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0, ...(f.boss && { most: hp, called: 0, move: '', again: false }) });
 }
 
-const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t) && !(s.spot && s.spot.t === t);
+const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t) && !(s.spot && s.spot.t === t) && !(s.relic && s.relic.t === t);
 // CAVE-24, CAVE-27: the weapon in the hand: the sword of its strength, by its kind, and how often it was sharpened.
 export const sharpOf = s => Math.min(s.data.cave.sharpen.most, Math.floor(s.ore / s.data.cave.sharpen.ore));
 export function weaponOf(s, kind = s.arm) {
@@ -139,7 +141,7 @@ export function caveCommand(s, cmd, i = 0) {
   if (s.mode !== 'walk') return false;
   if (cmd === 'down' && (near === 'down' || near === 'hole')) {
     const falls = s.way.falls, C = s.data.cave;
-    arrive(s, Math.min(C.levels, s.level + (falls || 1)));
+    arrive(s, Math.min(C.deep.most, s.level + (falls || 1)));
     if (falls) { if (!s.god) s.me.hp = Math.max(1, s.me.hp - falls * C.way.fallDamage); say(s, 'fell', s.me.x, s.me.y, { n: falls }); } // CAVE-7: never fatal
     return true;
   }
@@ -156,7 +158,7 @@ const over = (s, ending) => { s.mode = 'over'; s.ending = ending; };
 // CAVE-12, CAVE-21: how a finished trip went. All its gold if you climbed out, part of it if not.
 export function caveResults(s) {
   const out = s.ending === 'out', C = s.data.cave;
-  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : Math.floor(s.gold * C.keepPct / 100), from: s.from, treasure: s.treasure, boss: s.bossBeaten, bosses: s.bosses, sword: weaponOf(s).name, sharp: sharpOf(s), gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
+  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : Math.floor(s.gold * C.keepPct / 100), from: s.from, treasure: s.treasure, boss: s.bossBeaten, bosses: s.bosses, sword: weaponOf(s).name, sharp: sharpOf(s), gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed, relics: [...s.relics], day: s.day };
 }
 
 export function caveStep(s, input) {
@@ -311,7 +313,7 @@ function hurtFoe(s, f, damage, angle, push) {
     Object.assign(s.foes[s.foes.length - 1], { awake: true, phase: 'rest', left: ticks(s, 0.5) });
   }
   if (F.boss) { // CAVE-19, CAVE-30: the chest opens now, and what it called for goes
-    s.bosses++; s.bossBeaten = f.kind === C.boss;
+    s.bosses++; s.bossBeaten ||= f.kind === C.boss;
     for (const o of s.foes) if (o.called) say(s, 'beaten', o.x, o.y, { kind: o.kind });
     s.foes = s.foes.filter(o => !o.called);
     for (let i = 0; i < F.goldDrops; i++) { const a = i * TAU / F.goldDrops, o = { x, y, r: 4 }; moveBody(s.map, o, Math.cos(a) * 26, Math.sin(a) * 26); s.drops.push({ kind: i % 4 ? 'gold' : 'pack', x: o.x, y: o.y, n: i % 4 ? goldOf(s) * F.goldTimes : 0, at: s.tick }); }
@@ -363,9 +365,9 @@ function drop(s, from, x, y) {
 
 // CAVE-6: each thing smashed or foe beaten may uncover the way down, more likely each time; the last one always does.
 function lookForWay(s, t, sure = false) {
-  const W = s.data.cave.way, last = s.data.cave.levels;
-  if (s.level >= last || s.way) return;
-  if (!sure && s.data.cave.bosses[s.level]) return; // CAVE-30: only beating the boss uncovers it
+  const W = s.data.cave.way, C = s.data.cave;
+  if (s.level >= C.deep.most || s.way) return;
+  if (!sure && bossAt(C, s.level)) return; // CAVE-30: only beating the boss uncovers it
   s.tried++;
   sure ||= s.foes.every(f => hidden(s, f)) && (!s.things.length || s.special === 'infested');
   if (s.special === 'infested' && !sure) return; // CAVE-17
@@ -377,7 +379,7 @@ function lookForWay(s, t, sure = false) {
   if (at < 0) at = nearest(steps(s.map, tileAt(s.map, s.me.x, s.me.y)));
   if (at < 0) at = nearest(steps(s.map, t, k => s.map.block[k] !== WALL));
   if (at < 0) return; // nowhere: the next one tries again
-  const room = Object.keys(s.data.cave.bosses).find(l => l > s.level) - s.level; // CAVE-7, CAVE-30: never past a boss, and it needs at least its shortest fall below it
+  const room = nextBoss(C, s.level) - s.level; // CAVE-7, CAVE-30: never past a boss, and it needs at least its shortest fall below it
   let falls = room >= W.holeFalls[0] && rand(s.loot) * 100 < W.holePct ? W.holeFalls[0] + randInt(s.loot, W.holeFalls[1] - W.holeFalls[0] + 1) : 0;
   if (falls > room) falls = room;
   s.way = { t: at, falls };
@@ -577,6 +579,7 @@ function pickUp(s) {
     say(s, sharpOf(s) > was ? 'sharper' : 'got', m.x, m.y, { kind: o.kind, bag });
   }
   s.drops = s.drops.filter(o => !o.got);
+  if (s.relic) { const [x, y] = middle(s.map, s.relic.t); if (Math.hypot(x - m.x, y - m.y) <= 12) { const { id } = s.relic; s.relics.push(id); s.have.push(id); s.relic = null; s.found = true; say(s, 'relic', x, y, { id }); } } // CAVE-36
   if (s.chest.open || s.chest.t < 0) return;
   const [x, y] = middle(s.map, s.chest.t);
   if (Math.hypot(x - m.x, y - m.y) > 12) return;

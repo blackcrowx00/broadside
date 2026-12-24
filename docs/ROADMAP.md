@@ -162,7 +162,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.8.3 | done: a boss for every place: Old Pincers, the Puffcap King, the Bone Bosun and Shatterhorn (CAVE-30) | |
 | 0.8.4 | done: a trader who takes cave gold, old shrines with a deal, and chests that bite (CAVE-31 to CAVE-33) | |
 | 0.8.5 | done: a thieving monkey, and the parrot comes along (CAVE-34, CAVE-35) | |
-| 0.8.6 | Relics and a museum on the start island, the deep below (no bottom), and the cave of the day | |
+| 0.8.6 | done: relics and a museum on the start island, the deep below (no bottom), and the cave of the day (CAVE-36 to CAVE-38) | |
 | 0.8.7 | Puzzle rooms: levers, blocks to push, a locked door | |
 | 0.8.8 | A wrecked ship, an underground lake and mine carts | |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |

@@ -7653,6 +7653,52 @@ export const noticeBoard = { w: 26, h: 28, anchor: [13,25], fps: 1, frames: [
   ],
 ] };
 
+// The museum on the start island (CAVE-36).
+export const museum = { w: 44, h: 40, anchor: [22,37], fps: 1, frames: [
+  [
+    '............................................',
+    '.....................OO.....................',
+    '...................OOEEOO...................',
+    '.................OOEEEEEEOO.................',
+    '...............OOSSSSSSSSSSOO...............',
+    '.............OOSSSSSSSSSSSSSSOO.............',
+    '...........OOSSSSSSSSSSSSSSSSSSOO...........',
+    '.........OOSSSSSSSSYSSSSYSSSSSSSSOO.........',
+    '.......OOSSSSSSSSSSYySSYySSSSSSSSSSOO.......',
+    '.....OOSSSSSSSSSSSSSYYYYSSSSSSSSSSSSSOO.....',
+    '...OOSSSSSSSSSSSSSSYYYYYYSSSSSSSSSSSSSSOO...',
+    '.OOSSSSSSSSSSSSSSSSSySSySSSSSSSSSSSSSSSSSOO.',
+    'OSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSO',
+    'OssssssssssssssssssssssssssssssssssssssssssO',
+    'OssssssssssssssssssssssssssssssssssssssssssO',
+    'OccccccccccccccccccccccccccccccccccccccccccO',
+    '.OOOsEEEEEEEEEEEEsssssssssssEEEEEEEEEEEEOOO.',
+    '...OsEEEEEEEEEEEEsssssssssssEEEEEEEEEEEEO...',
+    '...OssESScssESScsssssssssssssESScssESScsO...',
+    '...OssESScssESScsssssssssssssESScssESScsO...',
+    '...OssESScssESScsOOOOOOOOOOssESScssESScsO...',
+    '...OssESScssESScsOooooooooOssESScssESScsO...',
+    '...OssESScssESScsOooooooooOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OssESScssESScsOddddddddOssESScssESScsO...',
+    '...OsssssssssssssOddddddddOsssssssssssssO...',
+    '..OOsssssssssssssOddddddddOsssssssssssssOO..',
+    '.OssssssssssssssssssssssssssssssssssssssssO.',
+    '.OssssssssssssssssssssssssssssssssssssssssO.',
+    'OccccccccccccccccccccccccccccccccccccccccccO',
+    '.OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.',
+  ],
+] };
+
 // The pier's planks.
 export const pier = { w: 16, h: 16, anchor: [0,0], fps: 1, frames: [
   [

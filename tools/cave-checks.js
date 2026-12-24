@@ -103,7 +103,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavestop'); await page.waitForSelector('#isleback:not([hidden])');
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); s.cave.best = 13; localStorage.setItem('broadside.save', JSON.stringify(s)); });
     await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await toCave();
-    ok(await page.locator('#cavefrom button').count() === 3, 'three places to start from');
+    ok(await page.locator('#cavefrom button').count() === 4, 'three places to start from, and today\'s cave');
     await page.tap('[data-from="11"]'); await page.tap('[data-gun="keg"]'); await page.waitForSelector('#cavefire:not([hidden])');
     { const k = await kept(); ok(await page.evaluate(() => window.__game.cave.level === 11 && window.__game.cave.sword === 1) && k.doubloons === 14 && k.cave.trip.level === 11, `a new trip from level 11; half the old one's gold is banked (${k.doubloons})`); }
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
@@ -113,6 +113,35 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     ok(await page.isHidden('#cavehud') && await page.isHidden('#cavefire') && await page.isVisible('#hud'), 'and then the sea, with its own HUD');
     errors(page, 'the cave');
     await context.close();
+  }
+  // The cave and the museum joined up (CAVE-36, CAVE-38): a relic walked over is in the save at once, stays through "Stop for now" and
+  // a new trip, stands in the museum, and today's cave keeps its best.
+  {
+    const { context, page } = await newPage(browser, 1, { width: 568, height: 320 });
+    await page.addInitScript(() => { if (!localStorage.getItem('broadside.save')) localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830, cave: { best: 3, relics: ['relicStar'] } })); });
+    await page.goto(base); await page.waitForFunction(() => window.__game);
+    const cave = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).cave), has = (c, id) => (c.relics || []).includes(id);
+    const start = async () => { if (await page.isHidden('#isle')) await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.cave.at.map(v => v * 16); }); await page.waitForFunction(() => !document.getElementById('isledo').hidden && document.getElementById('isledo').textContent === window.__game.island.data.island.places.cave.button); await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); };
+    const walkOver = id => page.evaluate(id => { const c = window.__game.cave; c.foes = []; c.relic = { t: Math.floor(c.me.y / 16) * c.map.w + Math.floor(c.me.x / 16), id }; }, id);
+    const stop = async () => { await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavestop'); await page.waitForFunction(() => document.getElementById('cavepause').hidden); };
+    await start(); await page.tap('#caveguns button'); await page.waitForFunction(() => window.__game.cave && window.__game.cave.level === 1);
+    ok(await page.evaluate(() => window.__game.cave.have.includes('relicStar')), 'a new trip knows what is in the museum');
+    await walkOver('relicFrog'); await page.waitForFunction(() => window.__game.cave.relics.length === 1); await sleep(100);
+    { const c = await cave(); ok(has(c, 'relicFrog') && has(c, 'relicStar') && c.trip.found === true, 'a relic is in the save the moment it is picked up'); }
+    await stop(); if (await page.isHidden('#cavestart')) await start(); await page.tap('#cavetrip'); await page.waitForFunction(() => window.__game.cave && window.__game.cave.level === 1 && !window.__game.cave.relics.length);
+    ok(await page.evaluate(() => { const c = window.__game.cave; return c.relic === null && c.found && c.have.includes('relicFrog'); }), 'going on with the trip: no second relic on that level');
+    await stop(); if (await page.isHidden('#cavestart')) await start(); await page.tap('[data-from="day"]'); await page.tap('#caveguns button'); await page.waitForFunction(() => window.__game.cave && window.__game.cave.day);
+    ok(has(await cave(), 'relicFrog'), 'a new trip in its place loses no relic');
+    await walkOver('relicCrab'); await page.waitForFunction(() => window.__game.cave.relics.length === 1); await page.evaluate(() => { window.__game.cave.gold = 60; });
+    await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
+    { const c = await cave(); ok(c.day && c.day.deepest === 1 && c.day.gold === 30 && has(c, 'relicCrab'), "today's cave keeps its best"); }
+    ok(/Cave of the day/.test(await page.textContent('#cavecount')), 'and its results name the day');
+    await page.tap('#cavehome'); if (await page.isHidden('#title')) { await page.waitForSelector('#isleback:not([hidden])'); await page.tap('#isleback'); } await page.waitForSelector('#title:not([hidden])');
+    await start(); await page.tap('[data-from="day"]'); ok(/Your best so far: level 1, 30 gold/.test(await page.textContent('#cavedaynote')), 'the start screen tells your best of the day');
+    await page.tap('#caveback'); if (await page.isHidden('#title')) { await page.waitForSelector('#isleback:not([hidden])'); } else { await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); }
+    await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.museum.at.map(v => v * 16); }); await page.waitForFunction(() => document.getElementById('isledo').textContent === window.__game.island.data.island.places.museum.button); await page.tap('#isledo'); await page.waitForSelector('#museum:not([hidden])');
+    ok(await page.textContent('#museumcount') === '3 of 12', 'and all three stand in the museum');
+    errors(page, 'relics and the museum'); await context.close();
   }
   // Every button in reach and clear of the others, inside the safe areas.
   for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {

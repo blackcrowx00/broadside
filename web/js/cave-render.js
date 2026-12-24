@@ -1,5 +1,6 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
 import * as FOOT from '../art/sprites/foot.js';
+import * as ICONS from '../art/sprites/icons.js';
 import { hit, smoke } from '../art/sprites/effects.js';
 import { kegBlast34, powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
 import { healthPack } from '../art/sprites/pickups.js';
@@ -30,7 +31,7 @@ export function createCaveRenderer(view, data) {
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
       else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
-      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone') add('smoke', 0.4);
+      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone' || e.k === 'relic') add('smoke', 0.4);
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
     s.ev.length = 0;
@@ -95,6 +96,7 @@ export function createCaveRenderer(view, data) {
     const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
     if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
     if (s.spot) { const [x, y] = at(s.spot.t), lit = s.spot.kind === 'shrine' ? (s.deal ? 0 : 1) : Math.floor(sec * 1.5) % 2; all.push({ y: y - 3, draw: () => { shadow(x, y + 5, 7); put(FOOT[s.spot.kind], lit, x, y + 5); } }); } // CAVE-31, CAVE-32
+    if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(ICONS[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
     for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
     for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });
     for (const f of s.foes) all.push({ y: f.y, draw: () => {

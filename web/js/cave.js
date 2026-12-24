@@ -1,5 +1,6 @@
 // The cave's words (CAVE rules), kept pure so Node tests them. The screens are cave-ui.js.
 import { doubloonsFor } from '../engine/cavetrip.js';
+import { bossAt } from '../engine/cavespots.js';
 import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/cave.js';
 
 // CAVE-17, CAVE-35: how far you see on a dark level, in pixels: clear up to the first, nothing past the second. Null anywhere else.
@@ -9,7 +10,7 @@ export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
 export const prizeWords = (data, s) => ({
   sword: s.arm === 'sword' ? `You found the ${weaponOf(s).name}!` : `Better metal! Now it's a ${weaponOf(s).name}.`, health: `A hearty meal! +${data.cave.chest.maxHealth} most health.`,
-  treasure: `The treasure! ${treasureWorth(s)} gold. Now get it out: climb the ladder.`,
+  treasure: `The treasure! ${treasureWorth(s)} gold. Climb out with it, or go deeper if you dare.`,
 }[s.chest.prize] || gearSays(data.cave.gear[s.chest.prize], s.gear[s.chest.prize]));
 const gearSays = (g, n) => (g ? `${g.name}${n > 1 ? ` ${n}` : ''}! ${g.what}` : '');
 // What you carry, for the pause and the results screens (CAVE-16).
@@ -18,8 +19,8 @@ export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter((
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
   const extra = s.special ? data.cave.special[s.special].say : ''; // CAVE-17
-  const boss = data.cave.foes[data.cave.bosses[s.level]]?.name; // CAVE-19, CAVE-30
-  if (boss && s.level < data.cave.levels && (e.k === 'arrive' || e.k === 'fell')) return `${e.k === 'fell' ? 'You fell to level' : 'Level'} ${s.level}. ${boss} guards the way down.`;
+  const boss = data.cave.foes[bossAt(data.cave, s.level)]?.name; // CAVE-19, CAVE-30
+  if (boss && s.level !== data.cave.levels && (e.k === 'arrive' || e.k === 'fell')) return `${e.k === 'fell' ? 'You fell to level' : 'Level'} ${s.level}. ${boss} guards the way down.`;
   if (e.k === 'arrive' && extra) return `Level ${s.level}. ${extra}`;
   if (e.k === 'fell' && extra) return `You fell to level ${s.level}. ${extra}`;
   if (e.k === 'arrive') return s.level === data.cave.levels ? `The bottom! Something guards the treasure.` : `Level ${s.level}, ${s.is.band.name}`;
@@ -29,6 +30,8 @@ export function caveSays(data, s, e) {
   if (e.k === 'calls') return `${boss} calls for help!`;
   if (e.k === 'locked') return `Locked. Beat ${boss} first.`;
   if (e.k === 'bossBeaten') return `${boss} is beaten! The chest is yours.`;
+  if (e.k === 'way' && s.level === data.cave.levels) return `${boss} is beaten! And the cave goes on below.`; // CAVE-37
+  if (e.k === 'relic') return `${data.cave.relics[e.id].name}! It's in your museum now.`; // CAVE-36
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'took') return `${weaponOf(s).name}: ${weaponOf(s).what}`; // CAVE-24
   if (e.k === 'stole') return e.n ? `A monkey took ${e.n} gold! Catch it and get back double.` : 'A monkey went through your pockets!'; // CAVE-34
@@ -56,14 +59,20 @@ export function dealWords(data, s) {
   }) };
 }
 export const armWords = s => `${weaponOf(s).name}${sharpOf(s) ? ` +${sharpOf(s)}` : ''}`;
-export const levelWords = (data, s) => (s.special === 'infested' && s.foes.length ? `Level ${s.level} of ${data.cave.levels} · ${s.foes.length} to beat` : `Level ${s.level} of ${data.cave.levels}`);
+const ofAll = (data, l) => (l > data.cave.levels ? `Level ${l}` : `Level ${l} of ${data.cave.levels}`); // CAVE-37: the Deep Below has no last one
+export const levelWords = (data, s) => (s.special === 'infested' && s.foes.length ? `${ofAll(data, s.level)} · ${s.foes.length} to beat` : ofAll(data, s.level));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const worth = (data, gold) => plural(doubloonsFor(data, gold), 'doubloon', 'doubloons');
-export const askWords = (data, s) => `You have ${s.gold} gold, worth ${worth(data, s.gold)}.${s.treasure ? ' The treasure is yours!' : s.level < data.cave.levels ? ` The treasure is still down there, on level ${data.cave.levels}.` : ' The treasure is still down here.'}`;
+export const askWords = (data, s) => `You have ${s.gold} gold, worth ${worth(data, s.gold)}.${s.treasure ? ' The treasure is yours!' : s.level < data.cave.levels ? ` The treasure is still down there, on level ${data.cave.levels}.` : s.level === data.cave.levels ? ' The treasure is still down here.' : ''}`;
 
 // The start screen (CAVE-22, CAVE-23).
 export const tripWords = (data, t) => `Go on: level ${t.level} · ${armWords({ data, gear: {}, ...t })} · ${t.gold} gold`;
-export const bestWords = (data, c) => (c.treasures ? `Treasures: ${c.treasures}` : c.best ? `Deepest: ${c.best}` : '');
+export const bestWords = (data, c) => [c.treasures ? `Treasures: ${c.treasures}` : '', c.best && (!c.treasures || c.best > data.cave.levels) ? `Deepest: ${c.best}` : ''].filter(Boolean).join(' · ');
+// CAVE-38: today, as the phone's own clock has it.
+export const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const dayName = day => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8))}`;
+export const dayWords = (c, day) => `Today everyone in the family gets this same cave, from level 1.${c.day && c.day.day === day ? ` Your best so far: level ${c.day.deepest}, ${c.day.gold} gold.` : ' Who gets the deepest?'}`;
 export const startHere = 'You can start here from now on.';
 
 // `banked` is false for a test trip, `saved` if the phone couldn't keep it.
@@ -73,7 +82,7 @@ export function caveResultWords(data, r, { banked = true, saved = true } = {}) {
   return {
     title: r.ending === 'out' ? (r.treasure ? 'You got the treasure out!' : 'Safe in the daylight') : r.ending === 'dead' ? 'Lost in the cave' : 'You gave up',
     text: (r.ending === 'out' ? `You brought up ${r.gold} gold: ${worth(data, r.gold)}.` : `You kept ${r.gold} of the ${r.found} gold you found: ${worth(data, r.gold)}.`) + tail,
-    count: `Deepest level ${r.deepest} of ${data.cave.levels} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed${r.boss ? ` · ${data.cave.foes[data.cave.boss].name} beaten` : r.bosses ? ` · ${plural(r.bosses, 'boss', 'bosses')} beaten` : ''} · ${r.sword}${r.sharp ? ` +${r.sharp}` : ''}${Object.values(r.gear).some(Boolean) ? ` · ${gearWords(data, r.gear)}` : ''}`,
+    count: `${r.day ? `Cave of the day, ${dayName(r.day)} · ` : ''}Deepest level ${r.deepest}${r.deepest > data.cave.levels ? '' : ` of ${data.cave.levels}`} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed${r.relics.map(k => ` · ${data.cave.relics[k].name} found`).join('')}${r.boss ? ` · ${data.cave.foes[data.cave.boss].name} beaten` : r.bosses ? ` · ${plural(r.bosses, 'boss', 'bosses')} beaten` : ''} · ${r.sword}${r.sharp ? ` +${r.sharp}` : ''}${Object.values(r.gear).some(Boolean) ? ` · ${gearWords(data, r.gear)}` : ''}`,
     seed: `Cave seed ${r.seed}`,
   };
 }

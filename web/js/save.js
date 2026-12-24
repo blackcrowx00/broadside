@@ -4,7 +4,7 @@
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     guns: [first, second] (only once one is chosen, META-11),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
-//     cave: { best, treasures, trip } (only once a trip has begun, CAVE-22, CAVE-23),
+//     cave: { best, treasures, relics, day, trip } (only once a trip has begun, CAVE-22, CAVE-23),
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10), except a cave trip.
@@ -19,7 +19,7 @@ import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } 
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
 import { addSailed, isBadgeLook } from './badges.js';
-import { cleanCave, goldKept, doubloonsFor } from '../engine/cavetrip.js';
+import { cleanCave, goldKept, doubloonsFor, betterDay } from '../engine/cavetrip.js';
 import { cleanXp, topXp } from '../engine/captain.js';
 import { toCode, fromCode } from './savecode.js';
 
@@ -119,22 +119,30 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
 
 // CAVE-22, CAVE-23: the trip as it stands at the start of a level, and how deep it has been.
-export function keepTrip(storage, data, trip) {
+const withRelics = (c, relics) => (relics.length ? { relics: [...new Set([...(c.relics || []), ...relics])] } : {}); // CAVE-36: kept, however the trip ends
+export function keepTrip(storage, data, trip, relics = []) {
   const save = loadSave(storage, data), c = cleanCave(data, save.cave);
-  save.cave = { ...c, best: Math.max(c.best, trip.deepest), trip };
+  save.cave = { ...c, best: Math.max(c.best, trip.deepest), ...withRelics(c, relics), trip };
+  return { save, saved: writeSave(storage, data, save) };
+}
+// CAVE-36: a relic is written the moment it is picked up, and the kept trip remembers that its level's relic is gone.
+export function keepRelic(storage, data, id) {
+  const save = loadSave(storage, data), { trip, ...c } = cleanCave(data, save.cave);
+  save.cave = { ...c, ...withRelics(c, [id]), ...(trip ? { trip: { ...trip, found: true } } : {}) };
   return { save, saved: writeSave(storage, data, save) };
 }
 // CAVE-21: a trip is over, however it went: its doubloons are banked and the kept trip goes, in one write.
-export function endTrip(storage, data, { gold, treasure = false, deepest = 0 }) {
+export function endTrip(storage, data, { gold, treasure = false, deepest = 0, relics = [], day = '' }) {
   const save = loadSave(storage, data), { trip, ...c } = cleanCave(data, save.cave);
   save.doubloons += doubloonsFor(data, gold);
-  save.cave = { best: Math.max(c.best, deepest), treasures: c.treasures + (treasure ? 1 : 0) };
+  const best = betterDay(c.day, day && deepest ? { day, deepest, gold } : null); // CAVE-38
+  save.cave = { ...c, best: Math.max(c.best, deepest), treasures: c.treasures + (treasure ? 1 : 0), ...withRelics(c, relics), ...(best ? { day: best } : {}) };
   return { save, saved: writeSave(storage, data, save) };
 }
 // A kept trip given up for a new one.
 export function dropTrip(storage, data) {
   const { trip } = cleanCave(data, loadSave(storage, data).cave);
-  return trip ? endTrip(storage, data, { gold: goldKept(data, trip.gold, false), deepest: trip.deepest }) : null;
+  return trip ? endTrip(storage, data, { gold: goldKept(data, trip.gold, false), deepest: trip.deepest, day: trip.day }) : null;
 }
 
 // META-3, META-6: buy an upgrade's next rank, written at once. Returns the engine's answer plus `save`,

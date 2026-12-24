@@ -11,8 +11,8 @@ export const island = {
     '..########################..',
     '..#T####################T#..',
     '..###o####################..',
-    '...######b#######b########..',
-    '.....#######==#####T###.....',
+    '...######b#######b#####T##..',
+    '.....#######==#########.....',
     '......######==########......',
     '............==..............',
     '............==..............',
@@ -29,5 +29,6 @@ export const island = {
     shipyard: { name: 'Shipyard', button: 'Go into the Shipyard', at: [11.5, 7.4], near: 1.3, sprite: 'yardHut', solid: [9.9, 4, 3.2, 2.5] },
     voyage: { name: 'Voyage log', button: 'Read the Voyage log', at: [15, 7.4], near: 1.1, sign: [15, 4.7], sprite: 'noticeBoard', solid: [14.4, 5.6, 1.2, 1] },
     cave: { name: 'Cave', button: 'Climb down', at: [18.5, 7.4], near: 1.3, sprite: 'caveMouth', solid: [16.9, 4, 3.2, 2.5] },
+    museum: { name: 'Museum', button: 'Look inside', at: [20.6, 10.3], near: 1.3, sign: [20.6, 7.3], sprite: 'museum', solid: [19.4, 8, 2.4, 1.7] }, // CAVE-36
   },
 };

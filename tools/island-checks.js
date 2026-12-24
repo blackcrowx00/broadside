@@ -25,7 +25,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   await sleep(60); const now = await at(); await sleep(200);
   ok(now[0] > from[0] + 8 && JSON.stringify(await at()) === JSON.stringify(now), 'a thumb walks the pirate, and lifting it stops');
   const stand = async id => { await page.evaluate(id => { const s = window.__game.island, p = s.data.island.places[id]; [s.me.x, s.me.y] = p.at.map(v => v * 16); }, id); await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id); };
-  for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback']]) {
+  for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback'], ['museum', 'museum', 'museumback']]) {
     await stand(id); const was = await at();
     await page.tap('#isledo'); await page.waitForSelector(`#${screen}:not([hidden])`);
     ok(await page.isHidden('#isle') && await page.isHidden('#isledo'), `${id} opens its screen`);
@@ -81,7 +81,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(100);
     const signs = await page.evaluate(() => [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(), t = document.getElementById('isleback').getBoundingClientRect(); return (r.right > t.left && r.left < t.right && r.top < t.bottom) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
     ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
-    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave']) {
+    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
       await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 20' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
@@ -92,6 +92,21 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
         return out;
       }, [side, low]);
       ok(!bad.length, `${w} x ${h}: at ${id} ${bad.join(', ')}`);
+    }
+    // The museum (CAVE-36) and the cave's start screen with every start and today's cave (CAVE-38): all of it on the screen, and big enough to tap.
+    await page.evaluate(() => { const s = window.__game.save; s.cave = { best: 31, treasures: 2, relics: Object.keys(s && window.__game.island.data.cave.relics).slice(0, 11), day: null }; });
+    const fits = id => page.evaluate(([id, side, low]) => [...document.querySelectorAll(`#${id} button, #${id} p, #${id} header span`)].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.width && (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5 || (e.tagName === 'BUTTON' && (r.width < 44 || r.height < 44 || e.scrollWidth > e.clientWidth + 1))); }).map(e => e.textContent), [id, side, low]);
+    await page.tap('#isledo'); await page.waitForSelector('#museum:not([hidden])'); await page.tap('[data-relic="relicStar"]');
+    ok(/Frozen Star/.test(await page.textContent('#relictext')) && await page.textContent('#museumcount') === '11 of 12', `${w} x ${h}: the museum tells about a relic`);
+    const m = await fits('museum'); ok(!m.length, `${w} x ${h}: the museum fits ${m.join(', ')}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `museum-${w}.png`) });
+    await page.tap('#museumback'); await page.waitForSelector('#isleback:not([hidden])');
+    if (!shut) {
+      await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.cave.at.map(v => v * 16); }); await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Climb down'); await sleep(450);
+      await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); await page.tap('[data-from="day"]');
+      ok(/same cave/.test(await page.textContent('#cavedaynote')) && await page.locator('#cavefrom button').count() === 6, `${w} x ${h}: today's cave can be picked`);
+      const c = await fits('cavestart'); ok(!c.length, `${w} x ${h}: the start screen fits ${c.join(', ')}`);
+      await page.tap('[data-gun="grape"]'); await page.waitForFunction(() => window.__game.cave); ok(await page.evaluate(() => /^\d{4}-\d\d-\d\d$/.test(window.__game.cave.day) && window.__game.cave.level === 1), 'and opens at level 1');
     }
     await context.close();
   }

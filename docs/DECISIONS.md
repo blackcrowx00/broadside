@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (relics, the Deep Below and the cave of the day, 0.8.6)
+
+- **A relic is yours the moment you touch it, even if the trip is lost.** Reason: it is a collection, not loot. Losing one after a long climb would only hurt.
+- **Relics do nothing but look good.** Reason: the owner picked a museum. The cave already gives plenty of strength.
+- **Below 25 the gold stops growing and each level makes foes 10% stronger still.** Reason: without that the bot got to about level 50 and made up to 970 doubloons a trip, against about 138 for the treasure. Now it is beaten at about level 32 (24 trips) with about 2,000 gold found, and keeps half: less than it had if it had climbed out with the treasure. Going deeper is for the record, not for the money.
+- **The cave of the day uses the phone's own date and sends nothing.** Reason: the game works offline. Everyone compares by telling each other, or with a screenshot of the results.
+
 ## 2026-12-24 (a monkey and your parrot, 0.8.5)
 
 - **The parrot comes on every trip.** Reason: the owner picked "your parrot comes along", and having to find it first would hide it from most trips.

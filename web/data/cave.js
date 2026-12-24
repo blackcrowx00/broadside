@@ -34,6 +34,9 @@ export const cave = {
   layouts: ['cavern', 'rooms', 'tunnels', 'pillars', 'ring', 'cells', 'river', 'cross'],
   boss: 'cinderbones', // the last one, who guards the treasure (CAVE-19)
   bosses: { 5: 'pincers', 10: 'puffKing', 15: 'boneBosun', 20: 'shatterhorn', 25: 'cinderbones' }, // CAVE-30: who waits on which level
+  // CAVE-37: below the treasure there is no bottom. The levels go on, each with another place's look, and the bosses take turns.
+  // Levels stop growing in size and number at `growsTo`; a coin is worth no more than on level 25. The foes never stop getting stronger, by `harderPct` more a level. `most` is only a safety stop.
+  deep: { name: 'the Deep Below', growsTo: 35, harderPct: 10, most: 999, foeMix: { caveCrab: 8, slime: 10, snake: 12, bat: 10, skeleton: 14, puffcap: 8, ghost: 12, golem: 12, fireSlime: 14 } },
   den: { smash: 12, foeCount: 2, w: [24, 27], h: [17, 19] }, // CAVE-30: the hall of every boss but the last
   lair: { smash: 24, foeCount: 5 }, // CAVE-19: the bottom level, one great round hall
   wallPct: 43, smoothTimes: 4, minFloorPct: 32, // how the rooms are dug
@@ -43,7 +46,7 @@ export const cave = {
   health: 60, safeSec: 0.8, // CAVE-4
   keepPct: 50,     // CAVE-21: how much of its gold a lost trip keeps
   startPrizes: 2,  // CAVE-22: chest prizes in the bag for each place a trip starts below
-  tripVersion: 3,  // CAVE-23: a kept trip of a version newer than this one, or one that makes no sense, is dropped
+  tripVersion: 4,  // CAVE-23: a kept trip of a version newer than this one, or one that makes no sense, is dropped
   // CAVE-15: every trip starts with the first; each other one waits in the first chest opened on its level or below.
   swords: [
     { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', sweep: 'slash', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },
@@ -89,6 +92,22 @@ export const cave = {
   thief: { from: 2, pct: 22, takesPct: 25, most: 15, runSec: 11, runPxPerSec: 63, backTimes: 2, coins: 4 },
   // CAVE-35: the parrot: what it fetches lies within `rangePx` of you.
   parrot: { rangePx: 120, speedPxPerSec: 135, waitSec: 0.7, restSec: 0.9, seeMorePx: 20 },
+  // CAVE-36: old finds for the museum on the start island, two to a place, and two in the Deep Below. `pct` is how often a place has one you don't have yet.
+  relic: { pct: 45 },
+  relics: {
+    relicCrab: { name: 'Golden Crab', place: 1, what: 'It walks sideways when nobody looks.' },
+    relicCompass: { name: 'Old Compass', place: 1, what: 'It points at the nearest snack.' },
+    relicFrog: { name: 'Jade Frog', place: 2, what: 'Rub its back and it hums a sea song.' },
+    relicMask: { name: 'Mossy Mask', place: 2, what: 'The face on it was smiling yesterday.' },
+    relicSkull: { name: 'Silver Skull', place: 3, what: 'Captain Nobody. He never says a word.' },
+    relicFlute: { name: 'Bone Flute', place: 3, what: 'It knows one song, and skeletons hate it.' },
+    relicStar: { name: 'Frozen Star', place: 4, what: 'Cold to touch. It never melts.' },
+    relicEye: { name: 'Crystal Eye', place: 4, what: 'It sees around corners, and won\'t tell.' },
+    relicScale: { name: 'Dragon Scale', place: 5, what: 'Still warm. Best not to ask.' },
+    relicOpal: { name: 'Fire Opal', place: 5, what: 'There is a tiny sunset inside.' },
+    relicEgg: { name: 'Kraken Egg', place: 6, what: 'Keep it dry. Please keep it dry.' },
+    relicCrown: { name: 'Sunken Crown', place: 6, what: 'It belonged to a king with a very small head.' },
+  },
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },

@@ -13,8 +13,8 @@ import { coins } from './shipyard.js';
 
 const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
 
-export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, label = id => data.island.places[id].button }) {
-  const $ = id => document.getElementById(id), I = data.island, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
+export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, shut = () => '' }) {
+  const $ = id => document.getElementById(id), I = data.island, label = id => shut(id) || I.places[id].button, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
   const s = createIsland(data);
   let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null;
   const signs = Object.entries(I.places).map(([id, p]) => {
@@ -24,6 +24,13 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     const at = p.sign || [p.at[0], p.solid[1] - 0.1];
     return { el, x: at[0] * px, y: at[1] * px };
   });
+  // CAVE-20: a board across a place that isn't open yet, saying when it is.
+  for (const [id, p] of Object.entries(I.places)) if (p.shutSign) {
+    const el = document.createElement('span');
+    el.className = 'islesign board'; el.dataset.shut = id;
+    $('islesigns').append(el);
+    signs.push({ el, x: p.shutSign[0] * px, y: p.shutSign[1] * px });
+  }
   const act = () => { if (flow.mode !== 'island' || !near) return; const id = near; input.reset(); open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
   $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
@@ -75,6 +82,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       if (!view) { view = createFootView(canvas, data); bank = createSpriteBank(); }
       view.resize();
       $('islebank').textContent = coins(getSave().doubloons);
+      for (const { el } of signs) if (el.dataset.shut) { el.textContent = shut(el.dataset.shut); el.hidden = !el.textContent; }
       if (document.activeElement) document.activeElement.blur(); // so Enter uses the place, not the last button
       clock.acc = 0; input.reset();
     },

@@ -21,7 +21,7 @@ export const wantsCalm = (w = globalThis) => { try { return !!w.matchMedia('(pre
 
 // ANIM-1: where the ship has been, newest last. `each` gives every dab of foam: x, y, and how old it is (0 to 1).
 export function createWake(M = MOTION) {
-  let marks = [], at = null;
+  let marks = [], at = null, n = 0;
   return {
     clear() { marks = []; at = null; },
     sail(x, y, now) {
@@ -30,14 +30,15 @@ export function createWake(M = MOTION) {
       const dx = x - at.x, dy = y - at.y, d = Math.hypot(dx, dy);
       if (d > M.jumpPx) { marks = []; at = { x, y }; return; }
       if (d < M.wakeGapPx) return;
-      marks.push({ x, y, sx: -dy / d, sy: dx / d, at: now });
+      marks.push({ x, y, sx: -dy / d, sy: dx / d, at: now, n: n++ });
       if (marks.length > M.wakeMost) marks.shift();
       at = { x, y };
     },
     each(now, draw) {
       for (const m of marks) {
         const u = (now - m.at) / M.wakeSec, out = 3 + M.wakeSpreadPx * u;
-        if (u < 1) for (const side of [-1, 1]) draw(m.x + m.sx * out * side, m.y + m.sy * out * side, u);
+        // It breaks up: past half its life every second mark is gone, then every line but the odd fleck.
+        if (u < 1 && (u < 0.5 || m.n % 2 === 0) && (u < 0.8 || m.n % 4 === 0)) for (const side of [-1, 1]) draw(m.x + m.sx * out * side, m.y + m.sy * out * side, u);
       }
     },
   };

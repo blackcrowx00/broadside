@@ -167,7 +167,7 @@ export function createRenderer(canvas, data) {
       else if (t === EV.SINK || t === EV.STORM_SINK) {
         // pass 3: the foe goes under (facing the ship, as it was chasing it), with a splash
         const k = ev.k[i], big = defs[k];
-        if ((big.boss && !big.whirl) || big.whirlHead) { pushFx(FX.WRECK, ev.x[i], ev.y[i], k); shake = 0.5; } // ANIM-5
+        if ((big.boss && !big.whirl) || big.whirlHead) { if (big.whirl || !calm) pushFx(FX.WRECK, ev.x[i], ev.y[i], k); shake = 0.5; } // ANIM-5; the fort's fall ends the run, so ANIM-8 skips it
         else if (sinkSprites[k]) pushFx(FX.SINK, ev.x[i], ev.y[i], (k + 1) * (ev.x[i] > lastShipX ? -1 : 1));
         else pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
       } else if (t === EV.SPLASH) pushFx(FX.SPLASH, ev.x[i], ev.y[i]);
@@ -208,11 +208,11 @@ export function createRenderer(canvas, data) {
   // In the moment after a run ends (ANIM-6) the ship goes down, or the beaten fort does.
   // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
   function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
-    if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); endAge = 0; kickAt = pickAt = -1; } // the setting is read once a run (ANIM-8)
+    if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); fx.n = fxNext = 0; shake = hurtFlash = endAge = 0; kickAt = pickAt = -1; } // the setting is read once a run (ANIM-8)
     dress(hull || s.hull, paint);
     const look = lookNow(s);
     time += frameDt;
-    if (s.mode === 'over') endAge += frameDt;
+    if (s.mode === 'over') endAge = calm ? MOTION.endSec : endAge + frameDt; // ANIM-8: no moment, so the end is drawn as done
     sea = seas.use(paletteOf(data, s.leg)); // RUN-11: the leg number changes at Cast Off, and the colours with it
     bank = sea.bank;
     drainEvents(s);
@@ -277,8 +277,7 @@ export function createRenderer(canvas, data) {
     if (!hull) {
       wake.sail(p.x, p.y, time);
       b.fillStyle = sea.foam;
-      wake.each(time, (x, y, u) => { b.globalAlpha = 0.75 * (1 - u); b.fillRect(Math.round(x), Math.round(y), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1); });
-      b.globalAlpha = 1;
+      wake.each(time, (x, y, u) => b.fillRect(Math.round(x), Math.round(y), u < 0.4 ? 2 : 1, u < 0.4 ? 2 : 1)); // whole colours only (RUN-11)
     }
     drawPool(s.gems, gemSprite, x0, y0, x1, y1, 0);
     drawPool(s.coins, () => PICKUPS.doubloon, x0, y0, x1, y1, 0.5);
@@ -450,7 +449,7 @@ export function createRenderer(canvas, data) {
         if (u < 1) { b.fillStyle = sea.white; b.fillRect(x - r, y, 2 * r + 1, 1); b.fillRect(x, y - r, 1, 2 * r + 1); }
       } else if (k === FX.RISE) {
         const u = fx.age[i] / MOTION.riseSec, spr = fx.v[i] ? PICKUPS.healthPack : PICKUPS.doubloon;
-        if (u < 1) { b.globalAlpha = Math.min(1, 2 * (1 - u)); bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], fx.x[i], fx.y[i] - MOTION.risePx * u * (2 - u)); b.globalAlpha = 1; }
+        if (u < 1) bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], fx.x[i], fx.y[i] - MOTION.risePx * u * (2 - u));
       } else if (k === FX.LEVEL) {
         const u = fx.age[i] / MOTION.levelSec;
         if (u < 1) { b.globalAlpha = 1 - u; b.fillStyle = sea.gold; ring(p.x, p.y, 8 + (MOTION.levelPx - 8) * u, 2); b.fillStyle = sea.white; ring(p.x, p.y, 4 + (MOTION.levelPx - 8) * u, 1); b.globalAlpha = 1; }

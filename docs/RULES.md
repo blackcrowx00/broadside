@@ -913,7 +913,7 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 
 Asked for by the owner on 2026-12-24. The numbers are looks, not rules, and live in `web/js/motion.js`.
 
-- **ANIM-1** The ship leaves a wake: two lines of foam that spread, fade and are gone in about a second. A ship at rest leaves none, and a jump to another place (a whirlpool, a new leg) draws no line across the sea.
+- **ANIM-1** The ship leaves a wake: two lines of foam that spread, break up and are gone in about a second. A ship at rest leaves none, and a jump to another place (a whirlpool, a new leg) draws no line across the sea.
 - **ANIM-2** A shot pushes the ship back a pixel or two for a moment. Fast guns don't shake it: at most one push in 0.4 seconds.
 - **ANIM-3** A foe that is hit flinches away from the ship. Bosses don't.
 - **ANIM-4** Picking up shows: a glint for a gem, a doubloon or a heart that goes up from the ship, and a gold ring for a new level.

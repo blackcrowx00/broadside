@@ -228,7 +228,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
   for (const [w, h] of [[568, 320], [852, 393]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });
     const { makeLevel } = await import('../web/engine/cavegen.js'), { DATA } = await import('../web/data/index.js');
-    const find = kind => { for (let seed = 1; ; seed++) for (let level = 2; level < 5; level++) if (makeLevel(DATA, seed, level).puzzle?.kind === kind) return [seed, level]; };
+    const find = kind => { for (let seed = 1; seed < 400; seed++) for (let level = 2; level < 5; level++) if (makeLevel(DATA, seed, level).puzzle?.kind === kind) return [seed, level]; throw new Error(`no ${kind}`); };
     const open = async kind => { const [seed, level] = find(kind); await page.goto(`${base}?cave=${level}&seed=${seed}&god=1`); await page.waitForFunction(() => window.__game && window.__game.cave && window.__game.cave.puzzle); await page.evaluate(() => { const c = window.__game.cave; c.foes = []; c.traps = []; c.me.swingAt = 1e9; }); };
     const stand = t => page.evaluate(t => { const c = window.__game.cave; [c.me.x, c.me.y] = [(t % c.map.w + 0.5) * 16, (Math.floor(t / c.map.w) + 0.5) * 16]; }, t);
     await open('levers');

@@ -360,7 +360,7 @@ function layIsle(s, isle) {
 }
 // CAVE-39: a stone goes only where nothing lies and nobody stands.
 const empty = (s, t) => { const [x, y] = middle(s.map, t), over = o => Math.abs(o.x - x) < 8 + o.r && Math.abs(o.y - y) < 8 + o.r; return !over(s.me) && !s.foes.some(f => over(f)); };
-const canLie = (s, t) => t !== s.up && t !== s.chest.t && !(s.way && s.way.t === t) && !s.traps.some(o => o.t === t) && !s.foes.some(f => tileAt(s.map, f.x, f.y) === t) && empty(s, t);
+const canLie = (s, t) => t !== s.up && t !== s.chest.t && !(s.way && s.way.t === t) && !s.traps.some(o => o.t === t) && ![s.arm0, s.spot, s.relic].some(o => o && o.t === t) && !(s.cart && s.cart.rails.includes(t)) && !(s.raft && s.raft.pier === t) && !s.foes.some(f => tileAt(s.map, f.x, f.y) === t) && empty(s, t);
 function riddle(s) {
   const P = s.puzzle, [x, y] = middle(s.map, P.door.t);
   if (P.open) return;

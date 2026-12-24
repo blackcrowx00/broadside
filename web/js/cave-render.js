@@ -4,6 +4,7 @@ import { hit, smoke } from '../art/sprites/effects.js';
 import { kegBlast34, powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
 import { healthPack } from '../art/sprites/pickups.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
+import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
 import { middle } from '../engine/walk.js';
@@ -55,7 +56,7 @@ export function createCaveRenderer(view, data) {
   return function draw(s, dt) {
     time += dt;
     events(s);
-    const { map, me } = s, look = s.is.band.look, px = map.px, dark = s.special === 'dark' && data.cave.special.dark.seePx;
+    const { map, me } = s, look = s.is.band.look, px = map.px, dark = sightPx(data, s.special);
     const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
@@ -133,7 +134,7 @@ export function createCaveRenderer(view, data) {
       } else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
       else { const spr = f.k === 'blast' ? kegBlast34 : f.k === 'hit' ? hit : smoke; put(spr, n(spr), f.x, f.y - 3); }
     }
-    if (dark) view.dark(me.x - cx, me.y - cy, ...dark.map(v => v + data.cave.parrot.seeMorePx), 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
+    if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
     // Seen even in the dark: what is about to hit you.
     if (dark) for (const o of s.traps) { const now = trapNow(s, o), [x, y] = at(o.t); if (now !== 'down' && Math.hypot(x - me.x, y - me.y) < 120) put(FOOT.spikes, now === 'up' ? 2 : 1, x, y); }
     for (const o of s.balls) if (!o.mine) put(FOOT[o.look || 'bone'], Math.floor(time * 10) % 2, o.x, o.y);

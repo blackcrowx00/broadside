@@ -1,13 +1,14 @@
 // The cave, on foot (CAVE rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords, dealWords } from '../../web/js/cave.js';
+import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords, dealWords, sightPx } from '../../web/js/cave.js';
 import { spotOf, mimicOn, thiefOn } from '../../web/engine/cavespots.js';
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
@@ -694,6 +695,7 @@ test('CAVE-34 a monkey takes some of your gold and runs; catch it and it pays do
   const [r] = at(1e5); go(r, 1); assert.equal(r.gold, 1e5 - T.most * r.is.goldEach, 'never more than so much'); const [n, nf] = at(0); go(n, 1); assert.deepEqual([n.gold, nf.loot], [0, 0]); assert.ok(caveSays(DATA, n, { k: 'stole', n: 0 }));
   assert.ok(DATA.foot.speedPxPerSec > T.runPxPerSec, 'you can catch it'); const [k, kf] = at(100); k.me.swingAt = -99; go(k, 1); for (let i = 0; i < HZ * T.runSec && k.foes.includes(kf); i++) { const [mx, my] = [kf.x - k.me.x, kf.y - k.me.y]; go(k, 1, { mx, my }); } assert.equal(k.beaten, 1, 'by running after it');
   let had = 0, all = 0; for (let seed = 1; seed <= 300; seed++) for (let l = 1; l <= C.levels; l++) { const sp = specialOf(C, seed, l), is = thiefOn(C, seed, l, sp); if (is) assert.ok(l >= T.from && !C.bosses[l] && sp !== 'treasure' && sp !== 'infested'); if (l > 1 && !C.bosses[l]) { all++; had += is; } } assert.ok(had / all > 0.1 && had / all < 0.2, `${had / all}`);
+  let there = 0; for (let seed = 1; seed <= 25; seed++) for (let level = 1; level <= C.levels; level++) { const z = createCave(DATA, { seed, level }), m = z.foes.filter(o => o.kind === 'monkey'); if (!thiefOn(C, seed, level, z.special)) { assert.equal(m.length, 0); continue; } assert.ok(m.length === 1 && !blocked(z.map, m[0].x, m[0].y), `seed ${seed} level ${level}`); there++; } assert.ok(there > 40, `${there} really there`);
   assert.equal(FOOT.monkey.frames.length, 5);
 });
 
@@ -703,8 +705,9 @@ test('CAVE-35 the parrot brings what lies near, one thing at a time, over walls 
   let most = 0; for (let i = 0; i < HZ * 6; i++) { const was = [gem, other].map(o => o.x + o.y); go(s, 1); most = Math.max(most, [gem, other].filter((o, k) => o.x + o.y !== was[k] && Math.hypot(o.x - 160, o.y - 160) > C.pickupPx).length); }
   assert.equal(s.gold, 12); assert.equal(most, 1); assert.ok(s.drops.includes(far) && far.x === 40, 'too far away'); assert.ok(s.drops.includes(meat) && meat.x === 220, 'full, and the bag is too');
   s.me.hp = 10; go(s, HZ * 3); assert.ok(!s.drops.includes(meat) && s.me.hp > 10);
-  const z = createCave(DATA, { seed: 9 }); assert.ok(Math.hypot(z.bird.x - z.me.x, z.bird.y - z.me.y) < 20); assert.ok(C.parrot.seeMorePx > 0);
+  const z = createCave(DATA, { seed: 9 }); assert.ok(Math.hypot(z.bird.x - z.me.x, z.bird.y - z.me.y) < 20); assert.deepEqual(sightPx(DATA, 'dark'), [54, 104]); assert.equal(sightPx(DATA, ''), null); assert.match(readFileSync(new URL('../../web/js/cave-render.js', import.meta.url), 'utf8'), /dark = sightPx\(data, s\.special\)/, 'and that is what is drawn');
   const t = hall(); t.drops.push({ kind: 'gold', x: 230, y: 160, n: 1, at: t.tick }); go(t, Math.round(C.parrot.waitSec * HZ) - 2); assert.equal(t.bird.drop, null, 'it lets a thing land first');
+  const q = hall(); for (const x of [230, 90]) q.drops.push({ kind: 'gold', x, y: 160, n: 1, at: -999 }); while (!q.bird.ready) go(q, 1); for (let i = 1; i < C.parrot.restSec * HZ; i++) { assert.equal(q.bird.drop, null, 'and rests between two'); go(q, 1); } go(q, 1); assert.ok(q.bird.drop);
 });
 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };

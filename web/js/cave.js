@@ -2,6 +2,9 @@
 import { doubloonsFor } from '../engine/cavetrip.js';
 import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/cave.js';
 
+// CAVE-17, CAVE-35: how far you see on a dark level, in pixels: clear up to the first, nothing past the second. Null anywhere else.
+export const sightPx = (data, special) => (special === 'dark' ? data.cave.special.dark.seePx.map(v => v + data.cave.parrot.seeMorePx) : null);
+
 export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer' };
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
 export const prizeWords = (data, s) => ({

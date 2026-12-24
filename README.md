@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.9.3: the whole sea from the Home Screen (2026-12-24)
+
+- **Fixed:** opened from an iPhone's Home Screen, only the upper half of the sea could be seen.
+
 ### 0.9.0 to 0.9.2: sound, movement and earlier caves (2026-12-24)
 
 - **Sound and music,** with a switch each on the title and the pause screens.

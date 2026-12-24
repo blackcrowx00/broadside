@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (half a sea from the Home Screen, 0.9.3)
+
+- **The game looks at the screen's size before every picture, not only when the phone says it changed.** Reason: on the owner's iPhone, opened from the Home Screen, the sea was made for a screen about twice as tall, so the ship sat at the bottom edge. The same picture came back here by giving the game a wrong height at the start and no word when it was right again.
+- **This fix goes before the gamepad, which is now 0.9.4.** Reason: the game couldn't be played from the Home Screen.
+
 ## 2026-12-24 (animation and the Legend's flag, 0.9.2)
 
 - **Captain level 20 opens a special flag.** Reason: the owner's choice. It shows off the top rank and makes nobody stronger. It is black with a gold skull and crown, and the largest of all flags.

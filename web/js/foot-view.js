@@ -1,12 +1,13 @@
 // Drawing on land: a small buffer of game pixels that follows the pirate, copied to the screen at a
 // whole-number scale like the sea's (render.js). The cave and the island draw into it.
-import { pixelScale } from './view.js';
+import { pixelScale, screenOf, misfits } from './view.js';
 
 export function createFootView(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false }), buf = document.createElement('canvas'), b = buf.getContext('2d', { alpha: false });
-  let scale = 1, w = 1, h = 1;
+  let scale = 1, w = 1, h = 1, fitted = null;
   function resize() {
-    const v = pixelScale(innerWidth, innerHeight, devicePixelRatio || 1, data.foot.viewWPx, data.foot.viewHPx);
+    const at = screenOf(canvas), v = pixelScale(at.w, at.h, at.dpr, data.foot.viewWPx, data.foot.viewHPx);
+    fitted = { ...at, devW: v.devW, devH: v.devH };
     if (canvas.width !== v.devW || canvas.height !== v.devH) { canvas.width = v.devW; canvas.height = v.devH; }
     scale = v.scale; w = v.bufW; h = v.bufH;
     if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
@@ -16,6 +17,7 @@ export function createFootView(canvas, data) {
   const along = (at, size, land) => Math.round(land <= size ? (land - size) / 2 : Math.min(Math.max(at - size / 2, 0), land - size));
   return {
     b, resize,
+    fit() { if (misfits(canvas, fitted, screenOf(canvas))) resize(); }, // FULL-5: before every picture
     get w() { return w; }, get h() { return h; }, get scale() { return scale; },
     camera: (map, x, y) => [along(x, w, map.w * map.px), along(y, h, map.h * map.px)],
     // The same, but (x, y) is always in the middle, even at the land's edge: nothing you walk to is under a button.

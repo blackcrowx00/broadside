@@ -187,7 +187,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
         if (s.mode === 'over') end();
       }
       hear(s); // SND-1: before the drawing empties the events
-      draw(s, mode === 'cave' ? dt : 0);
+      view.fit(); draw(s, mode === 'cave' ? dt : 0);
       return true;
     },
   };

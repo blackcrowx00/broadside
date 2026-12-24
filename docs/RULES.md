@@ -876,6 +876,7 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 - **FULL-2** Where the browser can go full screen (computers, Android phones, iPads), the button does it at once, holds the phone sideways if it can, and becomes "Leave full screen". Where it can't, or refuses, it opens the steps (FULL-3). No browser on an iPhone can.
 - **FULL-3** The steps say how to add Broadside to the Home Screen, and lead on to "Move progress".
 - **FULL-4** The Home Screen icon is the Sloop at sea, drawn from the game's own art (`tools/icons.js`).
+- **FULL-5** The picture always fits the screen as it is now. The sea, the caves and the island look at its size before every picture and size themselves again when it is another, because a phone can give a wrong size while the game opens from the Home Screen and say nothing when it is put right.
 - **CODE-1** "Move progress" on the title (never during a run) turns the whole save into a code to copy, a kept cave trip too. The save stays where it is: a code is a copy, and the two games don't stay in step.
 - **CODE-2** A pasted code is checked first. One that is something else, has a piece missing or comes from a newer game changes nothing, and the screen says why. What is in it is cleaned like any save.
 - **CODE-3** The screen says what a good code holds (level, doubloons, ships) beside what is here now. Only "Use this code" puts it in place.

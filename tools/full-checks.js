@@ -104,4 +104,34 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
     }
     await context.close();
   }
+  // FULL-5: a phone that gives a wrong size while the game opens (or later) and never says it changed.
+  const late = async (what, url, go) => {
+    const context = await browser.newContext({ viewport: { width: 932, height: 430 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => { // only what the page is told is wrong, as on the phone: the screen itself is fine
+      window.__tall = 873;
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'), i = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+      Object.defineProperty(Element.prototype, 'clientHeight', { get() { return this.id === 'game' && window.__tall ? window.__tall : d.get.call(this); } });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, get() { return window.__tall || i.get.call(window); } });
+      const draw = CanvasRenderingContext2D.prototype.drawImage; // the last picture copied to the screen: how wide and tall
+      CanvasRenderingContext2D.prototype.drawImage = function (im, ...a) { if (this.canvas.id === 'game' && a.length === 8) window.__copied = [a[6], a[7]]; return draw.call(this, im, ...a); };
+    });
+    await page.goto(base + url); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150);
+    const seen = () => page.evaluate(() => { const c = document.getElementById('game'); return { canvas: [c.width, c.height], copied: window.__copied }; });
+    const fits = v => v.canvas[0] === 2796 && v.canvas[1] === 1290 && v.copied[0] >= 2796 && v.copied[0] < 2830 && v.copied[1] >= 1290 && v.copied[1] < 1320;
+    const wrong = await seen(); await page.evaluate(() => { window.__tall = 0; }); await go(page); await page.waitForTimeout(150);
+    const first = await seen(); ok(!fits(wrong) && fits(first), `FULL-5 ${what}: a wrong size at the start is put right (${wrong.copied}, then ${first.copied})`);
+    await page.evaluate(() => { window.__tall = 700; }); await page.waitForTimeout(100); await page.evaluate(() => { window.__tall = 0; }); await page.waitForTimeout(100);
+    const again = await seen(); ok(fits(again) && !errors.length, `FULL-5 ${what}: and so is one that comes later (${again.copied}) ${errors.join(' | ')}`); await context.close();
+  };
+  const ashore = async page => { await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); };
+  await Promise.all([
+    late('at sea', '', async page => { await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); }),
+    late('on the island', '', ashore),
+    late('at sea from the island', '', async page => { // the owner's way in, 2026-12-24
+      await ashore(page); await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.sail.at.map(v => v * 16); });
+      await page.waitForSelector('#isledo:not([hidden])'); await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    }),
+    late('in the cave', '?cave=2&seed=4&god=1', page => page.waitForFunction(() => window.__game.cave)),
+  ]);
 }

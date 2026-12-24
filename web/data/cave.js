@@ -27,7 +27,7 @@ export const cave = {
   smash: { first: 20, each: 0.3 },
   foeCount: { first: 7, each: 0.55 },
   foeHp: { first: 1, each: 0.12 },   // times a foe's hp; the gun's damage grows with it (CAVE-8)
-  foeHurt: { first: 1, each: 0.08 }, // times what a foe's touch or bone takes
+  foeHurt: { first: 1, each: 0.11 }, // times what a foe's touch or bone takes
   goldEach: { first: 2, each: 0.3 },
   size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
   // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
@@ -41,13 +41,33 @@ export const cave = {
   health: 60, safeSec: 0.8, // CAVE-4
   keepPct: 50,     // CAVE-21: how much of its gold a lost trip keeps
   startPrizes: 2,  // CAVE-22: chest prizes in the bag for each place a trip starts below
-  tripVersion: 1,  // CAVE-23: a kept trip of another version is dropped
+  tripVersion: 2,  // CAVE-23: a kept trip of a version newer than this one, or one that makes no sense, is dropped
   // CAVE-15: every trip starts with the first; each other one waits in the first chest opened on its level or below.
   swords: [
     { name: 'Rusty Cutlass', level: 1, art: 'swordRusty', sweep: 'slash', damage: 10, reachPx: 21, arcDeg: 150, everySec: 0.42, pushPx: 9 },
     { name: 'Steel Sabre', level: 10, art: 'swordSteel', sweep: 'slashSteel', damage: 24, reachPx: 23, arcDeg: 150, everySec: 0.36, pushPx: 9 },
     { name: "Kraken's Tooth", level: 20, art: 'swordKraken', sweep: 'slashKraken', damage: 42, reachPx: 26, arcDeg: 190, everySec: 0.42, pushPx: 14 },
   ],
+  // CAVE-24: other kinds of weapon, one lying somewhere in each place. Each is as good as the sword it goes with
+  // (CAVE-15): these are times that sword's numbers, and pixels or degrees of its own.
+  arms: {
+    sword: { name: '', what: 'Quick, and all round.', art: 'sword', damageTimes: 1, everyTimes: 1, pushTimes: 1, reachMorePx: 0 },
+    axe: { name: 'Axe', what: 'Slow, but it hits hard and wide.', art: 'axe', damageTimes: 1.8, everyTimes: 1.75, pushTimes: 1.8, reachMorePx: 1, arcDeg: 230 },
+    pike: { name: 'Pike', what: 'A long reach, straight ahead.', art: 'pike', damageTimes: 1.05, everyTimes: 1, pushTimes: 1.3, reachMorePx: 13, arcDeg: 50 },
+  },
+  tiers: ['Rusty', 'Steel', 'Kraken'], // what an axe or a pike is called with each sword's strength
+  // CAVE-25: spikes in the floor, in short rows, from `from` down. Down, then the tips show, then up.
+  traps: { from: 3, first: 1, each: 0.16, most: 4, row: [2, 4], downSec: 1.7, warnSec: 0.6, upSec: 0.7, damage: 7, foeDamage: 14 },
+  // CAVE-26: a cracked wall with a small room behind it.
+  secret: { pct: 50, hp: 30, room: [3, 2], gems: 1, coins: 3 },
+  // CAVE-27: veins to dig, and what the ore is for.
+  veins: { ore: { first: 1, each: 0.09 }, gem: { first: 0.4, each: 0.06 } },
+  gemGold: 4, // times a coin's gold on that level
+  sharpen: { ore: 5, pct: 6, most: 5 },
+  // CAVE-28: bombs carried as well as the gun.
+  bombs: { start: 2, most: 5, fuseSec: 1.1, blastPx: 42, damage: 30, gapSec: 0.4 },
+  // CAVE-29: food carried for later.
+  food: { most: 3, kinds: ['meat', 'bread'] },
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },
@@ -55,7 +75,7 @@ export const cave = {
     pouch: { name: 'Powder pouch', what: 'More shots, and your gun is full.', shots: 4, most: 3 },
     charm: { name: 'Lucky charm', what: 'More things drop something.', pct: 15, most: 3 },
   },
-  smashHp: { rock: 18, crate: 9, pot: 1 },
+  smashHp: { rock: 18, crate: 9, pot: 1, ore: 40, gem: 40 },
   smashMix: { rock: 45, crate: 30, pot: 25 },
   shotsStart: 6, shotsMax: 10, fireGapSec: 0.45, // CAVE-8
   guns: {
@@ -84,9 +104,9 @@ export const cave = {
       calls: { at: [66, 33], kind: 'bat', count: 3 }, goldDrops: 8 },
     fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },
   },
-  drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 30, pack: 6, powder: 10 }, foe: { gold: 48, pack: 14, powder: 18 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
+  drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 25, pack: 5, powder: 9, bread: 3, bomb: 4 }, foe: { gold: 44, pack: 14, powder: 18, bomb: 4 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
   mostDropPct: 90, // however many lucky charms (CAVE-16)
-  heals: { pack: 20, meat: 12 }, powderShots: 2, pickupPx: 24,
+  heals: { pack: 20, meat: 12, bread: 12 }, powderShots: 2, pickupPx: 24,
   chest: { mix: { health: 32, boots: 14, coat: 22, pouch: 18, charm: 14 }, maxHealth: 15 }, // CAVE-11
   treasureGold: 500,
 };

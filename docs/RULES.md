@@ -820,11 +820,11 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-3** Each level is dug from the trip's seed, and every trip gets a new one: a size within `cave.size`, a layout (CAVE-14) in which every spot can be reached, things to smash (`cave.smash`), foes (`cave.foeCount`, more of them lower down) at least `cave.foeGapTiles` (7) steps from where you arrive, and a chest far from there.
 - **CAVE-4** You have `cave.health` (60). After a hit nothing hurts you for `cave.safeSec` (0.8) seconds, nor as you arrive on a level. At 0 the trip is lost.
 - **CAVE-5** The sword swings by itself, every `everySec` of the sword you hold (CAVE-15) at most, at the nearest foe in reach on any side, or at a thing to smash in front of you. It hits everything in its arc and pushes foes back. It doesn't reach through walls.
-- **CAVE-6** The way down is hidden. From the fifth thing smashed or foe beaten on a level (`cave.way.least`) each one may uncover it: `cave.way.pct` (5)% at first and `cave.way.pctEach` (4) more each time. The last one always does. It is a ladder or a hole, and a button takes you down. The bottom level has none.
+- **CAVE-6** The way down is hidden. From the fifth thing smashed or foe beaten on a level (`cave.way.least`) each one may uncover it: `cave.way.pct` (5)% at first and `cave.way.pctEach` (4) more each time. The last one always does. It is a ladder or a hole, never on spikes or a weapon, and a button takes you down. The bottom level has none.
 - **CAVE-7** `cave.way.holePct` (20)% of the ways are holes. A hole drops you 2 or 3 levels (`cave.way.holeFalls`), never past the bottom, and hurts `cave.way.fallDamage` (5) a level, but never kills. One level above the bottom it is always a ladder.
 - **CAVE-8** Fire, at the bottom left with the ladder's button beside it, shoots the gun at the nearest foe in sight and in range, or straight ahead. It starts with `cave.shotsStart` (6) shots and holds `cave.shotsMax` (10). Swivel Gun: a heavy ball through two foes. Grapeshot: a fan of six pellets. Powder Keg: a thrown keg that blows up foes and things to smash around it, never you. The gun hits harder lower down, in step with the foes' health.
 - **CAVE-9** Foes sleep until you are `cave.wakeTiles` (8) steps away or hit them. Crabs scuttle and rest; slimes hop and split into two slimelets; snakes strike in a line; skeletons throw bones. A strike or a throw shows on the floor first, and goes where you were when it showed. Lower down foes take more hits (`cave.foeHp`) and hurt more (`cave.foeHurt`).
-- **CAVE-10** Smashed things and beaten foes may drop gold, a health pack (`cave.heals.pack`, 20) or powder (`cave.powderShots`, 2 shots). A snake may drop meat (`cave.heals.meat`, 12) in place of the pack, about 1 time in 3. Often nothing drops, except in a treasure room. Drops fly to you when you are near; health or powder you can't use waits.
+- **CAVE-10** Smashed things and beaten foes may drop gold, a health pack (`cave.heals.pack`, 20) or powder (`cave.powderShots`, 2 shots). A snake may drop meat (`cave.heals.meat`, 12) in place of the pack, about 1 time in 3. A smashed thing may also drop bread (as good as meat) or a bomb, and a foe a bomb. Often nothing drops, except in a treasure room. Drops fly to you when you are near; what you can't use or carry waits.
 - **CAVE-11** A chest opens as you touch it. Above the bottom it holds a sword when one is due (CAVE-15); if not, a piece of gear (CAVE-16) or `cave.chest.maxHealth` (15) more health (and heals twice that). At the bottom it stays locked until the boss is beaten (CAVE-19), and holds the treasure: `cave.treasureGold` (500) gold for a trip from level 1, and less for one that started lower, by the levels it came down (400, 300, 200, 100). A hole skips the chests of the levels it drops past.
 - **CAVE-12** The ladder you arrived by takes you out, on every level, after a question. What you keep is CAVE-21.
 - **CAVE-13** The place changes every `cave.bandLevels` (5) levels, with its own look and mix of foes (`cave.bands`): the Sandy Caves, the Mossy Grotto, the Crypt, the Crystal Halls and the Fire Deep. Its name shows as you arrive, on foot or by a fall.
@@ -837,7 +837,13 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-20** The cave opens at captain level 20 (CPT-4). Until then its button on the island says so and opens the Voyage log.
 - **CAVE-21** When a trip ends its gold is banked as doubloons, `meta.goldPerDoubloon` (10) gold each, rounded down. Climb out and all the gold counts; lose or give up and `cave.keepPct` (50)% of it does. The save also counts the treasures brought out and the deepest level reached. A test trip (`?cave`, `?god` or `?auto`) saves nothing.
 - **CAVE-22** Reaching a level opens every place down to it as a start: levels 1, 6, 11, 16 and 21. A trip still starts with the Rusty Cutlass. For each place passed over it gets `cave.startPrizes` (2) prizes from the chests' mix (CAVE-11), and if a better sword is due (CAVE-15), the first chest is a few steps from the ladder.
-- **CAVE-23** A trip is kept on the phone as each level begins. "Stop for now" on the pause screen, or closing the game, leaves it there, and the start screen offers to go on from the start of that level, with everything as it was. A new trip ends the kept one as if you had given up (CAVE-21). There is one kept trip; a damaged one, or one from another `cave.tripVersion`, is dropped.
+- **CAVE-23** A trip is kept on the phone as each level begins. "Stop for now" on the pause screen, or closing the game, leaves it there, and the start screen offers to go on from the start of that level, with everything as it was. A new trip ends the kept one as if you had given up (CAVE-21). There is one kept trip; a damaged one, or one from a newer version of the game, is dropped. One kept by 0.8.1 goes on, with a fresh bag.
+- **CAVE-24** Other kinds of weapon (`cave.arms`). In each place an axe or a pike lies on one level, never its last, and "Take" swaps it for what you hold. An axe is slow, but hits hard and wide. A pike reaches far, straight ahead. Each is as strong as your sword would be: a better sword in a chest (CAVE-15) makes it a Steel or a Kraken one. Every trip starts with the Rusty Cutlass.
+- **CAVE-25** From level 3 down there are short rows of spikes in the floor (`cave.traps`), never close to the ladder, in a treasure room or on the bottom level. They are down for 1.7 seconds, show their tips for 0.6 and are up for 0.7. They hurt you, and foes that walk, only while they are up. The tips show in the dark too.
+- **CAVE-26** On about 1 level in 4 a wall has a crack in it. Hit it with your weapon, the gun or a bomb and it falls in: behind it is a small room with a gem, three lots of gold, and ore, a bomb or a health pack. It doesn't count towards the way down (CAVE-6), and nothing says it is there.
+- **CAVE-27** Some rocks are veins (`cave.veins`), more of them lower down. Ore: every `cave.sharpen.ore` (5) pieces sharpen your weapon for the rest of the trip, `cave.sharpen.pct` (6)% more damage each time, 5 times at most. A gem is worth `cave.gemGold` (4) coins of that level. A vein always drops what is in it.
+- **CAVE-28** You carry bombs as well as the gun: `cave.bombs.start` (2) at first and `cave.bombs.most` (5) at most. "Bomb" puts one down where you stand. Its ring shows for 1.1 seconds, then it hits foes, things to smash and cracked walls in it, never you.
+- **CAVE-29** Meat and bread found at full health go in the bag, `cave.food.most` (3) at most. "Eat" heals 12 each, whenever you are hurt.
 
 ## The start island (0.7.1)
 
@@ -1601,7 +1607,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.foeCount.first`, `cave.foeCount.each` | 7, 0.55 | `web/data/cave.js` |
 | `cave.layouts` | ["cavern", "rooms", "tunnels", "pillars", "ring", "cells", "river", "cross"] | `web/data/cave.js` |
 | `cave.bands` | names, looks and foes in percent: as in the file | `web/data/cave.js` |
-| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.12, 1, 0.08 | `web/data/cave.js` |
+| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.12, 1, 0.11 | `web/data/cave.js` |
 | `cave.wallPct`, `cave.smoothTimes`, `cave.minFloorPct` | 43, 4, 32 (how the rooms are dug) | `web/data/cave.js` |
 | `cave.way.least`, `cave.way.pct`, `cave.way.pctEach`, `cave.way.holePct`, `cave.way.fallDamage` | 5, 5, 4, 20, 5 | `web/data/cave.js` |
 | `cave.way.holeFalls` | [2, 3] | `web/data/cave.js` |
@@ -1613,7 +1619,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.gear.coat.pct`, `cave.gear.coat.most` | 12, 3 | `web/data/cave.js` |
 | `cave.gear.pouch.shots`, `cave.gear.pouch.most` | 4, 3 | `web/data/cave.js` |
 | `cave.gear.charm.pct`, `cave.gear.charm.most` | 15, 3 | `web/data/cave.js` |
-| `cave.smashHp.rock`, `cave.smashHp.crate`, `cave.smashHp.pot` | 18, 9, 1 | `web/data/cave.js` |
+| `cave.smashHp.rock`, `cave.smashHp.crate`, `cave.smashHp.pot`, `cave.smashHp.ore`, `cave.smashHp.gem` | 18, 9, 1, 40, 40 | `web/data/cave.js` |
 | `cave.smashMix.rock`, `cave.smashMix.crate`, `cave.smashMix.pot` | 45, 30, 25 | `web/data/cave.js` |
 | `cave.shotsStart`, `cave.shotsMax`, `cave.fireGapSec` | 6, 10, 0.45 | `web/data/cave.js` |
 | `cave.guns.swivel.damage`, `cave.guns.swivel.rangePx`, `cave.guns.swivel.pierce` | 26, 150, 1 | `web/data/cave.js` |
@@ -1644,12 +1650,20 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.special.dark.pct`, `cave.special.dark.foeTimes`, `cave.special.dark.smashTimes`, `cave.special.dark.goldTimes` | 100, 1, 1, 2 | `web/data/cave.js` |
 | `cave.special.treasure.pct`, `cave.special.treasure.foeTimes`, `cave.special.treasure.smashTimes`, `cave.special.treasure.goldTimes` | 35, 0, 1.4, 2 | `web/data/cave.js` |
 | `cave.drops.treasure.gold`, `cave.drops.treasure.pack`, `cave.drops.treasure.powder`, `cave.mostDropPct` | 70, 8, 12, 90 | `web/data/cave.js` |
-| `cave.drops.smash.gold`, `cave.drops.smash.pack`, `cave.drops.smash.powder` | 30, 6, 10 | `web/data/cave.js` |
-| `cave.drops.foe.gold`, `cave.drops.foe.pack`, `cave.drops.foe.powder` | 48, 14, 18 | `web/data/cave.js` |
+| `cave.drops.smash.gold`, `cave.drops.smash.pack`, `cave.drops.smash.powder`, `cave.drops.smash.bread`, `cave.drops.smash.bomb` | 25, 5, 9, 3, 4 | `web/data/cave.js` |
+| `cave.drops.foe.gold`, `cave.drops.foe.pack`, `cave.drops.foe.powder`, `cave.drops.foe.bomb` | 44, 14, 18, 4 | `web/data/cave.js` |
 | `cave.drops.snake.meat`, `cave.drops.snake.gold`, `cave.drops.snake.powder` | 35, 35, 15 | `web/data/cave.js` |
 | `cave.goldEach.first`, `cave.goldEach.each` | 2, 0.3 | `web/data/cave.js` |
-| `cave.keepPct`, `cave.startPrizes`, `cave.tripVersion` | 50, 2, 1 | `web/data/cave.js` |
-| `cave.heals.pack`, `cave.heals.meat`, `cave.powderShots`, `cave.pickupPx`, `cave.treasureGold` | 20, 12, 2, 24, 500 | `web/data/cave.js` |
+| `cave.keepPct`, `cave.startPrizes`, `cave.tripVersion` | 50, 2, 2 | `web/data/cave.js` |
+| `cave.heals.pack`, `cave.heals.meat`, `cave.heals.bread`, `cave.powderShots`, `cave.pickupPx`, `cave.treasureGold` | 20, 12, 12, 2, 24, 500 | `web/data/cave.js` |
+| `cave.arms.axe.damageTimes`, `cave.arms.axe.everyTimes`, `cave.arms.axe.pushTimes`, `cave.arms.axe.reachMorePx`, `cave.arms.axe.arcDeg` | 1.8, 1.75, 1.8, 1, 230 | `web/data/cave.js` |
+| `cave.arms.pike.damageTimes`, `cave.arms.pike.everyTimes`, `cave.arms.pike.pushTimes`, `cave.arms.pike.reachMorePx`, `cave.arms.pike.arcDeg` | 1.05, 1, 1.3, 13, 50 | `web/data/cave.js` |
+| `cave.traps.from`, `cave.traps.first`, `cave.traps.each`, `cave.traps.most`, `cave.traps.downSec`, `cave.traps.warnSec`, `cave.traps.upSec`, `cave.traps.damage`, `cave.traps.foeDamage` | 3, 1, 0.16, 4, 1.7, 0.6, 0.7, 7, 14 | `web/data/cave.js` |
+| `cave.secret.pct`, `cave.secret.hp`, `cave.secret.gems`, `cave.secret.coins` | 50 (where a wall has room for it), 30, 1, 3 | `web/data/cave.js` |
+| `cave.veins.ore.first`, `cave.veins.ore.each`, `cave.veins.gem.first`, `cave.veins.gem.each`, `cave.gemGold` | 1, 0.09, 0.4, 0.06, 4 | `web/data/cave.js` |
+| `cave.sharpen.ore`, `cave.sharpen.pct`, `cave.sharpen.most` | 5, 6, 5 | `web/data/cave.js` |
+| `cave.bombs.start`, `cave.bombs.most`, `cave.bombs.fuseSec`, `cave.bombs.blastPx`, `cave.bombs.damage`, `cave.bombs.gapSec` | 2, 5, 1.1, 42, 30, 0.4 | `web/data/cave.js` |
+| `cave.food.most` | 3 | `web/data/cave.js` |
 | `cave.chest.mix.health`, `cave.chest.mix.boots`, `cave.chest.mix.coat`, `cave.chest.mix.pouch`, `cave.chest.mix.charm`, `cave.chest.maxHealth` | 32, 14, 22, 18, 14, 15 | `web/data/cave.js` |
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
 | `save.version`, `save.freshFrom` | 3, 3 (CPT-8; the version was 2) | `web/data/meta.js` |

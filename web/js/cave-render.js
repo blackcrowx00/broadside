@@ -7,10 +7,11 @@ import { PALETTES, LEGEND } from '../art/palettes.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
 import { middle } from '../engine/walk.js';
-import { WALL } from '../engine/cavegen.js';
+import { WALL, CRACK } from '../engine/cavegen.js';
+import { weaponOf, trapNow } from '../engine/cave.js';
 
-const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2] }; // and which shard
-const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder };
+const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2], ore: [FOOT.caveOre, 0], gem: [FOOT.caveGem, 0], crack: [null, 0] }; // and which shard
+const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder, bread: FOOT.bread, ore: FOOT.ore, gem: FOOT.gem, bomb: FOOT.bomb };
 const TAU = Math.PI * 2, SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
@@ -28,7 +29,7 @@ export function createCaveRenderer(view, data) {
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
       else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
-      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire') add('smoke', 0.4);
+      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret') add('smoke', 0.4);
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
     s.ev.length = 0;
@@ -56,16 +57,19 @@ export function createCaveRenderer(view, data) {
     const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
-    const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || map.block[ty * map.w + tx] === WALL;
+    const wall = (tx, ty) => tx < 0 || ty < 0 || tx >= map.w || ty >= map.h || map.block[ty * map.w + tx] === WALL || map.block[ty * map.w + tx] === CRACK;
     for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
       const roll = dice(tx * 31 + ty * 57 + s.level * 7), isWall = wall(tx, ty), isFace = isWall && !wall(tx, ty + 1);
       const spr = !isWall ? floor : isFace ? face : top;
       put(spr, isWall ? (roll < 0.75 ? 0 : 1) : roll < 0.5 ? 0 : roll < 0.75 ? 1 : roll < 0.94 ? 2 : 3, tx * px, ty * px);
       if (!dark && isFace && roll > 0.45 && roll < 0.55) put(FOOT.torch, Math.floor(time * 7 + tx) % 3, tx * px + 8, ty * px + 7);
+      if (isWall && map.block[ty * map.w + tx] === CRACK) put(FOOT.crack, 0, tx * px + (s.secret && s.tick - s.secret.hitAt < 6 ? s.tick % 2 : 0), ty * px); // CAVE-26
       if (!isWall && wall(tx, ty - 1)) { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(tx * px - cx, ty * px - cy, px, 3); } // the wall's shadow
     }
     const at = t => middle(map, t);
+    for (const o of s.traps) put(FOOT.spikes, { down: 0, warn: 1, up: 2 }[trapNow(s, o)], ...at(o.t)); // CAVE-25
     put(FOOT.ladderUp, 0, ...at(s.up));
+    if (s.arm0) { const W = weaponOf(s, s.arm0.kind), [x, y] = at(s.arm0.t); put(FOOT[W.art], 7, x - 6, y + 6); if (sec % 1.6 < 0.3) put(hit, 0, x + 3, y - 5); } // CAVE-24: it glints
     if (s.way) put(s.way.falls ? FOOT.hole : FOOT.hatch, 0, ...at(s.way.t));
     // What a snake or a skeleton is about to do, on the floor (CAVE-9).
     b.save(); b.translate(-cx, -cy); b.strokeStyle = color('q'); b.globalAlpha = 0.45;
@@ -78,6 +82,7 @@ export function createCaveRenderer(view, data) {
       const far = F.strike ? F.strike.speedPxPerSec * F.strike.sec : F.throws.rangePx * 1.5;
       b.lineWidth = F.strike ? 10 : 5; b.beginPath(); b.moveTo(f.x, f.y); b.lineTo(f.x + f.dx * far, f.y + f.dy * far); b.stroke();
     }
+    for (const o of s.lit) { b.lineWidth = 2; b.strokeStyle = color('S'); b.globalAlpha = 0.5; b.beginPath(); b.arc(o.x, o.y, o.blast, 0, TAU); b.stroke(); } // CAVE-28
     b.restore();
     for (const o of s.flames) put(FOOT.flame, Math.floor(time * 8 + o.x) % 3, o.x, o.y);
     const shadow = (x, y, r) => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(x - cx) - r, Math.round(y - cy) - 1, r * 2, 3); };
@@ -86,6 +91,7 @@ export function createCaveRenderer(view, data) {
     const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
     if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
     for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
+    for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });
     for (const f of s.foes) all.push({ y: f.y, draw: () => {
       const slimy = f.kind === 'slime' || f.kind === 'slimelet' || f.kind === 'fireSlime', hop = slimy && f.phase === 'go' && f.awake ? Math.sin(Math.PI * Math.min(1, f.left / Math.round(data.cave.foes[f.kind].goSec * hz))) : 0;
       const [frame, up] = slimy ? [hop > 0.3 ? 2 : f.phase === 'rest' && f.left < 9 ? 1 : 0, hop * 7] : pose(f, sec);
@@ -95,11 +101,11 @@ export function createCaveRenderer(view, data) {
     const [spr, flip] = pirateLook(FOOT, s.tick - me.swingAt < 12 ? me.swingFace : me.face);
     const hurt = s.tick - me.hurtAt, blink = me.hurtAt > s.levelAt && hurt < data.cave.safeSec * hz;
     // The sword in the hand (CAVE-15): it rests pointing ahead and up, and follows the swing round.
-    const since = s.tick - me.swingAt, swinging = since < SWING, W = data.cave.swords[s.sword - 1], blade = FOOT[W.art];
+    const since = s.tick - me.swingAt, swinging = since < SWING, W = weaponOf(s), pike = W.kind === 'pike', blade = FOOT[W.art];
     const eighth = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, north = spr === FOOT.pirateNorth, east = spr === FOOT.pirateEast;
-    const aim = swinging ? me.swingFace + (since / SWING - 0.5) * W.arcDeg * Math.PI / 180 : 0;
+    const aim = swinging ? me.swingFace + (pike ? 0 : (since / SWING - 0.5) * W.arcDeg * Math.PI / 180) : 0, out = pike ? 6 + Math.sin(since / SWING * Math.PI) * 11 : 7; // a pike is thrust
     const side = east ? (flip ? -1 : 1) : north ? 1 : -1, bob = me.moving && !swinging ? Math.floor(sec * 8) % 2 : 0;
-    const sword = () => (swinging ? put(blade, eighth(aim), me.x + Math.cos(aim) * 7, me.y - 3 + Math.sin(aim) * 6) : put(blade, side > 0 ? 7 : 5, me.x + side * (east ? 5 : 7), me.y - 3 + bob));
+    const sword = () => (swinging ? put(blade, eighth(aim), me.x + Math.cos(aim) * out, me.y - 3 + Math.sin(aim) * (out - 1)) : put(blade, side > 0 ? 7 : 5, me.x + side * (east ? 5 : 7), me.y - 3 + bob));
     all.push({ y: me.y, draw: () => {
       shadow(me.x, me.y + 4, 6);
       const seen = s.ending !== 'dead' && (!blink || Math.floor(hurt / 4) % 2 === 0), behind = swinging ? Math.sin(aim) < -0.3 : north;
@@ -115,6 +121,7 @@ export function createCaveRenderer(view, data) {
     for (const f of fx) {
       if (time < f.at) continue;
       const t = time - f.at, k = t / f.sec, n = spr => Math.min(spr.frames.length - 1, Math.floor(k * spr.frames.length));
+      if (f.k === 'slash' && pike) continue;
       if (f.k === 'slash') {
         const sweep = FOOT[W.sweep], c = bank.get(sweep.frames[n(sweep)]);
         b.save(); b.imageSmoothingEnabled = false; b.translate(Math.round(me.x - cx), Math.round(me.y - cy) - 3); b.rotate(Math.round(f.face / (Math.PI / 4)) * Math.PI / 4); b.drawImage(c, -c.width / 2, -c.height / 2); b.restore();
@@ -123,6 +130,7 @@ export function createCaveRenderer(view, data) {
     }
     if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
     // Seen even in the dark: what is about to hit you.
+    if (dark) for (const o of s.traps) { const now = trapNow(s, o), [x, y] = at(o.t); if (now !== 'down' && Math.hypot(x - me.x, y - me.y) < 120) put(FOOT.spikes, now === 'up' ? 2 : 1, x, y); }
     for (const o of s.balls) if (!o.mine) put(FOOT.bone, Math.floor(time * 10) % 2, o.x, o.y);
     for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - (f.kind === 'cinderbones' ? 48 : 28); b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
     view.show();

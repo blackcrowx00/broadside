@@ -58,6 +58,15 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     // By keyboard.
     await page.keyboard.down('ArrowRight'); await sleep(60); await page.keyboard.up('ArrowRight'); await page.keyboard.press('Space'); await sleep(80);
     ok(await page.evaluate(n => window.__game.cave.shots === n - 1, still[2]), 'Space fires too');
+    // The bomb and the bag (CAVE-28, CAVE-29), with the walking thumb down and by key; and a weapon to take (CAVE-24).
+    await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.bombs = 3; c.food = 2; c.me.hp = 20; });
+    const at = async id => { const b = await page.locator(id).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 }; }, bag = () => page.evaluate(() => { const c = window.__game.cave; return [c.bombs, c.food, c.me.hp].join(); });
+    for (const [id, want] of [['#cavebomb', '2,2,20'], ['#caveeat', '2,1,32']]) { const b = await at(id); await touch('touchStart', [pad]); await touch('touchStart', [pad, b]); await sleep(60); await touch('touchEnd', []); await sleep(500); ok(await bag() === want, `${id} works with the other thumb down, once (${await bag()})`); }
+    await page.keyboard.press('b'); await sleep(80); await page.keyboard.press('f'); await sleep(80); ok(await bag() === '1,0,44', `and by B and F (${await bag()})`);
+    await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.arm0 = { t: c.up + c.map.w, kind: 'axe' }; c.me.x = (c.up % c.map.w + 0.5) * 16; c.me.y = (Math.floor(c.up / c.map.w) + 2.3) * 16; });
+    await page.waitForFunction(() => document.getElementById('cavedo').textContent === 'Take Rusty Axe'); await page.tap('#cavedo');
+    await page.waitForFunction(() => document.getElementById('cavesword').textContent === 'Rusty Axe'); ok(await page.evaluate(() => window.__game.cave.arm0.kind) === 'sword', 'Take swaps the weapons');
+    await page.evaluate(() => { const c = window.__game.cave; c.arm = 'sword'; c.arm0 = null; });
     // The ladder asks before it ends the trip.
     const toLadder = () => page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.me.x = (c.up % c.map.w + 0.5) * 16; c.me.y = (Math.floor(c.up / c.map.w) + 0.5) * 16; });
     await page.evaluate(() => { window.__game.cave.gold = 42; });
@@ -115,9 +124,9 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.me.y -= 16; c.gold = 1234; });
     await page.waitForSelector('#cavedo:not([hidden])');
     const bad = await page.evaluate(([side, low]) => {
-      const out = [], els = ['cavefire', 'cavedo', 'pausebtn', 'cavesay'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).concat([['bars', document.querySelector('#cavehud .bars').getBoundingClientRect()], ['chips', document.querySelector('#cavehud .readout').getBoundingClientRect()]]);
+      const out = [], els = ['cavefire', 'cavedo', 'cavebomb', 'caveeat', 'pausebtn', 'cavesay'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).concat([['bars', document.querySelector('#cavehud .bars').getBoundingClientRect()], ['chips', document.querySelector('#cavehud .readout').getBoundingClientRect()]]);
       for (const [id, r] of els) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < -0.5 || r.bottom > innerHeight - low + 0.5 || !r.width) out.push(`${id} outside`);
-      for (const [id, r] of els.slice(0, 3)) if (r.width < 44 || r.height < 44) out.push(`${id} too small`);
+      for (const [id, r] of els.slice(0, 5)) if (r.width < 44 || r.height < 44) out.push(`${id} too small`);
       for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i][1], b = els[j][1]; if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${els[i][0]} over ${els[j][0]}`); }
       return out;
     }, [side, low]);
@@ -125,7 +134,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     // The special levels' words fit too (CAVE-17): the longest messages, and the count of foes left beside the bars.
     for (const [kind, level] of [['infested', 24], ['dark', 24], ['treasure', 24]]) {
       const cut = await page.evaluate(async ([kind, level, side]) => {
-        const c = window.__game.cave, was = [c.special, c.level, c.sword]; c.special = kind; c.level = level; c.sword = 3;
+        const c = window.__game.cave, was = [c.special, c.level, c.sword]; c.special = kind; c.level = level; c.sword = 3; c.ore = 25;
         while (c.foes.length < 28) c.foes.push({ id: 900 + c.foes.length, kind: 'slime', x: c.me.x, y: -500, r: 6, hp: 99, awake: false, phase: 'go', left: 9, ready: 0, dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0 });
         c.ev.push({ k: 'fell', n: 3, x: c.me.x, y: c.me.y });
         await new Promise(r => setTimeout(r, 120));
@@ -133,9 +142,9 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
         const text = document.getElementById('cavesay').textContent;
         if (!text.includes(`level ${level}`)) out.push(`said: ${text}`);
         if (say.left < side || say.right > innerWidth - side) out.push('the message is cut off');
-        for (const r of [...bars, box('pausebtn'), box('cavefire')]) if (r.left < say.right && say.left < r.right && r.top < say.bottom && say.top < r.bottom) out.push('the message covers something');
+        for (const r of [...bars, box('pausebtn'), box('cavefire'), box('cavebomb'), box('caveeat')]) if (r.left < say.right && say.left < r.right && r.top < say.bottom && say.top < r.bottom) out.push('the message covers something');
         for (const r of bars) if (r.right > box('pausebtn').left) out.push('the bars reach Pause');
-        c.foes.length = 0; [c.special, c.level, c.sword] = was; return out;
+        c.ore = 0; c.foes.length = 0; [c.special, c.level, c.sword] = was; return out;
       }, [kind, level, side]);
       ok(!cut.length, `${w} x ${h}: the ${kind} level's words fit ${cut.join(', ')}`);
     }
@@ -156,11 +165,11 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
       const c = window.__game.cave, out = [], was = c.sword, face = c.me.face; c.me.face = 0; c.me.swingAt = -999;
       const near = () => { const g = document.getElementById('game'), p = g.getContext('2d').getImageData(g.width / 2 - 60, g.height / 2 - 90, 120, 140).data, n = {}; for (let i = 0; i < p.length; i += 4) { const k = `${p[i]},${p[i + 1]},${p[i + 2]}`; n[k] = (n[k] || 0) + 1; } return n; };
       const seen = [];
-      for (const k of [1, 2, 3]) { c.sword = k; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); seen.push(JSON.stringify(near())); }
-      c.sword = was; c.me.face = face; return new Set(seen).size;
+      for (const arm of ['sword', 'axe', 'pike']) for (const k of [1, 2, 3]) { c.sword = k; c.arm = arm; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); seen.push(JSON.stringify(near())); }
+      c.sword = was; c.arm = 'sword'; c.me.face = face; return new Set(seen).size;
     });
-    ok(blades === 3, `${w} x ${h}: each of the three swords looks different in the hand (${blades})`);
-    await page.evaluate(() => { const c = window.__game.cave; c.sword = 3; for (const k in c.gear) c.gear[k] = 3; });
+    ok(blades === 9, `${w} x ${h}: each of the nine weapons looks different in the hand (${blades})`);
+    await page.evaluate(() => { const c = window.__game.cave; c.sword = 3; c.ore = 25; for (const k in c.gear) c.gear[k] = 3; });
     for (const [id, open] of [['cavestart', 'caveStart'], ['caveask', 'caveAsk'], ['cavepause', 'cavePaused'], ['caveover', 'caveOver']]) {
       await page.evaluate(m => { window.__game.flow.mode = m; }, open);
       await page.waitForSelector(`#${id}:not([hidden])`);

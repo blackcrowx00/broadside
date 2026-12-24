@@ -69,10 +69,10 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   ok(true, 'a run from the title ends on the title');
   ok(page.errors.length === 0 && page.remote.length === 0, `no page errors, nothing leaves the server ${page.errors.join(' | ')}`);
   await context.close();
-  for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
+  for (const [w, h, side, low, isNew] of [[568, 320, 0, 0], [568, 320, 0, 0, true], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
     const { context, page } = await newPage(browser, 2, { width: w, height: h });
-    // The biggest and the smallest phone have a new captain, so the cave is still shut there (CAVE-20).
-    const shut = w === 932 || w === 568;
+    // The biggest phone, and the smallest a second time, have a new captain, so the cave is still shut there (CAVE-20).
+    const shut = w === 932 || isNew;
     if (!shut) await page.addInitScript(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830 })));
     await page.goto(base); await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
     await page.waitForFunction(() => window.__game);
@@ -87,7 +87,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
       return `${e.textContent}|${Math.abs((a.left + a.right) / 2 - (n.left + n.right) / 2) < 12 && a.top > n.top}`;
     });
     ok(board === (shut ? 'Opens at level 10|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
-    if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}.png`) });
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}${shut ? '-shut' : ''}.png`) });
     for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
       await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 10' : window.__game.island.data.island.places[id].button); }, [id, shut]);

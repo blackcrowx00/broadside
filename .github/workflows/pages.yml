@@ -9,8 +9,10 @@ on:
 permissions:
   contents: read
 
+# Publishing waits its turn. Tests of a pull request have a line of their own: only one run can wait in a line,
+# so one of them used to push a waiting publish out.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:

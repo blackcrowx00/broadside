@@ -709,7 +709,7 @@ test('CAVE-35 the parrot brings what lies near, one thing at a time, over walls 
   s.me.hp = 10; go(s, HZ * 3); assert.ok(!s.drops.includes(meat) && s.me.hp > 10);
   const z = createCave(DATA, { seed: 9 }); assert.ok(Math.hypot(z.bird.x - z.me.x, z.bird.y - z.me.y) < 20); assert.deepEqual(sightPx(DATA, 'dark'), [54, 104]); assert.equal(sightPx(DATA, ''), null); assert.match(readFileSync(new URL('../../web/js/cave-render.js', import.meta.url), 'utf8'), /dark = sightPx\(data, s\.special\)/, 'and that is what is drawn');
   const t = hall(); t.drops.push({ kind: 'gold', x: 230, y: 160, n: 1, at: t.tick }); go(t, Math.round(C.parrot.waitSec * HZ) - 2); assert.equal(t.bird.drop, null, 'it lets a thing land first');
-  const q = hall(); for (const x of [230, 90]) q.drops.push({ kind: 'gold', x, y: 160, n: 1, at: -999 }); while (!q.bird.ready) go(q, 1); for (let i = 1; i < C.parrot.restSec * HZ; i++) { assert.equal(q.bird.drop, null, 'and rests between two'); go(q, 1); } go(q, 1); assert.ok(q.bird.drop);
+  const q = hall(); for (const x of [230, 90]) q.drops.push({ kind: 'gold', x, y: 160, n: 1, at: -999 }); for (let i = 0; i < 10 * HZ && !q.bird.ready; i++) go(q, 1); assert.ok(q.bird.ready, 'it rests'); for (let i = 1; i < C.parrot.restSec * HZ; i++) { assert.equal(q.bird.drop, null, 'and rests between two'); go(q, 1); } go(q, 1); assert.ok(q.bird.drop);
 });
 
 test('CAVE-36 relics: at most one in a place, only ones you miss, yours for good as you walk over them, and shown in the museum', () => {

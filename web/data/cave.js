@@ -27,7 +27,7 @@ export const cave = {
   smash: { first: 20, each: 0.3 },
   foeCount: { first: 7, each: 0.55 },
   foeHp: { first: 1, each: 0.12 },   // times a foe's hp; the gun's damage grows with it (CAVE-8)
-  foeHurt: { first: 1, each: 0.11 }, // times what a foe's touch or bone takes
+  foeHurt: { first: 1, each: 0.13 }, // times what a foe's touch or bone takes
   goldEach: { first: 2, each: 0.3 },
   size: { w: [28, 34], h: [18, 22], each: 0.3 }, // CAVE-3, in tiles: any size from the one to the other
   // CAVE-14: how a level can be laid out. Every one comes up before any comes back.
@@ -85,6 +85,10 @@ export const cave = {
     path: { name: 'The Hungry Idol', what: 'It shows you the way on, right now. It takes a quarter of your health.', costPct: 25 },
   },
   mimic: { from: 3, pct: 20, wakePx: 17 }, // CAVE-33: how often a level has a chest that bites, and how near it lets you come
+  // CAVE-34: a monkey that takes some of your gold and runs. `most` is times a coin's gold on that level.
+  thief: { from: 2, pct: 22, takesPct: 25, most: 15, runSec: 11, runPxPerSec: 63, backTimes: 2, coins: 4 },
+  // CAVE-35: the parrot: what it fetches lies within `rangePx` of you.
+  parrot: { rangePx: 120, speedPxPerSec: 135, waitSec: 0.7, restSec: 0.9, seeMorePx: 20 },
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },
@@ -110,6 +114,7 @@ export const cave = {
     bat: { name: 'Bat', hp: 10, touch: 5, speedPxPerSec: 74, radiusPx: 5, goSec: 1.3, restSec: 0.5, moves: 'flies', weave: 1 },
     puffcap: { name: 'Puffcap', hp: 24, touch: 4, speedPxPerSec: 0, radiusPx: 6, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 34, warnSec: 0.75, radiusPx: 38, damage: 10, everySec: 2.4 } },
     mimic: { name: 'Biting chest', hides: true, hp: 40, touch: 9, speedPxPerSec: 46, radiusPx: 7, goSec: 0.5, restSec: 0.6, strike: { rangePx: 50, warnSec: 0.5, speedPxPerSec: 165, sec: 0.32, everySec: 1.9 } }, // CAVE-33
+    monkey: { name: 'Monkey', steals: true, hp: 26, touch: 0, speedPxPerSec: 108, radiusPx: 6, goSec: 1, restSec: 0 }, // CAVE-34
     ghost: { name: 'Ghost', hp: 20, touch: 8, speedPxPerSec: 34, radiusPx: 6, goSec: 1, restSec: 0, moves: 'drifts', weave: 0.4 },
     golem: { name: 'Crystal golem', hp: 52, touch: 9, speedPxPerSec: 22, radiusPx: 7, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 30, warnSec: 0.85, radiusPx: 42, damage: 13, everySec: 2.8 } },
     // CAVE-19: the boss on the bottom level. `at` is the share of its health left when it calls for help, in percent.

@@ -2,6 +2,9 @@
 import { doubloonsFor } from '../engine/cavetrip.js';
 import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/cave.js';
 
+// CAVE-17, CAVE-35: how far you see on a dark level, in pixels: clear up to the first, nothing past the second. Null anywhere else.
+export const sightPx = (data, special) => (special === 'dark' ? data.cave.special.dark.seePx.map(v => v + data.cave.parrot.seeMorePx) : null);
+
 export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer' };
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
 export const prizeWords = (data, s) => ({
@@ -28,6 +31,8 @@ export function caveSays(data, s, e) {
   if (e.k === 'bossBeaten') return `${boss} is beaten! The chest is yours.`;
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'took') return `${weaponOf(s).name}: ${weaponOf(s).what}`; // CAVE-24
+  if (e.k === 'stole') return e.n ? `A monkey took ${e.n} gold! Catch it and get back double.` : 'A monkey went through your pockets!'; // CAVE-34
+  if (e.k === 'gone' && e.n) return 'The monkey got away.';
   if (e.k === 'bites') return 'That chest has teeth!'; // CAVE-33
   if (e.k === 'deal') return { greed: 'Gold glitters everywhere. The foes growl.', fury: 'Your blade hums. Your gun falls silent.', path: 'The idol drinks. The way on is open!' }[e.kind];
   if (e.k === 'secret') return 'A secret room!'; // CAVE-26

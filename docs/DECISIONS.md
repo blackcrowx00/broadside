@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (a monkey and your parrot, 0.8.5)
+
+- **The parrot comes on every trip.** Reason: the owner picked "your parrot comes along", and having to find it first would hide it from most trips.
+- **Foes hurt 13% more a level (11% before).** Reason: the parrot brings the bot food and powder it never went back for, and its wins rose from about 80% of trips to nearly 90%. It now wins about 86% (88 trips), for about 138 doubloons a win. It was not raised further: a person already goes back for what lies about, so the parrot helps them less. The owner's own trips should settle it.
+- **A monkey takes gold, never health, and is slower than you.** Reason: it should be a chase, not a loss you can do nothing about.
+
 ## 2026-12-24 (trader, shrines and biting chests, 0.8.4)
 
 - **The trader takes the gold of the trip, not doubloons.** Reason: it makes a real choice: a safer trip, or more to bring home. The bot, which buys all it can, wins about 80% of its trips from level 1 (72 trips) against about two in three before, but a won trip pays about 120 doubloons, not 155, so a trip is worth about the same on average.

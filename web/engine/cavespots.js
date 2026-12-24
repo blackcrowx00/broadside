@@ -13,6 +13,8 @@ export function spotOf(C, seed, level, specialAt) {
 }
 export const mimicOn = (C, seed, level, special) => level >= C.mimic.from && !['treasure', 'infested'].includes(special) && rand(makeRng(streamSeed(seed, `cave mimic ${level}`))) * 100 < C.mimic.pct;
 
+export const thiefOn = (C, seed, level, special) => level >= C.thief.from && !C.bosses[level] && !['treasure', 'infested'].includes(special) && rand(makeRng(streamSeed(seed, `cave thief ${level}`))) * 100 < C.thief.pct;
+
 // What the trader has, or the shrine's deal, drawn as you arrive from the trip's seed: a kept trip finds the same.
 export function setSpot(s, spot) {
   s.deal = '';

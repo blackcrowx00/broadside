@@ -1,9 +1,10 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
 import * as FOOT from '../art/sprites/foot.js';
 import { hit, smoke } from '../art/sprites/effects.js';
-import { kegBlast34, powderKeg, swivelBall, grapePellet } from '../art/sprites/weapons.js';
+import { kegBlast34, powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
 import { healthPack } from '../art/sprites/pickups.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
+import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
 import { middle } from '../engine/walk.js';
@@ -29,7 +30,7 @@ export function createCaveRenderer(view, data) {
       else if (e.k === 'blast') add('blast', 0.28);
       else if (e.k === 'burst') for (let i = 0; i < 12; i++) fx.push({ k: 'puff', x: e.x + Math.cos(i * TAU / 12) * e.r * 0.8, y: e.y + Math.sin(i * TAU / 12) * e.r * 0.8, at: time, sec: 0.35 });
       else if (e.k === 'bossBeaten') for (let i = 0; i < 9; i++) fx.push({ k: 'blast', x: e.x + (dice(i) - 0.5) * 44, y: e.y + (dice(i + 9) - 0.5) * 44, at: time + i * 0.08, sec: 0.28 });
-      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret') add('smoke', 0.4);
+      else if (e.k === 'beaten' || e.k === 'way' || e.k === 'fire' || e.k === 'secret' || e.k === 'gone') add('smoke', 0.4);
       if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
     }
     s.ev.length = 0;
@@ -46,6 +47,7 @@ export function createCaveRenderer(view, data) {
     if (f.kind === 'puffcap') return [ready ? 1 : 0, 0];
     if (f.kind === 'golem') return [ready ? 2 : step(4), 0];
     if (f.kind === 'mimic') return [!f.awake ? (sec + f.id * 0.7) % 3.2 < 0.35 ? 1 : 0 : ready || f.phase === 'strike' ? 3 : 2 + step(8), f.awake && go && step(8) ? 2 : 0]; // CAVE-33: it peeps out now and then
+    if (f.kind === 'monkey') { const n = f.awake ? 1 + Math.floor(sec * 10) % 2 : 0; return [f.runs && f.loot ? n + 2 : n, n === 2 ? 2 : 0]; } // CAVE-34
     if (f.kind === 'caveCrab') return [step(9), 0];
     if (f.kind === 'snake') return [ready ? 2 : f.phase === 'strike' ? 3 : f.awake ? Math.floor(sec * 6) % 2 : 0, 0];
     return [ready ? 2 : f.awake ? Math.floor(sec * 5) % 2 : 0, 0]; // the skeleton
@@ -54,7 +56,7 @@ export function createCaveRenderer(view, data) {
   return function draw(s, dt) {
     time += dt;
     events(s);
-    const { map, me } = s, look = s.is.band.look, px = map.px, dark = s.special === 'dark' && data.cave.special.dark.seePx;
+    const { map, me } = s, look = s.is.band.look, px = map.px, dark = sightPx(data, s.special);
     const [cx, cy] = view.centred(me.x, me.y), sec = s.tick / hz;
     const put = (spr, frame, x, y, flip = false, white = false) => bank.draw(b, spr, spr.frames[frame], x - cx, y - cy, flip, white);
     const floor = FOOT[`${look}Floor`], face = FOOT[`${look}Face`], top = FOOT[`${look}Top`];
@@ -117,6 +119,7 @@ export function createCaveRenderer(view, data) {
       else if (!blink || Math.floor(hurt / 4) % 2 === 0) put(spr, me.moving ? Math.floor(sec * 8) % 4 : 0, me.x, me.y + 4, flip, blink && hurt < 5);
       if (seen && !behind) sword();
     } });
+    { const o = s.bird; all.push({ y: o.y + 6, draw: () => { shadow(o.x, o.y + 4, 3); put(parrot, Math.floor(sec * 12) % parrot.frames.length, o.x, o.y - 13 + Math.sin(sec * 5) * 1.5, o.face < 0); } }); } // CAVE-35
     all.sort((a, z) => a.y - z.y);
     for (const o of all) o.draw();
 

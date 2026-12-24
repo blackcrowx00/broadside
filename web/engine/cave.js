@@ -327,10 +327,13 @@ function lookForWay(s, t) {
   const sure = !s.foes.length && (!s.things.length || s.special === 'infested');
   if (s.special === 'infested' && !sure) return; // CAVE-17
   if (!sure && (s.tried < W.least || rand(s.loot) * 100 >= W.pct + W.pctEach * (s.tried - W.least))) return;
-  // The nearest clear tile, so it never lies on the ladder up or the chest.
-  const d = steps(s.map, t);
-  let at = -1;
-  for (let k = 0; k < d.length; k++) if (d[k] >= 0 && k !== s.up && k !== s.chest.t && freeSpot(s, k) && (at < 0 || d[k] < d[at])) at = k;
+  // The nearest clear tile, so it never lies on the ladder up, the chest, spikes or a weapon. A foe beaten over a pocket
+  // with no such tile in it uncovers one near you, or failing that the nearest past what can be smashed.
+  const nearest = d => { let at = -1; for (let k = 0; k < d.length; k++) if (d[k] >= 0 && s.map.block[k] === 0 && k !== s.up && k !== s.chest.t && freeSpot(s, k) && (at < 0 || d[k] < d[at])) at = k; return at; };
+  let at = nearest(steps(s.map, t));
+  if (at < 0) at = nearest(steps(s.map, tileAt(s.map, s.me.x, s.me.y)));
+  if (at < 0) at = nearest(steps(s.map, t, k => s.map.block[k] !== WALL));
+  if (at < 0) return; // nowhere: the next one tries again
   const room = last - s.level; // CAVE-7: a hole needs at least its shortest fall below it
   let falls = room >= W.holeFalls[0] && rand(s.loot) * 100 < W.holePct ? W.holeFalls[0] + randInt(s.loot, W.holeFalls[1] - W.holeFalls[0] + 1) : 0;
   if (falls > room) falls = room;

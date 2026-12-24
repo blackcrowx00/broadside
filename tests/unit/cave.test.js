@@ -214,6 +214,18 @@ test('CAVE-6 the last one is the last slimelet: it still uncovers the way down',
   assert.ok(s.way);
 });
 
+test('CAVE-6 the way never lies on spikes or a weapon, and a foe beaten over a shut-in pocket of spikes still uncovers one that can be reached', () => {
+  for (let seed = 1; seed <= 60; seed++) { // spikes all round: only the free tiles will do
+    const s = hall({ seed }), row = [165, 166, 167, 185, 186, 187, 205, 206, 207]; s.traps = row.slice(0, 8).map(t => ({ t, phase: 0 })); s.arm0 = { t: row[8], kind: 'axe' };
+    s.tried = 99; const [x, y] = middle(s.map, row[4]); foe(s, 'bat', x, y, { hp: 1 }); s.me.swingAt = 1e9; s.lit = [{ x, y, left: 1, blast: 10, damage: 99 }]; go(s, 1);
+    assert.equal(s.foes.length, 0); assert.ok(s.way && !row.includes(s.way.t) && s.way.t >= 0, `seed ${seed}`);
+  }
+  const s = hall(), pocket = 5 * 20 + 5; // rocks and walls on every side of one spiked tile
+  s.traps = [{ t: pocket, phase: 0 }]; for (const t of [pocket - 1, pocket + 1, pocket - 20]) s.map.block[t] = WALL; const rock = thing(s, 'rock', ...middle(s.map, pocket + 20));
+  s.tried = 99; const [x, y] = middle(s.map, pocket); foe(s, 'bat', x, y, { hp: 1 }); s.me.swingAt = 1e9; s.lit = [{ x, y, left: 1, blast: 10, damage: 99 }]; go(s, 1);
+  assert.ok(s.things.includes(rock) && s.way && s.map.block[s.way.t] === 0 && s.way.t !== pocket); assert.ok(steps(s.map, tileAt(s.map, s.me.x, s.me.y))[s.way.t] >= 0);
+});
+
 test('CAVE-7 holes: about 1 in 5, 2 or 3 levels, never past the bottom, never from the level above it, and never fatal', () => {
   const seen = { 0: 0, 2: 0, 3: 0 };
   for (let seed = 1; seed <= 300; seed++) for (const level of [1, C.levels - 2, C.levels - 1]) {
@@ -400,10 +412,10 @@ test('CAVE-26 a cracked wall hides a room: about 1 level in 4, solid until it is
   assert.ok(n / all > 0.17 && n / all < 0.35, `${n / all}`);
   for (const by of ['sword', 'gun', 'bomb']) {
     const s = arrived(s => s.secret && s.map.block[s.secret.t + s.map.w] === 0), { t, room } = s.secret, [x, y] = middle(s.map, t), smashed = s.smashed;
-    s.foes = []; s.god = true; s.traps = []; s.shots = 9; s.me.x = x; s.me.y = y + 16; s.me.face = -Math.PI / 2;
+    s.foes = []; s.god = true; s.traps = []; s.shots = 9; s.tried = 99; s.me.x = x; s.me.y = y + 16; s.me.face = -Math.PI / 2;
     if (by !== 'sword') s.me.swingAt = 1e9;
     for (let i = 0; i < HZ * 6 && s.secret; i++) caveStep(s, { ...STILL, fire: by === 'gun', bomb: by === 'bomb' });
-    assert.equal(s.secret, null, by); if (by === 'sword') assert.equal(s.smashed, smashed, 'it doesn\'t count for the way down (CAVE-6)');
+    assert.equal(s.secret, null, by); if (by === 'sword') assert.deepEqual([s.smashed, s.way], [smashed, null], 'it doesn\'t count for the way down (CAVE-6)');
     const d = steps(s.map, tileAt(s.map, s.me.x, s.me.y)); for (const k of [t, ...room]) assert.ok(d[k] >= 0 && s.air.block[k] === 0, 'open');
     const got = s.drops.filter(o => room.includes(tileAt(s.map, o.x, o.y))).map(o => o.kind);
     assert.equal(got.filter(k => k === 'gem').length, 1); assert.equal(got.filter(k => k === 'gold').length, 3); assert.equal(got.length, 5);
@@ -606,7 +618,7 @@ test('CAVE-22 a trip can start at any place reached: rusty sword, a bag of prize
     assert.equal(Object.values(s.gear).reduce((a, b) => a + b) + (s.me.maxHp - C.health) / C.chest.maxHealth, places * C.startPrizes, 'the bag');
     if (from < 10) continue;
     assert.ok([2, 3, 4, 5].includes(steps(s.map, tileAt(s.map, s.me.x, s.me.y))[s.chest.t]), 'the chest is close');
-    assert.ok(s.chest.t !== s.up && s.map.block[s.chest.t] === 0); [s.me.x, s.me.y] = middle(s.map, s.chest.t); s.foes = []; go(s, 1);
+    assert.ok(s.chest.t !== s.up && s.map.block[s.chest.t] === 0 && !s.traps.some(o => o.t === s.chest.t) && !(s.arm0 && s.arm0.t === s.chest.t)); [s.me.x, s.me.y] = middle(s.map, s.chest.t); s.foes = []; go(s, 1);
     assert.deepEqual([s.chest.prize, s.sword], ['sword', from >= 20 ? 3 : 2]);
   }
 });
@@ -616,8 +628,8 @@ test('CAVE-23 a trip is kept as each level begins, goes on just as it was, and a
   for (const start of [1, 11]) {
     const s = createCave(DATA, { seed: 12, gun: 'keg', level: start, start: true, god: true });
     while (s.level < start + 2) play(s, 1);
-    s.god = false; keepTrip(st, DATA, tripOf(s));
-    const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s));
+    s.god = false; Object.assign(s, { arm: 'axe', ore: 7, bombs: 1, food: 2 }); if (s.arm0) s.arm0.kind = 'pike'; keepTrip(st, DATA, tripOf(s));
+    const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s)); assert.deepEqual([back.arm, back.ore, back.bombs, back.food], ['axe', 7, 1, 2]);
     for (const k of ['up', 'special', 'layout', 'things', 'chest']) assert.deepEqual(back[k], s[k], k);
     play(s, 900); play(back, 900); assert.deepEqual([back.me.hp, back.gold, back.level, back.smashed], [s.me.hp, s.gold, s.level, s.smashed], 'the same from here on');
   }

@@ -1,5 +1,5 @@
 // The pirate on foot and the cave (0.7.0): hand-drawn grids, one character per pixel (web/art/palettes.js).
-import { stroke, poly, get, fromRows, rows, outline, paste, grid, flipX, mask, ellipse, rect, shade, recolor, shift } from './pix.js';
+import { clone, stroke, poly, get, fromRows, rows, outline, paste, grid, flipX, mask, ellipse, rect, shade, recolor, shift } from './pix.js';
 
 const G = text => fromRows(text.trim().split('\n').map(l => l.trim()));
 const pad = (g, w, h, x, y) => paste(grid(w, h), g, x, y);
@@ -381,6 +381,27 @@ export const meat = () => [rows(outline(pad(G('..qRR....\n.qERRr...\n.RRRRr...\n
 export const powder = () => [rows(outline(pad(G('..WW..\n.dyyd.\nhWWWWw\nhWOOWw\nhWWWWw\n.wwww.'), 9, 9, 1, 1)))];
 export const torch = () => [0, 1, 2].map(f => rows(outline(pad(G(['..F..\n.fFf.\n.FEF.\nfFEFf\n.fFf.', '...F.\n..Ff.\n.fFF.\n.FEFf\n.fFf.', '.F...\n.fF..\n.FFf.\nfFEF.\n.fFf.'][f] + '\n.WWW.\n..W..\n..W..\n..w..'), 8, 12, 1, 1))));
 
+// CAVE-31: the trader, hooded, behind a rug with things on it. CAVE-32: an old idol, its eyes out or lit. CAVE-33: a chest with teeth.
+export const trader = () => [0, 1].map(f => {
+  const g = grid(28, 28), hood = shade(poly(mask(28, 28), [[14, 1 + f * 0.5], [20, 6], [22, 18], [6, 18], [8, 6]]), ['4', 'v', 'g', 'G'], { rim: 2, base: 1 }); paste(g, hood);
+  paste(g, G('.OOOOOO.\nOOOOOOOO\nOOYOOYOO\nOOOOOOOO\n.OkKKkO.\n..kKKk..'), 10, 6 + f);
+  paste(g, G('.rRRRRRRRRRRRRRRRRRRRRr.\nrRYRRYRRYRRYRRYRRYRRYRRr\nrRRRRRRRRRRRRRRRRRRRRRRr\nYrYrYrYrYrYrYrYrYrYrYrYr'), 2, 20);
+  paste(g, G('.y.\nyYy\nyYy'), 5, 18); paste(g, G('hWh\nwWw'), 11, 19); paste(g, G('.S.\nOOO\nOOO'), 16, 18); paste(g, G('LA\nBL'), 21, 19);
+  paste(g, G(f ? '.Y.\nYEY\nyYy\n.w.' : '.y.\nyYy\nyYy\n.w.'), 23, 9); return rows(outline(g));
+});
+export const shrine = () => [0, 1].map(lit => {
+  const g = grid(22, 28), C = ['4', '5', '6', 'N'], e = lit ? 'F' : 'O';
+  paste(g, shade(rect(mask(22, 28), 2, 22, 19, 26), C, { rim: 1, base: 1 })); paste(g, shade(rect(mask(22, 28), 4, 18, 17, 21), C, { rim: 1, base: 1 }));
+  paste(g, shade(rect(ellipse(mask(22, 28), 11, 8, 7, 7), 4, 8, 17, 17), C, { rim: 2, base: 2 }));
+  for (const x of [6, 12]) paste(g, G(`4444\nO${e}${e}O\nO${e}${e}O`), x, 7); paste(g, G('.44.\n4554'), 9, 10); paste(g, G('OOOOOOOO\nOEOEOEOO\nOOOOOOOO'), 7, 13);
+  paste(g, G('G.\nvG'), 3, 20); paste(g, G('.G\nGv\n.G'), 17, 15); return rows(outline(g));
+});
+export const mimic = () => { // shut like any chest, peeping, then with its mouth open: walking and biting
+  const shut = chestArt(false), peep = clone(shut); for (const x of [4, 10]) { peep[7][x] = 'F'; peep[7][x + 1] = 'E'; }
+  const gape = up => { const g = grid(16, 14 + 6); paste(g, G('.dwwwwwwwwwwd.\ndWhhhhhhhhhhWd\nwWWEFWWWWFEWWw\nyYYYYYYYYYYYYy\nE.ES.E.SE.SE.E'), 1, up ? 0 : 3); paste(g, G('OrrrrrrrrrrrrO\nErESrqqqqrESrE\nwEwwwRqqRwwwEw\nwWWWWWqqWWWWWw\nyYYYYYRRYYYYYy'), 1, up ? 11 : 10); rect(mask(16, 20), 0, 0, 0, 0); for (let y = up ? 5 : 8; y < (up ? 11 : 10); y++) for (let x = 2; x < 14; x++) if (g[y][x] === '.') g[y][x] = 'O'; for (const x of [3, 11]) paste(g, G('ww'), x, up ? 16 : 15 ); return g; };
+  const tall = c => { const g = grid(16, 20); paste(g, c, 0, 4); return g; };
+  const step = gape(false), hop = grid(16, 20); paste(hop, step, 0, 0); return [tall(shut), tall(peep), step, gape(true)].map(g => rows(outline(g)));
+};
 // The swords in the pirate's hand (CAVE-15), 41 x 41 with the hand in the middle: 8 ways, from right, clockwise.
 // Drawn once pointing right and once down to the right; the rest are quarter turns of those.
 const SWORDS = {

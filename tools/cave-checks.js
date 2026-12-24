@@ -191,6 +191,26 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.waitForFunction(() => window.__game.cave.way && window.__game.cave.bosses === 1); ok(true, `level ${level}: beaten, and the way down is open`);
     errors(page, `the boss on level ${level}`); await context.close();
   }
+  // The trader and a shrine (CAVE-31, CAVE-32): each opens from its button, sells or deals once, fits every phone, and lets you walk on.
+  for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    await page.goto(`${base}?cave=22&seed=5&god=1`); await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` }); await page.waitForFunction(() => window.__game.cave);
+    const set = spot => page.evaluate(spot => { const c = window.__game.cave; c.foes = []; c.gold = 400; c.deal = ''; c.arm0 = null; c.traps = []; let t = c.up + c.map.w * 2; while (c.map.block[t]) t++; c.spot = { met: false, t, ...spot }; c.me.x = (t % c.map.w + 0.5) * 16; c.me.y = (Math.floor(t / c.map.w) + 0.5) * 16; }, spot);
+    const cut = () => page.evaluate(([side, low]) => [...document.querySelectorAll('#cavedeal button, #cavedeal p, #cavedeal h2')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight - low || r.left < side || r.right > innerWidth - side || (e.tagName === 'BUTTON' && r.height < 44)); }).map(e => e.id || e.textContent.slice(0, 20)), [side, low]);
+    await set({ kind: 'trader', wares: [{ kind: 'whetstone', price: 192, sold: false }, { kind: 'gear', gear: 'charm', price: 288, sold: false }, { kind: 'powder', price: 1172, sold: false }] });
+    await page.waitForSelector('#cavedo:not([hidden])'); ok(await page.textContent('#cavedo') === 'Trade', `${w} x ${h}: the trader's button`);
+    await page.tap('#cavedo'); await page.waitForSelector('#cavedeal:not([hidden])'); const out = await cut(); ok(!out.length, `${w} x ${h}: the trader's stall fits ${out.join(', ')}`);
+    await page.tap('.caveware >> nth=0'); ok(await page.evaluate(() => window.__game.cave.gold === 208 && window.__game.cave.ore === 5) && (await page.textContent('.caveware >> nth=0')).includes('Sold'), `${w} x ${h}: it sells`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `cave-trader-${w}.png`) });
+    ok(await page.evaluate(() => [...document.querySelectorAll('.caveware')].every(b => b.disabled)), 'and not what costs too much');
+    await page.tap('#cavewalkon'); await page.waitForSelector('#cavedeal', { state: 'hidden' });
+    for (const deal of ['greed', 'fury', 'path']) {
+      await set({ kind: 'shrine', deal }); await page.waitForTimeout(80); await page.tap('#cavedo'); await page.waitForSelector('#cavedeal:not([hidden])'); const off = await cut(); ok(!off.length, `${w} x ${h}: the ${deal} deal fits ${off.join(', ')}`);
+      if (deal === 'path') await page.evaluate(() => { window.__game.cave.way = null; });
+      await page.tap('#cavewares button'); await page.waitForSelector('#cavedeal', { state: 'hidden' }); ok(await page.evaluate(d => window.__game.cave.deal === d, deal) && await mode(page) === 'cave', `${w} x ${h}: the ${deal} deal is struck`);
+    }
+    errors(page, `the trader and shrines at ${w} x ${h}`); await context.close();
+  }
   // The boss (CAVE-19): its name and health show clear of everything else, small phones too; it goes when it is beaten.
   for (const [w, h, side] of [[568, 320, 0], [932, 430, 59]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });

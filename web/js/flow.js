@@ -8,7 +8,7 @@
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
-// voyage (the Voyage log, from the title), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?),
+// voyage (the Voyage log, from the title), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?), caveDeal (the trader or a shrine),
 // cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
@@ -29,7 +29,7 @@ export function flowEvent(f, ev) {
     case 'island': if (m === 'title') set(f, 'island'); break; // ISLE-1: never during a run
     case 'home': if (m === 'over' || m === 'caveOver') set(f, f.home); break; // ISLE-5
     case 'pauseButton': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-6
-    case 'pauseKey': if (m === 'play') set(f, 'paused'); else if (m === 'paused') set(f, 'play'); else if (m === 'cave') set(f, 'cavePaused'); else if (m === 'cavePaused' || m === 'caveAsk') set(f, 'cave'); break; // MOVE-7
+    case 'pauseKey': if (m === 'play') set(f, 'paused'); else if (m === 'paused') set(f, 'play'); else if (m === 'cave') set(f, 'cavePaused'); else if (m === 'cavePaused' || m === 'caveAsk' || m === 'caveDeal') set(f, 'cave'); break; // MOVE-7
     case 'continue': if (m === 'paused') set(f, 'play'); break;
     case 'quit': if (m === 'paused') set(f, 'quitting'); break; // MOVE-10, RUN-7
     case 'hidden': case 'blur': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-2
@@ -69,7 +69,8 @@ export function flowEvent(f, ev) {
     case 'caveBack': if (m === 'caveStart') set(f, f.home); break;
     case 'caveGo': if (m === 'caveStart' || m === 'caveOver') set(f, 'cave'); break;
     case 'caveAsk': if (m === 'cave') set(f, 'caveAsk'); break; // CAVE-12
-    case 'caveStay': if (m === 'caveAsk' || m === 'cavePaused') set(f, 'cave'); break;
+    case 'caveDeal': if (m === 'cave') set(f, 'caveDeal'); break; // CAVE-31, CAVE-32
+    case 'caveStay': if (m === 'caveAsk' || m === 'caveDeal' || m === 'cavePaused') set(f, 'cave'); break;
     case 'caveStop': if (m === 'cavePaused') set(f, f.home); break; // CAVE-23
     case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
     case 'full': if (m === 'title') set(f, 'full'); break; // FULL-3

@@ -3,6 +3,7 @@
 // give the same trip. input: { mx, my, fire }.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { makeLevel, levelNumbers, WALL, THING } from './cavegen.js';
+import { setSpot, dealOf } from './cavespots.js';
 import { moveBody, tileAt, middle, steps, downhill, clearLine, blocked } from './walk.js';
 
 const TAU = Math.PI * 2;
@@ -42,6 +43,7 @@ function arrive(s, level) {
   s.air = { ...L.map, block: L.map.block.map(v => (v === THING ? 0 : v)) };
   s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
+  setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
   s.me.hurtAt = s.tick; // a moment to look round
@@ -51,8 +53,9 @@ function arrive(s, level) {
   say(s, 'arrive', s.me.x, s.me.y);
 }
 
+export const hidden = (s, f) => !f.awake && !!s.data.cave.foes[f.kind].hides; // CAVE-33: it still looks like a chest
 const landOf = (s, f) => ({ flies: s.air, crushes: s.air, drifts: s.haze })[s.data.cave.foes[f.kind].moves] || s.map;
-const goldOf = s => s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : 1);
+const goldOf = s => s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : 1) * (dealOf(s).goldTimes || 1);
 
 // CAVE-22: a trip that starts lower down finds its first chest, with the sword for that depth, a few steps from the ladder.
 function chestNear(s) {
@@ -64,9 +67,9 @@ function chestNear(s) {
 export const treasureWorth = s => { const C = s.data.cave; return Math.round(C.treasureGold * (C.levels - s.from + 1) / C.levels); };
 const swordsDue = s => s.data.cave.swords.filter(w => w.level <= s.level).length; // CAVE-15: a fall past its level doesn't lose it
 const drawPrize = s => { const C = s.data.cave; return pickWeighted(s.loot, Object.fromEntries(Object.entries(C.chest.mix).filter(([k]) => !C.gear[k] || s.gear[k] < C.gear[k].most))); };
-function give(s, prize) { // CAVE-11, CAVE-16
+function give(s, prize, fill = false) { // CAVE-11, CAVE-16; `fill` is powder only
   const C = s.data.cave;
-  if (C.gear[prize]) s.gear[prize]++;
+  if (C.gear[prize] && !fill) s.gear[prize]++;
   if (prize === 'health') { s.me.maxHp += C.chest.maxHealth; s.me.hp = Math.min(s.me.maxHp, s.me.hp + C.chest.maxHealth * 2); }
   else if (prize === 'pouch') s.shots = shotsMost(s);
 }
@@ -76,13 +79,13 @@ function addFoe(s, kind, x, y) {
   s.foes.push({ id: ++s.uid, kind, x, y, r: f.radiusPx, hp, awake: false, phase: 'go', left: ticks(s, f.goSec * (0.5 + rand(s.mind))), ready: s.tick + ticks(s, 0.8), dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0, ...(f.boss && { most: hp, called: 0, move: '', again: false }) });
 }
 
-const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t);
+const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t) && !(s.spot && s.spot.t === t);
 // CAVE-24, CAVE-27: the weapon in the hand: the sword of its strength, by its kind, and how often it was sharpened.
 export const sharpOf = s => Math.min(s.data.cave.sharpen.most, Math.floor(s.ore / s.data.cave.sharpen.ore));
 export function weaponOf(s, kind = s.arm) {
   const C = s.data.cave, W = C.swords[s.sword - 1], A = C.arms[kind], sharp = sharpOf(s);
   return { kind, name: A.name ? `${C.tiers[s.sword - 1]} ${A.name}` : W.name, what: A.what, art: W.art.replace('sword', A.art), sweep: W.sweep, sharp,
-    damage: Math.round(W.damage * A.damageTimes * (1 + sharp * C.sharpen.pct / 100)), reachPx: W.reachPx + A.reachMorePx, arcDeg: A.arcDeg || W.arcDeg, everySec: W.everySec * A.everyTimes, pushPx: W.pushPx * A.pushTimes };
+    damage: Math.round(W.damage * A.damageTimes * (1 + sharp * C.sharpen.pct / 100) * (dealOf(s).bladeTimes || 1)), reachPx: W.reachPx + A.reachMorePx, arcDeg: A.arcDeg || W.arcDeg, everySec: W.everySec * A.everyTimes, pushPx: W.pushPx * A.pushTimes };
 }
 // CAVE-25: what a row of spikes is doing: 'down', 'warn' (the tips show) or 'up'.
 export function trapNow(s, o, later = 0) {
@@ -96,11 +99,40 @@ export function caveNear(s) {
   if (s.mode !== 'walk') return null;
   if (s.way && by(s.way.t)) return s.way.falls ? 'hole' : 'down';
   if (by(s.up)) return 'up';
-  return s.arm0 && by(s.arm0.t) ? 'take' : null;
+  if (s.arm0 && by(s.arm0.t)) return 'take';
+  return s.spot && by(s.spot.t) && !(s.spot.kind === 'shrine' && s.deal) ? s.spot.kind : null;
+}
+// CAVE-31: '' if this one can be bought now, or why not: 'sold', 'gold' or 'full'.
+export function whyNot(s, w) {
+  const C = s.data.cave;
+  if (w.sold) return 'sold';
+  if ({ bomb: s.bombs >= C.bombs.most, food: s.food >= C.food.most, powder: s.shots >= shotsMost(s), whetstone: sharpOf(s) >= C.sharpen.most, gear: w.gear && s.gear[w.gear] >= C.gear[w.gear].most }[w.kind]) return 'full';
+  return s.gold < w.price ? 'gold' : '';
+}
+function buy(s, w) {
+  if (!w || whyNot(s, w)) return false;
+  s.gold -= w.price; w.sold = true;
+  if (w.kind === 'bomb') s.bombs++;
+  else if (w.kind === 'food') s.food++;
+  else if (w.kind === 'whetstone') s.ore += s.data.cave.sharpen.ore;
+  else give(s, w.kind === 'powder' ? 'pouch' : w.gear, w.kind === 'powder');
+  say(s, 'bought', s.me.x, s.me.y, { kind: w.kind });
+  return true;
+}
+// CAVE-32: take the shrine's deal. The Hungry Idol has nothing to give once the way is open.
+export const dealOpen = s => !s.deal && !(s.data.cave.deals[s.spot.deal].costPct && s.way);
+function strike(s) {
+  if (!dealOpen(s)) return false;
+  s.deal = s.spot.deal;
+  const D = dealOf(s);
+  if (D.hurtTimes) s.is = { ...s.is, foeHurt: s.is.foeHurt * D.hurtTimes };
+  if (D.costPct) { if (!s.god) s.me.hp = Math.max(1, Math.round(s.me.hp * (1 - D.costPct / 100))); lookForWay(s, tileAt(s.map, s.me.x, s.me.y), true); }
+  say(s, 'deal', s.me.x, s.me.y, { kind: s.deal });
+  return true;
 }
 
-// 'take': swap weapons with the one on the floor. 'down': take the ladder or the hole. 'leave': climb out. 'quit': give up. True if it was done.
-export function caveCommand(s, cmd) {
+// 'buy': the trader's ware number i. 'deal': the shrine's. 'met': been there. 'take': swap weapons with the one on the floor. 'down': take the ladder or the hole. 'leave': climb out. 'quit': give up. True if it was done.
+export function caveCommand(s, cmd, i = 0) {
   const near = caveNear(s);
   if (s.mode !== 'walk') return false;
   if (cmd === 'down' && (near === 'down' || near === 'hole')) {
@@ -110,6 +142,9 @@ export function caveCommand(s, cmd) {
     return true;
   }
   if (cmd === 'take' && near === 'take') { [s.arm, s.arm0.kind] = [s.arm0.kind, s.arm]; say(s, 'took', s.me.x, s.me.y, { kind: s.arm }); return true; }
+  if (cmd === 'buy' && near === 'trader') return buy(s, s.spot.wares[i]);
+  if (cmd === 'deal' && near === 'shrine') return strike(s);
+  if (cmd === 'met' && s.spot) { s.spot.met = true; return true; }
   if (cmd === 'leave' && near === 'up') { over(s, 'out'); return true; }
   if (cmd === 'quit') { over(s, 'quit'); return true; }
   return false;
@@ -160,6 +195,7 @@ function swing(s) {
   if (s.tick - m.swingAt < ticks(s, W.everySec)) return;
   let at = null, near = Infinity;
   for (const f of s.foes) {
+    if (hidden(s, f)) continue; // CAVE-33
     const d = Math.hypot(f.x - m.x, f.y - m.y) - f.r;
     if (d <= W.reachPx && d < near && clearLine(landOf(s, f), m.x, m.y, f.x, f.y)) { near = d; at = [f.x, f.y]; }
   }
@@ -172,19 +208,19 @@ function swing(s) {
   m.swingAt = s.tick; m.swingFace = face;
   say(s, 'swing', m.x, m.y, { face });
   const inArc = (x, y, r) => Math.hypot(x - m.x, y - m.y) - r <= W.reachPx && turnBetween(Math.atan2(y - m.y, x - m.x), face) <= half;
-  for (const f of [...s.foes]) if (inArc(f.x, f.y, f.r) && clearLine(landOf(s, f), m.x, m.y, f.x, f.y)) hurtFoe(s, f, dmg, Math.atan2(f.y - m.y, f.x - m.x), W.pushPx);
+  for (const f of [...s.foes]) if (!hidden(s, f) && inArc(f.x, f.y, f.r) && clearLine(landOf(s, f), m.x, m.y, f.x, f.y)) hurtFoe(s, f, dmg, Math.atan2(f.y - m.y, f.x - m.x), W.pushPx);
   for (const o of solid(s)) { const [x, y] = middle(s.map, o.t); if (inArc(x, y, 0)) hitThing(s, o, dmg); }
 }
 
 // CAVE-8: fired at the nearest foe in sight and in range, or straight ahead.
 function fire(s) {
   const m = s.me, C = s.data.cave, G = C.guns[s.gun];
-  if (s.shots <= 0 || s.tick - m.firedAt < ticks(s, C.fireGapSec)) return;
+  if (dealOf(s).noGun || s.shots <= 0 || s.tick - m.firedAt < ticks(s, C.fireGapSec)) return;
   s.shots--; m.firedAt = s.tick;
   let face = m.face, near = G.rangePx, hit = 0;
   for (const f of s.foes) {
     const d = Math.hypot(f.x - m.x, f.y - m.y);
-    if (d < near && clearLine(s.map, m.x, m.y, f.x, f.y)) { near = d; hit = d; face = Math.atan2(f.y - m.y, f.x - m.x); }
+    if (!hidden(s, f) && d < near && clearLine(s.map, m.x, m.y, f.x, f.y)) { near = d; hit = d; face = Math.atan2(f.y - m.y, f.x - m.x); }
   }
   m.face = face;
   for (let i = 0; i < G.count; i++) {
@@ -281,7 +317,7 @@ function hurtFoe(s, f, damage, angle, push) {
     lookForWay(s, tileAt(s.map, x, y), true);
     return;
   }
-  if (f.kind === 'slimelet' && ((s.things.length && s.special !== 'infested') || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
+  if (f.kind === 'slimelet' && ((s.things.length && s.special !== 'infested') || s.foes.some(o => !hidden(s, o)))) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
   if (f.kind !== 'slimelet') drop(s, C.drops[f.kind] ? f.kind : 'foe', x, y);
   lookForWay(s, tileAt(s.map, x, y));
 }
@@ -327,7 +363,7 @@ function lookForWay(s, t, sure = false) {
   if (s.level >= last || s.way) return;
   if (!sure && s.data.cave.bosses[s.level]) return; // CAVE-30: only beating the boss uncovers it
   s.tried++;
-  sure ||= !s.foes.length && (!s.things.length || s.special === 'infested');
+  sure ||= s.foes.every(f => hidden(s, f)) && (!s.things.length || s.special === 'infested');
   if (s.special === 'infested' && !sure) return; // CAVE-17
   if (!sure && (s.tried < W.least || rand(s.loot) * 100 >= W.pct + W.pctEach * (s.tried - W.least))) return;
   // The nearest clear tile, so it never lies on the ladder up, the chest, spikes or a weapon. A foe beaten over a pocket
@@ -363,6 +399,7 @@ function moveFoe(s, f) {
     if (Math.abs(f.pushX) + Math.abs(f.pushY) < 0.1) f.pushX = f.pushY = 0;
   }
   const away = field[tileAt(s.map, f.x, f.y)];
+  if (hidden(s, f)) { if (d > s.data.cave.mimic.wakePx) return; f.awake = true; f.phase = 'rest'; f.left = ticks(s, F.restSec); f.calm = f.ready = s.tick + ticks(s, F.restSec); say(s, 'bites', f.x, f.y); return; }
   if (!f.awake) { if (away >= 0 && away <= s.data.cave.wakeTiles) { f.awake = true; say(s, F.boss ? 'boss' : 'wake', f.x, f.y); } else return; }
   if (F.boss) { moveBoss(s, f, F, d); return; }
   f.left--;
@@ -461,7 +498,7 @@ function moveBoss(s, f, F, d) {
 function spread(s) {
   for (let i = 0; i < s.foes.length; i++) for (let j = i + 1; j < s.foes.length; j++) {
     const a = s.foes[i], b = s.foes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), gap = a.r + b.r - d;
-    if (gap <= 0) continue;
+    if (gap <= 0 || hidden(s, a) || hidden(s, b)) continue;
     const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0, k = Math.min(gap / 2, 1);
     moveBody(a.awake ? landOf(s, a) : s.map, a, -ux * k, -uy * k); moveBody(b.awake ? landOf(s, b) : s.map, b, ux * k, uy * k); // asleep, a ghost stays on the floor: in a wall nothing would wake it
   }
@@ -472,7 +509,7 @@ function burn(s) {
   s.flames = s.flames.filter(o => o.left > 0);
 }
 function touch(s) {
-  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r) hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
+  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r && !(s.tick < f.calm)) hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
 }
 
 function pickUp(s) {

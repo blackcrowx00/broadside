@@ -483,6 +483,10 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #cavefrom button[aria-pressed="true"] { background: var(--gold); }
 .screen button.cavegun { width: 190px; min-height: 96px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .cavegun span { font-size: 13px; font-weight: 600; line-height: 1.25; }
+#cavewares { flex-wrap: nowrap; }
+#cavedeal p { max-width: 560px; }
+.screen button.caveware { width: 165px; min-height: 92px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.caveware span { font-size: 13px; font-weight: 600; line-height: 1.25; }
 @media (max-height: 340px) { #cavestart { gap: 5px; } #cavestart p { font-size: 12px; line-height: 1.25; max-width: 530px; } .screen button.cavegun { width: 165px; min-height: 84px; padding: 5px; } .cavegun span { font-size: 12px; } }
 
 /* The start island (ISLE rules): a sign over each place, moved with the land by island-ui.js. */

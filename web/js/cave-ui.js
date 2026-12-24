@@ -7,7 +7,7 @@ import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, takeWords, armWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
+import { nearWords, takeWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
 import { setIcon } from './icons.js';
 import { keepTrip, endTrip, dropTrip } from './save.js';
 import { startLevels, tripOf, resumeTrip, cleanCave } from '../engine/cavetrip.js';
@@ -78,7 +78,20 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     const near = caveNear(s);
     if (near === 'up') { $('caveasktext').textContent = askWords(data, s); flowEvent(flow, 'caveAsk'); input.reset(); } // CAVE-12: a slip of the thumb never ends the trip
     else if (near === 'take') caveCommand(s, 'take'); // CAVE-24
+    else if (near === 'trader' || near === 'shrine') { caveCommand(s, 'met'); dealScreen(); flowEvent(flow, 'caveDeal'); input.reset(); } // CAVE-31, CAVE-32
     else if (near) { caveCommand(s, 'down'); s.opened = keep(); input.reset(); }
+  }
+  function dealScreen(focus = -1) {
+    const w = dealWords(data, s), shrine = s.spot.kind === 'shrine';
+    $('cavedealname').textContent = w.title; $('cavedealtext').textContent = w.text;
+    $('cavewares').replaceChildren(...w.buttons.map((o, i) => {
+      const b = document.createElement('button');
+      b.className = shrine ? 'big' : 'caveware'; b.disabled = !o.can;
+      for (const [tag, t] of [['b', o.name], ['span', o.what], ['b', o.price]]) if (t) { const e = document.createElement(tag); e.textContent = t; b.append(e); }
+      b.addEventListener('click', () => { if (flow.mode !== 'caveDeal' || !caveCommand(s, shrine ? 'deal' : 'buy', i)) return; if (shrine) stay(); else dealScreen(i); });
+      return b;
+    }));
+    if (focus >= 0) ([...$('cavewares').children].find(b => !b.disabled) || $('cavewalkon')).focus();
   }
   function end() {
     const r = caveResults(s), e = test ? { saved: true } : endTrip(storage, data, { gold: r.gold, treasure: r.treasure && r.ending === 'out', deepest: r.deepest });
@@ -93,6 +106,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   onTap($('cavedo'), act);
   $('cavestay').addEventListener('click', stay);
   $('caveon').addEventListener('click', stay);
+  $('cavewalkon').addEventListener('click', stay);
   $('caveleave').addEventListener('click', () => { if (flow.mode === 'caveAsk' && caveCommand(s, 'leave')) end(); });
   $('cavequit').addEventListener('click', () => { if (flow.mode === 'cavePaused' && caveCommand(s, 'quit')) end(); });
   $('cavetrip').addEventListener('click', () => { const { trip } = mine(); if (trip) go(trip); });
@@ -115,11 +129,11 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     text('cavesword', armWords(s));
     text('cavebombs', `${s.bombs}`); $('cavebomb').classList.toggle('empty', s.bombs <= 0);
     text('cavefood', `${s.food}`); $('caveeat').classList.toggle('empty', !canEat(s));
-    text('caveshots', `${s.shots} left`);
+    text('caveshots', s.deal === 'fury' ? 'quiet' : `${s.shots} left`);
     const boss = bossOf(s), up = !!boss && boss.awake; // CAVE-19
     $('caveboss').hidden = !up;
     if (up) { text('cavebossname', data.cave.foes[boss.kind].name); $('cavebosshp').style.width = `${Math.max(0, 100 * boss.hp / boss.most)}%`; }
-    $('cavefire').classList.toggle('empty', s.shots <= 0);
+    $('cavefire').classList.toggle('empty', s.shots <= 0 || s.deal === 'fury');
     $('cavedo').hidden = !near;
     if (near) text('cavedo', near === 'take' ? takeWords(s) : nearWords[near]);
     $('cavesay').hidden = !(sayLeft > 0);
@@ -146,18 +160,18 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     // A new screen is showing.
     show(mode) {
       const walking = mode === 'cave';
-      $('cavehud').hidden = !(walking || mode === 'caveAsk' || mode === 'cavePaused');
+      $('cavehud').hidden = !(walking || mode === 'caveAsk' || mode === 'caveDeal' || mode === 'cavePaused');
       $('cavefire').hidden = $('cavebomb').hidden = $('caveeat').hidden = !walking;
       if (mode === 'caveStart') startScreen();
       if (mode === 'cavePaused') $('cavestop').hidden = $('cavestopnote').hidden = test;
       if (mode === 'cavePaused') $('cavegear').textContent = [armWords(s), gearWords(data, s.gear)].filter(Boolean).join(' · ');
       if (!walking) { $('cavedo').hidden = true; held = false; }
       if (walking && document.activeElement) document.activeElement.blur(); // so Space fires, not the last button
-      if (mode === 'caveStart' || mode === 'caveAsk' || mode === 'cavePaused' || mode === 'caveOver') focusFirst({ caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' }[mode]);
+      if (mode === 'caveStart' || mode === 'caveAsk' || mode === 'caveDeal' || mode === 'cavePaused' || mode === 'caveOver') focusFirst({ caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' }[mode]);
     },
     // Every frame. True if the cave was drawn (so the sea isn't).
     frame(dt, mode) {
-      if (mode !== 'cave' && mode !== 'caveAsk' && mode !== 'cavePaused' && mode !== 'caveOver') return false;
+      if (mode !== 'cave' && mode !== 'caveAsk' && mode !== 'caveDeal' && mode !== 'cavePaused' && mode !== 'caveOver') return false;
       if (!s) return false;
       if (mode === 'cave') {
         advanceFoot(clock, tick, dt);

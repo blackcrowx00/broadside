@@ -70,6 +70,21 @@ export const cave = {
   bombs: { start: 2, most: 5, fuseSec: 1.1, blastPx: 42, damage: 30, gapSec: 0.4 },
   // CAVE-29: food carried for later.
   food: { most: 3, kinds: ['meat', 'bread'] },
+  // CAVE-31, CAVE-32: at most one of each in a place, on a level of its own; `pct` is how often. Prices are times a coin's gold on that level.
+  spots: { trader: { from: 2, pct: 65, wares: 3 }, shrine: { pct: 60 } },
+  wares: {
+    bomb: { name: 'Bomb', what: 'One more to throw down.', price: 8, weight: 20 },
+    food: { name: 'Bread', what: 'For your bag.', price: 8, weight: 25 },
+    powder: { name: 'Powder', what: 'Fills your gun right up.', price: 9, weight: 15 },
+    whetstone: { name: 'Whetstone', what: 'Sharpens your weapon once.', price: 24, weight: 20 },
+    gear: { name: '', what: '', price: 36, weight: 20 }, // one of cave.gear
+  },
+  deals: { // for this level only
+    greed: { name: 'The Greedy Idol', what: 'Twice the gold on this level. But foes and spikes hurt half as much again.', goldTimes: 2, hurtTimes: 1.5 },
+    fury: { name: 'The Silent Idol', what: 'Your blade hits half as hard again on this level. But your gun stays quiet.', bladeTimes: 1.5, noGun: true },
+    path: { name: 'The Hungry Idol', what: 'It shows you the way on, right now. It takes a quarter of your health.', costPct: 25 },
+  },
+  mimic: { from: 3, pct: 20, wakePx: 17 }, // CAVE-33: how often a level has a chest that bites, and how near it lets you come
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },
@@ -94,6 +109,7 @@ export const cave = {
     // CAVE-18: one more for each place. `moves` 'flies' goes over things to smash, 'drifts' through walls too.
     bat: { name: 'Bat', hp: 10, touch: 5, speedPxPerSec: 74, radiusPx: 5, goSec: 1.3, restSec: 0.5, moves: 'flies', weave: 1 },
     puffcap: { name: 'Puffcap', hp: 24, touch: 4, speedPxPerSec: 0, radiusPx: 6, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 34, warnSec: 0.75, radiusPx: 38, damage: 10, everySec: 2.4 } },
+    mimic: { name: 'Biting chest', hides: true, hp: 40, touch: 9, speedPxPerSec: 46, radiusPx: 7, goSec: 0.5, restSec: 0.6, strike: { rangePx: 50, warnSec: 0.5, speedPxPerSec: 165, sec: 0.32, everySec: 1.9 } }, // CAVE-33
     ghost: { name: 'Ghost', hp: 20, touch: 8, speedPxPerSec: 34, radiusPx: 6, goSec: 1, restSec: 0, moves: 'drifts', weave: 0.4 },
     golem: { name: 'Crystal golem', hp: 52, touch: 9, speedPxPerSec: 22, radiusPx: 7, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 30, warnSec: 0.85, radiusPx: 42, damage: 13, everySec: 2.8 } },
     // CAVE-19: the boss on the bottom level. `at` is the share of its health left when it calls for help, in percent.
@@ -124,7 +140,7 @@ export const cave = {
       calls: { at: [], kind: 'bat', count: 0 }, feeds: 2, goldTimes: 2, goldDrops: 8 },
     fireSlime: { name: 'Fire slime', hp: 22, touch: 8, speedPxPerSec: 76, radiusPx: 6, goSec: 0.35, restSec: 0.7, flame: { sec: 1.8, radiusPx: 6, damage: 6 } },
   },
-  drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 25, pack: 5, powder: 9, bread: 3, bomb: 4 }, foe: { gold: 44, pack: 14, powder: 18, bomb: 4 }, snake: { meat: 35, gold: 35, powder: 15 } }, // CAVE-10, in percent; the rest drops nothing
+  drops: { treasure: { gold: 70, pack: 8, powder: 12 }, smash: { gold: 25, pack: 5, powder: 9, bread: 3, bomb: 4 }, foe: { gold: 44, pack: 14, powder: 18, bomb: 4 }, snake: { meat: 35, gold: 35, powder: 15 }, mimic: { gem: 90 } }, // CAVE-10, in percent; the rest drops nothing
   mostDropPct: 90, // however many lucky charms (CAVE-16)
   heals: { pack: 20, meat: 12, bread: 12 }, powderShots: 2, pickupPx: 24,
   chest: { mix: { health: 32, boots: 14, coat: 22, pouch: 18, charm: 14 }, maxHealth: 15 }, // CAVE-11

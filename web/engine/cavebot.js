@@ -1,6 +1,6 @@
 // Plays the cave by itself, for tests, `npm run simulate` and ?auto=1. It fights what comes near, opens the
 // chest, smashes things until the way down shows, and climbs out once it has the treasure. Pure.
-import { caveNear, caveCommand, bossOf, trapNow, canEat } from './cave.js';
+import { caveNear, caveCommand, bossOf, trapNow, canEat, hidden } from './cave.js';
 import { steps, downhill, tileAt, middle } from './walk.js';
 import { WALL } from './cavegen.js';
 
@@ -18,9 +18,13 @@ export function caveBot(s) {
 function think(s) {
   const m = s.me, near = caveNear(s);
   const boss = bossOf(s);
-  const goal = s.treasure ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.way ? s.way.t : -1;
+  const goal = s.treasure ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.spot && !s.spot.met ? s.spot.t : s.way ? s.way.t : -1;
   if (s.treasure && near === 'up') { caveCommand(s, 'leave'); return { mx: 0, my: 0 }; }
   if (s.chest.open && (near === 'down' || near === 'hole')) { caveCommand(s, 'down'); return { mx: 0, my: 0 }; }
+  if (s.spot && !s.spot.met && near === s.spot.kind) { // it buys what it can, and takes a deal while it is well
+    if (near === 'trader') s.spot.wares.forEach((w, i) => caveCommand(s, 'buy', i)); else if (m.hp > m.maxHp * 0.7) caveCommand(s, 'deal');
+    caveCommand(s, 'met');
+  }
   let foe = null, fd = Infinity;
   for (const f of s.foes) { const d = Math.hypot(f.x - m.x, f.y - m.y); if (f.awake && d < fd) { fd = d; foe = f; } }
   const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);

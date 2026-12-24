@@ -146,14 +146,24 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     const got = await page.evaluate(async () => {
       const F = await import('./art/sprites/foot.js'), s = window.__game.cave, raf = () => new Promise(r => requestAnimationFrame(r)), x = s.me.x + 20, y = s.me.y;
       const next = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__ops.slice(); };
-      const gold = o => o.filter(q => !q.pic && q.w === 2 && q.h === 2).length, map = o => o.filter(q => q.pic).slice(0, 40).map(q => `${q.x},${q.y}`).join(' ');
-      let o = await next(); const spot = q => q.pic && q.w === F.slime.w && q.h === F.slime.h; const before = o.filter(spot).length, m0 = map(o), g0 = gold(o);
-      s.ev.push({ k: 'beaten', x, y, kind: 'slime' }); o = await next(); const thrown = o.filter(spot).length - before, m1 = map(o);
+      const gold = o => o.filter(q => !q.pic && q.w === 2 && q.h === 2).length;
+      let o = await next(); const spot = q => q.pic && q.w === F.slime.w && q.h === F.slime.h; const before = o.filter(spot).length, g0 = gold(o);
+      s.ev.push({ k: 'beaten', x, y, kind: 'slime' }); o = await next(); const thrown = o.filter(spot).length - before;
       s.ev.push({ k: 'chest', x, y, prize: 'gold' }); o = await next(); const flecks = gold(o) - g0;
-      s.ev.push({ k: 'ouch', x, y, n: 1 }); o = await next(); return { thrown, flecks, steady: m0 === m1, shook: map(o) !== m0 };
+      return { thrown, flecks };
     });
+    // The shake swings through nothing now and then, so the hit is tried at five moments: one that moves is enough, and with Reduce Motion none may.
+    const moved = [];
+    for (let k = 0; k < 5; k++) {
+      await page.keyboard.press('p'); await page.waitForFunction(() => window.__game.flow.mode === 'cave'); await page.waitForTimeout(260 + k * 13); await page.keyboard.press('p'); await page.waitForFunction(() => window.__game.flow.mode === 'cavePaused');
+      moved.push(await page.evaluate(async () => {
+        const s = window.__game.cave, raf = () => new Promise(r => requestAnimationFrame(r));
+        const places = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__ops.filter(q => q.pic).slice(0, 40).map(q => `${q.x},${q.y}`).join(' '); };
+        const a = await places(), still = a === await places(); s.ev.push({ k: 'ouch', x: s.me.x, y: s.me.y, n: 1 }); return [still, a !== await places()];
+      }));
+    }
     ok(got.thrown === 1, `${who}ANIM-7 a beaten foe is thrown (${got.thrown})`); ok(got.flecks >= 12, `${who}ANIM-7 a chest throws gold (${got.flecks})`);
-    ok(got.steady && got.shook === !calm, `${who}ANIM-7 a hit ${calm ? 'doesn\'t shake' : 'shakes'} the cave`); await shot(`cave${calm ? '-calm' : ''}`);
+    ok(moved.every(m => m[0]) && moved.some(m => m[1]) === !calm, `${who}ANIM-7 a hit ${calm ? 'doesn\'t shake' : 'shakes'} the cave (${moved.map(m => +m[1])})`); await shot(`cave${calm ? '-calm' : ''}`);
     ok(!errors.length, `${who}no page errors in the cave ${errors.join(' | ')}`); await context.close();
   };
   await Promise.all([sea(false), sea(true), fort()]); await Promise.all([whirl(), cave(false), cave(true)]); await Promise.all([spots(false), spots(true)]); await Promise.all([ends(false), ends(true), same()]);

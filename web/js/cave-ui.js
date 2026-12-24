@@ -9,7 +9,7 @@ import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
 import { nearWords, takeWords, leverWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords, dayOf, dayWords } from './cave.js';
 import { setIcon } from './icons.js';
-import { keepTrip, endTrip, dropTrip } from './save.js';
+import { keepTrip, keepRelic, endTrip, dropTrip } from './save.js';
 import { startLevels, tripOf, resumeTrip, cleanCave, daySeed } from '../engine/cavetrip.js';
 
 const SAY_SEC = 2.6;
@@ -178,6 +178,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
       if (!s) return false;
       if (mode === 'cave') {
         advanceFoot(clock, tick, dt);
+        if (!test) for (const e of s.ev) if (e.k === 'relic') setSave(keepRelic(storage, data, e.id).save); // CAVE-36
         for (const e of s.ev) { const t = caveSays(data, s, e); if (t) { $('cavesay').textContent = s.opened && (e.k === 'arrive' || e.k === 'fell') ? `${t}. ${startHere}`.replace(/([.!])\./, '$1') : t; sayLeft = SAY_SEC; } }
         s.opened = false;
         sayLeft -= dt;

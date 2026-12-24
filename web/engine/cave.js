@@ -61,7 +61,7 @@ function arrive(s, level) {
 
 export const hidden = (s, f) => !f.awake && !!s.data.cave.foes[f.kind].hides; // CAVE-33: it still looks like a chest
 const landOf = (s, f) => ({ flies: s.air, crushes: s.air, drifts: s.haze })[s.data.cave.foes[f.kind].moves] || s.map;
-const goldOf = s => s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : (s.site && s.data.cave.sites.kinds[s.site].goldTimes) || 1) * (dealOf(s).goldTimes || 1);
+const goldOf = s => Math.ceil(s.is.goldEach * (s.special ? s.data.cave.special[s.special].goldTimes : (s.site && s.data.cave.sites.kinds[s.site].goldTimes) || 1) * (dealOf(s).goldTimes || 1)); // whole coins only: a trip with half a one would not be kept
 
 // CAVE-22: a trip that starts lower down finds its first chest, with the sword for that depth, a few steps from the ladder.
 function chestNear(s) {

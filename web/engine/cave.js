@@ -17,12 +17,12 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
     data, seed: seed >>> 0, hz: data.sim.tickHz, god, gun, mode: 'walk', ending: '', tick: 0, uid: 0,
     loot: makeRng(streamSeed(seed, 'cave loot')), mind: makeRng(streamSeed(seed, 'cave foes')),
     me: { x: 0, y: 0, r: data.foot.radiusPx, hp: C.health, maxHp: C.health, face: Math.PI / 2, moving: false, swingAt: -99, swingFace: 0, hurtAt: -999, firedAt: -999 },
-    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, lockedAt: -999, deepest: 0, ev: [],
+    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, bosses: 0, lockedAt: -999, deepest: 0, ev: [],
   };
   s.from = Math.min(Math.max(level | 0, 1), C.levels);
   if (trip) { // CAVE-23: a kept trip goes on, at the start of its level
-    const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, arm, ore, bombs, food, gold, smashed, beaten, deepest, tick } = trip;
-    Object.assign(s, { from, shots, sword, arm, ore, bombs, food, gold, smashed, beaten, deepest, tick, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
+    const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick } = trip;
+    Object.assign(s, { from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
     arrive(s, trip.level);
     Object.assign(s.me, { hp, maxHp });
   } else {
@@ -119,7 +119,7 @@ const over = (s, ending) => { s.mode = 'over'; s.ending = ending; };
 // CAVE-12, CAVE-21: how a finished trip went. All its gold if you climbed out, part of it if not.
 export function caveResults(s) {
   const out = s.ending === 'out', C = s.data.cave;
-  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : Math.floor(s.gold * C.keepPct / 100), from: s.from, treasure: s.treasure, boss: s.bossBeaten, sword: weaponOf(s).name, sharp: sharpOf(s), gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
+  return { ending: s.ending, level: s.level, deepest: s.deepest, found: s.gold, gold: out ? s.gold : Math.floor(s.gold * C.keepPct / 100), from: s.from, treasure: s.treasure, boss: s.bossBeaten, bosses: s.bosses, sword: weaponOf(s).name, sharp: sharpOf(s), gear: { ...s.gear }, smashed: s.smashed, beaten: s.beaten, sec: s.tick / s.hz, seed: s.seed };
 }
 
 export function caveStep(s, input) {
@@ -271,12 +271,14 @@ function hurtFoe(s, f, damage, angle, push) {
     addFoe(s, F.into, o.x, o.y);
     Object.assign(s.foes[s.foes.length - 1], { awake: true, phase: 'rest', left: ticks(s, 0.5) });
   }
-  if (F.boss) { // CAVE-19: the chest opens now, and what it called for goes
-    s.bossBeaten = true;
+  if (F.boss) { // CAVE-19, CAVE-30: the chest opens now, and what it called for goes
+    s.bosses++; s.bossBeaten = f.kind === C.boss;
     for (const o of s.foes) if (o.called) say(s, 'beaten', o.x, o.y, { kind: o.kind });
     s.foes = s.foes.filter(o => !o.called);
-    for (let i = 0; i < F.goldDrops; i++) { const a = i * TAU / F.goldDrops, o = { x, y, r: 4 }; moveBody(s.map, o, Math.cos(a) * 26, Math.sin(a) * 26); s.drops.push({ kind: i % 4 ? 'gold' : 'pack', x: o.x, y: o.y, n: i % 4 ? goldOf(s) * 4 : 0, at: s.tick }); }
-    say(s, 'bossBeaten', f.x, f.y);
+    for (let i = 0; i < F.goldDrops; i++) { const a = i * TAU / F.goldDrops, o = { x, y, r: 4 }; moveBody(s.map, o, Math.cos(a) * 26, Math.sin(a) * 26); s.drops.push({ kind: i % 4 ? 'gold' : 'pack', x: o.x, y: o.y, n: i % 4 ? goldOf(s) * F.goldTimes : 0, at: s.tick }); }
+    for (let i = 0; i < (F.feeds || 0); i++) s.drops.push({ kind: 'meat', x: x + (i ? 8 : -8), y, n: 0, at: s.tick });
+    say(s, 'bossBeaten', f.x, f.y, { kind: f.kind });
+    lookForWay(s, tileAt(s.map, x, y), true);
     return;
   }
   if (f.kind === 'slimelet' && ((s.things.length && s.special !== 'infested') || s.foes.length)) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
@@ -320,11 +322,12 @@ function drop(s, from, x, y) {
 }
 
 // CAVE-6: each thing smashed or foe beaten may uncover the way down, more likely each time; the last one always does.
-function lookForWay(s, t) {
+function lookForWay(s, t, sure = false) {
   const W = s.data.cave.way, last = s.data.cave.levels;
   if (s.level >= last || s.way) return;
+  if (!sure && s.data.cave.bosses[s.level]) return; // CAVE-30: only beating the boss uncovers it
   s.tried++;
-  const sure = !s.foes.length && (!s.things.length || s.special === 'infested');
+  sure ||= !s.foes.length && (!s.things.length || s.special === 'infested');
   if (s.special === 'infested' && !sure) return; // CAVE-17
   if (!sure && (s.tried < W.least || rand(s.loot) * 100 >= W.pct + W.pctEach * (s.tried - W.least))) return;
   // The nearest clear tile, so it never lies on the ladder up, the chest, spikes or a weapon. A foe beaten over a pocket
@@ -334,7 +337,7 @@ function lookForWay(s, t) {
   if (at < 0) at = nearest(steps(s.map, tileAt(s.map, s.me.x, s.me.y)));
   if (at < 0) at = nearest(steps(s.map, t, k => s.map.block[k] !== WALL));
   if (at < 0) return; // nowhere: the next one tries again
-  const room = last - s.level; // CAVE-7: a hole needs at least its shortest fall below it
+  const room = Object.keys(s.data.cave.bosses).find(l => l > s.level) - s.level; // CAVE-7, CAVE-30: never past a boss, and it needs at least its shortest fall below it
   let falls = room >= W.holeFalls[0] && rand(s.loot) * 100 < W.holePct ? W.holeFalls[0] + randInt(s.loot, W.holeFalls[1] - W.holeFalls[0] + 1) : 0;
   if (falls > room) falls = room;
   s.way = { t: at, falls };
@@ -403,8 +406,13 @@ function moveFoe(s, f) {
 
 // CAVE-19: it walks at you, then does one of three things, each shown first: a charge that leaves it dazed, a slam
 // that leaves a ring of fire, or a fan of bones. It never does the same thing three times running. At two marks of its health it calls for help.
+// Which way each thing a boss throws will go, all round or in a fan.
+export function throwLines(f, F) {
+  const T = F.throws, n = f.hp / f.most * 100 <= F.angryPct ? T.angryCount : T.count, face = Math.atan2(f.dy, f.dx);
+  return Array.from({ length: n }, (_, i) => face + (T.spreadDeg === 360 ? i / n : (i / (n - 1) - 0.5) * T.spreadDeg / 360) * TAU);
+}
 const clearRound = (map, m, r) => [[-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => !blocked(map, m.x + a, m.y + b));
-const MOVES = ['charge', 'slam', 'throws'];
+const MOVES = ['charge', 'slam', 'throws']; // a boss has those that are in its numbers
 function moveBoss(s, f, F, d) {
   const m = s.me, left = f.hp / f.most * 100, angry = left <= F.angryPct, step = v => moveBody(s.air, f, f.dx * v / s.hz, f.dy * v / s.hz);
   for (const o of [...s.things]) { const [x, y] = middle(s.map, o.t); if (Math.hypot(x - f.x, y - f.y) < f.r + 7) hitThing(s, o, 9999); } // rocks don't stop it
@@ -417,10 +425,10 @@ function moveBoss(s, f, F, d) {
       const S = F.slam;
       if (d <= S.radiusPx + m.r) hurtMe(s, Math.round(S.damage * s.is.foeHurt));
       say(s, 'burst', f.x, f.y, { r: S.radiusPx, kind: f.kind });
-      for (let i = 0; i < S.flames; i++) { const a = i * TAU / S.flames, x = f.x + Math.cos(a) * S.radiusPx * 0.75, y = f.y + Math.sin(a) * S.radiusPx * 0.75; if (!blocked(s.map, x, y)) s.flames.push({ x, y, left: ticks(s, S.flameSec), r: S.flameRadiusPx, damage: Math.round(S.flameDamage * s.is.foeHurt) }); }
+      for (let i = 0; i < S.flames; i++) { const a = i * TAU / S.flames, x = f.x + Math.cos(a) * S.radiusPx * 0.75, y = f.y + Math.sin(a) * S.radiusPx * 0.75; if (!blocked(s.map, x, y)) s.flames.push({ x, y, left: ticks(s, S.flameSec), r: S.flameRadiusPx, look: S.look, damage: Math.round(S.flameDamage * s.is.foeHurt) }); }
     } else {
-      const T = F.throws, n = angry ? T.angryCount : T.count, face = Math.atan2(f.dy, f.dx);
-      for (let i = 0; i < n; i++) { const a = face + (i / (n - 1) - 0.5) * T.spreadDeg * Math.PI / 180; s.balls.push({ mine: false, x: f.x, y: f.y - 4, vx: Math.cos(a) * T.speedPxPerSec / s.hz, vy: Math.sin(a) * T.speedPxPerSec / s.hz, r: T.radiusPx, damage: Math.round(T.damage * s.is.foeHurt), left: Math.round(T.rangePx * 1.5 / T.speedPxPerSec * s.hz) }); }
+      const T = F.throws;
+      for (const a of throwLines(f, F)) { s.balls.push({ mine: false, look: T.look, x: f.x, y: f.y - 4, vx: Math.cos(a) * T.speedPxPerSec / s.hz, vy: Math.sin(a) * T.speedPxPerSec / s.hz, r: T.radiusPx, damage: Math.round(T.damage * s.is.foeHurt), left: Math.round(T.rangePx * 1.5 / T.speedPxPerSec * s.hz) }); }
     }
     rest(); return;
   }
@@ -442,8 +450,8 @@ function moveBoss(s, f, F, d) {
   }
   if (f.left > 0) { if (d > f.r + m.r) step(F.speedPxPerSec); return; }
   // Never a slam at someone it has shut in against a wall: there is no way out of that one.
-  const shut = d < F.slam.shutPx && !clearRound(s.map, m, F.slam.wallPx);
-  const from = MOVES.filter(k => !(k === f.move && f.again) && !(k === 'slam' && shut)), next = from[randInt(s.mind, from.length)];
+  const shut = F.slam && d < F.slam.shutPx && !clearRound(s.map, m, F.slam.wallPx);
+  const from = MOVES.filter(k => F[k] && !(k === f.move && f.again) && !(k === 'slam' && shut)), next = from.length ? from[randInt(s.mind, from.length)] : MOVES.find(k => F[k] && k !== 'slam');
   f.again = next === f.move; f.move = next;
   f.phase = 'warn'; f.left = ticks(s, F[next].warnSec);
   say(s, 'warn', f.x, f.y, { kind: f.kind });

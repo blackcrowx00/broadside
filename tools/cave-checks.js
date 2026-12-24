@@ -180,6 +180,17 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     errors(page, `${w} x ${h}`);
     await context.close();
   }
+  // The other bosses (CAVE-30): each wakes, shows its name, moves and falls without an error, and the way down opens.
+  for (const [level, name] of [[5, 'Old Pincers'], [10, 'The Puffcap King'], [15, 'The Bone Bosun'], [20, 'Shatterhorn']]) {
+    const { context, page } = await newPage(browser, 1, { width: 568, height: 320 });
+    await page.goto(`${base}?cave=${level}&seed=5&god=1`); await page.waitForFunction(() => window.__game.cave);
+    await page.evaluate(() => { const c = window.__game.cave, b = c.foes[c.foes.length - 1]; c.foes = [b]; c.me.x = b.x - 40; c.me.y = b.y; b.awake = true; });
+    await page.waitForSelector('#caveboss:not([hidden])'); ok(await page.textContent('#cavebossname') === name, `level ${level}: ${name} is there`);
+    for (const move of ['charge', 'slam', 'throws']) { await page.evaluate(move => { const b = window.__game.cave.foes[0]; Object.assign(b, { phase: 'warn', move, left: 20 }); }, await page.evaluate(m => { const c = window.__game.cave; return c.data.cave.foes[c.foes[0].kind][m] ? m : 'throws'; }, move).then(async m => (await page.evaluate(k => { const c = window.__game.cave; return !!c.data.cave.foes[c.foes[0].kind][k]; }, m)) ? m : 'charge')); await page.waitForTimeout(700); }
+    await page.evaluate(() => { const c = window.__game.cave, b = c.foes.find(f => f.most > 140); b.hp = 1; b.x = c.me.x + 20; b.y = c.me.y; b.phase = 'go'; b.left = 999; });
+    await page.waitForFunction(() => window.__game.cave.way && window.__game.cave.bosses === 1); ok(true, `level ${level}: beaten, and the way down is open`);
+    errors(page, `the boss on level ${level}`); await context.close();
+  }
   // The boss (CAVE-19): its name and health show clear of everything else, small phones too; it goes when it is beaten.
   for (const [w, h, side] of [[568, 320, 0], [932, 430, 59]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });

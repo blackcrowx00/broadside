@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (a boss for every place, 0.8.3)
+
+- **All of Corvin's new cave ideas but B, castaways to rescue, may be built: 0.8.3 to 0.8.8 on the roadmap.** Reason: the owner ("Build everything but b"). The split into versions is Corvin's.
+- **The new bosses use Cinderbones's moves, with their own numbers.** Reason: the moves are tested and fair already; each boss has a different set, look and size.
+- **A boss guards the way down, not only a chest.** Reason: otherwise most trips would walk around it. A hole can't skip one either. You can always climb out.
+- **A beaten boss drops two meals and pays half of what Cinderbones does.** Reason: the first version cut the bot's treasures from 62% to about 30% of trips. With softer bosses and the meals it is about 66%, close to 0.8.2, for the same pay.
+- **A throw all round shows its lines, not a circle.** Reason: a full circle looks as if there were nowhere to stand.
+
 ## 2026-12-24 (cave extras, 0.8.2)
 
 - **0.8.2 may be built: other weapon types, traps and secret rooms, ore and gems, bombs, carrying food.** Reason: the owner ("Let's go with 0.8.2 I like what I'm seeing"). How each works is Corvin's call.

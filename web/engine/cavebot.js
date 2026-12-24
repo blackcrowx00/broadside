@@ -29,7 +29,7 @@ function think(s) {
   // The boss: out of its slam, across its charge and its bones.
   if (boss && boss.awake) {
     const dx = m.x - boss.x, dy = m.y - boss.y, d = Math.hypot(dx, dy) || 1, S = s.data.cave.foes[boss.kind].slam, side = dx * boss.dy - dy * boss.dx < 0 ? 1 : -1;
-    if (boss.phase === 'warn' && boss.move === 'slam' && d < S.radiusPx + 14) return { mx: dx / d, my: dy / d, fire };
+    if (S && boss.phase === 'warn' && boss.move === 'slam' && d < S.radiusPx + 14) return { mx: dx / d, my: dy / d, fire };
     if ((boss.phase === 'warn' && boss.move !== 'slam' && d < 170) || boss.phase === 'charge') return { mx: -boss.dy * side, my: boss.dx * side, fire };
   }
   // Out of a ring, or off a fire.
@@ -38,7 +38,7 @@ function think(s) {
   const hot = s.flames.find(o => Math.hypot(o.x - m.x, o.y - m.y) < o.r + 10);
   if (hot) return away(hot);
   if (foe && !B && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
-  if (foe && fd < (foe.kind === s.data.cave.boss ? 26 : 16)) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
+  if (foe && fd < (s.data.cave.foes[foe.kind].boss ? 26 : 16)) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
   // The nearest thing to smash, or a sleeping foe, if there is nowhere to go yet. Things in the way are smashed.
   const open = t => s.map.block[t] !== WALL;
   let to = goal;

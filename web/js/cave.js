@@ -15,12 +15,13 @@ export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter((
 // What to say about an event, or ''.
 export function caveSays(data, s, e) {
   const extra = s.special ? data.cave.special[s.special].say : ''; // CAVE-17
+  const boss = data.cave.foes[data.cave.bosses[s.level]]?.name; // CAVE-19, CAVE-30
+  if (boss && s.level < data.cave.levels && (e.k === 'arrive' || e.k === 'fell')) return `${e.k === 'fell' ? 'You fell to level' : 'Level'} ${s.level}. ${boss} guards the way down.`;
   if (e.k === 'arrive' && extra) return `Level ${s.level}. ${extra}`;
   if (e.k === 'fell' && extra) return `You fell to level ${s.level}. ${extra}`;
   if (e.k === 'arrive') return s.level === data.cave.levels ? `The bottom! Something guards the treasure.` : `Level ${s.level}, ${s.is.band.name}`;
   if (e.k === 'fell' && s.level === data.cave.levels) return `You fell to the bottom! Something guards the treasure.`;
   if (e.k === 'fell') return `You fell ${e.n} levels, to level ${s.level}, ${s.is.band.name}!`;
-  const boss = data.cave.foes[data.cave.boss].name; // CAVE-19
   if (e.k === 'boss') return `${boss} wakes!`;
   if (e.k === 'calls') return `${boss} calls for help!`;
   if (e.k === 'locked') return `Locked. Beat ${boss} first.`;
@@ -53,7 +54,7 @@ export function caveResultWords(data, r, { banked = true, saved = true } = {}) {
   return {
     title: r.ending === 'out' ? (r.treasure ? 'You got the treasure out!' : 'Safe in the daylight') : r.ending === 'dead' ? 'Lost in the cave' : 'You gave up',
     text: (r.ending === 'out' ? `You brought up ${r.gold} gold: ${worth(data, r.gold)}.` : `You kept ${r.gold} of the ${r.found} gold you found: ${worth(data, r.gold)}.`) + tail,
-    count: `Deepest level ${r.deepest} of ${data.cave.levels} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed${r.boss ? ` · ${data.cave.foes[data.cave.boss].name} beaten` : ''} · ${r.sword}${r.sharp ? ` +${r.sharp}` : ''}${Object.values(r.gear).some(Boolean) ? ` · ${gearWords(data, r.gear)}` : ''}`,
+    count: `Deepest level ${r.deepest} of ${data.cave.levels} · ${time} · ${plural(r.beaten, 'foe', 'foes')} beaten · ${plural(r.smashed, 'thing', 'things')} smashed${r.boss ? ` · ${data.cave.foes[data.cave.boss].name} beaten` : r.bosses ? ` · ${plural(r.bosses, 'boss', 'bosses')} beaten` : ''} · ${r.sword}${r.sharp ? ` +${r.sharp}` : ''}${Object.values(r.gear).some(Boolean) ? ` · ${gearWords(data, r.gear)}` : ''}`,
     seed: `Cave seed ${r.seed}`,
   };
 }

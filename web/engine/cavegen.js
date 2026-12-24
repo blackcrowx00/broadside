@@ -1,14 +1,16 @@
 // Digs one level of the cave (CAVE-3): the rooms, the ladder you arrive by, the things to smash, the foes and the chest.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { steps, middle } from './walk.js';
-import { spotOf, mimicOn, thiefOn } from './cavespots.js';
+import { spotOf, mimicOn, thiefOn, relicOn, bossAt } from './cavespots.js';
 
 export const WALL = 1, THING = 2, CRACK = 3;
 
 // CAVE-3, CAVE-13: what level `level` is like: its place, how many foes and things, and how strong the foes are.
 export function levelNumbers(C, level) {
-  const at = ({ first, each }) => first + each * (level - 1), band = C.bands[Math.min(C.bands.length, Math.ceil(level / C.bandLevels)) - 1];
-  return { band, smash: Math.floor(at(C.smash)), foeCount: Math.floor(at(C.foeCount)), foeHp: at(C.foeHp), foeHurt: at(C.foeHurt), goldEach: Math.floor(at(C.goldEach)) };
+  const at = ({ first, each }) => first + each * (level - 1), many = ({ first, each }) => first + each * (Math.min(level, C.deep.growsTo) - 1);
+  const more = 1 + Math.max(0, level - C.levels) * C.deep.harderPct / 100;
+  const place = C.bands[(Math.ceil(level / C.bandLevels) - 1) % C.bands.length], band = level <= C.levels ? place : { ...C.deep, look: place.look }; // CAVE-37
+  return { band, smash: Math.floor(many(C.smash)), foeCount: Math.floor(many(C.foeCount)), foeHp: at(C.foeHp) * more, foeHurt: at(C.foeHurt) * more, goldEach: Math.floor(C.goldEach.first + C.goldEach.each * (Math.min(level, C.levels) - 1)) };
 }
 
 // CAVE-14: the layout of a level, from the trip's seed: a shuffled round of all of them, then another,
@@ -30,7 +32,7 @@ export function layoutOf(C, seed, level) {
 export function specialOf(C, seed, level) {
   const place = Math.ceil(level / C.bandLevels), first = (place - 1) * C.bandLevels + 1, r = makeRng(streamSeed(seed, `cave special ${place}`));
   const free = [];
-  for (let l = first + 1; l < first + C.bandLevels; l++) if (!C.bosses[l]) free.push(l);
+  for (let l = first + 1; l < first + C.bandLevels; l++) if (!bossAt(C, l)) free.push(l);
   for (const [kind, { pct }] of Object.entries(C.special)) {
     const at = free.splice(randInt(r, free.length), 1)[0];
     if (rand(r) * 100 < pct && at === level) return kind;
@@ -167,7 +169,7 @@ function dig(C, r, w, h, layout) {
 }
 
 export function makeLevel(data, seed, level) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), boss = C.bosses[level], lair = !!boss, last = level === C.levels, hall = last ? C.lair : C.den, is = { ...levelNumbers(C, level), ...(lair && hall) }, layout = lair ? 'lair' : layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (level - 1));
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), boss = bossAt(C, level), lair = !!boss, last = boss === C.boss, hall = last ? C.lair : C.den, is = { ...levelNumbers(C, level), ...(lair && hall) }, layout = lair ? 'lair' : layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special], more = Math.floor(C.size.each * (Math.min(level, C.deep.growsTo) - 1));
   const den = lair && !last, w = den ? between(r, ...C.den.w) : between(r, ...C.size.w) + more, h = den ? between(r, ...C.den.h) : between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
   // Nearly always right the first time; an open hall if 40 tries were all too small.
@@ -189,11 +191,11 @@ export function makeLevel(data, seed, level) {
   const deepest = Math.max(...floor.map(t => dist[t]));
   const chest = take(Math.floor(deepest * 0.7));
   const things = [], foes = [];
-  let bossAt = null;
+  let guard = null;
   if (lair) { // the boss sleeps by its treasure, nearer the middle than the chest is, and nothing stands there, or it wouldn't notice you
     const [x, y] = middle(map, chest), [mx, my] = [w * map.px / 2, h * map.px / 2], d = Math.hypot(mx - x, my - y), room = C.foes[boss].radiusPx + map.px / 2;
-    bossAt = { kind: boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 };
-    for (const t of floor) { const [tx, ty] = middle(map, t); if (Math.max(Math.abs(tx - bossAt.x), Math.abs(ty - bossAt.y)) < room) taken.add(t); }
+    guard = { kind: boss, x: x + (mx - x) / d * 34, y: y + (my - y) / d * 34 };
+    for (const t of floor) { const [tx, ty] = middle(map, t); if (Math.max(Math.abs(tx - guard.x), Math.abs(ty - guard.y)) < room) taken.add(t); }
   }
   for (let i = 0; i < Math.floor(is.smash * (P ? P.smashTimes : 1)); i++) {
     const t = take(2);
@@ -208,7 +210,7 @@ export function makeLevel(data, seed, level) {
     const [x, y] = middle(map, t);
     foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
   }
-  if (bossAt) foes.push(bossAt);
+  if (guard) foes.push(guard);
   return { map, layout, special, up, chest, things, foes, ...extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) };
 }
 
@@ -222,9 +224,9 @@ export function armOf(C, seed, level) {
 // What 0.8.2 adds to a level, dealt after everything else with dice of its own: veins to dig (CAVE-27), a weapon
 // (CAVE-24), a secret room (CAVE-26) and spikes (CAVE-25). The boss's hall has none of them.
 function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [], spot: null, mimic: null, thief: null };
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [], spot: null, mimic: null, thief: null, relic: -1 };
   if (lair) return out;
-  const some = ({ first, each }) => { const n = first + each * (level - 1); return Math.floor(n) + (rand(r) < n % 1 ? 1 : 0); };
+  const some = ({ first, each }) => { const n = first + each * (Math.min(level, C.deep.growsTo) - 1); return Math.floor(n) + (rand(r) < n % 1 ? 1 : 0); };
   const take = least => {
     const from = floor.filter(t => !taken.has(t) && !map.block[t] && dist[t] >= least), t = from.length ? from[randInt(r, from.length)] : -1;
     if (t >= 0) taken.add(t);
@@ -245,6 +247,7 @@ function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, 
   if (meet) { const t = take(5); if (t >= 0) out.spot = { t, kind: meet }; }
   if (mimicOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.mimic = { kind: 'mimic', x, y }; } }
   if (thiefOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.thief = { kind: 'monkey', x, y }; } }
+  if (relicOn(C, seed, level)) out.relic = take(6); // CAVE-36
   return out;
 }
 // A crack in a wall you can see the face of, with solid rock behind it for a room. The room stays rock until it is opened.

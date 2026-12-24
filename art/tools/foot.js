@@ -628,3 +628,14 @@ export const barrel = () => [rows(outline(pad(G(`
   nnnnnnnnnM
   wWWWWWWWww
   .wwwwwwww.`), 14, 14, 2, 2)))];
+// The museum on the start island (CAVE-36): a stone front with two pillars and a gold crab over the door.
+export const museum = () => {
+  const g = grid(44, 40);
+  for (let y = 0; y < 11; y++) box(g, 21 - y * 2, 2 + y, 23 + y * 2, 3 + y, y < 2 ? 'E' : 'S'); // the gable
+  box(g, 1, 13, 43, 16, 's'); box(g, 1, 15, 43, 16, 'c');
+  box(g, 4, 16, 40, 36, 's'); box(g, 17, 20, 27, 36, 'O'); box(g, 18, 21, 26, 36, 'd'); box(g, 18, 21, 26, 23, 'o');
+  for (const x of [6, 12, 29, 35]) { box(g, x, 16, x + 4, 36, 'S'); box(g, x, 16, x + 1, 36, 'E'); box(g, x + 3, 16, x + 4, 36, 'c'); box(g, x - 1, 16, x + 5, 18, 'E'); box(g, x - 1, 34, x + 5, 36, 's'); }
+  box(g, 2, 36, 42, 38, 's'); box(g, 1, 38, 43, 39, 'c');
+  paste(g, G('Y....Y\nYy..Yy\n.YYYY.\nYYYYYY\n.y..y.'), 19, 7);
+  return [rows(outline(g))];
+};

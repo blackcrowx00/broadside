@@ -7,17 +7,17 @@ import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, takeWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
+import { nearWords, takeWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords, dayOf, dayWords } from './cave.js';
 import { setIcon } from './icons.js';
 import { keepTrip, endTrip, dropTrip } from './save.js';
-import { startLevels, tripOf, resumeTrip, cleanCave } from '../engine/cavetrip.js';
+import { startLevels, tripOf, resumeTrip, cleanCave, daySeed } from '../engine/cavetrip.js';
 
 const SAY_SEC = 2.6;
 
 export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave }) {
   const $ = id => document.getElementById(id), clock = createClock(data.sim.tickHz);
   let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, bomb = false, bite = false, sayLeft = 0, from = 1, test = false;
-  const mine = () => cleanCave(data, getSave().cave);
+  const mine = () => cleanCave(data, getSave().cave), today = () => dayOf(new Date());
 
   for (const [id, g] of Object.entries(data.cave.guns)) {
     const b = document.createElement('button');
@@ -34,16 +34,17 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   // CAVE-22, CAVE-23: the start screen, for what this phone has kept: a trip to go on with, and where a new one can start.
   function startScreen() {
     const c = mine(), levels = startLevels(data, c.best);
-    if (!levels.includes(from)) from = 1;
+    if (from !== 'day' && !levels.includes(from)) from = 1;
     $('cavebest').textContent = bestWords(data, c);
     $('cavehow').hidden = !!c.trip || levels.length > 1; // said once is enough, and the small phones need the room
     $('cavetriprow').hidden = !c.trip;
     if (c.trip) $('cavetrip').textContent = tripWords(data, c.trip);
-    $('cavefrom').hidden = levels.length < 2;
-    $('cavefrom').replaceChildren(...levels.map(l => {
+    const note = () => { $('cavedaynote').hidden = from !== 'day'; $('cavepays').hidden = from === 'day'; $('cavedaynote').textContent = dayWords(mine(), today()); };
+    note();
+    $('cavefrom').replaceChildren(...[...levels, 'day'].map(l => { // CAVE-38: 'day' is the cave of the day
       const b = document.createElement('button');
-      b.dataset.from = l; b.textContent = `Level ${l}`; b.setAttribute('aria-pressed', String(l === from));
-      b.addEventListener('click', () => { from = l; for (const o of $('cavefrom').children) o.setAttribute('aria-pressed', String(o === b)); });
+      b.dataset.from = l; b.textContent = l === 'day' ? "Today's cave" : `Level ${l}`; b.setAttribute('aria-pressed', String(l === from));
+      b.addEventListener('click', () => { from = l; note(); for (const o of $('cavefrom').children) o.setAttribute('aria-pressed', String(o === b)); });
       return b;
     }));
   }
@@ -51,7 +52,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   function keep() {
     if (test) return false;
     const had = startLevels(data, mine().best).length;
-    setSave(keepTrip(storage, data, tripOf(s)).save);
+    setSave(keepTrip(storage, data, tripOf(s), s.relics).save);
     return startLevels(data, mine().best).length > had;
   }
 
@@ -61,10 +62,11 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     if (flowEvent(flow, 'caveGo') !== 'cave') return;
     if (Object.hasOwn(data.cave.guns, o.gun || '')) gun = o.gun;
     test = !!(o.cave || o.god || o.auto); // never touches the save; playtest mode has a copy of its own (TEST-4)
-    if (trip) { s = resumeTrip(data, trip); gun = trip.gun; from = 1; } // Go again takes the same gun, from the top
+    if (trip) { s = resumeTrip(data, trip, mine().relics); gun = trip.gun; from = trip.day ? 'day' : 1; } // Go again takes the same gun, from the top
     else {
       if (!test) { const d = dropTrip(storage, data); if (d) setSave(d.save); }
-      s = createCave(data, { seed: o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || from, start: !o.cave, god: o.god });
+      const day = from === 'day' && !o.cave ? today() : ''; // CAVE-38
+      s = createCave(data, { seed: day ? daySeed(day) : o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || (day ? 1 : from), start: !o.cave, god: o.god, relics: mine().relics, day });
     }
     keep();
     if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data); }
@@ -94,7 +96,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     if (focus >= 0) ([...$('cavewares').children].find(b => !b.disabled) || $('cavewalkon')).focus();
   }
   function end() {
-    const r = caveResults(s), e = test ? { saved: true } : endTrip(storage, data, { gold: r.gold, treasure: r.treasure && r.ending === 'out', deepest: r.deepest });
+    const r = caveResults(s), e = test ? { saved: true } : endTrip(storage, data, { gold: r.gold, treasure: r.treasure && r.ending === 'out', deepest: r.deepest, relics: r.relics, day: r.day });
     if (e.save) setSave(e.save);
     const w = caveResultWords(data, r, { banked: !test, saved: e.saved });
     $('caveend').textContent = w.title; $('cavetext').textContent = w.text; $('cavecount').textContent = w.count; $('caveseed').textContent = w.seed;

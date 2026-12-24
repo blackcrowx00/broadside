@@ -27,6 +27,7 @@ import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
 import * as CO from './arms-content.js';
 import { CONTENT_ICONS } from './icons-content.js';
+import { RELICS } from './relics.js';
 import * as FT from './foot.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -257,7 +258,7 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
 ]);
 
 // ---- art pass 3: icons for the screens and the HUD ----
-writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS].map(([name, fn, note]) => {
+writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS, ...RELICS].map(([name, fn, note]) => {
   const g = fn();
   return [name, { w: g[0].length, h: g.length, frames: [g] }, note];
 }));
@@ -364,6 +365,7 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ['boatShed', one(54, 46, [27, 40], FT.boatShed()), 'The boat shed: the Ships screen.'],
   ['caveMouth', one(54, 48, [27, 42], FT.caveMouth()), 'The way into the cave.'],
   ['noticeBoard', one(26, 28, [13, 25], FT.noticeBoard()), 'The notice board: the Voyage log.'],
+  ['museum', one(44, 40, [22, 37], FT.museum()), 'The museum on the start island (CAVE-36).'],
   ['pier', one(16, 16, [0, 0], FT.pier()), "The pier's planks."],
   ['pierPost', one(5, 9, [2, 4], FT.pierPost()), 'A post at its side.'],
   ['barrel', one(14, 14, [7, 9], FT.barrel()), 'A barrel.'],

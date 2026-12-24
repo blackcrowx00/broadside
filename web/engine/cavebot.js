@@ -5,8 +5,9 @@ import { steps, downhill, tileAt, middle } from './walk.js';
 import { WALL } from './cavegen.js';
 
 // It eats when it is hurt, and drops a bomb when it is crowded.
-export function caveBot(s) {
-  const C = s.data.cave, m = s.me, go = think(s);
+// With `deep` it goes on past the treasure (CAVE-37).
+export function caveBot(s, deep = false) {
+  const C = s.data.cave, m = s.me, go = think(s, deep);
   if (s.mode !== 'walk') return go;
   if (canEat(s) && m.maxHp - m.hp >= C.heals.meat) go.eat = true;
   if (s.bombs && s.lit.length === 0 && s.foes.filter(f => f.awake && Math.hypot(f.x - m.x, f.y - m.y) < C.bombs.blastPx).length >= (bossOf(s) ? 1 : 3)) go.bomb = true;
@@ -15,11 +16,11 @@ export function caveBot(s) {
   if (!on(at) && [6, 12].some(d => hot(on(tileAt(s.map, m.x + go.mx * d, m.y + go.my * d))))) { go.mx = 0; go.my = 0; }
   return go;
 }
-function think(s) {
+function think(s, deep) {
   const m = s.me, near = caveNear(s);
   const boss = bossOf(s);
-  const goal = s.treasure ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.spot && !s.spot.met ? s.spot.t : s.way ? s.way.t : -1;
-  if (s.treasure && near === 'up') { caveCommand(s, 'leave'); return { mx: 0, my: 0 }; }
+  const out = s.treasure && !deep, goal = out ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.relic ? s.relic.t : s.spot && !s.spot.met ? s.spot.t : s.way ? s.way.t : -1;
+  if (out && near === 'up') { caveCommand(s, 'leave'); return { mx: 0, my: 0 }; }
   if (s.chest.open && (near === 'down' || near === 'hole')) { caveCommand(s, 'down'); return { mx: 0, my: 0 }; }
   if (s.spot && !s.spot.met && near === s.spot.kind) { // it buys what it can, and takes a deal while it is well
     if (near === 'trader') s.spot.wares.forEach((w, i) => caveCommand(s, 'buy', i)); else if (m.hp > m.maxHp * 0.7) caveCommand(s, 'deal');

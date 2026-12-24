@@ -1497,3 +1497,267 @@ export const wanted = { w: 16, h: 16, frames: [
     '..OOOOOOOOOOOO..',
   ],
 ] };
+
+// Relic: Golden Crab
+export const relicCrab = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '..OO........OO..',
+    '.OuYO......OYuO.',
+    'OuYYO......OYYuO',
+    'OYYOYO....OYOYYO',
+    '.OYYYOO..OOYYYO.',
+    '..OyYOOOOOOYyO..',
+    '...OYuuuuuuYO...',
+    '.OOYuuYYYYYYyOO.',
+    'OyOYuYYYYYYYyOyO',
+    '.OyYYYYyyYYYyyO.',
+    '..OyyYYYYYYyyO..',
+    '.OyOOyyyyyyOOyO.',
+    'OyOOyOOOOOOyOOyO',
+    '.O..O......O..O.',
+    '................',
+  ],
+] };
+
+// Relic: Old Compass
+export const relicCompass = { w: 16, h: 16, frames: [
+  [
+    '.......OO.......',
+    '......OyyO......',
+    '.....OOYYOO.....',
+    '....OyYYYYyO....',
+    '...OYuSSSSYyO...',
+    '..OYuSSSqSSYyO..',
+    '.OYuSSSSqRSSYyO.',
+    '.OYSSSSqqRSSYyO.',
+    '.OYSSSSooRSSYyO.',
+    '.OYSSSSnoSSSYyO.',
+    '.OYSSSSnNSSsYyO.',
+    '..OYSSSnSSsYyO..',
+    '...OYssssssYO...',
+    '....OyyyyyyO....',
+    '.....OOOOOO.....',
+    '................',
+  ],
+] };
+
+// Relic: Jade Frog
+export const relicFrog = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '....OO....OO....',
+    '...OVVO..OVVO...',
+    '..OVEOvOOVEOvO..',
+    '..OvOOvVVvOOvO..',
+    '.OvVVVVVVVVVVvO.',
+    '.OvVVVVVVVVVvvO.',
+    '.OGOOvvvvvvOOGO.',
+    '..OGvOOOOOOvGO..',
+    '.OvVvvVVVVvvvGO.',
+    'OvVvGvVVVvvGvvGO',
+    'OvvGGvvvvvvGGvGO',
+    'OvvGvGvvvvGvGvGO',
+    '.OGVvvGOOGVvvGO.',
+    '..OOOOO..OOOOO..',
+    '................',
+  ],
+] };
+
+// Relic: Mossy Mask
+export const relicMask = { w: 16, h: 16, frames: [
+  [
+    '..O..OOOOOO..O..',
+    '.OvOONNNNNNOOVO.',
+    '.OvVNNnnnnnNvVO.',
+    '..ONnnnnnnnnvMO.',
+    '.ONnnnnnnnnnnMO.',
+    '.ONnMMnnnnMMnMO.',
+    '.ONMOOMnnMOOMMO.',
+    '.ONnFOnnnnFOnMO.',
+    '.ONnnnnNnnnnnMO.',
+    '.OVnnnnNMnnnnMO.',
+    '.OvVnnNMMnnnMMO.',
+    '..OvMOnnnnOMMO..',
+    '..ONnMOOOOMnMO..',
+    '...OnnnnnnMMO...',
+    '....OMMMMMMO....',
+    '.....OOOOOO.....',
+  ],
+] };
+
+// Relic: Silver Skull
+export const relicSkull = { w: 16, h: 16, frames: [
+  [
+    '.....OOOOOO.....',
+    '...OOEENNNNOO...',
+    '..OEENNNNNNNnO..',
+    '.OEENNNNNNNNnnO.',
+    '.OENNNNNNNNNnnO.',
+    '.OENNNNNNNNNnnO.',
+    '.ONOOONNNOOOnnO.',
+    '.ONOjOONOOjOnMO.',
+    '.ONOOONNNOOOnMO.',
+    '.OnNNNNOONNnnMO.',
+    '..OnNNNOONnnMO..',
+    '...OnNNNNnnMO...',
+    '...ONONONOnMO...',
+    '...ONONONOnMO...',
+    '....OnnnnnMO....',
+    '.....OOOOOO.....',
+  ],
+] };
+
+// Relic: Bone Flute
+export const relicFlute = { w: 16, h: 16, frames: [
+  [
+    '............OO..',
+    '...........OSEO.',
+    '..........OSEEsO',
+    '.........OSEEscO',
+    '........OSEOscO.',
+    '.......OSEEscO..',
+    '......OSEOscO...',
+    '.....OSEEscO....',
+    '....OSEOscO.....',
+    '...OREEscO.O....',
+    '..OSRRscO.OqO...',
+    '.OSEsRRO.OqRO...',
+    'OSEEscO..ORORO..',
+    'OsEscO..OROORO..',
+    '.OccO....O..O...',
+    '..OO............',
+  ],
+] };
+
+// Relic: Frozen Star
+export const relicStar = { w: 16, h: 16, frames: [
+  [
+    '.......OO.......',
+    '......OLLO......',
+    '......OLLO......',
+    '.....OLEEAO.....',
+    '.OOOOOLEEAOOOOO.',
+    'OLLLLLEEEEAAAAAO',
+    '.OLEEEEELEEAAaO.',
+    '..OLEEELLLEAaO..',
+    '...OLELLLLAaO...',
+    '...OLEELLAAaO...',
+    '..OLEELLAAAAaO..',
+    '..OLELAAOaAAaO..',
+    '.OLLAaOO.OaAaaO.',
+    '.OAaOO....OOaaO.',
+    '..OO........OO..',
+    '................',
+  ],
+] };
+
+// Relic: Crystal Eye
+export const relicEye = { w: 16, h: 16, frames: [
+  [
+    '......OOOO......',
+    '....OOJEEjOO....',
+    '...OJJEEEjjXO...',
+    '..OJEESSSSSjXO..',
+    '.OJESSSSSSSSjXO.',
+    '.OJSSSAAAASSjXO.',
+    'OJESSAaOOaASSjXO',
+    'OJSSSAOEOOASSjXO',
+    'OjSSSAOOOOASSXxO',
+    '.OjSSAaOOaAsSXO.',
+    '.OjSSSAAAAssXxO.',
+    '..OjsSSSssssXO..',
+    '...OXjssssXxO...',
+    '....OOXXXxOO....',
+    '......OOOO......',
+    '................',
+  ],
+] };
+
+// Relic: Dragon Scale
+export const relicScale = { w: 16, h: 16, frames: [
+  [
+    '.......OO.......',
+    '......OqqO......',
+    '.....OqFqRO.....',
+    '....OqFffRRO....',
+    '...OqFfqfRRRO...',
+    '..OqFfqqRfRRrO..',
+    '..OqfqqRRRfRrO..',
+    '.OqFfqRRRRRfRrO.',
+    '.OqfqqRfRRRfRrO.',
+    '.OqfqRfRfRRRRrO.',
+    '.ORfRRRfRRRRrrO.',
+    '..ORRfRRRfRRrO..',
+    '..OrRRfRfRRrrO..',
+    '...OrrRRRrrrO...',
+    '....OOrrrrOO....',
+    '......OOOO......',
+  ],
+] };
+
+// Relic: Fire Opal
+export const relicOpal = { w: 16, h: 16, frames: [
+  [
+    '.....OOOOOO.....',
+    '...OOyYuuYyOO...',
+    '..OyYfFFFfYYyO..',
+    '.OyYFFEEFFffYyO.',
+    '.OYfFEEFFfffqYO.',
+    'OyYFFFFFfffqqYyO',
+    'OYfFFFffffqqRRYO',
+    'OYffffffqqqRRRYO',
+    'OyqqqqqqqRRR1YyO',
+    '.OYRqqqRRR221YO.',
+    '.OyYRRR22211YyO.',
+    '..OyYY1111YYyO..',
+    '...OOyYYYYyOO...',
+    '.....OOyyOO.....',
+    '.......OO.......',
+    '................',
+  ],
+] };
+
+// Relic: Kraken Egg
+export const relicEgg = { w: 16, h: 16, frames: [
+  [
+    '.....O3333O.....',
+    '....O3EE322O....',
+    '...O3EE32222O...',
+    '...O3E3222221O..',
+    '..O3E32jj2221O..',
+    '..O3322jJ22211O.',
+    '.O333222222211O.',
+    '.O322jj222j211O.',
+    '.O322jJ22jJ211O.',
+    '.O322222222111O.',
+    '.O2222j2222111O.',
+    '..O222222j111O..',
+    '.O.O21111111OO..',
+    'OaOaa1111111aaO.',
+    'OAaaAaaaAaaaAaaO',
+    '.OOOOOOOOOOOOOO.',
+  ],
+] };
+
+// Relic: Sunken Crown
+export const relicCrown = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '.......OO.......',
+    '.O....OuuO....O.',
+    'OuO..OuqRyO..OuO',
+    'OuuO.OuRryO.OuyO',
+    'OuYuO.OuyO.OuYyO',
+    'OuYYuOuYYyOuYYyO',
+    'OuYYYuYYYYuYYYyO',
+    'OuYvYYYYYYYYvYyO',
+    'OvVYYYqRYYYYYVyO',
+    'OvYYYYRrYYYYYYvO',
+    'OuyyyyyyyyyyyyvO',
+    'OuYjYYAaYYjYYYyO',
+    'OyyyyyyyyyyyyyyO',
+    '.OOOOOOOOOOOOOO.',
+    '................',
+  ],
+] };

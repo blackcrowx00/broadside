@@ -104,6 +104,7 @@ const FILES = [
   'js/looks.js',
   'js/loop.js',
   'js/main.js',
+  'js/museum.js',
   'js/pad.js',
   'js/patterns.js',
   'js/picker.js',

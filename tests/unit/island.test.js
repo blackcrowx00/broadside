@@ -47,7 +47,7 @@ test('ISLE-2 the pirate walks on the beach and the pier, and never into the sea 
 
 test('ISLE-3 every place can be walked to in a few seconds, shows its own button there, and none shows at the start', () => {
   assert.equal(islandNear(createIsland(DATA)), null);
-  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave']);
+  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']);
   for (const [id, p] of Object.entries(I.places)) {
     const t = walkTo(createIsland(DATA), id);
     assert.ok(t < 5, `${p.name}: ${t.toFixed(1)} s`);

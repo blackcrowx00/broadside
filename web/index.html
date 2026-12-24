@@ -177,14 +177,21 @@
 <button id="cavebomb" class="foot" hidden><b>Bomb</b><span id="cavebombs"></span></button>
 <button id="caveeat" class="foot" hidden><b>Eat</b><span id="cavefood"></span></button>
 
+<section id="museum" class="screen" hidden>
+  <header><button id="museumback">Back</button><h2>Museum</h2><span id="museumcount"></span></header>
+  <div id="relics" role="group" aria-label="Relics"></div>
+  <p id="relictext" aria-live="polite"></p>
+</section>
+
 <section id="cavestart" class="screen" hidden>
   <header><button id="caveback">Back</button><h2>The cave</h2><span id="cavebest"></span></header>
   <p id="cavehow"><span id="cavelevels"></span> levels down, on foot, and different every time. Your sword swings by itself. Smash rocks, crates and pots, and beat what lives there, to find the way down. The treasure is at the bottom, and the ladder you came by always takes you out.</p>
   <div class="row" id="cavetriprow" hidden><button id="cavetrip" class="big"></button><span class="small">Or start a new trip. Half the gold of this one is yours.</span></div>
-  <div class="row" id="cavefrom" role="group" aria-label="Start at" hidden></div>
+  <div class="row" id="cavefrom" role="group" aria-label="Start at"></div>
   <p><b>Bring one gun from the ship:</b></p>
   <div class="row" id="caveguns"></div>
-  <p class="small">Climb out and all the gold is yours: 10 gold is a doubloon. If you are beaten, you keep half.</p>
+  <p class="small" id="cavedaynote" hidden></p>
+  <p class="small" id="cavepays">Climb out and all the gold is yours: 10 gold is a doubloon. If you are beaten, you keep half.</p>
 </section>
 
 <section id="caveask" class="screen" hidden>

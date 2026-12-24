@@ -2,12 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines } from '../../web/engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords } from '../../web/js/cave.js';
+import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords, dealWords } from '../../web/js/cave.js';
+import { spotOf, mimicOn, setSpot } from '../../web/engine/cavespots.js';
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
 import { featureOpen, featureOpensAt, topXp, costOf } from '../../web/engine/captain.js';
@@ -20,7 +21,7 @@ const go = (s, n, input = STILL) => { for (let i = 0; i < n; i++) caveStep(s, in
 function hall(opts = {}) {
   const s = createCave(DATA, { seed: 1, ...opts }), w = 20, h = 20;
   s.map = { w, h, px: 16, block: Uint8Array.from({ length: w * h }, (_, t) => (t % w === 0 || t % w === w - 1 || t < w || t >= w * (h - 1) ? WALL : 0)) };
-  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
+  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, spot: null, deal: '', lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
   [s.me.x, s.me.y] = [160, 160];
   s.me.hurtAt = -999;
   s.ev.length = 0;
@@ -90,11 +91,11 @@ test('CAVE-3 every level: the ladder, the chest, the foes and every thing to sma
     for (let t = 0; t < block.length; t++) { assert.equal(d[t] >= 0, block[t] !== WALL, what); if (t % w === 0 || t % w === w - 1 || t < 2 * w || t >= w * (h - 1)) assert.equal(block[t], WALL, `${what}: closed all round`); }
     const P = C.special[L.special] || { foeTimes: 1, smashTimes: 1 }; // CAVE-17
     assert.equal(L.things.filter(o => !C.veins[o.kind]).length, Math.floor(is.smash * P.smashTimes), what); // and veins, CAVE-27
-    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +!!guard, what);
+    assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +!!guard, what);;
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
     const boss = L.foes.filter(f => C.foes[f.kind].boss); assert.deepEqual(boss.map(f => f.kind), guard ? [guard] : [], `${what}: its own boss, or none`);
     for (const f of L.foes) if (!boss.includes(f)) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
-    const spots = [L.up, L.chest, ...L.things.map(o => o.t)];
+    const spots = [L.up, L.chest, ...L.things.map(o => o.t), ...(L.spot ? [L.spot.t] : []), ...L.traps.map(o => o.t)];
     assert.equal(new Set(spots).size, spots.length, `${what}: one thing a tile`);
     for (const o of L.things) assert.equal(block[o.t], THING);
     assert.equal(block[L.up], 0);
@@ -326,6 +327,7 @@ test('CAVE-11 a chest opens once, as you touch it: a prize that always helps abo
 
 test('CAVE-12 CAVE-21 the ladder takes you out from any level and you keep all the gold; lost or given up, half of it', () => {
   const f = createFlow(); f.mode = 'cave';
+  assert.equal(flowEvent(f, 'caveDeal'), 'caveDeal'); assert.equal(flowEvent(f, 'pauseKey'), 'cave'); assert.equal(flowEvent(f, 'caveDeal'), 'caveDeal'); assert.equal(flowEvent(f, 'caveStay'), 'cave'); // CAVE-31
   assert.equal(flowEvent(f, 'caveAsk'), 'caveAsk'); assert.equal(flowEvent(f, 'caveStay'), 'cave');
   for (let level = 1; level <= C.levels; level++) {
     const s = createCave(DATA, { seed: 5, level }); s.gold = 37;
@@ -343,7 +345,7 @@ test('CAVE-12 CAVE-21 the ladder takes you out from any level and you keep all t
   assert.equal(caveResults(s).gold, 20 * C.keepPct / 100);
   assert.match(caveResultWords(DATA, caveResults(s)).text, /You kept 10 of the 20 gold you found: 1 doubloon\./);
   assert.match(caveResultWords(DATA, caveResults(s), { saved: false }).text, /Couldn't save/);
-  assert.deepEqual(Object.keys(nearWords), ['up', 'down', 'hole']);
+  assert.deepEqual(Object.keys(nearWords), ['up', 'down', 'hole', 'trader', 'shrine']);
 });
 
 test('CAVE-3 CAVE-6 the bot always gets to the end of a trip, with every gun', () => {
@@ -627,6 +629,49 @@ test('CAVE-30 each boss has only its own moves, shown first; one that throws all
 
 test('CAVE-30 every slam can be walked out of, in every hall', () => {
   for (const level of [5, 10, 20]) { const w = slamToSpare(DATA, { every: 32, off: 11, level }); assert.ok(w.spare >= 0.25, `${level} ${JSON.stringify(w)}`); }
+});
+
+test('CAVE-31 the trader: at most one in a place, never on the first level nor a boss\'s, with three different wares that cost gold and do what they say', () => {
+  const kinds = new Set(); let had = 0;
+  for (let seed = 1; seed <= 120; seed++) for (let place = 0; place < 5; place++) {
+    const at = [1, 2, 3, 4, 5].map(i => place * 5 + i).filter(l => spotOf(C, seed, l, '') === 'trader'); assert.ok(at.length <= 1 && at.every(l => l >= 2 && !C.bosses[l])); had += at.length;
+    if (!at.length || place * 5 + seed > 40) continue;
+    const s = createCave(DATA, { seed, level: at[0] }), again = createCave(DATA, { seed, level: at[0] }); assert.deepEqual(s.spot, again.spot); assert.equal(s.spot.kind, 'trader');
+    assert.equal(new Set(s.spot.wares.map(w => w.kind)).size, 3); for (const w of s.spot.wares) { kinds.add(w.kind); assert.equal(w.price, C.wares[w.kind].price * levelNumbers(C, at[0]).goldEach); }
+  }
+  assert.ok(had > 600 * 0.55 && had < 600 * 0.75); assert.equal(kinds.size, 5);
+  const shop = wares => { const s = hall(); s.spot = { kind: 'trader', t: tileAt(s.map, 170, 160), met: false, wares: wares.map(w => ({ price: 10, sold: false, ...w })) }; return s; };
+  const s = shop([{ kind: 'bomb' }, { kind: 'food' }, { kind: 'whetstone' }, { kind: 'powder' }, { kind: 'gear', gear: 'pouch' }]), was = s.shots = 2;
+  assert.equal(caveNear(s), 'trader'); assert.equal(caveCommand(s, 'buy', 0), false, 'no gold'); assert.equal(whyNot(s, s.spot.wares[0]), 'gold');
+  s.gold = 45; for (const i of [0, 1, 2, 3]) assert.ok(caveCommand(s, 'buy', i)); assert.equal(caveCommand(s, 'buy', 4), false); assert.equal(caveCommand(s, 'buy', 9), false);
+  assert.deepEqual([s.gold, s.bombs, s.food, s.ore, s.shots > was, s.gear.pouch], [5, C.bombs.start + 1, 1, C.sharpen.ore, true, 0]); assert.equal(s.shots, shotsMost(s));
+  s.gold = 100; assert.equal(caveCommand(s, 'buy', 0), false, 'sold'); assert.ok(caveCommand(s, 'buy', 4)); assert.equal(s.gear.pouch, 1);
+  const full = shop([{ kind: 'bomb' }, { kind: 'food' }, { kind: 'powder' }, { kind: 'whetstone' }, { kind: 'gear', gear: 'boots' }]); Object.assign(full, { gold: 999, bombs: C.bombs.most, food: C.food.most, ore: 99, shots: 99 }); full.gear.boots = C.gear.boots.most;
+  for (let i = 0; i < 5; i++) { assert.equal(caveCommand(full, 'buy', i), false); assert.equal(dealWords(DATA, full).buttons[i].price, 'You have enough'); } assert.equal(full.gold, 999);
+  full.me.x = 60; assert.equal(caveNear(full), null); assert.equal(caveCommand(full, 'buy', 0), false, 'too far away');
+  assert.match(dealWords(DATA, s).text, /90 gold/); assert.equal(dealWords(DATA, s).buttons[0].price, 'Sold');
+});
+
+test('CAVE-32 old shrines: at most one in a place, a deal to take or leave, and it ends with the level', () => {
+  for (let seed = 1; seed <= 100; seed++) for (let l = 1; l <= C.levels; l++) if (spotOf(C, seed, l, specialOf(C, seed, l)) === 'shrine') assert.ok(!C.bosses[l] && !specialOf(C, seed, l));
+  const at = deal => { const s = hall({ level: 7 }); s.spot = { kind: 'shrine', t: tileAt(s.map, 170, 160), met: false, deal }; return s; };
+  const left = at('greed'), before = JSON.stringify(left.is); assert.equal(caveNear(left), 'shrine'); go(left, 5); assert.deepEqual([JSON.stringify(left.is), left.deal], [before, ''], 'nothing until you take it');
+  const g = at('greed'), hurt = g.is.foeHurt; assert.ok(caveCommand(g, 'deal')); assert.equal(g.is.foeHurt, hurt * C.deals.greed.hurtTimes); assert.equal(caveNear(g), null, 'once'); assert.equal(caveCommand(g, 'deal'), false);
+  const pot = s => { s.drops = []; for (let i = 0; i < 300; i++) { const o = thing(s, 'pot', 60, 60); s.lit.push({ x: 60, y: 60, left: 1, blast: 12, damage: 999 }); go(s, 1); } return Math.max(...s.drops.filter(o => o.kind === 'gold').map(o => o.n)); }; assert.equal(pot(g), pot(at('greed')) * C.deals.greed.goldTimes);
+  g.way = { t: tileAt(g.map, g.me.x, g.me.y), falls: 0 }; g.spot = null; assert.ok(caveCommand(g, 'down')); assert.deepEqual([g.deal, g.is.foeHurt], ['', levelNumbers(C, 8).foeHurt], 'the next level is as ever');
+  const f = at('fury'), dmg = weaponOf(f).damage; caveCommand(f, 'deal'); assert.equal(weaponOf(f).damage, Math.round(dmg * C.deals.fury.bladeTimes)); const shots = f.shots; go(f, 60, { mx: 0, my: 0, fire: true }); assert.equal(f.shots, shots, 'the gun stays quiet');
+  const p = at('path'); caveCommand(p, 'deal'); assert.ok(p.way && p.me.hp === Math.round(p.me.maxHp * 0.75) && p.mode === 'walk'); const open = at('path'); open.way = { t: 45, falls: 0 }; assert.ok(!dealOpen(open) && !caveCommand(open, 'deal') && !dealWords(DATA, open).buttons.length);
+  p.me.hp = 1; assert.ok(p.me.hp > 0); for (const k of Object.keys(C.deals)) { assert.equal(dealWords(DATA, at(k)).buttons.length, 1); assert.ok(caveSays(DATA, at(k), { k: 'deal', kind: k })); }
+});
+
+test('CAVE-33 a chest that bites: it looks like a chest until you are close, nothing gives it away, it always pays, and it never hides the way down', () => {
+  const at = () => { const s = hall({ level: 7 }), f = foe(s, 'mimic', 220, 160, { awake: false, phase: 'go' }); return [s, f]; };
+  const [s, f] = at(); go(s, 120, { mx: 0, my: 0, fire: true }); assert.ok(hidden(s, f) && !f.awake, 'a few steps away it sleeps on'); assert.equal(f.hp, C.foes.mimic.hp, 'the gun does not aim at it');
+  s.me.x = 220 - C.mimic.wakePx - 3; go(s, 60); assert.ok(!f.awake && s.me.swingAt < 0, 'nor does the sword'); s.me.x = 220 - C.mimic.wakePx + 1; s.me.hp = 60; s.me.swingAt = 1e9; go(s, 1); assert.ok(f.awake && s.ev.some(e => e.k === 'bites')); assert.equal(s.me.hp, 60, 'a moment to step back');
+  let paid = 0; for (let i = 0; i < 200; i++) { const [q, m] = at(); q.loot.s = i * 977; m.hp = 1; q.lit = [{ x: 220, y: 160, left: 1, blast: 9, damage: 99 }]; go(q, 1); paid += q.drops.some(o => o.kind === 'gem'); } assert.ok(paid > 165);
+  const [w] = at(); const bat = foe(w, 'bat', 100, 100, { hp: 1 }); w.me.swingAt = 1e9; w.lit = [{ x: 100, y: 100, left: 1, blast: 9, damage: 99 }]; go(w, 1); assert.ok(!w.foes.includes(bat) && w.way, 'the last foe you can see always uncovers it');
+  for (let seed = 1; seed <= 300; seed++) for (let l = 1; l <= C.levels; l++) { const sp = specialOf(C, seed, l); if (mimicOn(C, seed, l, sp)) assert.ok(l >= C.mimic.from && sp !== 'treasure' && sp !== 'infested'); }
+  assert.equal(FOOT.mimic.frames.length, 4); assert.equal(FOOT.trader.frames.length, 2); assert.equal(FOOT.shrine.frames.length, 2);
 });
 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };

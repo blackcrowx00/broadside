@@ -1,6 +1,7 @@
 // Digs one level of the cave (CAVE-3): the rooms, the ladder you arrive by, the things to smash, the foes and the chest.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { steps, middle } from './walk.js';
+import { spotOf, mimicOn } from './cavespots.js';
 
 export const WALL = 1, THING = 2, CRACK = 3;
 
@@ -221,7 +222,7 @@ export function armOf(C, seed, level) {
 // What 0.8.2 adds to a level, dealt after everything else with dice of its own: veins to dig (CAVE-27), a weapon
 // (CAVE-24), a secret room (CAVE-26) and spikes (CAVE-25). The boss's hall has none of them.
 function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [] };
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [], spot: null, mimic: null };
   if (lair) return out;
   const some = ({ first, each }) => { const n = first + each * (level - 1); return Math.floor(n) + (rand(r) < n % 1 ? 1 : 0); };
   const take = least => {
@@ -240,6 +241,9 @@ function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, 
     for (let n = between(r, ...C.traps.row), k = t + step; row.length < n && map.block[k] === 0 && !taken.has(k) && dist[k] >= 3; k += step) { row.push(k); taken.add(k); }
     for (const k of row) out.traps.push({ t: k, phase });
   }
+  const meet = spotOf(C, seed, level, special); // after the rest, so what 0.8.3 dug stays as it was
+  if (meet) { const t = take(5); if (t >= 0) out.spot = { t, kind: meet }; }
+  if (mimicOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.mimic = { kind: 'mimic', x, y }; } }
   return out;
 }
 // A crack in a wall you can see the face of, with solid rock behind it for a room. The room stays rock until it is opened.

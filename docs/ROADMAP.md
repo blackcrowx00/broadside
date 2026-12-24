@@ -160,7 +160,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.8.1 | done: a Full screen button, a Home Screen icon, and a code to move progress to the Home Screen game | |
 | 0.8.2 | done: cave extras: axes and pikes, spikes and secret rooms, ore and gems, bombs, and food to carry (CAVE-24 to CAVE-29) | |
 | 0.8.3 | done: a boss for every place: Old Pincers, the Puffcap King, the Bone Bosun and Shatterhorn (CAVE-30) | |
-| 0.8.4 | A trader who takes cave gold, old shrines with a deal, and chests that bite | |
+| 0.8.4 | done: a trader who takes cave gold, old shrines with a deal, and chests that bite (CAVE-31 to CAVE-33) | |
 | 0.8.5 | A thieving monkey, and the parrot comes along | |
 | 0.8.6 | Relics and a museum on the start island, the deep below (no bottom), and the cave of the day | |
 | 0.8.7 | Puzzle rooms: levers, blocks to push, a locked door | |

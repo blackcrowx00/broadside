@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (trader, shrines and biting chests, 0.8.4)
+
+- **The trader takes the gold of the trip, not doubloons.** Reason: it makes a real choice: a safer trip, or more to bring home. The bot, which buys all it can, wins about 80% of its trips from level 1 (72 trips) against about two in three before, but a won trip pays about 120 doubloons, not 155, so a trip is worth about the same on average.
+- **A shrine's deal lasts for one level.** Reason: easy to remember, and nothing more to keep with a trip.
+- **The sword and the gun don't aim at a chest that bites until it wakes.** Reason: they aim by themselves, so they would give it away every time. Its eyes are the clue instead.
+
 ## 2026-12-24 (a boss for every place, 0.8.3)
 
 - **All of Corvin's new cave ideas but B, castaways to rescue, may be built: 0.8.3 to 0.8.8 on the roadmap.** Reason: the owner ("Build everything but b"). The split into versions is Corvin's.

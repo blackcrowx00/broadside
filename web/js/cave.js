@@ -1,8 +1,8 @@
 // The cave's words (CAVE rules), kept pure so Node tests them. The screens are cave-ui.js.
 import { doubloonsFor } from '../engine/cavetrip.js';
-import { treasureWorth, weaponOf, sharpOf } from '../engine/cave.js';
+import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/cave.js';
 
-export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in' };
+export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer' };
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
 export const prizeWords = (data, s) => ({
   sword: s.arm === 'sword' ? `You found the ${weaponOf(s).name}!` : `Better metal! Now it's a ${weaponOf(s).name}.`, health: `A hearty meal! +${data.cave.chest.maxHealth} most health.`,
@@ -28,6 +28,8 @@ export function caveSays(data, s, e) {
   if (e.k === 'bossBeaten') return `${boss} is beaten! The chest is yours.`;
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'took') return `${weaponOf(s).name}: ${weaponOf(s).what}`; // CAVE-24
+  if (e.k === 'bites') return 'That chest has teeth!'; // CAVE-33
+  if (e.k === 'deal') return { greed: 'Gold glitters everywhere. The foes growl.', fury: 'Your blade hums. Your gun falls silent.', path: 'The idol drinks. The way on is open!' }[e.kind];
   if (e.k === 'secret') return 'A secret room!'; // CAVE-26
   if (e.k === 'sharper') return `Sharper! It hits ${sharpOf(s) * data.cave.sharpen.pct}% harder now.`; // CAVE-27
   if (e.k === 'got' && e.kind === 'ore' && sharpOf(s) < data.cave.sharpen.most) return `Ore: ${s.ore % data.cave.sharpen.ore} of ${data.cave.sharpen.ore} to sharpen your weapon.`;
@@ -35,6 +37,18 @@ export function caveSays(data, s, e) {
   if (e.k === 'got' && e.bag) return 'Food for later.'; // CAVE-29
   if (e.k === 'chest') return prizeWords(data, s);
   return '';
+}
+// The trader's stall and the shrine (CAVE-31, CAVE-32): the title, the text and the buttons.
+export function dealWords(data, s) {
+  const C = data.cave;
+  if (s.spot.kind === 'shrine') {
+    const D = C.deals[s.spot.deal], open = dealOpen(s);
+    return { title: D.name, text: `${D.what}${open ? ' Will you take the deal?' : ' But the way on is open already.'}`, buttons: open ? [{ name: 'Take the deal', what: '', can: true }] : [] };
+  }
+  return { title: 'A trader in the dark', text: `"Gold is gold, up there or down here." You have ${s.gold} gold.`, buttons: s.spot.wares.map(w => {
+    const g = w.kind === 'gear' ? C.gear[w.gear] : C.wares[w.kind], why = whyNot(s, w);
+    return { name: g.name, what: g.what, price: { sold: 'Sold', full: 'You have enough', gold: `${w.price} gold: too much` }[why] || `${w.price} gold`, can: !why };
+  }) };
 }
 export const armWords = s => `${weaponOf(s).name}${sharpOf(s) ? ` +${sharpOf(s)}` : ''}`;
 export const levelWords = (data, s) => (s.special === 'infested' && s.foes.length ? `Level ${s.level} of ${data.cave.levels} · ${s.foes.length} to beat` : `Level ${s.level} of ${data.cave.levels}`);

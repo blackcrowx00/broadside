@@ -45,6 +45,7 @@ export function createCaveRenderer(view, data) {
     if (f.kind === 'ghost') return [Math.floor(sec * 3 + f.id) % 2, 3 + Math.sin(sec * 3 + f.id) * 1.5];
     if (f.kind === 'puffcap') return [ready ? 1 : 0, 0];
     if (f.kind === 'golem') return [ready ? 2 : step(4), 0];
+    if (f.kind === 'mimic') return [!f.awake ? (sec + f.id * 0.7) % 3.2 < 0.35 ? 1 : 0 : ready || f.phase === 'strike' ? 3 : 2 + step(8), f.awake && go && step(8) ? 2 : 0]; // CAVE-33: it peeps out now and then
     if (f.kind === 'caveCrab') return [step(9), 0];
     if (f.kind === 'snake') return [ready ? 2 : f.phase === 'strike' ? 3 : f.awake ? Math.floor(sec * 6) % 2 : 0, 0];
     return [ready ? 2 : f.awake ? Math.floor(sec * 5) % 2 : 0, 0]; // the skeleton
@@ -91,6 +92,7 @@ export function createCaveRenderer(view, data) {
     // Everything that stands, from the back to the front.
     const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
     if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
+    if (s.spot) { const [x, y] = at(s.spot.t), lit = s.spot.kind === 'shrine' ? (s.deal ? 0 : 1) : Math.floor(sec * 1.5) % 2; all.push({ y: y - 3, draw: () => { shadow(x, y + 5, 7); put(FOOT[s.spot.kind], lit, x, y + 5); } }); } // CAVE-31, CAVE-32
     for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
     for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });
     for (const f of s.foes) all.push({ y: f.y, draw: () => {

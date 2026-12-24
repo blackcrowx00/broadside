@@ -125,6 +125,12 @@ export function keepTrip(storage, data, trip, relics = []) {
   save.cave = { ...c, best: Math.max(c.best, trip.deepest), ...withRelics(c, relics), trip };
   return { save, saved: writeSave(storage, data, save) };
 }
+// CAVE-36: a relic is written the moment it is picked up, and the kept trip remembers that its level's relic is gone.
+export function keepRelic(storage, data, id) {
+  const save = loadSave(storage, data), { trip, ...c } = cleanCave(data, save.cave);
+  save.cave = { ...c, ...withRelics(c, [id]), ...(trip ? { trip: { ...trip, found: true } } : {}) };
+  return { save, saved: writeSave(storage, data, save) };
+}
 // CAVE-21: a trip is over, however it went: its doubloons are banked and the kept trip goes, in one write.
 export function endTrip(storage, data, { gold, treasure = false, deepest = 0, relics = [], day = '' }) {
   const save = loadSave(storage, data), { trip, ...c } = cleanCave(data, save.cave);

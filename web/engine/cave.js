@@ -18,13 +18,14 @@ export function createCave(data, { seed = 1, gun = 'swivel', level = 1, god = fa
     data, seed: seed >>> 0, hz: data.sim.tickHz, god, gun, mode: 'walk', ending: '', tick: 0, uid: 0,
     loot: makeRng(streamSeed(seed, 'cave loot')), mind: makeRng(streamSeed(seed, 'cave foes')),
     me: { x: 0, y: 0, r: data.foot.radiusPx, hp: C.health, maxHp: C.health, face: Math.PI / 2, moving: false, swingAt: -99, swingFace: 0, hurtAt: -999, firedAt: -999 },
-    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, bosses: 0, lockedAt: -999, deepest: 0, have: [...relics], relics: [], day, ev: [],
+    sword: 1, arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, 0])), shots: C.shotsStart, gold: 0, smashed: 0, beaten: 0, treasure: false, bossBeaten: false, bosses: 0, lockedAt: -999, deepest: 0, found: false, have: [...relics], relics: [], day, ev: [],
   };
   s.from = Math.min(Math.max(level | 0, 1), start ? C.levels : C.deep.most);
   if (trip) { // CAVE-23: a kept trip goes on, at the start of its level
     const { hp, maxHp, loot, mind, uid, gear, from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, treasure, bossBeaten } = trip;
     Object.assign(s, { from, shots, sword, arm, ore, bombs, food, bosses, gold, smashed, beaten, deepest, tick, treasure, bossBeaten, day: trip.day, uid, gear: { ...gear }, loot: { s: loot }, mind: { s: mind } });
     arrive(s, trip.level);
+    if (trip.found) { s.found = true; s.relic = null; } // CAVE-36: this level's relic is in the museum already
     Object.assign(s.me, { hp, maxHp });
   } else {
     if (start) for (let n = Math.floor((s.from - 1) / C.bandLevels) * C.startPrizes; n > 0; n--) give(s, drawPrize(s)); // CAVE-22: a bag for the places passed over
@@ -44,7 +45,7 @@ function arrive(s, level) {
   s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
   setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
-  s.relic = null; if (L.relic >= 0) { const id = relicFor(s.data.cave, s.seed, level, s.have); if (id) s.relic = { t: L.relic, id }; } // CAVE-36
+  s.relic = null; s.found = false; if (L.relic >= 0) { const id = relicFor(s.data.cave, s.seed, level, s.have); if (id) s.relic = { t: L.relic, id }; } // CAVE-36
   if (L.thief) addFoe(s, 'monkey', L.thief.x, L.thief.y); // CAVE-34
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
@@ -578,7 +579,7 @@ function pickUp(s) {
     say(s, sharpOf(s) > was ? 'sharper' : 'got', m.x, m.y, { kind: o.kind, bag });
   }
   s.drops = s.drops.filter(o => !o.got);
-  if (s.relic) { const [x, y] = middle(s.map, s.relic.t); if (Math.hypot(x - m.x, y - m.y) <= 12) { const { id } = s.relic; s.relics.push(id); s.have.push(id); s.relic = null; say(s, 'relic', x, y, { id }); } } // CAVE-36
+  if (s.relic) { const [x, y] = middle(s.map, s.relic.t); if (Math.hypot(x - m.x, y - m.y) <= 12) { const { id } = s.relic; s.relics.push(id); s.have.push(id); s.relic = null; s.found = true; say(s, 'relic', x, y, { id }); } } // CAVE-36
   if (s.chest.open || s.chest.t < 0) return;
   const [x, y] = middle(s.map, s.chest.t);
   if (Math.hypot(x - m.x, y - m.y) > 12) return;

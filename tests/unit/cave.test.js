@@ -10,8 +10,8 @@ import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/e
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords, dealWords, sightPx, bestWords, dayOf, dayWords } from '../../web/js/cave.js';
 import { spotOf, mimicOn, thiefOn, relicOn, relicFor, bossAt, nextBoss } from '../../web/engine/cavespots.js';
-import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept, daySeed, betterDay } from '../../web/engine/cavetrip.js';
-import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
+import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept, daySeed, betterDay, isDay } from '../../web/engine/cavetrip.js';
+import { loadSave, keepTrip, keepRelic, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
 import { featureOpen, featureOpensAt, topXp, costOf } from '../../web/engine/captain.js';
 import { slamToSpare } from './slam.js';
 import { relicWords, countWords } from '../../web/js/museum.js';
@@ -715,7 +715,7 @@ test('CAVE-35 the parrot brings what lies near, one thing at a time, over walls 
 test('CAVE-36 relics: at most one in a place, only ones you miss, yours for good as you walk over them, and shown in the museum', () => {
   const all = Object.keys(C.relics); assert.equal(all.length, 12); for (let p = 1; p <= 6; p++) assert.equal(all.filter(k => C.relics[k].place === p).length, 2); for (const k of all) assert.equal(ICONS[k].w, 16);
   let had = 0; for (let seed = 1; seed <= 200; seed++) for (let place = 0; place < 7; place++) { const at = [1, 2, 3, 4, 5].map(i => place * 5 + i).filter(l => relicOn(C, seed, l)); assert.ok(at.length <= 1 && at.every(l => !bossAt(C, l))); had += at.length; } assert.ok(had / 1400 > 0.38 && had / 1400 < 0.52, `${had / 1400}`);
-  const on = (from, to) => { for (let seed = 1; ; seed++) for (let l = from; l <= to; l++) if (relicOn(C, seed, l)) { const L = makeLevel(DATA, seed, l); if (L.relic >= 0) return { seed, level: l, L }; } };
+  const on = (from, to) => { for (let seed = 1; seed <= 500; seed++) for (let l = from; l <= to; l++) if (relicOn(C, seed, l)) { const L = makeLevel(DATA, seed, l); if (L.relic >= 0) return { seed, level: l, L }; } assert.fail(`no relic on levels ${from} to ${to}`); };
   for (const [from, to, place] of [[1, 5, 1], [21, 25, 5], [26, 30, 6], [36, 40, 6]]) {
     const { seed, level, L } = on(from, to), s = createCave(DATA, { seed, level }), mine = all.filter(k => C.relics[k].place === place);
     assert.equal(s.relic.t, L.relic); assert.ok(mine.includes(s.relic.id)); assert.ok(s.map.block[L.relic] === 0 && ![s.up, s.chest.t, s.arm0?.t, s.spot?.t, ...s.traps.map(o => o.t)].includes(L.relic) && steps(s.map, s.up, t => s.map.block[t] !== WALL)[L.relic] >= 0);
@@ -725,6 +725,12 @@ test('CAVE-36 relics: at most one in a place, only ones you miss, yours for good
   const s = hall(); s.relic = { t: tileAt(s.map, 200, 160), id: 'relicFrog' }; go(s, 30); assert.equal(s.relics.length, 0, 'the parrot leaves it'); go(s, 40, { mx: 1, my: 0 }); assert.deepEqual([s.relics, s.have, s.relic], [['relicFrog'], ['relicFrog'], null]);
   assert.match(caveSays(DATA, s, s.ev.find(e => e.k === 'relic')), /Jade Frog/);
   const w = hall(); w.relic = { t: 5 * 20 + 5, id: 'relicFrog' }; w.tried = 99; const [x, y] = middle(w.map, w.relic.t); w.me.swingAt = 1e9; foe(w, 'bat', x, y, { hp: 1 }); w.lit = [{ x, y, left: 1, blast: 9, damage: 99 }]; go(w, 1); assert.ok(w.way && w.way.t !== w.relic.t, 'never under the way down');
+  // Written at once: stop, then a new trip or the same one, and it is kept, with no second one on its level.
+  { const { seed, level } = on(1, 5), one = phone({ version: 3 }), t = createCave(DATA, { seed, level }), { id } = t.relic, other = all.find(k => C.relics[k].place === 1 && k !== id); keepTrip(one, DATA, tripOf(t)); assert.equal(held(one).cave.trip.found, false);
+    [t.me.x, t.me.y] = middle(t.map, t.relic.t); go(t, 1); assert.ok(t.found && t.ev.some(e => e.k === 'relic' && e.id === id)); assert.ok(keepRelic(one, DATA, id).saved); assert.deepEqual(held(one).cave.relics, [id]);
+    const again = resumeTrip(DATA, cleanCave(DATA, held(one).cave).trip, held(one).cave.relics); assert.equal(again.level, level); assert.equal(again.relic, null, 'no second one'); assert.equal(relicFor(C, seed, level, [id]), other, 'though one is still missing'); keepTrip(one, DATA, tripOf(again)); assert.equal(held(one).cave.trip.found, true, 'and it still knows after going on');
+    dropTrip(one, DATA); assert.deepEqual(held(one).cave.relics, [id]); assert.equal(held(one).cave.trip, undefined); keepRelic(one, DATA, other); assert.deepEqual(held(one).cave.relics.length, 2); assert.equal(held(one).cave.trip, undefined);
+    again.way = { t: again.up + again.map.w, falls: 0 }; [again.me.x, again.me.y] = middle(again.map, again.way.t); assert.ok(caveCommand(again, 'down')); assert.equal(again.found, false, 'only that level'); }
   // Kept as the next level begins, and however the trip ends.
   const st = phone({ version: 3 }); keepTrip(st, DATA, tripOf(s), s.relics); assert.deepEqual(held(st).cave.relics, ['relicFrog']); assert.deepEqual(resumeTrip(DATA, held(st).cave.trip, held(st).cave.relics).have, ['relicFrog']);
   s.relics.push('relicCrab'); caveCommand(s, 'quit'); const r = caveResults(s); endTrip(st, DATA, r); assert.deepEqual(loadSave(st, DATA).cave.relics, ['relicFrog', 'relicCrab'].sort((a, b) => all.indexOf(a) - all.indexOf(b))); assert.match(caveResultWords(DATA, r).count, /Jade Frog found · Golden Crab found/);
@@ -742,6 +748,11 @@ test('CAVE-37 the Deep Below: beating Cinderbones opens the way on, the bosses t
   const N = l => levelNumbers(C, l); for (const k of ['smash', 'foeCount']) assert.equal(N(80)[k], N(C.deep.growsTo)[k]); assert.equal(N(80).goldEach, N(25).goldEach); for (const k of ['foeHp', 'foeHurt']) for (const l of [25, 26, 40, 80]) assert.ok(N(l + 1)[k] > N(l)[k]); assert.equal(N(26).band.look, 'sand'); assert.equal(N(31).band.look, 'moss');
   for (const kind of Object.keys(C.deep.foeMix)) assert.ok(C.foes[kind] && FOOT[kind]);
   for (let seed = 1; seed <= 12; seed++) for (const level of [26, 28, 30, 33, 45, 50, 75, 100]) { const L = makeLevel(DATA, seed, level), d = steps(L.map, L.up, t => L.map.block[t] !== WALL), all = [L.chest, ...L.things.map(o => o.t), ...L.foes.map(f => tileAt(L.map, f.x, f.y))]; assert.ok(all.every(t => d[t] >= 0) && L.map.w <= 45, `seed ${seed} level ${level}`); assert.equal(L.foes.filter(f => C.foes[f.kind].boss).length, level % 5 ? 0 : 1); }
+  assert.ok(Math.abs(N(26).foeHp / (N(25).foeHp + (N(25).foeHp - N(24).foeHp)) - (1 + C.deep.harderPct / 100)) < 0.02, 'and 10% stronger for each level below 25');
+  // Below the treasure too: only beating the boss uncovers the way, and no hole goes past one.
+  for (const level of [30, 35]) { const h = createCave(DATA, { seed: 4, level, god: true }), b = bossOf(h); h.me.swingAt = 1e9; h.bird.ready = 1e9; h.tried = 99; h.foes = [b]; b.awake = false; for (const o of [...h.things]) { const [x, y] = middle(h.map, o.t); h.lit.push({ x, y, left: 1, blast: 5, damage: 999 }); } go(h, 1); assert.equal(h.things.length, 0); assert.equal(h.way, null, `level ${level}: not without the boss`);
+    b.hp = 1; h.lit = [{ x: b.x, y: b.y, left: 1, blast: 20, damage: 99 }]; go(h, 1); assert.ok(h.way, `level ${level}: open now`); }
+  { let holes = 0; for (const level of [26, 27, 28, 29, 33]) for (let seed = 1; seed <= 60; seed++) { const h = hall({ level, seed }); h.tried = 99; h.me.swingAt = 1e9; foe(h, 'bat', 200, 160, { hp: 1 }); h.lit = [{ x: 200, y: 160, left: 1, blast: 5, damage: 99 }]; go(h, 1); assert.ok(h.way); if (h.way.falls) holes++; assert.ok(level + h.way.falls <= (level < 30 ? 30 : 35), `from level ${level} by ${h.way.falls}`); if (level === 29) assert.equal(h.way.falls, 0); } assert.ok(holes > 20, `${holes} holes`); }
   const deep = createCave(DATA, { seed: 5, level: 27, god: true }); for (let i = 0; i < HZ * 900 && deep.level < 32; i++) { caveStep(deep, caveBot(deep, true)); deep.ev.length = 0; } assert.ok(deep.level >= 32, 'and on past a boss');
   for (const from of [6, 21]) { const t = hall({ level: 31 }); t.from = from; [t.me.x, t.me.y] = middle(t.map, t.chest.t); go(t, 1); assert.ok(t.chest.open && !t.treasure && t.gold === 0, 'one treasure only'); }
   assert.deepEqual(startLevels(DATA, 60).at(-1), 21, 'a trip starts no lower than before');
@@ -753,6 +764,7 @@ test('CAVE-38 the cave of the day: the same for everyone, new each day, always f
   assert.equal(one.level, 1); assert.equal(resumeTrip(DATA, cleanTrip(DATA, tripOf(one))).day, '2026-12-24'); assert.equal(cleanTrip(DATA, { ...tripOf(one), day: 'x' }), null);
   const d = (day, deepest, gold) => ({ day, deepest, gold }), a = d('2026-12-24', 9, 50); assert.equal(betterDay(null, a), a); assert.equal(betterDay(a, null), a); assert.equal(betterDay(a, d('2026-12-24', 8, 900)), a); assert.equal(betterDay(a, d('2026-12-23', 20, 900)), a, 'yesterday ends late'); for (const o of [d('2026-12-24', 9, 51), d('2026-12-24', 10, 0), d('2026-12-25', 1, 0)]) assert.equal(betterDay(a, o), o);
   const st = phone({ version: 3 }); keepTrip(st, DATA, tripOf(one)); one.gold = 80; caveCommand(one, 'quit'); endTrip(st, DATA, caveResults(one)); assert.deepEqual(held(st).cave.day, d('2026-12-24', 1, 40)); keepTrip(st, DATA, tripOf(two)); dropTrip(st, DATA); assert.deepEqual(loadSave(st, DATA).cave.day, d('2026-12-24', 1, 40)); endTrip(st, DATA, { gold: 900, deepest: 9 }); assert.equal(held(st).cave.day.gold, 40, 'other trips never count');
+  for (const day of ['2026-13-45', '2026-00-10', '2026-02-00']) assert.equal(isDay(day), false); const best = phone({ version: 3 }); two.gold = 100; keepTrip(best, DATA, tripOf(two)); dropTrip(best, DATA); assert.deepEqual(held(best).cave.day, d('2026-12-24', 1, 50), 'a kept one given up counts too');
   assert.match(dayWords(loadSave(st, DATA).cave, '2026-12-24'), /level 1, 40 gold/); assert.doesNotMatch(dayWords(loadSave(st, DATA).cave, '2026-12-25'), /40 gold/); assert.match(caveResultWords(DATA, caveResults(one)).count, /^Cave of the day, December 24/);
 });
 

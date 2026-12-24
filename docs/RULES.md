@@ -901,13 +901,13 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 - **SND-1** What happens is heard: shots, hits, foes going under, pickups, being hurt, a level, chests, bosses, the storm, and the same for the cave, the shop, the Shipyard and the tavern. Every event of the game has its sound or is silent on purpose. The Wheel is heard only when it stops, so it never gives the result away.
 - **SND-2** Nothing sounds before the first touch (phones don't allow it). With the iPhone's silent switch on, it is silent too, and it plays along with your own music instead of stopping it, on phones new enough to be told so. It stops when the game is out of sight and goes on when you are back.
 - **SND-3** "Sound" and "Music" are switched on and off apart, on the title and on both pause screens. Both start on. The phone remembers it. It isn't part of the progress, so it doesn't move with a code and playtest mode doesn't change it.
-- **SND-4** Four tunes: one for the title, the port, the island and the menus, one at sea, one in the caves, and one for bosses (Fort Barnacle, the whirlpool's, and a cave boss that is awake). They go round without a gap, and one fades out before the next.
+- **SND-4** Four tunes: one for the title, the port, the island and the menus, one at sea, one in the caves, and one for bosses (Fort Barnacle, the whirlpool's, and a cave boss that is awake). They go round without a gap, and one fades out (`sound.fadeSec`) before the next starts.
 - **SND-5** The same sound never starts twice within its own short gap, and at most `sound.mostAtOnce` play at once, so a crowded sea isn't a roar. Being hurt, a level, a chest, a boss, the storm and the end of a run are always heard.
 - **SND-6** Under a pause, a card pick, a chest or a question, the music goes down to `sound.quietTimes` of its volume.
 - **SND-7** In the cave, what is further away is quieter, and nothing further than `sound.farPx` is heard.
 - **SND-8** A run and a cave trip end with their own few notes, for a win or a loss, and no tune over them.
 - **SND-9** Sounds and tunes are made on the phone the first time they are needed. A tune is made a little each frame (`sound.sliceMs`), so nothing stutters.
-- **SND-10** Sound only listens. The same run plays out the same with it on or off, and the game goes on if the browser has no sound.
+- **SND-10** Sound only listens. The same run plays out the same with it on or off. The game goes on if the browser has no sound or its sound fails; after a failure it stays silent until the game is opened again.
 
 ## Captain levels
 

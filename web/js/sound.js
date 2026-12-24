@@ -26,12 +26,18 @@ export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px
 
 export function createSound({ data, prefs, keep = () => {}, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
   const S = data.sound, made = {}, tunes = {}, last = {};
-  let ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0;
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0;
 
+  // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
+  // game is opened again: the picture and the menus never wait for it.
+  const safe = fn => (...a) => {
+    if (broken) return false;
+    try { return fn(...a); } catch { broken = true; on = null; onName = ''; try { ctx.suspend().catch(() => {}); } catch { /* it never opened */ } return false; }
+  };
   const wanted = () => prefs.fx || prefs.music;
   // SND-2: a phone allows sound only after a touch, and again after a call or another app had it.
   function wake() {
-    if (!Context || !wanted() || (globalThis.document && document.hidden)) return;
+    if (broken || !Context || !wanted() || (globalThis.document && document.hidden)) return;
     try {
       if (!ctx) {
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* older Safari */ }
@@ -53,8 +59,8 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
     const src = ctx.createBufferSource();
     src.buffer = made[name] ||= buffer(makeFx(S, name));
     if (vol < 1) { const g = ctx.createGain(); g.gain.value = vol; src.connect(g); g.connect(fxOut); } else src.connect(fxOut);
-    playing++; src.onended = () => { playing--; };
     src.start();
+    playing++; src.onended = () => { playing--; }; // counted once it really plays
     return true;
   }
   // Before the renderer empties them: this frame's events, each sound once.
@@ -75,12 +81,12 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
     const { src, g } = on, t = ctx.currentTime;
     g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + sec);
     src.stop(t + sec);
-    on = null; onName = '';
+    on = null; onName = ''; clearAt = t + sec;
   }
   // SND-4, SND-9: the right tune, made a little each frame the first time it is wanted.
   function music(want) {
     if (want !== onName) stopTune(S.fadeSec);
-    if (!want || onName === want) return;
+    if (!want || onName === want || ctx.currentTime < clearAt) return; // the last one fades out first
     if (!tunes[want]) {
       if (!job || job.name !== want) job = startTune(S, want);
       const out = job.work(S.sliceMs);
@@ -109,10 +115,13 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
   function toggle(which) { // SND-3
     prefs[which] = !prefs[which];
     keep(prefs);
-    if (wanted()) wake(); else sleep();
-    if (which === 'fx') play('tap');
+    safe(() => {
+      if (!prefs.music) stopTune(0); // at once, or its end would be heard when sound comes back
+      if (wanted()) wake(); else sleep();
+      if (which === 'fx') play('tap');
+    })();
   }
-  return { wake, sleep, play, sea, cave, frame, toggle, prefs, get now() { return { state: ctx ? ctx.state : '', tune: onName, playing, last }; } };
+  return { wake, sleep, play: safe(play), sea: safe(sea), cave: safe(cave), frame: safe(frame), toggle, prefs, get now() { return { state: ctx ? ctx.state : '', tune: onName, playing, last }; } };
 }
 
 // The buttons (SND-3), the taps, and the phone's own rules (SND-2).

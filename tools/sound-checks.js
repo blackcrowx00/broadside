@@ -65,24 +65,78 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     ok((await now(page)).state === '', 'with no sound in the browser the game sails on (SND-10)');
     clean(page, 'no sound engine'); await context.close();
   }
-  for (const [w, h, safe] of [[568, 320, ''], [667, 375, ''], [852, 393, ':root { --safe-l: 59px; --safe-r: 59px; --safe-b: 21px; }']]) {
+  { // the tavern: what a result sounds like, and never before it is on screen
+    const { context, page } = await open('?god=1&seed=7');
+    const heard = () => page.evaluate(() => { const n = window.__game.sound.now.last; const was = Object.keys(n); for (const k of was) delete n[k]; return was.filter(k => k !== 'tap').join(); });
+    await page.tap('[data-leg="1"]');
+    await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
+    await page.waitForSelector('#port:not([hidden])');
+    ok(await tune(page, 'harbour'), 'the port has the harbour tune');
+    await page.tap('#tavern'); await page.waitForTimeout(450); await page.tap('#tavgames .game:nth-child(1)'); await page.waitForTimeout(450);
+    await page.tap('#tidemore'); await heard(); await page.tap('#tideplace');
+    ok(await heard() === '', 'placing a stake at High Tide is only a tap');
+    await page.evaluate(() => { const h = window.__game.sim.tavern.high, d = [4, 8, 3]; h.deck = [...d, ...h.deck.filter(v => !d.includes(v))]; });
+    await page.waitForTimeout(450);
+    const first = await page.evaluate(() => window.__game.sim.tavern.high.right);
+    await page.tap('#tidehigher');
+    const won = await page.evaluate(r => !!window.__game.sim.tavern.high && window.__game.sim.tavern.high.right > r, first), one = await heard();
+    ok(won && one === 'coin', `a right guess rings (${one})`);
+    await page.waitForTimeout(450);
+    await page.tap('#tidehigher'); const two = await heard();
+    ok(await page.evaluate(() => window.__game.sim.tavern.last.lost) && two === 'nope', `a wrong one doesn't (${two})`);
+    await page.tap('#tideback'); await page.waitForTimeout(450); await page.tap('#tavgames .game:nth-child(2)'); await page.waitForTimeout(450);
+    await heard(); await page.tap('#wheelspin');
+    await page.waitForFunction(() => /turns/.test(document.getElementById('wheelmsg').textContent)); await page.waitForTimeout(700);
+    const turning = await page.evaluate(() => /turns/.test(document.getElementById('wheelmsg').textContent)), early = await heard();
+    ok(turning && early === '', `the Wheel is silent while it turns (${early})`);
+    await page.waitForFunction(() => !/turns/.test(document.getElementById('wheelmsg').textContent), null, { timeout: 9000 });
+    ok(await heard() === 'chest', 'and heard when it stops');
+    clean(page, 'the tavern with sound'); await context.close();
+  }
+  { // playtest mode has a copy of the save, but the switches are the phone's
+    const { context, page } = await open();
+    await page.tap('#version'); await page.tap('#testrich'); await page.tap('#testback');
+    await page.tap('#title [data-snd="music"]');
+    await page.reload(); await page.waitForFunction(() => window.__game);
+    ok(await page.textContent('#title [data-snd="music"]') === 'Music: off', 'a switch turned in playtest mode stays turned (SND-3)');
+    await context.close();
+  }
+  for (const breaks of ['createBuffer', 'createBufferSource', 'start']) { // SND-10: the browser's sound goes wrong once it is running
+    const { context, page } = await open('?god=1', { init: `(${name => { const P = name === 'start' ? AudioBufferSourceNode : BaseAudioContext; P.prototype[name] = () => { throw new Error('broken sound'); }; }})('${breaks}')` });
+    await page.tap('[data-leg="1"]'); await page.waitForTimeout(700);
+    const drawn = () => page.evaluate(() => [window.__game.stats.frames, window.__game.sim.tick]), a = await drawn();
+    await page.waitForTimeout(400); const b = await drawn();
+    await page.tap('#pausebtn');
+    const paused = await page.waitForSelector('#pause:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+    ok(b[0] > a[0] && b[1] > a[1] && paused && !page.errors.length, `the game sails on when ${breaks} fails, menus and all ${page.errors.slice(0, 1).join('')}`);
+    await context.close();
+  }
+  for (const [w, h, safe] of [[568, 320, ''], [667, 300, ''], [734, 316, ''], [667, 375, ''], [852, 393, ':root { --safe-l: 59px; --safe-r: 59px; --safe-b: 21px; }']]) {
     const { context, page } = await open('', { size: { width: w, height: h }, safe });
-    // Every button and line on screen: 44 px for buttons, all on the screen, and none over the sound buttons.
+    // All on the screen, the sound buttons 44 px, none of them over another button, and their words over no other words.
     const fit = async (id, what) => {
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `sound-${id}-${w}.png`) });
       const bad = await page.evaluate(id => {
-        const all = [...document.querySelectorAll(`#${id} button, #${id} p, #${id} h1, #${id} h2`)].filter(e => e.offsetParent && e.textContent.trim()).map(e => { const g = document.createRange(); g.selectNodeContents(e); return [e, e.tagName === 'BUTTON' ? e.getBoundingClientRect() : g.getBoundingClientRect()]; }), out = [];
-        for (const [e, r] of all) {
+        const all = [...document.querySelectorAll(`#${id} button, #${id} p, #${id} h1, #${id} h2`)].filter(e => e.offsetParent && e.textContent.trim()).map(e => { const g = document.createRange(); g.selectNodeContents(e); const words = [...g.getClientRects()]; return [e, e.tagName === 'BUTTON' ? e.getBoundingClientRect() : g.getBoundingClientRect(), words]; }), out = [], hit = (r, q) => q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1;
+        for (const [e, r, words] of all) {
           if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`off screen: ${e.textContent}`);
           if (!e.dataset.snd) continue;
           if (r.width < 44 || r.height < 44) out.push(`small: ${e.textContent}`);
-          for (const [o, q] of all) if (o !== e && q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1) out.push(`${e.textContent} over ${o.textContent.slice(0, 30)}`);
+          for (const [o, q, others] of all) if (o !== e && (o.tagName === 'BUTTON' ? hit(r, q) : words.some(a => others.some(b => hit(a, b))))) out.push(`${e.textContent} over ${o.textContent.slice(0, 30)}`);
         }
         return out;
       }, id);
       ok(!bad.length, `${what} fits at ${w} × ${h}${bad.length ? `: ${bad.join('; ')}` : ''}`);
     };
     await fit('title', 'the title');
+    if (w < 700 && h >= 320) { // the longest lines it can hold
+      await page.evaluate(() => { localStorage.setItem('broadside.save', JSON.stringify({ version: 2, doubloons: 12345 })); }); await page.reload(); await page.waitForFunction(() => window.__game);
+      await fit('title', 'the title after an old save');
+      await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForFunction(() => window.__game);
+      await page.tap('#version'); for (const id of ['testgod', 'testrich', 'testopen']) await page.tap(`#${id}`); await page.tap('#teststarts button:last-child'); await page.tap('#testback');
+      await fit('title', 'the title in playtest mode');
+      await page.reload(); await page.waitForFunction(() => window.__game);
+    }
     await page.tap('[data-leg="1"]'); await page.tap('#pausebtn'); await fit('pause', 'the pause screen');
     await page.goto(`${base}?cave=2&seed=5&god=1`); await page.waitForFunction(() => window.__game && window.__game.cave);
     await page.tap('#pausebtn'); await fit('cavepause', 'the cave\'s pause screen');

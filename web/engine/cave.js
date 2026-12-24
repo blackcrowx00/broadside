@@ -4,6 +4,7 @@
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { makeLevel, levelNumbers, WALL, THING } from './cavegen.js';
 import { setSpot, dealOf, bossAt, nextBoss, relicFor } from './cavespots.js';
+import { STONE, setPuzzle, pullLever, pushStone, stonesHome } from './cavepuzzle.js';
 import { moveBody, tileAt, middle, steps, downhill, clearLine, blocked } from './walk.js';
 
 const TAU = Math.PI * 2;
@@ -40,10 +41,10 @@ function arrive(s, level) {
   const L = makeLevel(s.data, s.seed, level);
   Object.assign(s, { level, is: levelNumbers(s.data.cave, level), layout: L.layout, special: L.special, map: L.map, up: L.up, chest: { t: L.chest, open: false }, things: L.things, foes: [], drops: [], balls: [], flames: [], lit: [], bombAt: -999, traps: L.traps, secret: L.secret, arm0: L.arm, way: null, tried: 0, levelAt: s.tick });
   // What flies goes over the things to smash; what drifts goes through walls too, but never off the map (CAVE-18).
-  s.air = { ...L.map, block: L.map.block.map(v => (v === THING ? 0 : v)) };
+  s.air = { ...L.map, block: L.map.block.map(v => (v === THING || v === STONE ? 0 : v)) };
   s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
-  setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
+  setPuzzle(s, L.puzzle); setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
   s.relic = null; if (L.relic >= 0) { const id = relicFor(s.data.cave, s.seed, level, s.have); if (id) s.relic = { t: L.relic, id }; } // CAVE-36
   if (L.thief) addFoe(s, 'monkey', L.thief.x, L.thief.y); // CAVE-34
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
@@ -82,7 +83,7 @@ function addFoe(s, kind, x, y) {
   s.foes.push({ id: ++s.uid, kind, x, y, r: f.radiusPx, hp, awake: false, phase: 'go', left: ticks(s, f.goSec * (0.5 + rand(s.mind))), ready: s.tick + ticks(s, 0.8), dx: 0, dy: 0, face: 1, hitAt: -99, pushX: 0, pushY: 0, ...(f.boss && { most: hp, called: 0, move: '', again: false }) });
 }
 
-const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t) && !(s.spot && s.spot.t === t) && !(s.relic && s.relic.t === t);
+const freeSpot = (s, t) => !s.traps.some(o => o.t === t) && !(s.arm0 && s.arm0.t === t) && !(s.spot && s.spot.t === t) && !(s.relic && s.relic.t === t) && !s.keep.has(t);
 // CAVE-24, CAVE-27: the weapon in the hand: the sword of its strength, by its kind, and how often it was sharpened.
 export const sharpOf = s => Math.min(s.data.cave.sharpen.most, Math.floor(s.ore / s.data.cave.sharpen.ore));
 export function weaponOf(s, kind = s.arm) {
@@ -96,13 +97,16 @@ export function trapNow(s, o, later = 0) {
   return at < T.downSec ? 'down' : at < T.downSec + T.warnSec ? 'warn' : 'up';
 }
 
-// What the button by the pirate does now: 'down', 'hole', 'up', 'take' or null (CAVE-6, CAVE-7, CAVE-12, CAVE-24).
+// CAVE-39: the lever beside you that can still be pulled, or undefined.
+export const leverNear = s => s.puzzle && !s.puzzle.open ? s.puzzle.levers.find(o => { const [x, y] = middle(s.map, o.t); return !o.down && Math.hypot(x - s.me.x, y - s.me.y) <= s.data.foot.reachPx; }) : undefined;
+// What the button by the pirate does now: 'down', 'hole', 'up', 'take', 'lever' or null (CAVE-6, CAVE-7, CAVE-12, CAVE-24).
 export function caveNear(s) {
   const by = t => { const [x, y] = middle(s.map, t); return Math.hypot(x - s.me.x, y - s.me.y) <= s.data.foot.reachPx; };
   if (s.mode !== 'walk') return null;
   if (s.way && by(s.way.t)) return s.way.falls ? 'hole' : 'down';
   if (by(s.up)) return 'up';
   if (s.arm0 && by(s.arm0.t)) return 'take';
+  if (leverNear(s)) return 'lever';
   return s.spot && by(s.spot.t) && !(s.spot.kind === 'shrine' && s.deal) ? s.spot.kind : null;
 }
 // CAVE-31: '' if this one can be bought now, or why not: 'sold', 'gold' or 'full'.
@@ -145,6 +149,7 @@ export function caveCommand(s, cmd, i = 0) {
     return true;
   }
   if (cmd === 'take' && near === 'take') { [s.arm, s.arm0.kind] = [s.arm0.kind, s.arm]; say(s, 'took', s.me.x, s.me.y, { kind: s.arm }); return true; }
+  if (cmd === 'lever' && near === 'lever') { if (pullLever(s, leverNear(s))) openVault(s); return true; }
   if (cmd === 'buy' && near === 'trader') return buy(s, s.spot.wares[i]);
   if (cmd === 'deal' && near === 'shrine') return strike(s);
   if (cmd === 'met' && s.spot) { s.spot.met = true; return true; }
@@ -178,6 +183,7 @@ export function caveStep(s, input) {
   touch(s);
   birdStep(s);
   pickUp(s);
+  if (s.puzzle) riddle(s);
   if (s.me.hp <= 0) { s.me.hp = 0; say(s, 'dead', s.me.x, s.me.y); over(s, 'dead'); }
   return s;
 }
@@ -188,6 +194,7 @@ function walk(s, { mx = 0, my = 0 }) {
   if (!(d > 0)) return;
   m.face = Math.atan2(my, mx);
   moveBody(s.map, m, mx * v, my * v, true);
+  if (s.puzzle && !s.puzzle.open && pushStone(s, mx, my, t => canLie(s, t))) openVault(s);
 }
 
 // Everything that can be smashed: the things on the floor, and a cracked wall (CAVE-26).
@@ -339,6 +346,26 @@ function hitThing(s, o, damage) {
   else drop(s, s.special === 'treasure' ? 'treasure' : 'smash', x, y);
   lookForWay(s, o.t);
 }
+// CAVE-39: a stone goes only where nothing lies and nobody stands.
+const empty = (s, t) => { const [x, y] = middle(s.map, t), over = o => Math.abs(o.x - x) < 8 + o.r && Math.abs(o.y - y) < 8 + o.r; return !over(s.me) && !s.foes.some(f => over(f)); };
+const canLie = (s, t) => t !== s.up && t !== s.chest.t && !(s.way && s.way.t === t) && !s.traps.some(o => o.t === t) && !s.foes.some(f => tileAt(s.map, f.x, f.y) === t) && empty(s, t);
+function riddle(s) {
+  const P = s.puzzle, [x, y] = middle(s.map, P.door.t);
+  if (P.open) return;
+  stonesHome(s, t => empty(s, t));
+  if (Math.hypot(x - s.me.x, y - s.me.y) <= 26 && s.tick - P.saidAt > ticks(s, 6)) { P.saidAt = s.tick; P.seen = true; say(s, 'barred', x, y); }
+}
+function openVault(s) {
+  const P = s.puzzle, V = s.data.cave.puzzle, [x, y] = middle(s.map, P.door.t), spots = [...P.door.room, ...P.door.room, ...P.door.room]; // a small vault: more than one to a tile
+  P.open = true; s.near = -1;
+  for (const k of [P.door.t, ...P.door.room]) s.map.block[k] = s.air.block[k] = 0;
+  for (const o of P.stones) if (!o.down) { s.map.block[o.t] = 0; o.down = true; }
+  say(s, 'vault', x, y);
+  const put = kind => { const [a, b] = middle(s.map, spots.splice(randInt(s.loot, spots.length), 1)[0]); lay(s, kind, a, b); };
+  put('gift');
+  for (let i = 0; i < V.gems; i++) put('gem');
+  for (let i = 0; i < V.coins; i++) put('gold');
+}
 // CAVE-26: the wall falls in, and what was hidden lies on the floor.
 function openSecret(s, x, y) {
   const { t, room } = s.secret, S = s.data.cave.secret;
@@ -376,7 +403,7 @@ function lookForWay(s, t, sure = false) {
   const nearest = d => { let at = -1; for (let k = 0; k < d.length; k++) if (d[k] >= 0 && s.map.block[k] === 0 && k !== s.up && k !== s.chest.t && freeSpot(s, k) && (at < 0 || d[k] < d[at])) at = k; return at; };
   let at = nearest(steps(s.map, t));
   if (at < 0) at = nearest(steps(s.map, tileAt(s.map, s.me.x, s.me.y)));
-  if (at < 0) at = nearest(steps(s.map, t, k => s.map.block[k] !== WALL));
+  if (at < 0) at = nearest(steps(s.map, t, k => s.map.block[k] === 0 || s.map.block[k] === THING));
   if (at < 0) return; // nowhere: the next one tries again
   const room = nextBoss(C, s.level) - s.level; // CAVE-7, CAVE-30: never past a boss, and it needs at least its shortest fall below it
   let falls = room >= W.holeFalls[0] && rand(s.loot) * 100 < W.holePct ? W.holeFalls[0] + randInt(s.loot, W.holeFalls[1] - W.holeFalls[0] + 1) : 0;
@@ -529,7 +556,7 @@ function birdStep(s) {
   if (b.drop && !s.drops.includes(b.drop)) b.drop = null;
   if (!b.drop && s.tick >= b.ready) {
     let near = P.rangePx;
-    for (const o of s.drops) { const d = Math.hypot(o.x - m.x, o.y - m.y); if (d > s.data.cave.pickupPx && d < near && s.tick - o.at >= ticks(s, P.waitSec) && wants(s, o)) { near = d; b.drop = o; } }
+    for (const o of s.drops) { const d = Math.hypot(o.x - m.x, o.y - m.y); if (d > s.data.cave.pickupPx && d < near && s.tick - o.at >= ticks(s, P.waitSec) && o.kind !== 'gift' && wants(s, o)) { near = d; b.drop = o; } }
     b.has = false;
   }
   const o = b.drop, [x, y] = o && !b.has ? [o.x, o.y] : [m.x - (o ? 0 : 11 * (Math.cos(m.face) < 0 ? -1 : 1)), m.y - (o ? 0 : 2)], dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), v = P.speedPxPerSec / s.hz * (o ? 1 : Math.min(1, d / 24));
@@ -570,6 +597,7 @@ function pickUp(s) {
     o.got = true;
     const was = sharpOf(s);
     if (o.kind === 'gold' || o.kind === 'gem') s.gold += o.n;
+    else if (o.kind === 'gift') { const prize = drawPrize(s); give(s, prize); say(s, 'gift', m.x, m.y, { prize }); continue; } // CAVE-39
     else if (o.kind === 'ore') s.ore++;
     else if (o.kind === 'bomb') s.bombs++;
     else if (bag) s.food++;

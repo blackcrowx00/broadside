@@ -1,8 +1,8 @@
 // Plays the cave by itself, for tests, `npm run simulate` and ?auto=1. It fights what comes near, opens the
 // chest, smashes things until the way down shows, and climbs out once it has the treasure. Pure.
-import { caveNear, caveCommand, bossOf, trapNow, canEat, hidden } from './cave.js';
+import { leverNear, caveNear, caveCommand, bossOf, trapNow, canEat, hidden } from './cave.js';
 import { steps, downhill, tileAt, middle } from './walk.js';
-import { WALL } from './cavegen.js';
+import { THING } from './cavegen.js';
 
 // It eats when it is hurt, and drops a bomb when it is crowded.
 // With `deep` it goes on past the treasure (CAVE-37).
@@ -26,6 +26,7 @@ function think(s, deep) {
     if (near === 'trader') s.spot.wares.forEach((w, i) => caveCommand(s, 'buy', i)); else if (m.hp > m.maxHp * 0.7) caveCommand(s, 'deal');
     caveCommand(s, 'met');
   }
+  const riddle = !out && !boss && s.chest.open && s.tick - s.levelAt < 90 * s.hz ? solve(s) : null; // CAVE-39: for a while, not for ever
   let foe = null, fd = Infinity;
   for (const f of s.foes) { const d = Math.hypot(f.x - m.x, f.y - m.y); if (f.awake && d < fd) { fd = d; foe = f; } }
   const G = s.data.cave.guns[s.gun], fire = fd < G.rangePx * 0.8 && (fd > 24 || s.shots > 4);
@@ -45,8 +46,9 @@ function think(s, deep) {
   if (foe && !B && foe.phase === 'warn' && fd < 80) return { mx: -foe.dy, my: foe.dx, fire };
   if (foe && fd < (s.data.cave.foes[foe.kind].boss ? 26 : 16)) return { mx: (m.x - foe.x) / (fd || 1), my: (m.y - foe.y) / (fd || 1), fire }; // a step back while the sword loads
   // The nearest thing to smash, or a sleeping foe, if there is nowhere to go yet. Things in the way are smashed.
-  const open = t => s.map.block[t] !== WALL;
-  let to = goal;
+  const open = t => s.map.block[t] === 0 || s.map.block[t] === THING;
+  if (riddle && riddle.mx !== undefined) return { ...riddle, fire };
+  let to = riddle ? riddle.t : goal;
   if (to < 0) {
     const d = steps(s.map, tileAt(s.map, m.x, m.y), open);
     for (const t of [...(s.special === 'infested' && s.foes.length ? [] : s.things.map(o => o.t)), ...s.foes.map(f => tileAt(s.map, f.x, f.y))]) if (d[t] >= 0 && (to < 0 || d[t] < d[to])) to = t;
@@ -55,4 +57,14 @@ function think(s, deep) {
   if (tileAt(s.map, m.x, m.y) === to) { const [x, y] = middle(s.map, to), d = Math.hypot(x - m.x, y - m.y); return d < 1 ? { mx: 0, my: 0, fire } : { mx: (x - m.x) / d, my: (y - m.y) / d, fire }; }
   const [mx, my] = downhill(s.map, steps(s.map, to, open), m.x, m.y);
   return { mx, my, fire };
+}
+// The next thing to do for a puzzle: { t }, a tile to go to, { mx, my }, a push, or null.
+function solve(s) {
+  const P = s.puzzle, m = s.me;
+  if (!P) return null;
+  if (P.open) { const o = s.drops.find(d => P.door.room.includes(tileAt(s.map, d.x, d.y)) && (d.kind === 'gift' || d.kind === 'gem')); return o ? { t: tileAt(s.map, o.x, o.y) } : null; }
+  if (P.kind === 'levers') { const o = P.levers.find(l => l.sign === P.order[P.pulled]); if (leverNear(s) === o) caveCommand(s, 'lever'); return { t: o.t }; }
+  const o = P.stones.find(q => !q.down), far = o.plate - o.home, w = s.map.w, up = Math.abs(far) >= w, d = Math.sign(far) * (up ? w : 1), behind = o.t - d, [x, y] = middle(s.map, behind);
+  if (Math.sign(o.plate - o.t) !== Math.sign(far)) return null;
+  return (up ? Math.abs(m.x - x) : Math.abs(m.y - y)) < 3 && tileAt(s.map, m.x, m.y) === behind ? { mx: up ? 0 : Math.sign(far), my: up ? Math.sign(far) : 0 } : { t: behind };
 }

@@ -1,5 +1,6 @@
 // Digs one level of the cave (CAVE-3): the rooms, the ladder you arrive by, the things to smash, the foes and the chest.
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
+import { puzzleOn, digPuzzle } from './cavepuzzle.js';
 import { steps, middle } from './walk.js';
 import { spotOf, mimicOn, thiefOn, relicOn, bossAt } from './cavespots.js';
 
@@ -224,7 +225,7 @@ export function armOf(C, seed, level) {
 // What 0.8.2 adds to a level, dealt after everything else with dice of its own: veins to dig (CAVE-27), a weapon
 // (CAVE-24), a secret room (CAVE-26) and spikes (CAVE-25). The boss's hall has none of them.
 function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) {
-  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [], spot: null, mimic: null, thief: null, relic: -1 };
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [], spot: null, mimic: null, thief: null, relic: -1, puzzle: null };
   if (lair) return out;
   const some = ({ first, each }) => { const n = first + each * (Math.min(level, C.deep.growsTo) - 1); return Math.floor(n) + (rand(r) < n % 1 ? 1 : 0); };
   const take = least => {
@@ -248,21 +249,24 @@ function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, 
   if (mimicOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.mimic = { kind: 'mimic', x, y }; } }
   if (thiefOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.thief = { kind: 'monkey', x, y }; } }
   if (relicOn(C, seed, level)) out.relic = take(6); // CAVE-36
+  const riddle = puzzleOn(C, seed, level, l => specialOf(C, seed, l));
+  if (riddle) out.puzzle = digPuzzle(C, makeRng(streamSeed(seed, `cave vault ${level}`)), map, riddle, { floor, taken, take, vault: () => { for (const size of C.puzzle.rooms) { const v = hideRoom(C, r, map, up, size, WALL, taken, out.secret ? out.secret.room : []); if (v) return v; } return null; } }); // CAVE-39
   return out;
 }
 // A crack in a wall you can see the face of, with solid rock behind it for a room. The room stays rock until it is opened.
-function hideRoom(C, r, map, up) {
-  const { w, block } = map, [rw, rh] = C.secret.room, half = rw >> 1, spots = [];
+// `face` is the tile it leaves in the wall, `taken` and `not` the tiles to keep clear in front of it and behind it.
+function hideRoom(C, r, map, up, size = C.secret.room, face = CRACK, taken = new Set(), not = []) {
+  const { w, block } = map, [rw, rh] = size, half = rw >> 1, spots = [];
   for (let t = 0; t < block.length; t++) {
     const x = t % w, y = Math.floor(t / w);
-    if (block[t] !== WALL || t === up - w || x < half + 2 || x > w - half - 3 || y < rh + 3 || y > map.h - 3 || block[t + w] !== 0) continue;
+    if (block[t] !== WALL || t === up - w || x < half + 2 || x > w - half - 3 || y < rh + 3 || y > map.h - 3 || block[t + w] !== 0 || taken.has(t + w)) continue;
     let solid = block[t - 1] === WALL && block[t + 1] === WALL;
-    for (let b = 1; b <= rh + 1 && solid; b++) for (let a = -half - 1; a <= half + 1; a++) if (block[t - b * w + a] !== WALL) { solid = false; break; }
+    for (let b = 1; b <= rh + 1 && solid; b++) for (let a = -half - 1; a <= half + 1; a++) if (block[t - b * w + a] !== WALL || not.includes(t - b * w + a)) { solid = false; break; }
     if (solid) spots.push(t);
   }
   if (!spots.length) return null;
   const t = spots[randInt(r, spots.length)], room = [];
   for (let b = 1; b <= rh; b++) for (let a = -half; a <= half; a++) room.push(t - b * w + a);
-  block[t] = CRACK;
+  block[t] = face;
   return { t, hp: C.secret.hp, hitAt: -99, room };
 }

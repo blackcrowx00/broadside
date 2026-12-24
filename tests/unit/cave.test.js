@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden } from '../../web/engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden, leverNear } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
 import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, armWords, dealWords, sightPx, bestWords, dayOf, dayWords } from '../../web/js/cave.js';
+import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, leverWords, armWords, dealWords, sightPx, bestWords, dayOf, dayWords } from '../../web/js/cave.js';
 import { spotOf, mimicOn, thiefOn, relicOn, relicFor, bossAt, nextBoss } from '../../web/engine/cavespots.js';
+import { puzzleOn, STONE, DOOR } from '../../web/engine/cavepuzzle.js';
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept, daySeed, betterDay } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
 import { featureOpen, featureOpensAt, topXp, costOf } from '../../web/engine/captain.js';
@@ -24,7 +25,7 @@ const go = (s, n, input = STILL) => { for (let i = 0; i < n; i++) caveStep(s, in
 function hall(opts = {}) {
   const s = createCave(DATA, { seed: 1, ...opts }), w = 20, h = 20;
   s.map = { w, h, px: 16, block: Uint8Array.from({ length: w * h }, (_, t) => (t % w === 0 || t % w === w - 1 || t < w || t >= w * (h - 1) ? WALL : 0)) };
-  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, spot: null, relic: null, deal: '', lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
+  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, spot: null, relic: null, puzzle: null, keep: new Set(), deal: '', lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
   [s.me.x, s.me.y] = [160, 160];
   s.me.hurtAt = -999;
   s.ev.length = 0;
@@ -754,6 +755,69 @@ test('CAVE-38 the cave of the day: the same for everyone, new each day, always f
   const d = (day, deepest, gold) => ({ day, deepest, gold }), a = d('2026-12-24', 9, 50); assert.equal(betterDay(null, a), a); assert.equal(betterDay(a, null), a); assert.equal(betterDay(a, d('2026-12-24', 8, 900)), a); assert.equal(betterDay(a, d('2026-12-23', 20, 900)), a, 'yesterday ends late'); for (const o of [d('2026-12-24', 9, 51), d('2026-12-24', 10, 0), d('2026-12-25', 1, 0)]) assert.equal(betterDay(a, o), o);
   const st = phone({ version: 3 }); keepTrip(st, DATA, tripOf(one)); one.gold = 80; caveCommand(one, 'quit'); endTrip(st, DATA, caveResults(one)); assert.deepEqual(held(st).cave.day, d('2026-12-24', 1, 40)); keepTrip(st, DATA, tripOf(two)); dropTrip(st, DATA); assert.deepEqual(loadSave(st, DATA).cave.day, d('2026-12-24', 1, 40)); endTrip(st, DATA, { gold: 900, deepest: 9 }); assert.equal(held(st).cave.day.gold, 40, 'other trips never count');
   assert.match(dayWords(loadSave(st, DATA).cave, '2026-12-24'), /level 1, 40 gold/); assert.doesNotMatch(dayWords(loadSave(st, DATA).cave, '2026-12-25'), /40 gold/); assert.match(caveResultWords(DATA, caveResults(one)).count, /^Cave of the day, December 24/);
+});
+
+// Real levels with a puzzle of this kind, foes and spikes gone so nothing gets in the way.
+const riddles = (kind, n) => { const out = []; for (let seed = 1; out.length < n; seed++) for (let level = 1; level <= 30 && out.length < n; level++) { if (puzzleOn(C, seed, level, l => specialOf(C, seed, l)) !== kind) continue; const s = createCave(DATA, { seed, level, god: true }); if (s.puzzle?.kind !== kind) continue; s.foes = []; s.traps = []; s.me.swingAt = 1e9; s.bird.ready = 1e9; out.push(s); } return out; };
+const stand = (s, t) => { [s.me.x, s.me.y] = middle(s.map, t); };
+const ahead = (s, o) => { const f = o.plate - o.home, w = s.map.w; return Math.abs(f) >= w ? [Math.sign(f) * w, { mx: 0, my: Math.sign(f) }] : [Math.sign(f), { mx: Math.sign(f), my: 0 }]; };
+const walkable = s => steps(s.map, s.up, t => s.map.block[t] === 0 || s.map.block[t] === THING);
+
+test('CAVE-39 a puzzle: at most one in a place, never dark, infested or a boss\'s, everything in reach, and the way down never needs it', () => {
+  let there = 0; const kinds = { levers: 0, stones: 0 };
+  for (let seed = 1; seed <= 60; seed++) for (let place = 0; place < 6; place++) {
+    const at = [1, 2, 3, 4, 5].map(i => place * 5 + i).filter(l => puzzleOn(C, seed, l, k => specialOf(C, seed, k))); assert.ok(at.length <= 1);
+    for (const level of at) {
+      assert.ok(level >= C.puzzle.from && !bossAt(C, level) && !['dark', 'infested'].includes(specialOf(C, seed, level)));
+      const s = createCave(DATA, { seed, level }), P = s.puzzle, w = s.map.w, what = `seed ${seed} level ${level}`; if (!P) continue;
+      there++; kinds[P.kind]++; const d = walkable(s), floor = [...s.map.block.keys()].filter(t => s.map.block[t] === 0 || s.map.block[t] === THING);
+      assert.ok(floor.every(t => d[t] >= 0), `${what}: no stone shuts anything off`); assert.equal(s.map.block[P.door.t], DOOR); assert.ok(d[P.door.t + w] >= 0 && P.door.room.every(t => s.map.block[t] === WALL));
+      assert.ok(!(s.secret && [s.secret.t, ...s.secret.room].some(t => P.door.room.includes(t))), 'apart from the secret room');
+      const used = [s.up, s.chest.t, s.arm0?.t, s.spot?.t, s.relic?.t, ...s.traps.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))];
+      if (P.kind === 'levers') { assert.deepEqual([...P.order].sort(), [...C.puzzle.signs].sort()); assert.deepEqual(P.levers.map(o => o.sign).sort(), [...C.puzzle.signs].sort()); for (const o of P.levers) assert.ok(d[o.t] >= 0 && s.map.block[o.t] === 0 && !used.includes(o.t), what); }
+      else { assert.equal(P.stones.length, C.puzzle.stones); for (const o of P.stones) { const [e] = ahead(s, o); assert.equal(s.map.block[o.home], STONE); for (let t = o.home - e; ; t += e) { assert.ok((t === o.home || s.map.block[t] === 0) && !used.includes(t), what); if (t === o.plate) break; } } }
+    }
+  }
+  assert.ok(there / 360 > 0.35 && there / 360 < 0.65, `${there / 360} a place`); assert.ok(kinds.levers > 40 && kinds.stones > 40);
+  for (const s of [...riddles('levers', 4), ...riddles('stones', 4)]) { s.tried = 99; const o = s.puzzle.levers[0]?.t ?? s.puzzle.stones[0].plate, [x, y] = middle(s.map, o); foe(s, 'bat', x, y, { hp: 1 }); s.lit = [{ x, y, left: 1, blast: 5, damage: 99 }]; go(s, 1); assert.ok(s.way && !s.keep.has(s.way.t), 'the way opens, and never in the puzzle\'s way'); }
+});
+
+test('CAVE-39 levers: the right order opens the door, a wrong one starts over, and the door tells the order', () => {
+  for (const s of riddles('levers', 5)) {
+    const P = s.puzzle, pull = i => { const o = P.levers.find(l => l.sign === P.order[i]); stand(s, o.t); assert.equal(caveNear(s), 'lever'); assert.equal(leverWords(leverNear(s)), `Pull the ${P.order[i]} lever`); assert.ok(caveCommand(s, 'lever')); };
+    stand(s, P.door.t + s.map.w); go(s, 1); assert.ok(caveSays(DATA, s, s.ev.find(e => e.k === 'barred')).includes(P.order.join(', '))); s.ev.length = 0;
+    pull(0); assert.equal(P.pulled, 1); assert.equal(caveNear(s), null, 'not twice'); assert.equal(caveCommand(s, 'lever'), false); pull(2); assert.equal(P.pulled, 0); assert.ok(P.levers.every(o => !o.down)); assert.match(caveSays(DATA, s, s.ev.find(e => e.k === 'wrongLever')), /spring back/);
+    pull(0); pull(1); assert.ok(!P.open && s.map.block[P.door.t] === DOOR); pull(2); assert.ok(P.open); assert.match(caveSays(DATA, s, s.ev.find(e => e.k === 'vault')), /open/);
+    vault(s);
+  }
+});
+// What an open vault holds: a prize from the chests, gems and gold, all of it in reach.
+function vault(s) {
+  const P = s.puzzle, inside = s.drops.filter(o => P.door.room.includes(tileAt(s.map, o.x, o.y))), n = k => inside.filter(o => o.kind === k).length, d = walkable(s);
+  assert.deepEqual([n('gift'), n('gem'), n('gold')], [1, C.puzzle.gems, C.puzzle.coins]); assert.ok(P.door.room.every(t => d[t] >= 0)); s.bird.ready = 0; const gift = inside.find(o => o.kind === 'gift'); go(s, 60); if (Math.hypot(gift.x - s.me.x, gift.y - s.me.y) > C.pickupPx) assert.ok(s.drops.includes(gift), 'the parrot leaves the prize');
+  const was = JSON.stringify([s.gear, s.me.maxHp]); s.drops = [gift]; [s.me.x, s.me.y] = [gift.x, gift.y]; go(s, 20); assert.ok(!s.drops.includes(gift) && JSON.stringify([s.gear, s.me.maxHp]) !== was); assert.ok(caveSays(DATA, s, s.ev.find(e => e.k === 'gift')).length > 5);
+}
+
+test('CAVE-39 stones: lean on one to push it a tile at a time, onto its plate it sinks, and one left alone slides home', () => {
+  for (const s of riddles('stones', 6)) {
+    const P = s.puzzle; let left = P.stones.length;
+    for (const o of P.stones) {
+      const [e, push] = ahead(s, o); stand(s, o.t - e); go(s, 8, push); go(s, 1); assert.equal(o.t, o.home, 'a touch does nothing');
+      for (let i = 0; i < HZ && o.t === o.home; i++) go(s, 1, push); assert.equal(o.t, o.home + e); assert.equal(s.map.block[o.home], 0); if (!o.down) assert.equal(s.map.block[o.t], STONE);
+      go(s, HZ * (C.puzzle.backSec - 1)); assert.equal(o.t, o.home + e, 'it waits a while'); stand(s, s.up + s.map.w); go(s, HZ * 1.2); assert.equal(o.t, o.home); assert.equal(s.map.block[o.home], STONE); assert.equal(s.map.block[o.home + e], 0);
+      stand(s, o.t - e); for (let i = 0; i < HZ * 6 && !o.down; i++) go(s, 1, push); assert.ok(o.down && s.map.block[o.plate] === 0); left--; assert.equal(P.open, left === 0);
+    }
+    vault(s);
+  }
+  // It never lands on anything, nor on you as it slides home.
+  const [s] = riddles('stones', 1), o = s.puzzle.stones[0], [e, push] = ahead(s, o), [x, y] = middle(s.map, o.home + e), f = foe(s, 'golem', x, y, { ready: 1e9, left: 1e9, awake: true, hp: 999 }); s.me.swingAt = 1e9;
+  stand(s, o.t - e); for (let i = 0; i < 30; i++) { [f.x, f.y] = [x, y]; go(s, 1, push); } assert.equal(o.t, o.home, 'a foe is in the way'); s.foes = []; for (let i = 0; i < HZ && o.t === o.home; i++) go(s, 1, push); stand(s, o.home); go(s, HZ * 8); assert.notEqual(o.t, o.home); stand(s, o.home - e); go(s, 2); assert.equal(o.t, o.home);
+});
+
+test('CAVE-39 whatever you push where, waiting a little always frees you, and nothing on the level is lost', () => {
+  let r = 7; const dice = n => { r = (r * 16807) % 2147483647; return r % n; };
+  for (const s of riddles('stones', 12)) { const all = s.puzzle.stones.map(o => o.home); for (let k = 0; k < 40; k++) { const o = s.puzzle.stones[dice(2)], w = s.map.w, d = [1, -1, w, -w][dice(4)]; if (o.down || s.map.block[o.t - d] !== 0) continue; stand(s, o.t - d); go(s, 25, { mx: Math.abs(d) < w ? Math.sign(d) : 0, my: Math.abs(d) < w ? 0 : Math.sign(d) }); }
+    go(s, HZ * 13); const d = steps(s.map, tileAt(s.map, s.me.x, s.me.y), t => s.map.block[t] === 0 || s.map.block[t] === THING); assert.ok(d[s.up] >= 0 && d[s.chest.t] >= 0); stand(s, s.up + s.map.w); go(s, HZ * 7); assert.ok(s.puzzle.stones.every((o, i) => o.down || o.t === all[i])); }
 });
 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };

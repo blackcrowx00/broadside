@@ -639,3 +639,20 @@ export const museum = () => {
   paste(g, G('Y....Y\nYy..Yy\n.YYYY.\nYYYYYY\n.y..y.'), 19, 7);
   return [rows(outline(g))];
 };
+// Puzzle rooms (CAVE-39): the barred door, a stone to push, its plate, and levers with a sign each.
+export const vaultDoor = () => { const g = grid(16, 16, 'O');
+  for (const x of [1, 5, 9, 13]) { box(g, x, 0, x + 2, 16, 'n'); box(g, x, 0, x + 1, 16, 'N'); }
+  for (const y of [3, 11]) { box(g, 0, y, 16, y + 2, 'M'); box(g, 0, y, 16, y + 1, 'n'); }
+  box(g, 5, 6, 11, 11, 'y'); box(g, 5, 6, 11, 7, 'u'); box(g, 6, 7, 10, 10, 'Y'); box(g, 7, 8, 9, 11, 'O'); return [rows(g)]; };
+export const pushStone = () => { const m = rect(mask(16, 18), 1, 1, 15, 17), g = shade(m, ['m', 'M', 'n', 'N'], { rim: 1, base: 2 });
+  box(g, 2, 12, 14, 16, 'M'); box(g, 4, 4, 12, 5, 'M'); box(g, 4, 9, 12, 10, 'N'); box(g, 4, 4, 5, 10, 'M'); box(g, 11, 4, 12, 10, 'N'); box(g, 7, 6, 9, 8, 'j'); g[6][7] = 'J'; return [rows(outline(g))]; };
+export const plate = () => [false, true].map(down => { const g = grid(16, 16); box(g, 1, 1, 15, 15, 'm'); box(g, 2, 2, 14, 14, down ? 'n' : 'M'); if (down) { box(g, 2, 2, 14, 3, 'N'); box(g, 4, 5, 12, 6, 'M'); box(g, 4, 10, 12, 11, 'N'); } else { box(g, 4, 4, 12, 12, 'm'); box(g, 5, 5, 11, 11, 'M'); } box(g, 7, 7, 9, 9, down ? 'J' : 'X'); return rows(g); });
+const SIGNS = { sun: 'Y.Y.Y\n.YuY.\nYuuuY\n.YuY.\nY.Y.Y', moon: '.LL..\nLL...\nLL...\nLLL.L\n.LLL.', star: '..q..\n.qqq.\nqqqqq\n.qqq.\n.q.q.' };
+const DIM = { Y: 'M', u: 'n', L: 'n', q: 'M' };
+export const signs = () => Object.values(SIGNS).flatMap(t => [recolor(G(t), DIM), G(t)].map(g => rows(outline(pad(g, 7, 7, 1, 1)))));
+export const lever = () => Object.values(SIGNS).flatMap(t => [false, true].map(down => { const g = grid(15, 21);
+  box(g, 2, 14, 13, 19, 'M'); box(g, 2, 14, 13, 15, 'N'); box(g, 2, 18, 13, 19, 'm'); // the foot
+  for (let i = 0; i < 6; i++) { const x = down ? 8 + i : 6 - i + 1, y = 13 - i; g[y][x] = 'n'; g[y][x + (down ? -1 : 1)] = 'M'; }
+  const kx = down ? 12 : 2; box(g, kx, 6, kx + 2, 8, down ? 'V' : 'R'); g[6][kx] = down ? 'E' : 'q';
+  box(g, 4, 0, 11, 7, 'd'); paste(g, G(t), 5, 1);
+  return rows(outline(pad(g, 17, 23, 1, 1))); }));

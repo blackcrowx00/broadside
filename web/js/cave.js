@@ -7,11 +7,12 @@ import { treasureWorth, weaponOf, sharpOf, whyNot, dealOpen } from '../engine/ca
 export const sightPx = (data, special) => (special === 'dark' ? data.cave.special.dark.seePx.map(v => v + data.cave.parrot.seeMorePx) : null);
 
 export const nearWords = { up: 'Leave the cave', down: 'Climb down', hole: 'Jump in', trader: 'Trade', shrine: 'Look closer' };
+export const leverWords = o => `Pull the ${o.sign} lever`; // CAVE-39
 export const takeWords = s => `Take ${weaponOf(s, s.arm0.kind).name}`; // CAVE-24
-export const prizeWords = (data, s) => ({
+export const prizeWords = (data, s, prize = s.chest.prize) => ({
   sword: s.arm === 'sword' ? `You found the ${weaponOf(s).name}!` : `Better metal! Now it's a ${weaponOf(s).name}.`, health: `A hearty meal! +${data.cave.chest.maxHealth} most health.`,
   treasure: `The treasure! ${treasureWorth(s)} gold. Climb out with it, or go deeper if you dare.`,
-}[s.chest.prize] || gearSays(data.cave.gear[s.chest.prize], s.gear[s.chest.prize]));
+}[prize] || gearSays(data.cave.gear[prize], s.gear[prize]));
 const gearSays = (g, n) => (g ? `${g.name}${n > 1 ? ` ${n}` : ''}! ${g.what}` : '');
 // What you carry, for the pause and the results screens (CAVE-16).
 export const gearWords = (data, gear) => Object.entries(data.cave.gear).filter(([k]) => gear[k]).map(([k, g]) => `${g.name} ${gear[k]}`).join(' · ');
@@ -31,6 +32,12 @@ export function caveSays(data, s, e) {
   if (e.k === 'locked') return `Locked. Beat ${boss} first.`;
   if (e.k === 'bossBeaten') return `${boss} is beaten! The chest is yours.`;
   if (e.k === 'way' && s.level === data.cave.levels) return `${boss} is beaten! And the cave goes on below.`; // CAVE-37
+  if (e.k === 'barred') return s.puzzle.kind === 'levers' ? `The door shows three signs: ${s.puzzle.order.join(', ')}.` : s.puzzle.stones.length > 1 ? 'A barred door. Push each stone onto a plate.' : 'A barred door. Push the stone onto the plate.'; // CAVE-39
+  if (e.k === 'wrongLever') return 'Clunk. The levers spring back. Look at the signs on the door.';
+  if (e.k === 'lever' && !s.puzzle.open) return `Click! ${e.n} of ${s.puzzle.order.length}.`;
+  if (e.k === 'sunk' && !s.puzzle.open) return 'The stone sinks into its plate. One more!';
+  if (e.k === 'vault') return 'The barred door swings open!';
+  if (e.k === 'gift') return prizeWords(data, s, e.prize);
   if (e.k === 'relic') return `${data.cave.relics[e.id].name}! It's in your museum now.`; // CAVE-36
   if (e.k === 'way') return e.hole ? 'A hole opened in the floor!' : 'You found the way down!';
   if (e.k === 'took') return `${weaponOf(s).name}: ${weaponOf(s).what}`; // CAVE-24

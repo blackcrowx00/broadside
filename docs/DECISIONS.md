@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (puzzle rooms, 0.8.7)
+
+- **A puzzle is always extra: the way down never needs it.** Reason: nobody should be stuck on a level because of a puzzle they don't see through.
+- **A stone left alone slides home.** Reason: pushed into a corner it would be lost, or could shut the player in. This needs no "start over" button.
+- **The signs differ in shape and are named in words, on the button too.** Reason: colour alone is hard for some people to tell apart, and the game's pixels are small.
+
 ## 2026-12-24 (relics, the Deep Below and the cave of the day, 0.8.6)
 
 - **A relic is yours the moment you touch it, even if the trip is lost.** Reason: it is a collection, not loot. Losing one after a long climb would only hurt.

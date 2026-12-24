@@ -152,10 +152,14 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     const clear = await page.evaluate(async () => {
       const c = window.__game.cave, at = [c.me.x, c.me.y], out = [];
       for (const [x, y] of [[24, 40], [c.map.w * 16 - 24, 40], [24, c.map.h * 16 - 24], [c.map.w * 16 - 24, c.map.h * 16 - 24]]) {
-        [c.me.x, c.me.y] = [x, y]; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        [c.me.x, c.me.y] = [x, y]; let there = false;
+        for (const end = performance.now() + 1000; !there && performance.now() < end;) { // a busy computer may need more than a frame or two
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const g = document.getElementById('game'), p = g.getContext('2d').getImageData(g.width / 2 - 30, g.height / 2 - 60, 60, 80).data, seen = new Set();
         for (let i = 0; i < p.length; i += 4) seen.add(`${p[i]},${p[i + 1]},${p[i + 2]}`);
-        out.push(seen.has('47,91,216')); // the pirate's blue coat
+        there = seen.has('47,91,216'); // the pirate's blue coat
+        }
+        out.push(there);
       }
       [c.me.x, c.me.y] = at; return out;
     });
@@ -190,6 +194,28 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.evaluate(() => { const c = window.__game.cave, b = c.foes.find(f => f.most > 140); b.hp = 1; b.x = c.me.x + 20; b.y = c.me.y; b.phase = 'go'; b.left = 999; });
     await page.waitForFunction(() => window.__game.cave.way && window.__game.cave.bosses === 1); ok(true, `level ${level}: beaten, and the way down is open`);
     errors(page, `the boss on level ${level}`); await context.close();
+  }
+  // Puzzles (CAVE-39) with real touches: a lever's button, on the smallest phone too, and a stone pushed by the walking thumb.
+  for (const [w, h] of [[568, 320], [852, 393]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    const { makeLevel } = await import('../web/engine/cavegen.js'), { DATA } = await import('../web/data/index.js');
+    const find = kind => { for (let seed = 1; ; seed++) for (let level = 2; level < 5; level++) if (makeLevel(DATA, seed, level).puzzle?.kind === kind) return [seed, level]; };
+    const open = async kind => { const [seed, level] = find(kind); await page.goto(`${base}?cave=${level}&seed=${seed}&god=1`); await page.waitForFunction(() => window.__game && window.__game.cave && window.__game.cave.puzzle); await page.evaluate(() => { const c = window.__game.cave; c.foes = []; c.traps = []; c.me.swingAt = 1e9; }); };
+    const stand = t => page.evaluate(t => { const c = window.__game.cave; [c.me.x, c.me.y] = [(t % c.map.w + 0.5) * 16, (Math.floor(t / c.map.w) + 0.5) * 16]; }, t);
+    await open('levers');
+    for (let i = 0; i < 3; i++) {
+      const o = await page.evaluate(i => { const P = window.__game.cave.puzzle; return P.levers.find(l => l.sign === P.order[i]); }, i); await stand(o.t);
+      await page.waitForFunction(sign => document.getElementById('cavedo').textContent === `Pull the ${sign} lever`, o.sign); const r = await page.locator('#cavedo').boundingBox();
+      ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= w && r.y + r.height <= h, `${w} x ${h}: the ${o.sign} lever's button fits`); await page.tap('#cavedo'); await page.waitForFunction(n => window.__game.cave.puzzle.pulled === n, i + 1); await sleep(450);
+    }
+    ok(await page.evaluate(() => window.__game.cave.puzzle.open), `${w} x ${h}: three levers open the door`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `vault-${w}.png`) });
+    await open('stones');
+    const [behind, dx, dy] = await page.evaluate(() => { const c = window.__game.cave, o = c.puzzle.stones[0], f = o.plate - o.home, up = Math.abs(f) >= c.map.w, d = Math.sign(f) * (up ? c.map.w : 1); return [o.home - d, up ? 0 : Math.sign(f), up ? Math.sign(f) : 0]; });
+    await stand(behind); const cdp = await context.newCDPSession(page), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), x = w * 0.55, y = h * 0.6;
+    await touch('touchStart', [{ x, y, id: 1 }]); await touch('touchMove', [{ x: x + dx * 60, y: y + dy * 60, id: 1 }]); await page.waitForFunction(() => window.__game.cave.puzzle.stones[0].down); await touch('touchEnd', []);
+    ok(true, `${w} x ${h}: the walking thumb pushes a stone onto its plate`);
+    errors(page, `puzzles at ${w} x ${h}`); await context.close();
   }
   // The trader and a shrine (CAVE-31, CAVE-32): each opens from its button, sells or deals once, fits every phone, and lets you walk on.
   for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {

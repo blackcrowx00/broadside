@@ -108,6 +108,8 @@ export const cave = {
     relicEgg: { name: 'Kraken Egg', place: 6, what: 'Keep it dry. Please keep it dry.' },
     relicCrown: { name: 'Sunken Crown', place: 6, what: 'It belonged to a king with a very small head.' },
   },
+  // CAVE-39: a barred door with a vault behind it. `rooms` are the vault's sizes in tiles, the biggest that fits first. `slide` is how many tiles a stone is from its plate.
+  puzzle: { from: 2, pct: 75, rooms: [[3, 2], [3, 1], [1, 2]], kinds: ['levers', 'stones'], signs: ['sun', 'moon', 'star'], stones: 2, slide: [2, 3], pushSec: 0.3, backSec: 6, gems: 1, coins: 3 },
   // CAVE-16: found in the other chests, each up to `most` times. `pct` is what one adds.
   gear: {
     boots: { name: 'Boots', what: 'You walk faster.', pct: 8, most: 3 },

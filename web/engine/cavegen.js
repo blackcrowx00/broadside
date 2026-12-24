@@ -241,7 +241,7 @@ function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, 
     for (let n = between(r, ...C.traps.row), k = t + step; row.length < n && map.block[k] === 0 && !taken.has(k) && dist[k] >= 3; k += step) { row.push(k); taken.add(k); }
     for (const k of row) out.traps.push({ t: k, phase });
   }
-  const meet = spotOf(C, seed, level, special); // after the rest, so what 0.8.3 dug stays as it was
+  const meet = spotOf(C, seed, level, l => specialOf(C, seed, l)); // after the rest, so what 0.8.3 dug stays as it was
   if (meet) { const t = take(5); if (t >= 0) out.spot = { t, kind: meet }; }
   if (mimicOn(C, seed, level, special)) { const t = take(C.foeGapTiles); if (t >= 0) { const [x, y] = middle(map, t); out.mimic = { kind: 'mimic', x, y }; } }
   return out;

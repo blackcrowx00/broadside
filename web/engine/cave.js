@@ -399,7 +399,7 @@ function moveFoe(s, f) {
     if (Math.abs(f.pushX) + Math.abs(f.pushY) < 0.1) f.pushX = f.pushY = 0;
   }
   const away = field[tileAt(s.map, f.x, f.y)];
-  if (hidden(s, f)) { if (d > s.data.cave.mimic.wakePx) return; f.awake = true; f.phase = 'rest'; f.left = ticks(s, F.restSec); f.ready = s.tick + ticks(s, F.restSec); say(s, 'bites', f.x, f.y); return; }
+  if (hidden(s, f)) { if (d > s.data.cave.mimic.wakePx) return; f.awake = true; f.phase = 'rest'; f.left = ticks(s, F.restSec); f.calm = f.ready = s.tick + ticks(s, F.restSec); say(s, 'bites', f.x, f.y); return; }
   if (!f.awake) { if (away >= 0 && away <= s.data.cave.wakeTiles) { f.awake = true; say(s, F.boss ? 'boss' : 'wake', f.x, f.y); } else return; }
   if (F.boss) { moveBoss(s, f, F, d); return; }
   f.left--;
@@ -509,7 +509,7 @@ function burn(s) {
   s.flames = s.flames.filter(o => o.left > 0);
 }
 function touch(s) {
-  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r) hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
+  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r && !(s.tick < f.calm)) hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
 }
 
 function pickUp(s) {

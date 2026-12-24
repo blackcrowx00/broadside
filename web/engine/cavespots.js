@@ -3,12 +3,13 @@
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 
 // Which level of its place has the trader, and which a shrine: '', 'trader' or 'shrine'. Never a boss's level.
-export function spotOf(C, seed, level, special) {
+// `specialAt(level)` is what is special about a level: a shrine stands only on an ordinary one, or its deal would be lost there.
+export function spotOf(C, seed, level, specialAt) {
   const place = Math.ceil(level / C.bandLevels), first = (place - 1) * C.bandLevels + 1, r = makeRng(streamSeed(seed, `cave spots ${place}`)), free = [];
   for (let l = first; l < first + C.bandLevels; l++) if (!C.bosses[l]) free.push(l);
-  const draw = (kind, from) => { const some = free.filter(l => l >= from), at = some[randInt(r, some.length)], is = rand(r) * 100 < C.spots[kind].pct; free.splice(free.indexOf(at), 1); return is ? at : -1; };
-  if (draw('trader', C.spots.trader.from) === level) return 'trader';
-  return draw('shrine', 1) === level && !special ? 'shrine' : ''; // its deal would be lost in a level with a rule of its own
+  const draw = (kind, ok) => { const some = free.filter(ok), is = rand(r) * 100 < C.spots[kind].pct; if (!some.length || !is) return -1; const at = some[randInt(r, some.length)]; free.splice(free.indexOf(at), 1); return at; };
+  if (draw('trader', l => l >= C.spots.trader.from) === level) return 'trader';
+  return draw('shrine', l => !specialAt(l)) === level ? 'shrine' : '';
 }
 export const mimicOn = (C, seed, level, special) => level >= C.mimic.from && !['treasure', 'infested'].includes(special) && rand(makeRng(streamSeed(seed, `cave mimic ${level}`))) * 100 < C.mimic.pct;
 

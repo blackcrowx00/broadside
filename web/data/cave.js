@@ -80,7 +80,7 @@ export const cave = {
     gear: { name: '', what: '', price: 36, weight: 20 }, // one of cave.gear
   },
   deals: { // for this level only
-    greed: { name: 'The Greedy Idol', what: 'Twice the gold on this level. But every foe hits half as hard again.', goldTimes: 2, hurtTimes: 1.5 },
+    greed: { name: 'The Greedy Idol', what: 'Twice the gold on this level. But foes and spikes hurt half as much again.', goldTimes: 2, hurtTimes: 1.5 },
     fury: { name: 'The Silent Idol', what: 'Your blade hits half as hard again on this level. But your gun stays quiet.', bladeTimes: 1.5, noGun: true },
     path: { name: 'The Hungry Idol', what: 'It shows you the way on, right now. It takes a quarter of your health.', costPct: 25 },
   },
@@ -109,7 +109,7 @@ export const cave = {
     // CAVE-18: one more for each place. `moves` 'flies' goes over things to smash, 'drifts' through walls too.
     bat: { name: 'Bat', hp: 10, touch: 5, speedPxPerSec: 74, radiusPx: 5, goSec: 1.3, restSec: 0.5, moves: 'flies', weave: 1 },
     puffcap: { name: 'Puffcap', hp: 24, touch: 4, speedPxPerSec: 0, radiusPx: 6, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 34, warnSec: 0.75, radiusPx: 38, damage: 10, everySec: 2.4 } },
-    mimic: { name: 'Biting chest', hides: true, hp: 40, touch: 9, speedPxPerSec: 46, radiusPx: 7, goSec: 0.5, restSec: 0.35, strike: { rangePx: 50, warnSec: 0.5, speedPxPerSec: 165, sec: 0.32, everySec: 1.9 } }, // CAVE-33
+    mimic: { name: 'Biting chest', hides: true, hp: 40, touch: 9, speedPxPerSec: 46, radiusPx: 7, goSec: 0.5, restSec: 0.6, strike: { rangePx: 50, warnSec: 0.5, speedPxPerSec: 165, sec: 0.32, everySec: 1.9 } }, // CAVE-33
     ghost: { name: 'Ghost', hp: 20, touch: 8, speedPxPerSec: 34, radiusPx: 6, goSec: 1, restSec: 0, moves: 'drifts', weave: 0.4 },
     golem: { name: 'Crystal golem', hp: 52, touch: 9, speedPxPerSec: 22, radiusPx: 7, goSec: 1, restSec: 0, heavy: true, burst: { rangePx: 30, warnSec: 0.85, radiusPx: 42, damage: 13, everySec: 2.8 } },
     // CAVE-19: the boss on the bottom level. `at` is the share of its health left when it calls for help, in percent.

@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (the caves at level 10, 0.9.1)
+
+- **The caves open at captain level 10 for everyone, not 20, with a sign in front that says so.** Reason: the owner's call. The Fittings stay at level 10 too, so nobody loses anything.
+- **The sign is a board across the cave's mouth, and it goes once the cave is open.** Reason: Corvin's reading; after that it would only be in the way.
+- **Level 20 is a rank without a prize for now.** Reason: its prize was the caves. What could take its place is a question for the owner.
+
 ## 2026-12-24 (sound and music, 0.9.0)
 
 - **The owner gave the go-ahead for sound and music.** The same answer settled two open questions: enemy cannonballs stop at rocks and islands while the player's fly over, as they do now; and relics only look good in the museum, for now.

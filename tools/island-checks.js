@@ -69,10 +69,10 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   ok(true, 'a run from the title ends on the title');
   ok(page.errors.length === 0 && page.remote.length === 0, `no page errors, nothing leaves the server ${page.errors.join(' | ')}`);
   await context.close();
-  for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
+  for (const [w, h, side, low, isNew] of [[568, 320, 0, 0], [568, 320, 0, 0, true], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
     const { context, page } = await newPage(browser, 2, { width: w, height: h });
-    // The biggest phone has a new captain, so the cave is still shut there (CAVE-20).
-    const shut = w === 932;
+    // The biggest phone, and the smallest a second time, have a new captain, so the cave is still shut there (CAVE-20).
+    const shut = w === 932 || isNew;
     if (!shut) await page.addInitScript(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 8830 })));
     await page.goto(base); await page.addStyleTag({ content: `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }` });
     await page.waitForFunction(() => window.__game);
@@ -81,9 +81,16 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(100);
     const signs = await page.evaluate(() => [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(), t = document.getElementById('isleback').getBoundingClientRect(); return (r.right > t.left && r.left < t.right && r.top < t.bottom) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
     ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
+    const board = await page.evaluate(() => { // CAVE-20: the board across the cave's mouth, there only while it is shut
+      const e = document.querySelector('.islesign.board'); if (e.hidden || !e.offsetParent) return '';
+      const s = window.__game.island, a = e.getBoundingClientRect(), n = document.querySelector('[data-sign="cave"]').getBoundingClientRect();
+      return `${e.textContent}|${Math.abs((a.left + a.right) / 2 - (n.left + n.right) / 2) < 12 && a.top > n.top}`;
+    });
+    ok(board === (shut ? 'Opens at level 10|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}${shut ? '-shut' : ''}.png`) });
     for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
-      await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 20' : window.__game.island.data.island.places[id].button); }, [id, shut]);
+      await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 10' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
         const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), c = document.querySelector('#isle .chip').getBoundingClientRect();
         for (const [n, r] of [['button', a], ['Title', b], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);
@@ -108,6 +115,46 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
       const c = await fits('cavestart'); ok(!c.length, `${w} x ${h}: the start screen fits ${c.join(', ')}`);
       await page.tap('[data-gun="grape"]'); await page.waitForFunction(() => window.__game.cave); ok(await page.evaluate(() => /^\d{4}-\d\d-\d\d$/.test(window.__game.cave.day) && window.__game.cave.level === 1), 'and opens at level 1');
     }
+    await context.close();
+  }
+  // CAVE-20 in one visit: shut, the board and the Voyage log; then a run that reaches level 10, and it is open at home.
+  // The results of that run (RUN-9) fit too, with one or two levels gained, a badge, and a full ship's weapons.
+  for (const [w, h] of [[568, 320], [667, 300], [734, 316], [667, 375]]) for (const two of [false, true]) {
+    const { context, page } = await newPage(browser, 2, { width: w, height: h }), size = `${w} x ${h}, ${two ? 'two levels' : 'one level'}`;
+    await page.goto(base); await page.waitForFunction(() => window.__game);
+    await page.evaluate(async two => {
+      const { costOf } = await import('./engine/captain.js'), { DATA } = await import('./data/index.js');
+      let xp = -1; for (let l = 1; l <= (two ? 9 : 10); l++) xp += costOf(DATA, l);
+      localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: xp, hull: 'sloop', sailed: { sloop: 5990 } })); // the first badge is a moment away
+    }, two);
+    await page.reload(); await page.waitForFunction(() => window.__game);
+    await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])');
+    const stand = id => page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
+    const words = t => page.waitForFunction(t => !document.getElementById('isledo').hidden && document.getElementById('isledo').textContent === t, t, { timeout: 5000 }).then(() => true, () => false);
+    await stand('cave');
+    const shutNow = await words('Opens at level 10') && await page.isVisible('.islesign.board');
+    await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode !== 'island');
+    const led = await page.evaluate(() => window.__game.flow.mode);
+    ok(shutNow && led === 'voyage', `${size}: below level 10 the board hangs, and the button leads to the Voyage log (${led})`);
+    if (led !== 'voyage') { await context.close(); continue; }
+    await page.tap('#voyageback'); await stand('sail'); await words('Set sail'); await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.tap('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
+    await page.evaluate(two => { const s = window.__game.sim; s.tick = s.data.sim.tickHz * 60 * (two ? 60 : 3); }, two);
+    await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])');
+    const up = await page.textContent('#overup'), badge = await page.isVisible('#overbadge');
+    ok(/^Level 10: .*The caves/.test(up) && /Bomb Ketch/.test(up) === two && badge, `${size}: the results say so (${up})`);
+    for (const rows of [1, 9, 12]) {
+      const out = await page.evaluate(rows => {
+        const table = document.getElementById('overdmg'), body = table.querySelector('tbody'); while (body.children.length < rows) body.append(body.children[0].cloneNode(true));
+        table.classList.toggle('many', rows > 9);
+        return [...document.querySelectorAll('#over button, #over h2, #over p, #over table, #over .sum')].filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(); return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.id || e.textContent.slice(0, 20));
+      }, rows);
+      ok(!out.length, `${size}: the results fit with ${rows} weapon${rows > 1 ? 's' : ''} ${out.join(', ')}`);
+      if (shotsDir) await page.screenshot({ path: join(shotsDir, `over-${w}x${h}-${two ? 2 : 1}-${rows}.png`) });
+    }
+    await page.tap('[data-again]'); await page.waitForSelector('#isleback:not([hidden])'); await stand('cave');
+    ok(await words('Climb down') && !await page.isVisible('.islesign.board'), `${size}: home again, the board is gone and the cave is open`);
+    ok(!page.errors.length, `${size}: no page errors ${page.errors.join(' | ')}`);
     await context.close();
   }
 }

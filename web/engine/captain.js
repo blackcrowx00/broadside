@@ -32,8 +32,8 @@ export const opensAt = (data, hull) => Math.max(1, data.captain.levels.findIndex
 export const isOpen = (data, xp, hull) => levelAt(data, xp) >= opensAt(data, hull);
 // The same for a Shipyard upgrade (META-3).
 export const yardOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.yard && l.yard.includes(id)) + 1);
-// The same for a part of the game: 'bounty' (BNTY-1), 'fittings' (FIT-1) or 'wild' (WILD-1).
-export const featureOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => l.feature === id) + 1);
+// The same for a part of the game: 'bounty' (BNTY-1), 'caves' (CAVE-20), 'fittings' (FIT-1) or 'wild' (WILD-1).
+export const featureOpensAt = (data, id) => Math.max(1, data.captain.levels.findIndex(l => [].concat(l.feature || []).includes(id)) + 1);
 // WHIRL-10, CPT-4: the whirlpool bosses this captain can't meet yet (a boss's `feature` is a level's prize).
 export const lockedBosses = (data, xp) => Object.keys(data.whirlBosses).filter(id => data.whirlBosses[id].feature && !featureOpen(data, xp, data.whirlBosses[id].feature));
 export const featureOpen = (data, xp, id) => levelAt(data, xp) >= featureOpensAt(data, id);
@@ -47,7 +47,7 @@ const built = (data, l) => (l.hull ? Object.hasOwn(data.hulls, l.hull) : !l.soon
 export function voyageLog(data, xp) {
   const at = levelAt(data, xp);
   return data.captain.levels.map((l, k) => ({
-    level: k + 1, rank: l.rank, opens: l.opens, hull: l.hull || null, built: built(data, l), here: k + 1 === at,
+    level: k + 1, rank: l.rank, opens: l.opens, hull: l.hull || null, built: built(data, l), rankOnly: !!l.rankOnly, here: k + 1 === at,
     state: k + 1 > at ? (k === at ? 'next' : 'locked') : built(data, l) ? 'open' : 'soon',
   }));
 }

@@ -305,6 +305,19 @@ canvas[hidden] { display: none !important; }
 #overdmg th:first-child, #overdmg td:first-child { text-align: left; }
 #overdmg th { font-size: 11px; opacity: .8; font-weight: 700; }
 #overdmg tbody tr:nth-child(odd) { background: rgba(255, 243, 216, .07); }
+@media (max-height: 340px) { /* a level gained, a badge and a full ship must all fit with the buttons */
+  #over { gap: 4px; padding-top: max(5px, var(--safe-t)); padding-bottom: max(5px, var(--safe-b)); }
+  #over h2, #over.win h2 { font-size: 20px; }
+  #overicon { max-height: 28px; width: auto !important; object-fit: contain; }
+  #over .results { gap: 8px; }
+  #over .sum { gap: 2px; padding: 5px 8px; }
+  #over .sum p { font-size: 12px; line-height: 1.25; }
+  #overdmg { font-size: 12px; }
+  #overdmg th, #overdmg td { padding: 1px 6px; }
+  #overdmg.many { font-size: 11px; line-height: 1.15; }
+  #overdmg.many .icon { width: 13px !important; height: 13px !important; }
+  #overdmg.many th, #overdmg.many td { padding: 0 6px; }
+}
 
 /* Pause. */
 #pause h2 { font-size: 30px; }
@@ -500,6 +513,9 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #isle { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; font-size: 13px; font-weight: 800; }
 #isle > .chip { position: absolute; left: calc(var(--safe-l) + 10px); bottom: calc(var(--safe-b) + 10px); }
 .islesign { position: absolute; left: 0; top: 0; padding: 2px 8px; white-space: nowrap; color: var(--ink); background: var(--sand); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 0 2px 0 rgba(31, 18, 32, .55); }
+.islesign.board { width: min-content; min-width: 62px; padding: 3px 5px; box-sizing: content-box; white-space: normal; text-align: center; font-size: 12px; line-height: 1.15; color: var(--sail); background: #6b3f22; box-shadow: inset 0 2px 0 #9a6235, 0 2px 0 rgba(31, 18, 32, .55); }
+.islesign[hidden] { display: none; }
+@media (max-height: 340px) { .islesign.board { min-width: 48px; padding: 1px 3px; font-size: 10px; line-height: 1.1; } }
 #isleback { right: calc(var(--safe-r) + 10px); top: calc(var(--safe-t) + 8px); min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 15px; border-radius: 4px; background: var(--sail); box-shadow: inset 0 -4px 0 var(--sail-s), 0 3px 0 var(--ink); }
 
 /* Full screen and moving progress (FULL and CODE rules): two buttons in the title's top corners, and their screens. */

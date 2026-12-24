@@ -400,7 +400,7 @@ const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
 const museumUI = createMuseumUI({ data: DATA, flow, getSave: () => save }); // CAVE-36
 const islandUI = createIslandUI({ data: DATA, flow, canvas: $('game'), input, getSave: () => save, getHull: () => opts.hull || save.hull,
   open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), museum: () => flowEvent(flow, 'museum'), cave: () => flowEvent(flow, cavesOpen() ? 'cave' : 'voyage') },
-  label: id => (id === 'cave' && !cavesOpen() ? `Opens at level ${featureOpensAt(DATA, 'caves')}` : DATA.island.places[id].button) });
+  shut: id => (id === 'cave' && !cavesOpen() ? `Opens at level ${featureOpensAt(DATA, 'caves')}` : '') });
 
 // Keyboard: a new screen puts its first working button in focus, so Tab and Enter work.
 function focusFirst(id) {

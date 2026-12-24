@@ -18,7 +18,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.8.0: the caves in full (2026-12-23)
 
-- **The cave opens at captain level 20.** To try it sooner, tap the version number on the title and switch on "Everything open".
+- **The cave opens at captain level 10** (0.9.1). To try it sooner, tap the version number on the title and switch on "Everything open".
 - **What you bring up is saved:** 10 gold is a doubloon. If you are beaten or give up, you keep half.
 - **Start lower down.** Once you have reached level 6, 11, 16 or 21, a new trip can start there. You still begin with the Rusty Cutlass, with a few prizes in your bag, and a better sword waits near the ladder if one is due. The treasure pays less if you skip levels.
 - **Stop for now** on the pause screen keeps your trip. So does closing the game. You go on from the start of that level.

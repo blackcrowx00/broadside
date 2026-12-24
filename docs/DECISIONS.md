@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (cave extras, 0.8.2)
+
+- **0.8.2 may be built: other weapon types, traps and secret rooms, ore and gems, bombs, carrying food.** Reason: the owner ("Let's go with 0.8.2 I like what I'm seeing"). How each works is Corvin's call.
+- **An axe or a pike is a kind of weapon, as strong as the sword you would have.** Reason: the owner set the swords (a new one every 10 levels, the rusty one at the start), so those stay as they are, and a found axe never falls behind.
+- **Taking a weapon is a button, not a touch.** Reason: it leaves your own behind.
+- **Spikes show their tips for 0.6 seconds, which is time to step off one, and hurt foes too.** Reason: what hurts you shows first; leading a crab over them is fun.
+- **A secret room is only shown by the crack.** Reason: finding it is the point. It stays rock until opened, so no foe or way down is ever shut in it.
+- **Ore sharpens by itself, with no smithy or menu.** Reason: one thing less to learn in a short trip.
+- **Bombs never hurt you.** Reason: the same as the Powder Keg, and the family plays this.
+- **Food heals at once when you are hurt, and is carried only at full health.** Reason: nothing changes for someone who never uses the bag.
+- **Coins drop a little less, and foes hurt 11% more a level (8% before).** Reason: to pay for the gems and the new help, so that the cave is about as hard and pays about as much as in 0.8.1 (the bot brings the treasure out 62% of the time in both, over 390 trips each).
+- **A trip kept by 0.8.1 goes on.** Reason: nobody should lose a trip to an update.
+
 ## 2026-12-24 (full screen and moving progress, 0.8.1)
 
 - **On an iPhone, full screen means the Home Screen game.** Reason: iPhone browsers let only videos fill the screen. PokéSurvivor tells its iPhone players the same.

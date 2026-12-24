@@ -464,7 +464,11 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #cavefire { left: calc(var(--safe-l) + 18px); bottom: calc(var(--safe-b) + 18px); width: 84px; height: 84px; border-radius: 50%; background: var(--red-l); box-shadow: inset 0 -5px 0 var(--red), 0 3px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 18px; opacity: .92; }
 #cavefire span { font-size: 12px; font-weight: 700; }
 #cavefire.empty { background: #b9b0a4; box-shadow: inset 0 -5px 0 #968c84, 0 3px 0 var(--ink); }
-#cavefire:active, #cavedo:active, #isledo:active, #isleback:active { transform: translateY(2px); }
+#cavebomb, #caveeat { width: 56px; height: 56px; padding: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; line-height: 1.15; opacity: .92; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25), 0 3px 0 var(--ink); }
+#cavebomb { left: calc(var(--safe-l) + 14px); bottom: calc(var(--safe-b) + 112px); background: var(--gold); }
+#caveeat { left: calc(var(--safe-l) + 80px); bottom: calc(var(--safe-b) + 108px); background: #8fd16f; }
+#cavebomb.empty, #caveeat.empty { background: #b9b0a4; }
+#cavefire:active, #cavebomb:active, #caveeat:active, #cavedo:active, #isledo:active, #isleback:active { transform: translateY(2px); }
 #isledo { right: calc(var(--safe-r) + 18px); bottom: calc(var(--safe-b) + 24px); }
 #cavedo { left: calc(var(--safe-l) + 118px); bottom: calc(var(--safe-b) + 34px); }
 #cavedo, #isledo { min-height: 52px; min-width: 44px; padding: 0 16px; font-size: 17px; border-radius: 4px; background: var(--gold); box-shadow: inset 0 -5px 0 var(--gold-d), inset 0 3px 0 var(--gold-l), 0 3px 0 var(--ink); }

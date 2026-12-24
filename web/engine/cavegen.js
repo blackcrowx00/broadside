@@ -2,7 +2,7 @@
 import { makeRng, streamSeed, rand, randInt, pickWeighted } from './rng.js';
 import { steps, middle } from './walk.js';
 
-export const WALL = 1, THING = 2;
+export const WALL = 1, THING = 2, CRACK = 3;
 
 // CAVE-3, CAVE-13: what level `level` is like: its place, how many foes and things, and how strong the foes are.
 export function levelNumbers(C, level) {
@@ -208,5 +208,53 @@ export function makeLevel(data, seed, level) {
     foes.push({ kind: pickWeighted(r, is.band.foeMix), x, y });
   }
   if (bossAt) foes.push(bossAt);
-  return { map, layout, special, up, chest, things, foes };
+  return { map, layout, special, up, chest, things, foes, ...extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) };
+}
+
+// CAVE-24: which level of each place has another kind of weapon lying about, and which kind.
+export function armOf(C, seed, level) {
+  const place = Math.ceil(level / C.bandLevels), r = makeRng(streamSeed(seed, `cave arms ${place}`)), at = (place - 1) * C.bandLevels + 1 + randInt(r, C.bandLevels - 1);
+  const kinds = Object.keys(C.arms).filter(k => k !== 'sword'), first = randInt(makeRng(streamSeed(seed, 'cave arms')), kinds.length);
+  return at === level ? kinds[(first + place) % kinds.length] : '';
+}
+
+// What 0.8.2 adds to a level, dealt after everything else with dice of its own: veins to dig (CAVE-27), a weapon
+// (CAVE-24), a secret room (CAVE-26) and spikes (CAVE-25). The boss's hall has none of them.
+function extras(data, seed, level, { map, floor, taken, dist, up, things, lair, special }) {
+  const C = data.cave, r = makeRng(streamSeed(seed, `cave extras ${level}`)), out = { arm: null, secret: null, traps: [] };
+  if (lair) return out;
+  const some = ({ first, each }) => { const n = first + each * (level - 1); return Math.floor(n) + (rand(r) < n % 1 ? 1 : 0); };
+  const take = least => {
+    const from = floor.filter(t => !taken.has(t) && !map.block[t] && dist[t] >= least), t = from.length ? from[randInt(r, from.length)] : -1;
+    if (t >= 0) taken.add(t);
+    return t;
+  };
+  const kind = armOf(C, seed, level);
+  if (kind) { const t = take(4); if (t >= 0) out.arm = { t, kind }; }
+  for (const [k, n] of Object.entries(C.veins)) for (let i = some(n); i > 0; i--) { const t = take(4); if (t >= 0) { things.push({ t, kind: k, hp: C.smashHp[k], hitAt: -99 }); map.block[t] = THING; } }
+  if (rand(r) * 100 < C.secret.pct) out.secret = hideRoom(C, r, map, up);
+  if (level >= C.traps.from && special !== 'treasure') for (let i = Math.min(C.traps.most, some(C.traps)); i > 0; i--) {
+    const t = take(3), step = rand(r) < 0.5 ? 1 : map.w, phase = randInt(r, 1000) / 1000;
+    if (t < 0) break;
+    const row = [t];
+    for (let n = between(r, ...C.traps.row), k = t + step; row.length < n && map.block[k] === 0 && !taken.has(k) && dist[k] >= 3; k += step) { row.push(k); taken.add(k); }
+    for (const k of row) out.traps.push({ t: k, phase });
+  }
+  return out;
+}
+// A crack in a wall you can see the face of, with solid rock behind it for a room. The room stays rock until it is opened.
+function hideRoom(C, r, map, up) {
+  const { w, block } = map, [rw, rh] = C.secret.room, half = rw >> 1, spots = [];
+  for (let t = 0; t < block.length; t++) {
+    const x = t % w, y = Math.floor(t / w);
+    if (block[t] !== WALL || t === up - w || x < half + 2 || x > w - half - 3 || y < rh + 3 || y > map.h - 3 || block[t + w] !== 0) continue;
+    let solid = block[t - 1] === WALL && block[t + 1] === WALL;
+    for (let b = 1; b <= rh + 1 && solid; b++) for (let a = -half - 1; a <= half + 1; a++) if (block[t - b * w + a] !== WALL) { solid = false; break; }
+    if (solid) spots.push(t);
+  }
+  if (!spots.length) return null;
+  const t = spots[randInt(r, spots.length)], room = [];
+  for (let b = 1; b <= rh; b++) for (let a = -half; a <= half; a++) room.push(t - b * w + a);
+  block[t] = CRACK;
+  return { t, hp: C.secret.hp, hitAt: -99, room };
 }

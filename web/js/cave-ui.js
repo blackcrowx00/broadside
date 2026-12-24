@@ -1,13 +1,13 @@
 // The cave's screens and buttons (CAVE rules): choose a gun, walk, climb out, how it went.
 // The rules are in web/engine/cave.js and the words in cave.js.
-import { createCave, caveStep, caveNear, caveCommand, caveResults, bossOf } from '../engine/cave.js';
+import { createCave, caveStep, caveNear, caveCommand, caveResults, bossOf, canEat } from '../engine/cave.js';
 import { caveBot } from '../engine/cavebot.js';
 import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createCaveRenderer } from './cave-render.js';
-import { nearWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
+import { nearWords, takeWords, armWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords } from './cave.js';
 import { setIcon } from './icons.js';
 import { keepTrip, endTrip, dropTrip } from './save.js';
 import { startLevels, tripOf, resumeTrip, cleanCave } from '../engine/cavetrip.js';
@@ -16,7 +16,7 @@ const SAY_SEC = 2.6;
 
 export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave }) {
   const $ = id => document.getElementById(id), clock = createClock(data.sim.tickHz);
-  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, sayLeft = 0, from = 1, test = false;
+  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, bomb = false, bite = false, sayLeft = 0, from = 1, test = false;
   const mine = () => cleanCave(data, getSave().cave);
 
   for (const [id, g] of Object.entries(data.cave.guns)) {
@@ -77,6 +77,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     if (flow.mode !== 'cave') return;
     const near = caveNear(s);
     if (near === 'up') { $('caveasktext').textContent = askWords(data, s); flowEvent(flow, 'caveAsk'); input.reset(); } // CAVE-12: a slip of the thumb never ends the trip
+    else if (near === 'take') caveCommand(s, 'take'); // CAVE-24
     else if (near) { caveCommand(s, 'down'); s.opened = keep(); input.reset(); }
   }
   function end() {
@@ -102,6 +103,8 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   $('cavefire').addEventListener('pointerdown', e => { held = true; taps = 1; e.preventDefault(); $('cavefire').setPointerCapture(e.pointerId); }); // held: a mouse that slides off still lets go
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.target === $('cavefire') || $('cavefire').contains(e.target)) held = false; });
   addEventListener('blur', () => { held = false; });
+  onTap($('cavebomb'), () => { bomb = true; }); // CAVE-28
+  onTap($('caveeat'), () => { bite = true; }); // CAVE-29
 
   function hud() {
     const m = s.me, near = flow.mode === 'cave' ? caveNear(s) : null, text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
@@ -109,20 +112,22 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     text('cavehpno', `${Math.ceil(m.hp)}/${m.maxHp}`);
     text('cavelevel', levelWords(data, s));
     text('cavegold', `${s.gold}`);
-    text('cavesword', data.cave.swords[s.sword - 1].name);
+    text('cavesword', armWords(s));
+    text('cavebombs', `${s.bombs}`); $('cavebomb').classList.toggle('empty', s.bombs <= 0);
+    text('cavefood', `${s.food}`); $('caveeat').classList.toggle('empty', !canEat(s));
     text('caveshots', `${s.shots} left`);
     const boss = bossOf(s), up = !!boss && boss.awake; // CAVE-19
     $('caveboss').hidden = !up;
     if (up) { text('cavebossname', data.cave.foes[boss.kind].name); $('cavebosshp').style.width = `${Math.max(0, 100 * boss.hp / boss.most)}%`; }
     $('cavefire').classList.toggle('empty', s.shots <= 0);
     $('cavedo').hidden = !near;
-    if (near) text('cavedo', nearWords[near]);
+    if (near) text('cavedo', near === 'take' ? takeWords(s) : nearWords[near]);
     $('cavesay').hidden = !(sayLeft > 0);
   }
   function tick() {
     const auto = getOpts().auto, move = auto ? caveBot(s) : input.read();
-    caveStep(s, { ...move, fire: auto ? move.fire : held || taps > 0 });
-    taps = 0;
+    caveStep(s, { ...move, fire: auto ? move.fire : held || taps > 0, bomb: auto ? move.bomb : bomb, eat: auto ? move.eat : bite });
+    taps = 0; bomb = bite = false;
     return s.mode === 'walk';
   }
 
@@ -130,9 +135,11 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     go,
     get cave() { return s; },
     resize() { if (view) view.resize(); },
-    // Keys: Space fires, Enter or E uses a ladder. True if the key was the cave's.
+    // Keys: Space fires, B drops a bomb, F eats, Enter or E uses a ladder. True if the key was the cave's.
     key(e) {
       if (e.code === 'Space') { taps = 1; return true; }
+      if (e.code === 'KeyB') { if (!e.repeat) bomb = true; return true; }
+      if (e.code === 'KeyF') { if (!e.repeat) bite = true; return true; }
       if (e.code === 'Enter' || e.code === 'KeyE') { if (!e.repeat) act(); return true; }
       return false;
     },
@@ -140,10 +147,10 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     show(mode) {
       const walking = mode === 'cave';
       $('cavehud').hidden = !(walking || mode === 'caveAsk' || mode === 'cavePaused');
-      $('cavefire').hidden = !walking;
+      $('cavefire').hidden = $('cavebomb').hidden = $('caveeat').hidden = !walking;
       if (mode === 'caveStart') startScreen();
       if (mode === 'cavePaused') $('cavestop').hidden = $('cavestopnote').hidden = test;
-      if (mode === 'cavePaused') $('cavegear').textContent = [data.cave.swords[s.sword - 1].name, gearWords(data, s.gear)].filter(Boolean).join(' · ');
+      if (mode === 'cavePaused') $('cavegear').textContent = [armWords(s), gearWords(data, s.gear)].filter(Boolean).join(' · ');
       if (!walking) { $('cavedo').hidden = true; held = false; }
       if (walking && document.activeElement) document.activeElement.blur(); // so Space fires, not the last button
       if (mode === 'caveStart' || mode === 'caveAsk' || mode === 'cavePaused' || mode === 'caveOver') focusFirst({ caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' }[mode]);

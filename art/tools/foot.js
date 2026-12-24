@@ -373,6 +373,70 @@ export const sword = name => {
   return out.map(g => rows(outline(pad(g, 41, 41, 1, 1))));
 };
 
+// Axes and pikes (CAVE-24), as the swords are: the strength's own metal, and the slanted ones are the straight one turned.
+const METAL = { rusty: ['W', 'n', 'w'], steel: ['E', 'N', 'n'], kraken: ['e', 'Z', 'z'] };
+const HAFT = { axe: G(`
+  ..........aab...
+  .........aabbc..
+  hWWWWWWWWWabbbc.
+  wwwwwwwwwwabbbc.
+  .........aabbc..
+  ..........aab...`), pike: G(`
+  .................bc......
+  hWWWhWWWhWWWhWWWhaaaaab..
+  wwwwwwwwwwwwwwwwwabbbbbba
+  .................bc......`) };
+export const longArm = (kind, metal) => {
+  const [a, b, c] = METAL[metal], art = HAFT[kind].map(r => r.map(v => ({ a, b, c })[v] || v)), east = grid(47, 47);
+  paste(east, art, kind === 'pike' ? 14 : 19, 23 - (art.length >> 1));
+  const slant = grid(47, 47);
+  for (let y = 0; y < 47; y++) for (let x = 0; x < 47; x++) { const u = (x - 23 + y - 23) * Math.SQRT1_2, v = (y - 23 - x + 23) * Math.SQRT1_2; slant[y][x] = get(east, Math.round(23 + u), Math.round(23 + v)) || '.'; }
+  const out = []; let e = east, s = slant;
+  for (let i = 0; i < 4; i++) { out.push(e, s); e = quarter(e); s = quarter(s); }
+  return out.map(g => rows(outline(pad(g, 49, 49, 1, 1))));
+};
+
+// ---- the cave's extras (0.8.2): spikes, a cracked wall, veins and what they hold, bombs, bread
+export const spikes = () => [0, 1, 2].map(k => { // holes, tips, up
+  const g = grid(16, 20);
+  for (const [x, y] of [[2, 8], [9, 8], [5, 13], [12, 13]]) {
+    paste(g, G('OOOO\ndOOd'), x - 1, y);
+    if (k === 1) paste(g, G('.E\nEn'), x, y - 1);
+    if (k === 2) paste(g, outline(pad(G('.E.\n.E.\nENn\nENn\nENn\nNnM\nNnM'), 5, 9, 1, 1)), x - 2, y - 7);
+  }
+  return rows(g); });
+export const crack = () => [rows(G(`
+  ................
+  .......O........
+  ......OO........
+  ......O...O.....
+  .......O.O......
+  ...O...OOO......
+  ....OOOO..O.....
+  ......OO...OO...
+  .......O.....O..
+  ......OOO.......
+  .....O..OO......
+  ....O....O......
+  ...OO....OO.....
+  ..........O.....
+  ...........O....
+  ................`))];
+const vein = (bits, at) => { const g = fromRows(caveRock()[0].map ? caveRock()[0] : caveRock()[0].split('\n')); for (const [x, y] of at) paste(g, G(bits), x, y); return [rows(g)]; };
+export const caveOre = () => vein('Yq\nqW', [[4, 5], [9, 4], [7, 8], [11, 9], [3, 10]]);
+export const caveGem = () => vein('.E.\nLXL\n.l.', [[3, 6], [8, 3], [9, 8]]);
+export const ore = () => [rows(outline(pad(G('.qYq..\nqYqqW.\nqqWqqW\n.WqWW.'), 8, 7, 1, 1)))];
+export const gem = () => [rows(outline(pad(G('.EXXL.\nEXLLXl\nLXXLLl\n.LXLl.\n..Ll..'), 8, 8, 1, 1)))];
+export const bread = () => [rows(outline(pad(G('..hhhh..\n.hWhWhW.\nhWhWhWWw\nWWWWWWWw\n.wwwwww.'), 10, 8, 1, 1)))];
+export const bomb = () => ['', 'F', 'q'].map((c, k) => rows(outline(pad(G(`
+  .....${['..', 'fq', 'FE'][k]}
+  ....W${c || '.'}.
+  .OmmO..
+  OmnnmO.
+  OmnmmO.
+  OmmmOO.
+  .OOOO..`), 11, 11, 2, 2), 'n')));
+
 // ---- tiles, 16 x 16, by look: 4 floors, a wall's face (seen when there is floor below it) and its top
 const LOOKS = {
   sand: { floor: ['t', 'T', 'i'], wall: ['d', 'w', 'W', 'h'], top: ['d', 'w'] },

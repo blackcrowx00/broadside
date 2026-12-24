@@ -1,10 +1,21 @@
 // Plays the cave by itself, for tests, `npm run simulate` and ?auto=1. It fights what comes near, opens the
 // chest, smashes things until the way down shows, and climbs out once it has the treasure. Pure.
-import { caveNear, caveCommand, bossOf } from './cave.js';
+import { caveNear, caveCommand, bossOf, trapNow, canEat } from './cave.js';
 import { steps, downhill, tileAt, middle } from './walk.js';
 import { WALL } from './cavegen.js';
 
+// It eats when it is hurt, and drops a bomb when it is crowded.
 export function caveBot(s) {
+  const C = s.data.cave, m = s.me, go = think(s);
+  if (s.mode !== 'walk') return go;
+  if (canEat(s) && m.maxHp - m.hp >= C.heals.meat) go.eat = true;
+  if (s.bombs && s.lit.length === 0 && s.foes.filter(f => f.awake && Math.hypot(f.x - m.x, f.y - m.y) < C.bombs.blastPx).length >= (bossOf(s) ? 1 : 3)) go.bomb = true;
+  // It waits at the edge of spikes that are up or about to be.
+  const at = tileAt(s.map, m.x, m.y), on = t => s.traps.find(o => o.t === t), hot = o => o && (trapNow(s, o) !== 'down' || trapNow(s, o, 0.25 * s.hz) !== 'down');
+  if (!on(at) && [6, 12].some(d => hot(on(tileAt(s.map, m.x + go.mx * d, m.y + go.my * d))))) { go.mx = 0; go.my = 0; }
+  return go;
+}
+function think(s) {
   const m = s.me, near = caveNear(s);
   const boss = bossOf(s);
   const goal = s.treasure ? s.up : boss ? tileAt(s.map, boss.x, boss.y) : !s.chest.open && s.chest.t >= 0 ? s.chest.t : s.way ? s.way.t : -1;

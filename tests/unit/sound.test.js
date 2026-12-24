@@ -191,6 +191,7 @@ test('SND-10 an error from the browser\'s sound stops nothing: no error gets out
     for (let i = 0; i < 400; i++) { f.ctx.currentTime += 0.5; sim.ev.n = 0; emit(sim, EV.COIN, 0, 0, 1); sound.sea(sim); sound.cave({ ev: [{ k: 'swing', x: 0, y: 0 }], gold: i, me: { x: 0, y: 0 } }); sound.play('hurt'); at(sound, 'play', { sim }); }
     assert.equal(sound.now.playing, 0, breaks); assert.equal(f.log.length, 0); assert.equal(sound.now.tune, '');
     assert.equal(f.ctx.state, 'suspended', 'it is off'); sound.wake(); assert.equal(f.ctx.state, 'suspended', 'and stays off');
+    if (prefs.fx) { const one = setUp({ fx: true, music: false }, { breaks }); one.sound.wake(); one.sound.cave({ ev: [{ k: 'swing', x: 0, y: 0 }], gold: 0, me: { x: 0, y: 0 } }); assert.equal(one.sound.now.playing, 0); assert.equal(one.f.ctx.state, 'suspended', 'the cave can be the first to find out'); }
     const was = sound.prefs.music; sound.toggle('music'); assert.equal(sound.prefs.music, !was); assert.equal(kept.length, 1);
   }
 });

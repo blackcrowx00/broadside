@@ -9,7 +9,8 @@ export const captain = {
   costBase: 230,   // level 3
   costStep: 30,    // each level after that costs this much more
   // CPT-3, CPT-4: level 1 up. `hull` is a ship that opens, `yard` Shipyard upgrades, `looks` prizes for the
-  // ship's looks (CPT-9, names in web/data/badges.js), `feature` a part of the game (or a list); `soon` marks what isn't built yet (CPT-5).
+  // ship's looks (CPT-9, names in web/data/badges.js), `feature` a part of the game (or a list); `soon` marks what isn't built yet (CPT-5),
+  // `rankOnly` a level with no prize but its rank.
   levels: [
     { rank: 'Castaway', opens: 'Junkyard Raft', hull: 'junkyardRaft' },
     { rank: 'Deckhand', opens: 'Sloop', hull: 'sloop' },
@@ -30,6 +31,6 @@ export const captain = {
     { rank: 'Admiral', opens: "An admiral's flag", looks: ['flag:admiral'] },
     { rank: 'Admiral of the Fleet', opens: 'Flying Dutchman', hull: 'flyingDutchman' },
     { rank: 'Pirate Lord', opens: 'Golden sails', looks: ['pattern:gold'] },
-    { rank: 'Pirate Legend', opens: 'The top rank of all' },
+    { rank: 'Pirate Legend', opens: 'The top rank of all', rankOnly: true },
   ],
 };

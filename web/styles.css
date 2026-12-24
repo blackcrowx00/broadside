@@ -305,6 +305,19 @@ canvas[hidden] { display: none !important; }
 #overdmg th:first-child, #overdmg td:first-child { text-align: left; }
 #overdmg th { font-size: 11px; opacity: .8; font-weight: 700; }
 #overdmg tbody tr:nth-child(odd) { background: rgba(255, 243, 216, .07); }
+@media (max-height: 340px) { /* a level gained, a badge and a full ship must all fit with the buttons */
+  #over { gap: 4px; padding-top: max(5px, var(--safe-t)); padding-bottom: max(5px, var(--safe-b)); }
+  #over h2, #over.win h2 { font-size: 20px; }
+  #overicon { max-height: 28px; width: auto !important; object-fit: contain; }
+  #over .results { gap: 8px; }
+  #over .sum { gap: 2px; padding: 5px 8px; }
+  #over .sum p { font-size: 12px; line-height: 1.25; }
+  #overdmg { font-size: 12px; }
+  #overdmg th, #overdmg td { padding: 1px 6px; }
+  #overdmg.many { font-size: 11px; line-height: 1.15; }
+  #overdmg.many .icon { width: 13px !important; height: 13px !important; }
+  #overdmg.many th, #overdmg.many td { padding: 0 6px; }
+}
 
 /* Pause. */
 #pause h2 { font-size: 30px; }

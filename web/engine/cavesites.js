@@ -37,17 +37,17 @@ export const SITES = {
   },
   // Two galleries and a shaft between them, with rails all the way, and rooms on both sides.
   mine(C, r, w, h) {
-    const { g, open } = rock(w, h), flip = rand(r) < 0.5, y1 = between(r, 4, 6), y2 = h - between(r, 5, 7), xm = between(r, Math.round(w * 0.4), Math.round(w * 0.6)), a = flip ? y2 : y1, b = flip ? y1 : y2, rails = [];
+    const { g, open } = rock(w, h), flip = rand(r) < 0.5, y1 = between(r, 4, 6), y2 = h - between(r, 5, 7), xm = between(r, Math.round(w * 0.4), Math.round(w * 0.6)), a = flip ? y2 : y1, b = flip ? y1 : y2, rails = [], rooms = [];
     open(2, a - 1, xm - 1 + 2, 3); open(xm - 1, Math.min(a, b) - 1, 3, Math.abs(a - b) + 3); open(xm - 1, b - 1, w - 2 - xm, 3);
     for (let x = 3; x <= xm; x++) rails.push(a * w + x);
     for (let y = a; y !== b;) { y += Math.sign(b - a); rails.push(y * w + xm); }
     for (let x = xm + 1; x <= w - 5; x++) rails.push(b * w + x);
     for (const [x0, x1, y] of [[2, xm - 3, a], [xm + 4, w - 3, b]]) { // a big room on the far side of each gallery
       const down = y < h / 2, y0 = down ? y + 3 : 2, y9 = down ? h - 2 : y - 3; if (x1 - x0 < 3 || y9 - y0 < 1) continue;
-      open(x0, y0, x1 - x0 + 1, y9 - y0 + 1); const x = between(r, x0, x1 - 2); open(x, Math.min(y, y0), 2, Math.abs(y - (down ? y0 : y9)) + 1);
+      open(x0, y0, x1 - x0 + 1, y9 - y0 + 1); rooms.push(((y0 + y9) >> 1) * w + ((x0 + x1) >> 1)); const x = between(r, x0, x1 - 2); open(x, down ? y : y9, 2, Math.abs(y - (down ? y0 : y9)) + 1); // from the room to the gallery
     }
     const ends = [rails[0], rails[rails.length - 1]].flatMap(t => ring(t, w)); // room to get in and out
-    return { block: g, keep: [...rails, ...ends], rails };
+    return { block: g, keep: [...rails, ...ends], rails, rooms };
   },
 };
 // The digger's last touch: the lake fills up, and its island comes out of the water.

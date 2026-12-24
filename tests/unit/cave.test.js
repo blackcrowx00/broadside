@@ -890,6 +890,35 @@ test('CAVE-42 the mine: rails without a gap, the cart rides end to end and back,
   }
 });
 
+test('CAVE-41 what crosses the lake: shots, bats and ghosts; the parrot leaves the island alone; and the way down is never out there', () => {
+  let far = 0;
+  for (const s of sites('lake', 8)) {
+    const w = s.map.w, B = s.map.block, isle = new Set(s.raft.isle), mid = s.raft.isle[s.raft.isle.length >> 1], row = Math.floor(mid / w) * w, wet = k => B[k] === WATER;
+    // A row through the lake's middle: the last tile of land before the water, and the island beyond it.
+    let shore = mid; while (B[shore] !== WATER) shore--; while (B[shore] === WATER) shore--; if (B[shore] !== 0) continue; far++; assert.ok(!isle.has(shore));
+    const [sx, sy] = middle(s.map, shore), [ix] = middle(s.map, mid);
+    // A shot goes all the way over; a bat flies to you; a crab has to stay on its side.
+    stand(s, shore); const target = foe(s, 'golem', ix, sy, { hp: 9999, awake: false, ready: 1e9 }); s.balls = [{ mine: true, x: sx, y: sy, vx: 4, vy: 0, left: Math.ceil((ix - sx) / 4) + 4, r: 3, damage: 7, blast: 0, hits: [] }]; go(s, Math.ceil((ix - sx) / 4) + 3); assert.equal(target.hp, 9992, 'the shot arrives'); s.foes = []; s.balls = [];
+    s.god = true; stand(s, shore); const bat = foe(s, 'bat', ix, sy, { hp: 9999 }), crab = foe(s, 'caveCrab', ix, sy, { hp: 9999 }); let over = false; for (let i = 0; i < HZ * 12; i++) { go(s, 1); if (wet(tileAt(s.map, bat.x, bat.y))) over = true; assert.ok(!wet(tileAt(s.map, crab.x, crab.y))); } assert.ok(over, 'the bat flies over'); s.foes = []; s.balls = [];
+    // The parrot, with a prize in its range and out of yours.
+    { const o = s.drops.find(o => o.isle && o.kind === 'gem'), was = [o.x, o.y], other = { kind: 'gem', x: o.x, y: o.y, n: 1, at: -999 }; s.drops = [o]; [s.me.x, s.me.y] = [o.x - 60, o.y]; s.bird.ready = 0; s.bird.drop = null; s.me.swingAt = 1e9; const at = [s.me.x, s.me.y]; go(s, HZ * 5); assert.deepEqual([o.x, o.y], was, 'it leaves the island alone'); s.drops = [other]; [s.me.x, s.me.y] = at; s.bird.ready = 0; go(s, HZ * 5); assert.ok(!s.drops.includes(other), 'though it could fetch it'); s.bird.ready = 1e9; }
+    // The last foe beaten: over the island, over deep water with you on the raft beside it, and with you on the island.
+    const deep = [...B.keys()].find(k => wet(k) && [k - 1, k + 1, k - w, k + w].every(wet));
+    for (const [you, foeAt, aboard] of [[shore, mid, ''], [deep, deep, 'raft'], [mid, mid, ''], [mid, deep, '']]) { s.way = null; s.tried = 99; s.foes = []; s.drops = []; stand(s, you); s.aboard = aboard; if (aboard) [s.raft.x, s.raft.y] = [s.me.x, s.me.y]; const [x, y] = middle(s.map, foeAt); foe(s, 'bat', x, y, { hp: 1 }); s.lit = [{ x, y, left: 1, blast: 9, damage: 99 }]; go(s, 1); assert.ok(s.way, 'the way down opens'); assert.ok(!isle.has(s.way.t) && walkable(s)[s.way.t] >= 0, 'where you can walk to it'); }
+  }
+  assert.ok(far >= 5, `${far} lakes tried`);
+});
+
+test('CAVE-42 the mine has its rooms and its rails in the open; and in the cart neither a shot, a foe nor a monkey touches you', () => {
+  let n = 0, two = 0; const dug = (seed, level) => { const L = makeLevel(DATA, seed, level); if (L.site !== 'mine') return; n++; const d = steps(L.map, L.up, t => [0, THING, STONE].includes(L.map.block[t])); assert.ok(L.plan.rails.every(t => L.map.block[t] === 0 && d[t] >= 0), `seed ${seed} level ${level}: rails`); assert.ok(L.plan.rooms.every(t => d[t] >= 0), `seed ${seed} level ${level}: rooms`); if (L.plan.rooms.length === 2) two++; };
+  dug(162, 29); for (let seed = 1; seed <= 120; seed++) for (let level = 2; level <= 30; level++) if (!bossAt(C, level) && siteOn(C, seed, level, l => specialOf(C, seed, l)) === 'mine') dug(seed, level); assert.ok(n > 80 && two > n * 0.9, `${two} of ${n} with both rooms`);
+  for (const how of ['shot', 'foe', 'monkey']) for (const aboard of [true, false]) {
+    const [s] = sites('mine', 1), hp = s.me.hp; s.god = false; s.me.hurtAt = -999; s.gold = 100; s.drops = []; stand(s, s.cart.rails[0]); if (aboard) assert.ok(caveCommand(s, 'cart')); let f = null; if (how !== 'shot') f = foe(s, how === 'foe' ? 'caveCrab' : 'monkey', s.me.x, s.me.y, { hp: 1e6 });
+    for (let i = 0; i < 20; i++) { if (f) [f.x, f.y] = [s.me.x, s.me.y]; else s.balls = [{ mine: false, x: s.me.x, y: s.me.y, vx: 0, vy: 0, left: 9, r: 4, damage: 9, hits: [] }]; go(s, 1); }
+    const safe = s.me.hp === hp && s.gold === 100; assert.equal(safe, aboard, `${how}, ${aboard ? 'aboard' : 'on foot'}`);
+  }
+});
+
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
 const held = st => JSON.parse(st.getItem(DATA.save.key));
 

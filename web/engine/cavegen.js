@@ -174,9 +174,10 @@ export function makeLevel(data, seed, level) {
   const C = data.cave, r = makeRng(streamSeed(seed, `cave map ${level}`)), boss = bossAt(C, level), lair = !!boss, last = boss === C.boss, hall = last ? C.lair : C.den, is = { ...levelNumbers(C, level), ...(lair && hall) }, site = lair ? '' : siteOn(C, seed, level, l => specialOf(C, seed, l)), layout = lair ? 'lair' : site || layoutOf(C, seed, level), special = specialOf(C, seed, level), P = C.special[special] || C.sites.kinds[site], more = Math.floor(C.size.each * (Math.min(level, C.deep.growsTo) - 1));
   const den = lair && !last, w = den ? between(r, ...C.den.w) : between(r, ...C.size.w) + more, h = den ? between(r, ...C.den.h) : between(r, ...C.size.h) + Math.floor(more / 2);
   let dug;
+  const good = o => o.floor >= w * h * C.minFloorPct / 100 && !(o.plan && o.plan.rails && o.plan.rails.some(t => o.block[t] !== 0)); // CAVE-42: never a mine with its rails in the rock
   // Nearly always right the first time; an open hall if 40 tries were all too small.
-  for (let i = 0; i < 40; i++) { dug = dig(C, r, w, h, layout); if (dug.floor >= w * h * C.minFloorPct / 100) break; }
-  if (dug.floor < w * h * C.minFloorPct / 100) dug = { block: Uint8Array.from({ length: w * h }, (_, t) => (t % w < 1 || t % w >= w - 1 || t < 2 * w || t >= (h - 1) * w ? WALL : 0)) };
+  for (let i = 0; i < 40; i++) { dug = dig(C, r, w, h, layout); if (good(dug)) break; }
+  if (!good(dug)) dug = { block: Uint8Array.from({ length: w * h }, (_, t) => (t % w < 1 || t % w >= w - 1 || t < 2 * w || t >= (h - 1) * w ? WALL : 0)) };
   const map = { w, h, px: data.foot.tilePx, block: dug.block };
   const floor = [...map.block.keys()].filter(t => !map.block[t]);
   // The ladder stands against a wall, with room to step off it.

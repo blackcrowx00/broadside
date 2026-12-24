@@ -568,7 +568,7 @@ function run(s, f, F) {
 }
 function steal(s, f) {
   const T = s.data.cave.thief, n = Math.min(Math.ceil(s.gold * T.takesPct / 100), T.most * s.is.goldEach);
-  if (f.runs) return;
+  if (f.runs || s.aboard === 'cart') return; // CAVE-42: nobody robs you in the cart
   s.gold -= n; f.loot = n; f.runs = ticks(s, T.runSec);
   say(s, 'stole', f.x, f.y, { n });
 }

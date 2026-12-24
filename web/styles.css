@@ -481,6 +481,7 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #cavetriprow .small { max-width: 220px; text-align: left; font-size: 12px; }
 .screen #cavefrom { flex-wrap: nowrap; gap: 6px; max-width: 100%; }
 .screen #cavefrom button { min-height: 44px; min-width: 0; flex: 0 1 104px; padding: 4px 6px; font-size: 14px; white-space: nowrap; }
+.screen #cavefrom [data-from="day"] { flex: 0 0 auto; padding: 4px 10px; }
 #cavefrom button[aria-pressed="true"] { background: var(--gold); }
 .screen button.cavegun { width: 190px; min-height: 96px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .cavegun span { font-size: 13px; font-weight: 600; line-height: 1.25; }

@@ -103,7 +103,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavestop'); await page.waitForSelector('#isleback:not([hidden])');
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); s.cave.best = 13; localStorage.setItem('broadside.save', JSON.stringify(s)); });
     await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await toCave();
-    ok(await page.locator('#cavefrom button').count() === 3, 'three places to start from');
+    ok(await page.locator('#cavefrom button').count() === 4, 'three places to start from, and today\'s cave');
     await page.tap('[data-from="11"]'); await page.tap('[data-gun="keg"]'); await page.waitForSelector('#cavefire:not([hidden])');
     { const k = await kept(); ok(await page.evaluate(() => window.__game.cave.level === 11 && window.__game.cave.sword === 1) && k.doubloons === 14 && k.cave.trip.level === 11, `a new trip from level 11; half the old one's gold is banked (${k.doubloons})`); }
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');

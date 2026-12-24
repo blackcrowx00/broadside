@@ -848,6 +848,8 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-31** A trader (`cave.spots.trader`) sits in about 2 places in 3, on one level of it, never level 1 nor a boss's. "Trade" shows three different wares (`cave.wares`) for the gold of this trip: a bomb, bread for the bag, powder that fills your gun, a whetstone that sharpens your weapon once, or a piece of gear. Prices are times a coin's gold on that level. You can't buy what you have no room for. The game waits while you choose.
 - **CAVE-32** An old shrine (`cave.spots.shrine`) stands in a little over half the places, only on an ordinary level. It offers one deal (`cave.deals`), to take or leave, for this level only. The Greedy Idol doubles the gold, but foes and spikes hurt half as much again. The Silent Idol makes your blade hit half as hard again, but your gun won't fire. The Hungry Idol shows the way down at once, for a quarter of the health you have.
 - **CAVE-33** From level 3 about 1 level in 8 has a chest that bites (`cave.mimic`), never an infested one, a treasure room or a boss's. It looks like any chest, but its eyes peep out every few seconds. Your sword and gun don't aim at it until it wakes, a step away from you, and it can't hurt you for its first 0.6 seconds. A bomb wakes it from afar. Beaten, it nearly always drops a gem. The way down never waits for one you haven't found.
+- **CAVE-34** From level 2 about 1 level in 7 has a monkey (`cave.thief`), never an infested one, a treasure room or a boss's. It never hurts you. If it gets to you it takes 25% of your gold, at most 15 times a coin's gold on that level, and runs for the far side. You are a little faster than it is. Beat it within 11 seconds and it drops double what it took; after that it is gone with it.
+- **CAVE-35** Your parrot comes along (`cave.parrot`). It fetches what lies within 120 pixels of you, one thing at a time, over walls and rocks too, but only what you can use now. It lets a thing lie for a moment first. Its light lets you see 20 pixels further on a dark level. Nothing can hurt it.
 
 ## The start island (0.7.1)
 
@@ -1611,7 +1613,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.foeCount.first`, `cave.foeCount.each` | 7, 0.55 | `web/data/cave.js` |
 | `cave.layouts` | ["cavern", "rooms", "tunnels", "pillars", "ring", "cells", "river", "cross"] | `web/data/cave.js` |
 | `cave.bands` | names, looks and foes in percent: as in the file | `web/data/cave.js` |
-| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.12, 1, 0.11 | `web/data/cave.js` |
+| `cave.foeHp.first`, `cave.foeHp.each`, `cave.foeHurt.first`, `cave.foeHurt.each` | 1, 0.12, 1, 0.13 | `web/data/cave.js` |
 | `cave.wallPct`, `cave.smoothTimes`, `cave.minFloorPct` | 43, 4, 32 (how the rooms are dug) | `web/data/cave.js` |
 | `cave.way.least`, `cave.way.pct`, `cave.way.pctEach`, `cave.way.holePct`, `cave.way.fallDamage` | 5, 5, 4, 20, 5 | `web/data/cave.js` |
 | `cave.way.holeFalls` | [2, 3] | `web/data/cave.js` |
@@ -1654,6 +1656,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `cave.wares.bomb.weight`, `cave.wares.food.weight`, `cave.wares.powder.weight`, `cave.wares.whetstone.weight`, `cave.wares.gear.weight` | 20, 25, 15, 20, 20 | `web/data/cave.js` |
 | `cave.deals.greed.goldTimes`, `cave.deals.greed.hurtTimes`, `cave.deals.fury.bladeTimes`, `cave.deals.path.costPct` | 2, 1.5, 1.5, 25 | `web/data/cave.js` |
 | `cave.mimic.from`, `cave.mimic.pct`, `cave.mimic.wakePx` | 3, 20, 17 | `web/data/cave.js` |
+| `cave.thief.from`, `cave.thief.pct`, `cave.thief.takesPct`, `cave.thief.most`, `cave.thief.runSec`, `cave.thief.runPxPerSec`, `cave.thief.backTimes`, `cave.thief.coins` | 2, 22, 25, 15, 11, 63, 2, 4 | `web/data/cave.js` |
+| `cave.foes.monkey.hp`, `cave.foes.monkey.touch`, `cave.foes.monkey.speedPxPerSec`, `cave.foes.monkey.goSec`, `cave.foes.monkey.restSec` | 26, 0, 108, 1, 0 | `web/data/cave.js` |
+| `cave.parrot.rangePx`, `cave.parrot.speedPxPerSec`, `cave.parrot.waitSec`, `cave.parrot.restSec`, `cave.parrot.seeMorePx` | 120, 135, 0.7, 0.9, 20 | `web/data/cave.js` |
 | `cave.foes.mimic.hp`, `cave.foes.mimic.touch`, `cave.foes.mimic.speedPxPerSec`, `cave.foes.mimic.goSec`, `cave.foes.mimic.restSec`, `cave.foes.mimic.strike.rangePx`, `cave.foes.mimic.strike.warnSec`, `cave.foes.mimic.strike.speedPxPerSec`, `cave.foes.mimic.strike.sec`, `cave.foes.mimic.strike.everySec` | 40, 9, 46, 0.5, 0.6, 50, 0.5, 165, 0.32, 1.9 | `web/data/cave.js` |
 | `cave.foes.pincers.hp`, `cave.foes.pincers.touch`, `cave.foes.pincers.speedPxPerSec`, `cave.foes.pincers.goSec`, `cave.foes.pincers.angryPct`, `cave.foes.pincers.angryGoSec`, `cave.foes.pincers.gunPct`, `cave.foes.pincers.feeds`, `cave.foes.pincers.goldTimes`, `cave.foes.pincers.goldDrops` | 140, 4, 36, 1.2, 40, 0.8, 60, 2, 2, 6 | `web/data/cave.js` |
 | `cave.foes.pincers.charge.warnSec`, `cave.foes.pincers.charge.speedPxPerSec`, `cave.foes.pincers.charge.sec`, `cave.foes.pincers.charge.dazedSec`, `cave.foes.pincers.charge.damage` | 0.85, 170, 0.7, 1.6, 6 | `web/data/cave.js` |

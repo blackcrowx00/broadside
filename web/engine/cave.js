@@ -44,8 +44,10 @@ function arrive(s, level) {
   s.haze = { ...L.map, block: L.map.block.map((_, t) => (t % L.map.w === 0 || t % L.map.w === L.map.w - 1 || t < 2 * L.map.w || t >= L.map.w * (L.map.h - 1) ? WALL : 0)) };
   for (const f of L.foes) addFoe(s, f.kind, f.x, f.y);
   setSpot(s, L.spot); if (L.mimic) addFoe(s, 'mimic', L.mimic.x, L.mimic.y); // CAVE-31 to CAVE-33
+  if (L.thief) addFoe(s, 'monkey', L.thief.x, L.thief.y); // CAVE-34
   [s.me.x, s.me.y] = middle(s.map, L.map.block[L.up + L.map.w] === 0 ? L.up + L.map.w : L.up);
   s.me.face = Math.PI / 2;
+  s.bird = { x: s.me.x - 10, y: s.me.y, face: 1, ready: 0, drop: null }; // CAVE-35
   s.me.hurtAt = s.tick; // a moment to look round
   if (s.arm0 && s.arm0.kind === s.arm) s.arm0.kind = 'sword'; // CAVE-24: never the one you hold
   s.deepest = Math.max(s.deepest, level);
@@ -173,6 +175,7 @@ export function caveStep(s, input) {
   spikes(s);
   spread(s);
   touch(s);
+  birdStep(s);
   pickUp(s);
   if (s.me.hp <= 0) { s.me.hp = 0; say(s, 'dead', s.me.x, s.me.y); over(s, 'dead'); }
   return s;
@@ -317,6 +320,7 @@ function hurtFoe(s, f, damage, angle, push) {
     lookForWay(s, tileAt(s.map, x, y), true);
     return;
   }
+  if (f.loot) for (let i = 0; i < C.thief.coins; i++) { const o = { x, y, r: 3 }; moveBody(s.map, o, (i - 1.5) * 7, i % 2 * 6); s.drops.push({ kind: 'gold', x: o.x, y: o.y, n: Math.ceil(f.loot * C.thief.backTimes / C.thief.coins), at: s.tick }); } // CAVE-34
   if (f.kind === 'slimelet' && ((s.things.length && s.special !== 'infested') || s.foes.some(o => !hidden(s, o)))) return; // the slime already had its drop and its look; but the last one always finds the way (CAVE-6)
   if (f.kind !== 'slimelet') drop(s, C.drops[f.kind] ? f.kind : 'foe', x, y);
   lookForWay(s, tileAt(s.map, x, y));
@@ -402,6 +406,7 @@ function moveFoe(s, f) {
   if (hidden(s, f)) { if (d > s.data.cave.mimic.wakePx) return; f.awake = true; f.phase = 'rest'; f.left = ticks(s, F.restSec); f.calm = f.ready = s.tick + ticks(s, F.restSec); say(s, 'bites', f.x, f.y); return; }
   if (!f.awake) { if (away >= 0 && away <= s.data.cave.wakeTiles) { f.awake = true; say(s, F.boss ? 'boss' : 'wake', f.x, f.y); } else return; }
   if (F.boss) { moveBoss(s, f, F, d); return; }
+  if (f.runs) { run(s, f, F); return; }
   f.left--;
   if (f.phase === 'warn') {
     if (f.left > 0) return;
@@ -494,6 +499,44 @@ function moveBoss(s, f, F, d) {
   say(s, 'warn', f.x, f.y, { kind: f.kind });
 }
 
+// CAVE-34: it runs for the far side of the level, away from you, and is gone with the gold in the end.
+function run(s, f, F) {
+  const T = s.data.cave.thief;
+  if (--f.runs <= 0) {
+    s.foes = s.foes.filter(o => o !== f);
+    say(s, 'gone', f.x, f.y, { n: f.loot }); lookForWay(s, tileAt(s.map, f.x, f.y));
+    return;
+  }
+  if (!f.path || f.runs % 30 === 0) {
+    const mine = steps(s.map, tileAt(s.map, f.x, f.y)); let to = -1, best = -Infinity;
+    for (let t = 0; t < mine.length; t++) if (mine[t] >= 0 && s.field[t] > mine[t]) { const v = s.field[t] - mine[t] / 3; if (v > best) { best = v; to = t; } } // somewhere it gets to before you do
+    f.path = to >= 0 ? steps(s.map, to) : null;
+  }
+  const d = Math.hypot(f.x - s.me.x, f.y - s.me.y) || 1, [dx, dy] = f.path ? downhill(s.map, f.path, f.x, f.y) : [(f.x - s.me.x) / d, (f.y - s.me.y) / d];
+  if (Math.abs(dx) > 0.2) f.face = dx < 0 ? -1 : 1;
+  moveBody(s.map, f, dx * T.runPxPerSec / s.hz, dy * T.runPxPerSec / s.hz, true);
+}
+function steal(s, f) {
+  const T = s.data.cave.thief, n = Math.min(Math.ceil(s.gold * T.takesPct / 100), T.most * s.is.goldEach);
+  if (f.runs) return;
+  s.gold -= n; f.loot = n; f.runs = ticks(s, T.runSec);
+  say(s, 'stole', f.x, f.y, { n });
+}
+// CAVE-35: the parrot brings you one thing at a time from the floor, if you can use it. Walls don't stop it.
+function birdStep(s) {
+  const P = s.data.cave.parrot, b = s.bird, m = s.me;
+  if (b.drop && !s.drops.includes(b.drop)) b.drop = null;
+  if (!b.drop && s.tick >= b.ready) {
+    let near = P.rangePx;
+    for (const o of s.drops) { const d = Math.hypot(o.x - m.x, o.y - m.y); if (d > s.data.cave.pickupPx && d < near && s.tick - o.at >= ticks(s, P.waitSec) && wants(s, o)) { near = d; b.drop = o; } }
+    b.has = false;
+  }
+  const o = b.drop, [x, y] = o && !b.has ? [o.x, o.y] : [m.x - (o ? 0 : 11 * (Math.cos(m.face) < 0 ? -1 : 1)), m.y - (o ? 0 : 2)], dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), v = P.speedPxPerSec / s.hz * (o ? 1 : Math.min(1, d / 24));
+  if (Math.abs(dx) > 2) b.face = dx < 0 ? -1 : 1;
+  if (d > v) { b.x += dx / d * v; b.y += dy / d * v; } else { b.x = x; b.y = y; if (o && !b.has) b.has = true; }
+  if (o && b.has) { o.x = b.x; o.y = b.y; if (Math.hypot(b.x - m.x, b.y - m.y) <= s.data.cave.pickupPx) { b.drop = null; b.has = false; b.ready = s.tick + ticks(s, P.restSec); } }
+}
+
 // Foes don't stand inside each other.
 function spread(s) {
   for (let i = 0; i < s.foes.length; i++) for (let j = i + 1; j < s.foes.length; j++) {
@@ -509,16 +552,19 @@ function burn(s) {
   s.flames = s.flames.filter(o => o.left > 0);
 }
 function touch(s) {
-  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r && !(s.tick < f.calm)) hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
+  for (const f of s.foes) if (Math.hypot(f.x - s.me.x, f.y - s.me.y) <= f.r + s.me.r && !(s.tick < f.calm)) if (s.data.cave.foes[f.kind].steals) steal(s, f); else hurtMe(s, Math.round((f.phase === 'charge' ? s.data.cave.foes[f.kind].charge.damage : s.data.cave.foes[f.kind].touch) * s.is.foeHurt));
 }
 
+// Is it any use to you now? If not, it waits on the floor (CAVE-10).
+const goesInBag = (s, o) => s.me.hp >= s.me.maxHp && s.data.cave.food.kinds.includes(o.kind) && s.food < s.data.cave.food.most; // CAVE-29
+const wants = (s, o) => !((s.data.cave.heals[o.kind] && s.me.hp >= s.me.maxHp && !goesInBag(s, o)) || (o.kind === 'powder' && s.shots >= shotsMost(s)) || (o.kind === 'bomb' && s.bombs >= s.data.cave.bombs.most));
 function pickUp(s) {
   const C = s.data.cave, m = s.me;
   for (const o of s.drops) {
     const d = Math.hypot(m.x - o.x, m.y - o.y);
     if (s.tick - o.at < ticks(s, 0.25) || d > C.pickupPx) continue;
-    const bag = m.hp >= m.maxHp && C.food.kinds.includes(o.kind) && s.food < C.food.most; // CAVE-29
-    if ((C.heals[o.kind] && m.hp >= m.maxHp && !bag) || (o.kind === 'powder' && s.shots >= shotsMost(s)) || (o.kind === 'bomb' && s.bombs >= C.bombs.most)) continue; // it waits for you
+    const bag = goesInBag(s, o);
+    if (!wants(s, o)) continue;
     if (d > 6) { o.x += (m.x - o.x) / d * 2.4; o.y += (m.y - o.y) / d * 2.4; continue; }
     o.got = true;
     const was = sharpOf(s);

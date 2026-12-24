@@ -354,6 +354,7 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ['trader', one(28, 28, [14, 24], FT.trader(), 2), 'The trader and the rug, 28 x 28 (CAVE-31).'],
   ['shrine', one(22, 28, [11, 25], FT.shrine()), 'An old idol, 22 x 28: eyes out, eyes lit (CAVE-32).'],
   ['mimic', one(16, 20, [8, 15], FT.mimic(), 8), 'A chest that bites: shut, peeping, open, biting (CAVE-33).'],
+  ['monkey', one(22, 18, [11, 15], FT.monkey(), 10), 'A monkey: sitting, running, running with your gold (CAVE-34).'],
   ['caveChest', one(16, 14, [8, 9], FT.caveChest()), 'A chest, shut and open.'],
   ['coins', one(9, 8, [4, 5], FT.coins()), 'Gold on the floor.'],
   ['meat', one(11, 9, [5, 5], FT.meat()), 'Snake meat on a bone: health.'],

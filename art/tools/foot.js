@@ -402,6 +402,15 @@ export const mimic = () => { // shut like any chest, peeping, then with its mout
   const tall = c => { const g = grid(16, 20); paste(g, c, 0, 4); return g; };
   const step = gape(false), hop = grid(16, 20); paste(hop, step, 0, 0); return [tall(shut), tall(peep), step, gape(true)].map(g => rows(outline(g)));
 };
+// CAVE-34: a monkey: sitting, running, and running with a bag of gold on its back.
+export const monkey = () => [0, 1, 2, 3, 4].map(f => {
+  const g = grid(22, 18), run = f > 0, b = f % 2;
+  if (run) { paste(g, G(b ? 'w......\n.w.....\n.w.....\n..ww...' : '.ww....\nw......\nw......\n.www...'), 0, b ? 5 : 6); paste(g, shade(ellipse(mask(22, 18), 9.5, 10.5, 5, 3.6), ['w', 'W', 'h'], { rim: 1, base: 1 })); paste(g, G(b ? 'ww....ww\nw......w' : '.ww..ww.\n..w.w...'), 6, 13); }
+  else { paste(g, shade(ellipse(mask(22, 18), 10, 11.5, 4.4, 4.6), ['w', 'W', 'h'], { rim: 1, base: 1 })); paste(g, G('w..\nw..\nw..\n.ww'), 3, 10); paste(g, G('ww..ww'), 7, 15); }
+  paste(g, G('..wwww..\nKwWWWWwK\nkWKKKKWk\n.KOKKOK.\n.KOKKOK.\n..KkkK..'), run ? 12 : 7, run ? 4 : 2);
+  if (f > 2) paste(g, G('..y..\n.yYy.\nyYYYy\nyYuYy\n.yyy.'), 5, b ? 3 : 4);
+  return rows(outline(g));
+});
 // The swords in the pirate's hand (CAVE-15), 41 x 41 with the hand in the middle: 8 ways, from right, clockwise.
 // Drawn once pointing right and once down to the right; the rest are quarter turns of those.
 const SWORDS = {

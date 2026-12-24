@@ -9,6 +9,11 @@ export function pixelScale(cssW, cssH, dpr, refW, refH) {
   return { scale, devW, devH, bufW: Math.ceil(devW / scale), bufH: Math.ceil(devH / scale) };
 }
 
+// FULL-5: what a view was last sized for: a phone can report a wrong size while the game opens and say nothing
+// when it changes, and the sea, the caves and the island share one canvas. True when the view must be sized again.
+export const screenOf = (canvas, w = globalThis) => ({ w: canvas.clientWidth || w.innerWidth, h: canvas.clientHeight || w.innerHeight, dpr: w.devicePixelRatio || 1 });
+export const misfits = (canvas, was, now) => was.w !== now.w || was.h !== now.h || was.dpr !== now.dpr || canvas.width !== was.devW || canvas.height !== was.devH;
+
 // The nearest of `dirs` sprite directions for an angle (radians, screen y
 // down), counted clockwise from east as in art/README.md.
 export function dirIndex(angle, dirs) {

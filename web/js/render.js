@@ -9,7 +9,7 @@ import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedS
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
-import { pixelScale, dirIndex } from './view.js';
+import { pixelScale, dirIndex, screenOf, misfits } from './view.js';
 import { buoyArrow } from './hud.js';
 import { bountyIndex } from '../engine/bounty.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
@@ -125,7 +125,7 @@ export function createRenderer(canvas, data) {
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
 
-  let scale = 1, bufW = 0, bufH = 0, time = 0, shake = 0;
+  let scale = 1, bufW = 0, bufH = 0, time = 0, shake = 0, fitted = null; // fitted: the size it was last made for (FULL-5)
   const fx = { n: 0, kind: new Uint8Array(FX_MAX), x: new Float32Array(FX_MAX), y: new Float32Array(FX_MAX), v: new Float32Array(FX_MAX), age: new Float32Array(FX_MAX) };
   let fxNext = 0, lastShipX = 0;
   const wake = createWake(); // ANIM-1
@@ -139,9 +139,8 @@ export function createRenderer(canvas, data) {
   }
 
   function resize() {
-    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
-    dpr = devicePixelRatio || 1;
-    const v = pixelScale(w, h, dpr, data.view.refW, data.view.refH);
+    const at = screenOf(canvas), v = pixelScale(at.w, at.h, at.dpr, data.view.refW, data.view.refH);
+    dpr = at.dpr; fitted = { ...at, devW: v.devW, devH: v.devH };
     scale = v.scale; bufW = v.bufW; bufH = v.bufH;
     readSafe();
     canvas.width = v.devW; canvas.height = v.devH;
@@ -208,6 +207,7 @@ export function createRenderer(canvas, data) {
   // In the moment after a run ends (ANIM-6) the ship goes down, or the beaten fort does.
   // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
   function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
+    if (misfits(canvas, fitted, screenOf(canvas))) resize(); // FULL-5
     if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); fx.n = fxNext = 0; shake = hurtFlash = endAge = 0; kickAt = pickAt = -1; } // the setting is read once a run (ANIM-8)
     dress(hull || s.hull, paint);
     const look = lookNow(s);

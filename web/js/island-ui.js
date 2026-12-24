@@ -93,7 +93,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       near = islandNear(s);
       $('isledo').hidden = !near;
       if (near && $('isledo').textContent !== label(near)) $('isledo').textContent = label(near);
-      draw(dt);
+      view.fit(); draw(dt);
       return true;
     },
   };

@@ -76,6 +76,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     await page.tap('#tidemore'); await heard(); await page.tap('#tideplace');
     ok(await heard() === '', 'placing a stake at High Tide is only a tap');
     await page.evaluate(() => { const h = window.__game.sim.tavern.high, d = [4, 8, 3]; h.deck = [...d, ...h.deck.filter(v => !d.includes(v))]; });
+    await page.setViewportSize({ width: 393, height: 852 }); await page.waitForSelector('#rotate:not([hidden])'); await page.setViewportSize({ width: 852, height: 393 }); await page.waitForSelector('#tide:not([hidden])'); // shown anew, with these cards
     await page.waitForTimeout(450);
     const first = await page.evaluate(() => window.__game.sim.tavern.high.right);
     await page.tap('#tidehigher');

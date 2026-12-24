@@ -135,7 +135,7 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.5.0 Balance pass 3 and the small-screen fixes (branch `agent/skua/balance-050`): Frigate softer, the doubloon target raised; banners sit under the ship, "Shipwright" and "Evolution!" clear a 4-digit kill count on an iPhone SE, and the Ships screen scrolls so the bottom paint row is never under the home bar. Everything up to here was approved by the owner on 2026-12-23; the list below waits for their yes.
 
 ## After 0.5.0: a planned version for every other idea
-Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). The owner gave the go-ahead for 0.5.1 to 0.6.5, then for 0.7.0 and 0.7.1, for the cave to 25 levels (0.7.2), and then for 0.7.3 to 0.8.0, on 2026-12-23. From 0.9.0 on it is a plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
+Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). The owner gave the go-ahead for 0.5.1 to 0.6.5, then for 0.7.0 and 0.7.1, for the cave to 25 levels (0.7.2), and then for 0.7.3 to 0.8.0, on 2026-12-23. From 0.8.2 on it is a plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
 
 | Version | What | Waits on |
 |---|---|---|
@@ -158,6 +158,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.7.5 | done: Cinderbones, a boss on level 25 guarding the treasure | 0.7.4 |
 | 0.8.0 | done: the caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
 | 0.8.1 | done: a Full screen button, a Home Screen icon, and a code to move progress to the Home Screen game | |
+| 0.8.2 | Cave extras: other weapon types, traps and secret rooms, ore and gems, bombs, carrying food | the owner's go-ahead |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |
 | 0.9.2 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |

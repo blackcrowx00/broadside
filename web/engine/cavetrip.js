@@ -17,22 +17,22 @@ export function startLevels(data, best) {
 // `day` is the day of a cave of the day (CAVE-38), or ''.
 export function tripOf(s) {
   const m = s.me;
-  return { v: s.data.cave.tripVersion, seed: s.seed, gun: s.gun, level: s.level, from: s.from, hp: m.hp, maxHp: m.maxHp, shots: s.shots, sword: s.sword, arm: s.arm, ore: s.ore, bombs: s.bombs, food: s.food, bosses: s.bosses, gear: { ...s.gear }, gold: s.gold, smashed: s.smashed, beaten: s.beaten, deepest: s.deepest, tick: s.tick, treasure: s.treasure, bossBeaten: s.bossBeaten, day: s.day, loot: s.loot.s, ...s.before };
+  return { v: s.data.cave.tripVersion, seed: s.seed, gun: s.gun, level: s.level, from: s.from, hp: m.hp, maxHp: m.maxHp, shots: s.shots, sword: s.sword, arm: s.arm, ore: s.ore, bombs: s.bombs, food: s.food, bosses: s.bosses, gear: { ...s.gear }, gold: s.gold, smashed: s.smashed, beaten: s.beaten, deepest: s.deepest, tick: s.tick, treasure: s.treasure, bossBeaten: s.bossBeaten, found: s.found, day: s.day, loot: s.loot.s, ...s.before };
 }
 // A kept trip that makes sense, or null: a damaged one is dropped, never half used.
 export function cleanTrip(data, t) {
   const C = data.cave;
-  if (t && typeof t === 'object' && [1, 2, 3].includes(t.v)) t = { arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, bosses: 0, ...t, treasure: false, bossBeaten: false, day: '', v: C.tripVersion }; // kept before 0.8.2, 0.8.3 or 0.8.6: the same trip, with a fresh bag
+  if (t && typeof t === 'object' && [1, 2, 3].includes(t.v)) t = { arm: 'sword', ore: 0, bombs: C.bombs.start, food: 0, bosses: 0, ...t, treasure: false, bossBeaten: false, found: false, day: '', v: C.tripVersion }; // kept before 0.8.2, 0.8.3 or 0.8.6: the same trip, with a fresh bag
   if (!t || typeof t !== 'object' || t.v !== C.tripVersion || !Object.hasOwn(C.arms, String(t.arm)) || !Object.hasOwn(C.guns, String(t.gun))) return null;
   const gear = t.gear && typeof t.gear === 'object' ? t.gear : {};
-  const ok = whole(t.level, 1, C.deep.most) && whole(t.from, 1, Math.min(t.level, C.levels)) && whole(t.deepest, t.level, C.deep.most) && typeof t.treasure === 'boolean' && typeof t.bossBeaten === 'boolean' && (t.day === '' || isDay(t.day)) && whole(t.maxHp, 1, 9999) && whole(t.hp, 1, t.maxHp) && whole(t.shots, 0, 999)
+  const ok = whole(t.level, 1, C.deep.most) && whole(t.from, 1, Math.min(t.level, C.levels)) && whole(t.deepest, t.level, C.deep.most) && typeof t.treasure === 'boolean' && typeof t.bossBeaten === 'boolean' && typeof t.found === 'boolean' && (t.day === '' || isDay(t.day)) && whole(t.maxHp, 1, 9999) && whole(t.hp, 1, t.maxHp) && whole(t.shots, 0, 999)
     && whole(t.sword, 1, C.swords.length) && whole(t.ore, 0, 1e6) && whole(t.bombs, 0, C.bombs.most) && whole(t.food, 0, C.food.most) && Object.entries(C.gear).every(([k, g]) => whole(gear[k], 0, g.most)) && ['gold', 'bosses', 'smashed', 'beaten', 'tick', 'uid'].every(k => whole(t[k], 0, 1e9)) && ['seed', 'loot', 'mind'].every(k => whole(t[k], 0, BIG - 1));
-  return ok ? { ...Object.fromEntries(['v', 'seed', 'gun', 'level', 'from', 'hp', 'maxHp', 'shots', 'sword', 'arm', 'ore', 'bombs', 'food', 'bosses', 'gold', 'smashed', 'beaten', 'deepest', 'tick', 'treasure', 'bossBeaten', 'day', 'loot', 'mind', 'uid'].map(k => [k, t[k]])), gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, gear[k]])) } : null;
+  return ok ? { ...Object.fromEntries(['v', 'seed', 'gun', 'level', 'from', 'hp', 'maxHp', 'shots', 'sword', 'arm', 'ore', 'bombs', 'food', 'bosses', 'gold', 'smashed', 'beaten', 'deepest', 'tick', 'treasure', 'bossBeaten', 'found', 'day', 'loot', 'mind', 'uid'].map(k => [k, t[k]])), gear: Object.fromEntries(Object.keys(C.gear).map(k => [k, gear[k]])) } : null;
 }
 export const resumeTrip = (data, t, relics = []) => createCave(data, { seed: t.seed, gun: t.gun, trip: t, relics });
 
 // CAVE-38: the cave of the day. A day is 'YYYY-MM-DD'; its seed is the same on every phone.
-export const isDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+export const isDay = d => typeof d === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d);
 export const daySeed = day => streamSeed(0, `cave of the day ${day}`);
 // The best trip into the latest day's cave: the deepest, then the most gold. A trip that ends late never replaces a newer day.
 export function betterDay(was, now) {

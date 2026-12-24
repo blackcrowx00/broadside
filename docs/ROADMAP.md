@@ -157,9 +157,10 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.7.4 | done: special levels (infested, dark, treasure room) and a new foe for each place | 0.7.3 |
 | 0.7.5 | done: Cinderbones, a boss on level 25 guarding the treasure | 0.7.4 |
 | 0.8.0 | done: the caves in full: what they pay is saved, checkpoints every 5 levels, saving partway, some gold kept when beaten; opened at captain level 20 | 0.7.5, captain levels |
+| 0.8.1 | done: a Full screen button, a Home Screen icon, and a code to move progress to the Home Screen game | |
 | 0.9.0 | Polish 1: sound and music | the owner's go-ahead |
 | 0.9.1 | Polish 2: animation | |
-| 0.9.2 | Polish 3: gamepad, Home Screen install and real-iPhone checks | |
+| 0.9.2 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |
 | 1.0.0 | The finished game: last balance pass and its final name | |
 | 1.1.0 | Upgrade rarity tiers and Cursed items, with their one-rule-bender limit | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
 | 1.1.1 | Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls | 1.1.0 |
@@ -170,8 +171,8 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.3.0 | Captains to choose, unlocks and keepsakes | captain levels |
 | 1.3.1 | The Storm level dial | |
 | 1.3.2 | The Captain's Log, ship mastery and leaderboards | |
-| 1.3.3 | Saving in the middle of a run, and save export | |
+| 1.3.3 | Saving in the middle of a run (save export was done in 0.8.1) | |
 | 1.3.4 | More looks: bigger sails in a run, a flag colour apart from the trim | |
 
 ## Later phases (from the Lab build plan)
-- Polish: sound, animation, gamepad, Home Screen install, real-iPhone performance checks.
+- Polish: sound, animation, gamepad, real-iPhone performance checks.

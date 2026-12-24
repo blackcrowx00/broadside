@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.8.1: full screen (2026-12-24)
+
+- **A "Full screen" button on the title.** On a computer or an Android phone it fills the screen at once. On an iPhone it shows how to add Broadside to your Home Screen, which is the only way there.
+- **A proper icon** for the Home Screen.
+- **Move progress:** the Home Screen game has a save of its own. Tap "Copy my code" in the browser, then paste it under "Move progress" in the Home Screen game.
+
 ### 0.8.0: the caves in full (2026-12-23)
 
 - **The cave opens at captain level 20.** To try it sooner, tap the version number on the title and switch on "Everything open".

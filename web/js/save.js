@@ -21,6 +21,7 @@ import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
 import { addSailed, isBadgeLook } from './badges.js';
 import { cleanCave, goldKept, doubloonsFor } from '../engine/cavetrip.js';
 import { cleanXp, topXp } from '../engine/captain.js';
+import { toCode, fromCode } from './savecode.js';
 
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const blank = data => migrateSave({}, data);
@@ -171,6 +172,24 @@ export function changeFittings(storage, data, cmd, id) {
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };
+}
+
+// CODE-1: this phone's progress as a code.
+export const progressCode = (storage, data) => toCode(loadSave(storage, data));
+// CODE-2: the save a pasted code holds, cleaned like any other, or why it can't be used. Writes nothing.
+export function readProgress(data, text) {
+  const r = fromCode(text, data);
+  return r.error ? r : { save: migrateSave(r.raw, data) };
+}
+// CODE-3, CODE-4: put it in place of this phone's save, which is kept aside first.
+export function useProgress(storage, data, text) {
+  const r = readProgress(data, text);
+  if (r.error) return r;
+  try {
+    const old = readRaw(storage, data);
+    if (old != null) { storage.setItem(data.save.replacedKey, old); if (storage.getItem(data.save.replacedKey) !== old) return { error: 'notSaved' }; }
+  } catch { return { error: 'notSaved' }; }
+  return writeSave(storage, data, r.save) ? r : { error: 'notSaved' };
 }
 
 // TEST-4: the storage the game uses, which playtest mode can swap for a copy in memory. While the copy is

@@ -39,6 +39,7 @@ export const save = {
   version: 3, // META-7: 2 added the hulls, the paint and what was paid; 3 the captain levels, with a fresh start (CPT-8)
   freshFrom: 3, // CPT-8: a save older than this keeps its doubloons and paint, and starts again
   asideKey: 'broadside.save.before-levels', // where that older save is kept
+  replacedKey: 'broadside.save.before-code', // CODE-4: what a pasted code took the place of (the last one)
   // What the ranks cost while games kept saves without a record of what was paid (every
   // release up to 0.2.6): [costBase, costStep]. A rank with no record was bought at these,
   // so that is what its record says (META-7). History: never change it, whatever the prices do.

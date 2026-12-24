@@ -9,10 +9,10 @@
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
 // voyage (the Voyage log, from the title), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?),
-// cavePaused and caveOver (how the trip went), and island (the start island, ISLE rules). A screen opened on the
+// cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
-  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', home: 'title' };
+  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', moveFrom: 'title', home: 'title' };
 }
 
 export const canTick = f => f.mode === 'play';
@@ -72,6 +72,10 @@ export function flowEvent(f, ev) {
     case 'caveStay': if (m === 'caveAsk' || m === 'cavePaused') set(f, 'cave'); break;
     case 'caveStop': if (m === 'cavePaused') set(f, f.home); break; // CAVE-23
     case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
+    case 'full': if (m === 'title') set(f, 'full'); break; // FULL-3
+    case 'fullBack': if (m === 'full') set(f, 'title'); break;
+    case 'move': if (m === 'title' || m === 'full') { f.moveFrom = m; set(f, 'move'); } break; // CODE-1: never during a run
+    case 'moveBack': if (m === 'move') set(f, f.moveFrom); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

@@ -19,7 +19,7 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
   // An iPhone can take a swipe that starts at the screen's edge for "go back" and cancel the
   // touch, which stops the ship. Claiming the touch here is meant to prevent that (MOVE-12).
   addEventListener('touchstart', e => {
-    if (e.cancelable && canStartPad() && !(e.target.closest && e.target.closest('button, input, a'))) e.preventDefault();
+    if (e.cancelable && canStartPad() && !(e.target.closest && e.target.closest('button, input, textarea, a'))) e.preventDefault();
   }, { passive: false });
   addEventListener('pointermove', e => { if (e.pointerId === pad.id) { padMove(pad, e.pointerId, e.clientX, e.clientY); e.preventDefault(); } }, { passive: false });
   const lift = e => padUp(pad, e.pointerId);
@@ -27,6 +27,7 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
   addEventListener('pointercancel', lift);
 
   addEventListener('keydown', e => {
+    if (e.target.matches && e.target.matches('textarea')) return; // the progress code's box: P is a letter there
     if (isPauseKey(e.code)) { if (!e.repeat) onPauseKey(); e.preventDefault(); return; }
     if (e.target.matches && e.target.matches('input[type=range]') && e.code.startsWith('Arrow')) return; // the arrows move the stake slider
     if (KEY_DIRS[e.code]) { held.add(e.code); e.preventDefault(); return; }

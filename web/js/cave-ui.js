@@ -82,6 +82,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
     else if (near === 'take') caveCommand(s, 'take'); // CAVE-24
     else if (near === 'lever') caveCommand(s, 'lever'); // CAVE-39
     else if (near === 'trader' || near === 'shrine') { caveCommand(s, 'met'); dealScreen(); flowEvent(flow, 'caveDeal'); input.reset(); } // CAVE-31, CAVE-32
+    else if (near === 'raft' || near === 'shore' || near === 'cart') caveCommand(s, near); // CAVE-41, CAVE-42
     else if (near) { caveCommand(s, 'down'); s.opened = keep(); input.reset(); }
   }
   function dealScreen(focus = -1) {

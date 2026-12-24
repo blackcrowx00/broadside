@@ -6,10 +6,11 @@ import { DATA } from '../../web/data/index.js';
 import { createCave, caveStep, caveNear, caveCommand, caveResults, shotsMost, bossOf, weaponOf, trapNow, canEat, throwLines, whyNot, dealOpen, hidden, leverNear } from '../../web/engine/cave.js';
 import { makeLevel, levelNumbers, layoutOf, specialOf, armOf, WALL, THING, CRACK } from '../../web/engine/cavegen.js';
 import { caveBot } from '../../web/engine/cavebot.js';
-import { steps, middle, tileAt, blocked, moveBody, clearLine } from '../../web/engine/walk.js';
+import { steps, middle, tileAt, blocked, moveBody, clearLine, WATER } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { caveSays, askWords, gearWords, levelWords, caveResultWords, nearWords, takeWords, leverWords, armWords, dealWords, sightPx, bestWords, dayOf, dayWords } from '../../web/js/cave.js';
 import { spotOf, mimicOn, thiefOn, relicOn, relicFor, bossAt, nextBoss } from '../../web/engine/cavespots.js';
+import { siteOn, siteNear, cartSpot, shoreBy } from '../../web/engine/cavesites.js';
 import { puzzleOn, STONE, DOOR } from '../../web/engine/cavepuzzle.js';
 import { startLevels, tripOf, cleanTrip, cleanCave, resumeTrip, doubloonsFor, goldKept, daySeed, betterDay, isDay } from '../../web/engine/cavetrip.js';
 import { loadSave, keepTrip, keepRelic, endTrip, dropTrip, playtestStorage } from '../../web/js/save.js';
@@ -25,7 +26,7 @@ const go = (s, n, input = STILL) => { for (let i = 0; i < n; i++) caveStep(s, in
 function hall(opts = {}) {
   const s = createCave(DATA, { seed: 1, ...opts }), w = 20, h = 20;
   s.map = { w, h, px: 16, block: Uint8Array.from({ length: w * h }, (_, t) => (t % w === 0 || t % w === w - 1 || t < w || t >= w * (h - 1) ? WALL : 0)) };
-  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, spot: null, relic: null, puzzle: null, keep: new Set(), deal: '', lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
+  Object.assign(s, { foes: [], things: [], drops: [], balls: [], way: null, traps: [], secret: null, arm0: null, spot: null, relic: null, puzzle: null, site: '', raft: null, cart: null, aboard: '', keep: new Set(), deal: '', lit: [], up: 2 * w + 2, chest: { t: 17 * w + 17, open: false } });
   [s.me.x, s.me.y] = [160, 160];
   s.me.hurtAt = -999;
   s.ev.length = 0;
@@ -100,7 +101,7 @@ test('CAVE-3 every level: the ladder, the chest, the foes and every thing to sma
     assert.equal(L.foes.length, Math.floor(is.foeCount * P.foeTimes) + +!!guard, what);
     assert.ok(L.chest >= 0 && d[L.chest] >= 10, `${what}: the chest is ${d[L.chest]} steps away`);
     const boss = L.foes.filter(f => C.foes[f.kind].boss); assert.deepEqual(boss.map(f => f.kind), guard ? [guard] : [], `${what}: its own boss, or none`);
-    for (const f of L.foes) if (!boss.includes(f)) { assert.ok(is.band.foeMix[f.kind], what); assert.ok(d[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
+    for (const f of L.foes) if (!boss.includes(f)) { assert.ok((C.sites.kinds[L.site]?.foeMix || is.band.foeMix)[f.kind], what); assert.ok(steps(L.map, L.up, t => block[t] !== WALL && block[t] !== WATER)[tileAt(L.map, f.x, f.y)] >= C.foeGapTiles, `${what}: a foe too near`); }
     const spots = [L.up, L.chest, ...L.things.map(o => o.t), ...(L.spot ? [L.spot.t] : []), ...L.traps.map(o => o.t)];
     assert.equal(new Set(spots).size, spots.length, `${what}: one thing a tile`);
     for (const o of L.things) assert.equal(block[o.t], THING);
@@ -114,8 +115,8 @@ test('CAVE-13 five places of five levels, each with its own look, foes and name'
   assert.equal(C.bands.length * C.bandLevels, C.levels);
   for (let level = 1; level <= C.levels; level++) assert.equal(levelNumbers(C, level).band, C.bands[Math.floor((level - 1) / 5)]);
   assert.equal(new Set(C.bands.map(b => b.look)).size, 5);
-  assert.equal(caveSays(DATA, createCave(DATA, { level: 6 }), { k: 'arrive' }), 'Level 6, the Mossy Grotto');
-  assert.equal(caveSays(DATA, Object.assign(createCave(DATA, { level: 12 }), { special: '' }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
+  assert.equal(caveSays(DATA, Object.assign(createCave(DATA, { level: 6 }), { special: '', site: '' }), { k: 'arrive' }), 'Level 6, the Mossy Grotto');
+  assert.equal(caveSays(DATA, Object.assign(createCave(DATA, { level: 12 }), { special: '', site: '' }), { k: 'fell', n: 2 }), 'You fell 2 levels, to level 12, the Crypt!');
   for (const { look } of C.bands) for (const part of ['Floor', 'Face', 'Top']) assert.ok(FOOT[look + part], look + part);
   for (const { foeMix } of C.bands) { assert.equal(Object.values(foeMix).reduce((a, b) => a + b), 100); for (const k of Object.keys(foeMix)) assert.ok(C.foes[k] && FOOT[k], k); }
 });
@@ -356,7 +357,7 @@ test('CAVE-12 CAVE-21 the ladder takes you out from any level and you keep all t
   assert.equal(caveResults(s).gold, 20 * C.keepPct / 100);
   assert.match(caveResultWords(DATA, caveResults(s)).text, /You kept 10 of the 20 gold you found: 1 doubloon\./);
   assert.match(caveResultWords(DATA, caveResults(s), { saved: false }).text, /Couldn't save/);
-  assert.deepEqual(Object.keys(nearWords), ['up', 'down', 'hole', 'trader', 'shrine']);
+  assert.deepEqual(Object.keys(nearWords), ['up', 'down', 'hole', 'trader', 'shrine', 'raft', 'shore', 'cart']);
 });
 
 test('CAVE-3 CAVE-6 the bot always gets to the end of a trip, with every gun', () => {
@@ -782,12 +783,12 @@ test('CAVE-39 a puzzle: at most one in a place, never dark, infested or a boss\'
     for (const level of at) {
       assert.ok(level >= C.puzzle.from && !bossAt(C, level) && !['dark', 'infested'].includes(specialOf(C, seed, level)));
       const s = createCave(DATA, { seed, level }), P = s.puzzle, w = s.map.w, what = `seed ${seed} level ${level}`; if (!P) continue;
-      there++; kinds[P.kind]++; const d = walkable(s), floor = [...s.map.block.keys()].filter(t => s.map.block[t] === 0 || s.map.block[t] === THING);
+      there++; kinds[P.kind]++; const d = walkable(s), floor = [...s.map.block.keys()].filter(t => (s.map.block[t] === 0 || s.map.block[t] === THING) && !(s.raft && s.raft.isle.includes(t))); // the island is for the raft (CAVE-41)
       assert.ok(floor.every(t => d[t] >= 0), `${what}: no stone shuts anything off`); assert.equal(s.map.block[P.door.t], DOOR); assert.ok(d[P.door.t + w] >= 0 && P.door.room.every(t => s.map.block[t] === WALL));
       assert.ok(!(s.secret && [s.secret.t, ...s.secret.room].some(t => P.door.room.includes(t))), 'apart from the secret room');
       const used = [s.up, s.chest.t, s.arm0?.t, s.spot?.t, s.relic?.t, ...s.traps.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))];
       if (P.kind === 'levers') { assert.deepEqual([...P.order].sort(), [...C.puzzle.signs].sort()); assert.deepEqual(P.levers.map(o => o.sign).sort(), [...C.puzzle.signs].sort()); for (const o of P.levers) assert.ok(d[o.t] >= 0 && s.map.block[o.t] === 0 && !used.includes(o.t), what); }
-      else { assert.equal(P.stones.length, C.puzzle.stones); for (const o of P.stones) { const [e] = ahead(s, o); assert.equal(s.map.block[o.home], STONE); for (let t = o.home - e; ; t += e) { assert.ok((t === o.home || s.map.block[t] === 0) && !used.includes(t), what); if (t === o.plate) break; } } }
+      else { assert.ok(P.stones.length === C.puzzle.stones || (s.site && P.stones.length === 1), what); for (const o of P.stones) { const [e] = ahead(s, o); assert.equal(s.map.block[o.home], STONE); for (let t = o.home - e; ; t += e) { assert.ok((t === o.home || s.map.block[t] === 0) && !used.includes(t), what); if (t === o.plate) break; } } }
     }
   }
   assert.ok(there / 360 > 0.35 && there / 360 < 0.65, `${there / 360} a place`); assert.ok(kinds.levers > 40 && kinds.stones > 40);
@@ -824,7 +825,7 @@ test('CAVE-39 stones: lean on one to push it a tile at a time, onto its plate it
   // It won't go onto anything that stays put.
   { const [s] = riddles('stones', 1), o = s.puzzle.stones[0], [e, push] = ahead(s, o), t = o.home + e, try1 = (set, what) => { const undo = set(); stand(s, o.home - e); go(s, HZ, push); assert.equal(o.t, o.home, `not onto ${what}`); undo(); };
     const field = (k, v) => () => { const was = s[k]; s[k] = v; return () => { s[k] = was; }; };
-    try1(field('up', t), 'the ladder'); try1(field('chest', { t, open: true }), 'the chest'); try1(field('way', { t, falls: 0 }), 'the way down'); try1(field('traps', [{ t, phase: 0 }]), 'spikes'); try1(field('relic', { t, id: 'relicFrog' }), 'a relic'); try1(field('arm0', { t, kind: 'axe' }), 'a weapon'); try1(field('spot', { t, kind: 'trader', wares: [], met: true }), 'the trader'); try1(field('spot', { t, kind: 'shrine', deal: 'greed', met: true }), 'a shrine');
+    try1(field('up', t), 'the ladder'); try1(field('chest', { t, open: true }), 'the chest'); try1(field('way', { t, falls: 0 }), 'the way down'); try1(field('traps', [{ t, phase: 0 }]), 'spikes'); try1(field('relic', { t, id: 'relicFrog' }), 'a relic'); try1(field('arm0', { t, kind: 'axe' }), 'a weapon'); try1(field('spot', { t, kind: 'trader', wares: [], met: true }), 'the trader'); try1(field('spot', { t, kind: 'shrine', deal: 'greed', met: true }), 'a shrine'); try1(field('cart', { rails: [t], at: 0, to: 0, hit: [], rides: 0 }), 'the rails'); try1(field('raft', { x: -99, y: -99, pier: t, isle: [] }), 'the landing of the raft');
     stand(s, o.home - e); go(s, HZ, push); assert.notEqual(o.t, o.home, 'and with nothing there it goes'); }
   // It never lands on anything, nor on you as it slides home.
   const [s] = riddles('stones', 1), o = s.puzzle.stones[0], [e, push] = ahead(s, o), [x, y] = middle(s.map, o.home + e), f = foe(s, 'golem', x, y, { ready: 1e9, left: 1e9, awake: true, hp: 999 }); s.me.swingAt = 1e9;
@@ -833,8 +834,89 @@ test('CAVE-39 stones: lean on one to push it a tile at a time, onto its plate it
 
 test('CAVE-39 whatever you push where, waiting a little always frees you, and nothing on the level is lost', () => {
   let r = 7; const dice = n => { r = (r * 16807) % 2147483647; return r % n; };
-  for (const s of riddles('stones', 12)) { const all = s.puzzle.stones.map(o => o.home); for (let k = 0; k < 40; k++) { const o = s.puzzle.stones[dice(2)], w = s.map.w, d = [1, -1, w, -w][dice(4)]; if (o.down || s.map.block[o.t - d] !== 0) continue; stand(s, o.t - d); go(s, 25, { mx: Math.abs(d) < w ? Math.sign(d) : 0, my: Math.abs(d) < w ? 0 : Math.sign(d) }); }
+  for (const s of riddles('stones', 12)) { const all = s.puzzle.stones.map(o => o.home); for (let k = 0; k < 40; k++) { const o = s.puzzle.stones[dice(all.length)], w = s.map.w, d = [1, -1, w, -w][dice(4)]; if (o.down || s.map.block[o.t - d] !== 0) continue; stand(s, o.t - d); go(s, 25, { mx: Math.abs(d) < w ? Math.sign(d) : 0, my: Math.abs(d) < w ? 0 : Math.sign(d) }); }
     go(s, HZ * 13); const d = steps(s.map, tileAt(s.map, s.me.x, s.me.y), t => s.map.block[t] === 0 || s.map.block[t] === THING); assert.ok(d[s.up] >= 0 && d[s.chest.t] >= 0); stand(s, s.up + s.map.w); go(s, HZ * 7); assert.ok(s.puzzle.stones.every((o, i) => o.down || o.t === all[i])); }
+});
+
+// Real levels of this kind, calm: no foes, no spikes.
+const sites = (kind, n) => { const out = []; for (let seed = 1; seed <= 400 && out.length < n; seed++) for (let level = 2; level <= 30 && out.length < n; level++) { if (bossAt(C, level) || siteOn(C, seed, level, l => specialOf(C, seed, l)) !== kind) continue; const s = createCave(DATA, { seed, level, god: true }); if (s.site !== kind) continue; s.foes = []; s.traps = []; s.me.swingAt = 1e9; s.bird.ready = 1e9; s.ev.length = 0; out.push(s); } assert.equal(out.length, n, kind); return out; };
+
+test('CAVE-40 a wrecked ship, a lake or a mine: at most one in a place, on a plain level, and the way down needs none of them', () => {
+  const n = { wreck: 0, lake: 0, mine: 0 }; let places = 0;
+  for (let seed = 1; seed <= 50; seed++) for (let place = 0; place < 6; place++) {
+    const at = [1, 2, 3, 4, 5].map(i => place * 5 + i).filter(l => siteOn(C, seed, l, k => specialOf(C, seed, k))); places++; assert.ok(at.length <= 1);
+    for (const level of at) {
+      const s = createCave(DATA, { seed, level }), what = `seed ${seed} level ${level}`; if (!s.site) continue;
+      n[s.site]++; assert.ok(level >= C.sites.kinds[s.site].from && !bossAt(C, level) && !s.special, what);
+      const d = walkable(s), isle = new Set(s.raft ? s.raft.isle : []), must = [s.chest.t, s.arm0?.t, s.spot?.t, s.relic?.t, s.puzzle && s.puzzle.door.t + s.map.w, ...s.things.map(o => o.t), ...s.traps.map(o => o.t), ...s.foes.map(f => tileAt(s.map, f.x, f.y))].filter(t => t !== undefined && t !== null);
+      assert.ok(must.every(t => d[t] >= 0 && !isle.has(t)), `${what}: all in reach on foot`); assert.ok([...s.map.block.keys()].every(t => s.map.block[t] !== 0 || d[t] >= 0 || isle.has(t)), `${what}: no pocket but the island`);
+      for (const V of [s.secret, s.puzzle && { t: s.puzzle.door.t, room: s.puzzle.door.room }]) if (V) assert.ok([V.t, ...V.room].every(t => s.map.block[t] !== WATER && !isle.has(t)), `${what}: no room in the lake`);
+    }
+  }
+  const all = n.wreck + n.lake + n.mine; assert.ok(all / places > 0.45 && all / places < 0.75, `${all / places} a place`); for (const k in n) assert.ok(n[k] > 25, `${k} ${n[k]}`);
+  for (const kind of Object.keys(C.sites.kinds)) { const [s] = sites(kind, 1); assert.ok(caveSays(DATA, s, { k: 'arrive' }).includes(C.sites.kinds[kind].say)); }
+  const [w] = sites('wreck', 1); assert.equal(w.raft, null); for (const seed of [1, 2, 3, 4]) for (let l = 6; l < 25; l++) { const s = createCave(DATA, { seed, level: l }); if (s.site === 'wreck') assert.ok(s.foes.every(f => f.kind === 'mimic' || f.kind === 'monkey' || C.sites.kinds.wreck.foeMix[f.kind])); }
+  for (const kind of ['wreck', 'lake', 'mine']) for (const c of sites(kind, 2)) { const s = createCave(DATA, { seed: c.seed, level: c.level, god: true }); for (let i = 0; i < HZ * 200 && s.level === c.level; i++) { caveStep(s, caveBot(s)); s.ev.length = 0; } assert.notEqual(s.level, c.level, `${kind}: the bot gets through`); }
+  for (const s of sites('wreck', 12)) { s.gold = 0; for (let i = 0; i < 40; i++) foe(s, 'bat', s.me.x + 20, s.me.y, { hp: 1 }); s.lit = [{ x: s.me.x + 20, y: s.me.y, left: 1, blast: 20, damage: 99 }]; go(s, 2); const coins = s.drops.filter(o => o.kind === 'gold'); assert.ok(coins.length && coins.every(o => Number.isInteger(o.n) && o.n >= s.is.goldEach * 1.5), 'whole coins, or the trip would not be kept'); s.gold = coins[0].n; s.from = 1; assert.ok(cleanTrip(DATA, tripOf(s))); }
+});
+
+test('CAVE-41 the lake: nobody walks on it, shots and bats cross it, the raft takes you to the island and back, and nothing is lost in it', () => {
+  for (const s of sites('lake', 6)) {
+    const w = s.map.w, isle = new Set(s.raft.isle), on = () => tileAt(s.map, s.me.x, s.me.y), prizes = s.drops.filter(o => o.isle);
+    assert.deepEqual(prizes.map(o => o.kind).sort(), ['gem', 'gem', 'gift']); assert.ok(prizes.every(o => isle.has(tileAt(s.map, o.x, o.y)))); assert.equal(walkable(s)[s.raft.isle[0]], -1);
+    stand(s, s.raft.pier); const [rx, ry] = middle(s.map, s.raft.dock), [px, py] = middle(s.map, s.raft.pier), out = { mx: Math.sign(rx - px), my: Math.sign(ry - py) }; go(s, 20, out); assert.ok(s.map.block[on()] !== WATER, 'not on foot');
+    stand(s, s.raft.pier); assert.equal(caveNear(s), 'raft'); assert.equal(nearWords.raft, 'Take the raft'); assert.ok(caveCommand(s, 'raft')); assert.equal(s.aboard, 'raft'); assert.equal(s.map.block[on()], WATER); assert.equal(caveNear(s), 'shore');
+    // Out: the bot steers, the rules hold every step of the way.
+    const bot = createCave(DATA, { seed: s.seed, level: s.level, god: true }); bot.foes = []; bot.traps = []; bot.chest.open = true; let sailed = 0, was = 0;
+    for (let i = 0; i < HZ * 80 && bot.drops.some(o => o.isle); i++) { const g = bot.gold; caveStep(bot, { ...caveBot(bot), fire: false }); const t = tileAt(bot.map, bot.me.x, bot.me.y); if (bot.aboard) { sailed++; assert.equal(bot.map.block[t], WATER); assert.deepEqual([bot.raft.x, bot.raft.y], [bot.me.x, bot.me.y]); } else assert.notEqual(bot.map.block[t], WATER); was += bot.gold - g; }
+    assert.ok(sailed > 10 && !bot.drops.some(o => o.isle) && was > 0, 'all of it fetched'); assert.ok(bot.ev.some(e => e.k === 'gift'));
+    for (let i = 0; i < HZ * 60 && isle.has(tileAt(bot.map, bot.me.x, bot.me.y)) | !!bot.aboard; i++) caveStep(bot, caveBot(bot)); assert.ok(walkable(bot)[tileAt(bot.map, bot.me.x, bot.me.y)] >= 0, 'and back on the shore');
+    // What a bat drops over the water drifts ashore; from the raft the way down still opens where you can walk to it.
+    for (let i = 0; i < 30; i++) foe(s, 'bat', s.me.x, s.me.y, { hp: 1 }); const n = s.drops.length; s.tried = 99; s.lit = [{ x: s.me.x, y: s.me.y, left: 1, blast: 9, damage: 99 }]; go(s, 1); assert.deepEqual(s.drops.filter(o => s.map.block[tileAt(s.map, o.x, o.y)] !== 0), []); assert.ok(s.drops.length > n); assert.ok(s.way && walkable(s)[s.way.t] >= 0 && !isle.has(s.way.t));
+    assert.ok(caveCommand(s, 'shore')); assert.equal(s.aboard, ''); assert.ok(s.map.block[on()] === 0); assert.equal(caveCommand(s, 'shore'), false);
+    s.bird.ready = 0; stand(s, s.raft.isle[0] - w); [s.raft.x, s.raft.y] = [s.me.x, s.me.y]; s.aboard = 'raft'; const left = s.drops.filter(o => o.isle && Math.hypot(o.x - s.me.x, o.y - s.me.y) > C.pickupPx * 1.5).length; go(s, 60); assert.ok(s.drops.filter(o => o.isle).length >= left, 'the parrot leaves them'); assert.ok(shoreBy(s) >= 0);
+    s.me.hp = s.me.maxHp; s.god = false; const t = [...s.map.block.keys()].find(k => s.map.block[k] === WATER && s.map.block[k + 1] === WATER && s.map.block[k + 2] === WATER), [x, y] = middle(s.map, t); assert.ok(clearLine(s.map, x, y, x + 32, y), 'you see across');
+  }
+});
+
+test('CAVE-42 the mine: rails without a gap, the cart rides end to end and back, runs foes down once a ride, and keeps you from harm', () => {
+  for (const s of sites('mine', 6)) {
+    const R = s.cart.rails, w = s.map.w, d = walkable(s); assert.ok(R.length > 8 && R.every((t, i) => s.map.block[t] === 0 && d[t] >= 0 && (!i || [1, w].includes(Math.abs(t - R[i - 1])))), 'in one piece'); assert.equal(s.drops.filter(o => o.isle && R.includes(tileAt(s.map, o.x, o.y))).length, C.sites.cart.coins);
+    for (const o of [...s.things, s.arm0, s.spot, s.relic].filter(Boolean)) assert.ok(!R.includes(o.t));
+    stand(s, R[0]); assert.equal(caveNear(s), 'cart'); assert.equal(nearWords.cart, 'Ride the cart'); assert.ok(caveCommand(s, 'cart')); s.god = false; const [mx, my] = middle(s.map, R[4]), f = foe(s, 'golem', mx, my, { hp: 5000, ready: 1e9 }), hp = s.me.hp, gold = s.gold; let secs = 0;
+    for (; s.aboard && secs < HZ * 20; secs++) { [f.x, f.y] = [mx, my]; const was = [s.me.x, s.me.y]; go(s, 1, { mx: 0, my: 1 }); assert.ok(R.includes(tileAt(s.map, s.me.x, s.me.y)), 'on the rails'); assert.ok(Math.hypot(s.me.x - was[0], s.me.y - was[1]) < 12, 'no leaps'); if (s.aboard) assert.equal(caveNear(s), null); }
+    assert.equal(s.aboard, ''); assert.equal(tileAt(s.map, s.me.x, s.me.y), R.at(-1)); assert.equal(s.me.hp, hp, 'nothing hurts you aboard'); assert.equal(f.hp, 5000 - C.sites.cart.damage, 'once'); assert.ok(s.gold > gold, 'the coins on the way'); assert.equal(Math.hypot(cartSpot(s)[0] - s.me.x, cartSpot(s)[1] - s.me.y), 0);
+    s.foes = []; assert.equal(siteNear(s), 'cart'); assert.ok(caveCommand(s, 'cart')); go(s, secs + 5); assert.equal(tileAt(s.map, s.me.x, s.me.y), R[0], 'and back');
+  }
+});
+
+test('CAVE-41 what crosses the lake: shots, bats and ghosts; the parrot leaves the island alone; and the way down is never out there', () => {
+  let far = 0;
+  for (const s of sites('lake', 8)) {
+    const w = s.map.w, B = s.map.block, isle = new Set(s.raft.isle), mid = s.raft.isle[s.raft.isle.length >> 1], row = Math.floor(mid / w) * w, wet = k => B[k] === WATER;
+    // A row through the lake's middle: the last tile of land before the water, and the island beyond it.
+    let shore = mid; while (B[shore] !== WATER) shore--; while (B[shore] === WATER) shore--; if (B[shore] !== 0) continue; far++; assert.ok(!isle.has(shore));
+    const [sx, sy] = middle(s.map, shore), [ix] = middle(s.map, mid);
+    // A shot goes all the way over; a bat flies to you; a crab has to stay on its side.
+    stand(s, shore); const target = foe(s, 'golem', ix, sy, { hp: 9999, awake: false, ready: 1e9 }); s.balls = [{ mine: true, x: sx, y: sy, vx: 4, vy: 0, left: Math.ceil((ix - sx) / 4) + 4, r: 3, damage: 7, blast: 0, hits: [] }]; go(s, Math.ceil((ix - sx) / 4) + 3); assert.equal(target.hp, 9992, 'the shot arrives'); s.foes = []; s.balls = [];
+    s.god = true; stand(s, shore); const bat = foe(s, 'bat', ix, sy, { hp: 9999 }), crab = foe(s, 'caveCrab', ix, sy, { hp: 9999 }); let over = false; for (let i = 0; i < HZ * 12; i++) { go(s, 1); if (wet(tileAt(s.map, bat.x, bat.y))) over = true; assert.ok(!wet(tileAt(s.map, crab.x, crab.y))); } assert.ok(over, 'the bat flies over'); s.foes = []; s.balls = [];
+    // The parrot, with a prize in its range and out of yours.
+    { const o = s.drops.find(o => o.isle && o.kind === 'gem'), was = [o.x, o.y], other = { kind: 'gem', x: o.x, y: o.y, n: 1, at: -999 }; s.drops = [o]; [s.me.x, s.me.y] = [o.x - 60, o.y]; s.bird.ready = 0; s.bird.drop = null; s.me.swingAt = 1e9; const at = [s.me.x, s.me.y]; go(s, HZ * 5); assert.deepEqual([o.x, o.y], was, 'it leaves the island alone'); s.drops = [other]; [s.me.x, s.me.y] = at; s.bird.ready = 0; go(s, HZ * 5); assert.ok(!s.drops.includes(other), 'though it could fetch it'); s.bird.ready = 1e9; }
+    // The last foe beaten: over the island, over deep water with you on the raft beside it, and with you on the island.
+    const deep = [...B.keys()].find(k => wet(k) && [k - 1, k + 1, k - w, k + w].every(wet));
+    for (const [you, foeAt, aboard] of [[shore, mid, ''], [deep, deep, 'raft'], [mid, mid, ''], [mid, deep, '']]) { s.way = null; s.tried = 99; s.foes = []; s.drops = []; stand(s, you); s.aboard = aboard; if (aboard) [s.raft.x, s.raft.y] = [s.me.x, s.me.y]; const [x, y] = middle(s.map, foeAt); foe(s, 'bat', x, y, { hp: 1 }); s.lit = [{ x, y, left: 1, blast: 9, damage: 99 }]; go(s, 1); assert.ok(s.way, 'the way down opens'); assert.ok(!isle.has(s.way.t) && walkable(s)[s.way.t] >= 0, 'where you can walk to it'); }
+  }
+  assert.ok(far >= 5, `${far} lakes tried`);
+});
+
+test('CAVE-42 the mine has its rooms and its rails in the open; and in the cart neither a shot, a foe nor a monkey touches you', () => {
+  let n = 0, two = 0; const dug = (seed, level) => { const L = makeLevel(DATA, seed, level); if (L.site !== 'mine') return; n++; const d = steps(L.map, L.up, t => [0, THING, STONE].includes(L.map.block[t])); assert.ok(L.plan.rails.every(t => L.map.block[t] === 0 && d[t] >= 0), `seed ${seed} level ${level}: rails`); assert.ok(L.plan.rooms.every(t => d[t] >= 0), `seed ${seed} level ${level}: rooms`); if (L.plan.rooms.length === 2) two++; };
+  dug(162, 29); for (let seed = 1; seed <= 120; seed++) for (let level = 2; level <= 30; level++) if (!bossAt(C, level) && siteOn(C, seed, level, l => specialOf(C, seed, l)) === 'mine') dug(seed, level); assert.ok(n > 80 && two > n * 0.9, `${two} of ${n} with both rooms`);
+  for (const how of ['shot', 'foe', 'monkey']) for (const aboard of [true, false]) {
+    const [s] = sites('mine', 1), hp = s.me.hp; s.god = false; s.me.hurtAt = -999; s.gold = 100; s.drops = []; stand(s, s.cart.rails[0]); if (aboard) assert.ok(caveCommand(s, 'cart')); let f = null; if (how !== 'shot') f = foe(s, how === 'foe' ? 'caveCrab' : 'monkey', s.me.x, s.me.y, { hp: 1e6 });
+    for (let i = 0; i < 20; i++) { if (f) [f.x, f.y] = [s.me.x, s.me.y]; else s.balls = [{ mine: false, x: s.me.x, y: s.me.y, vx: 0, vy: 0, left: 9, r: 4, damage: 9, hits: [] }]; go(s, 1); }
+    const safe = s.me.hp === hp && s.gold === 100; assert.equal(safe, aboard, `${how}, ${aboard ? 'aboard' : 'on foot'}`);
+  }
 });
 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
@@ -875,7 +957,7 @@ test('CAVE-23 a trip is kept as each level begins, goes on just as it was, and a
   const st = phone(), play = (s, n) => { for (let i = 0; i < n && s.mode === 'walk'; i++) { caveStep(s, caveBot(s)); s.ev.length = 0; } return s; };
   for (const start of [1, 11]) {
     const s = createCave(DATA, { seed: 12, gun: 'keg', level: start, start: true, god: true });
-    while (s.level < start + 2) play(s, 1);
+    for (;;) { const input = caveBot(s); if (s.level >= start + 2) break; caveStep(s, input); s.ev.length = 0; } // kept as the ladder is taken, before the next tick, as the game does
     s.god = false; Object.assign(s, { arm: 'axe', ore: 7, bombs: 1, food: 2, bosses: 1 }); if (s.arm0) s.arm0.kind = 'pike'; keepTrip(st, DATA, tripOf(s));
     const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s)); assert.deepEqual([back.arm, back.ore, back.bombs, back.food, back.bosses], ['axe', 7, 1, 2, 1]);
     for (const k of ['up', 'special', 'layout', 'things', 'chest']) assert.deepEqual(back[k], s[k], k);

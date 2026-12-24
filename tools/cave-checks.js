@@ -246,6 +246,25 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     ok(true, `${w} x ${h}: the walking thumb pushes a stone onto its plate`);
     errors(page, `puzzles at ${w} x ${h}`); await context.close();
   }
+  // The raft and the cart (CAVE-41, CAVE-42) with real touches, on the smallest phone too.
+  for (const [w, h] of [[568, 320], [852, 393]]) {
+    const { context, page } = await newPage(browser, 1, { width: w, height: h });
+    const { makeLevel } = await import('../web/engine/cavegen.js'), { DATA } = await import('../web/data/index.js');
+    const open = async site => { let at = null; for (let seed = 1; !at && seed < 400; seed++) for (let level = 2; level < 10 && !at; level++) if (makeLevel(DATA, seed, level).site === site) at = [seed, level]; if (!at) throw new Error(`no ${site}`); await page.goto(`${base}?cave=${at[1]}&seed=${at[0]}&god=1`); await page.waitForFunction(site => window.__game && window.__game.cave && window.__game.cave.site === site, site); await page.evaluate(() => { const c = window.__game.cave; c.foes = []; c.traps = []; c.me.swingAt = 1e9; }); };
+    const stand = t => page.evaluate(t => { const c = window.__game.cave; [c.me.x, c.me.y] = [(t % c.map.w + 0.5) * 16, (Math.floor(t / c.map.w) + 0.5) * 16]; }, t);
+    const tap = async words => { await page.waitForFunction(t => !document.getElementById('cavedo').hidden && document.getElementById('cavedo').textContent === t, words); const r = await page.locator('#cavedo').boundingBox(); ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= w && r.y + r.height <= h, `${w} x ${h}: "${words}" fits`); await page.tap('#cavedo'); };
+    await open('wreck'); if (shotsDir) await page.screenshot({ path: join(shotsDir, `wreck-${w}.png`) });
+    await open('lake'); await stand(await page.evaluate(() => window.__game.cave.raft.pier)); await tap('Take the raft'); await page.waitForFunction(() => window.__game.cave.aboard === 'raft');
+    const [dx, dy, x0, y0] = await page.evaluate(() => { const c = window.__game.cave, i = c.raft.isle[0], x = (i % c.map.w + 0.5) * 16 - c.me.x, y = (Math.floor(i / c.map.w) + 0.5) * 16 - c.me.y, d = Math.hypot(x, y); return [x / d, y / d, c.me.x, c.me.y]; });
+    const cdp = await context.newCDPSession(page), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), x = w * 0.55, y = h * 0.6;
+    await touch('touchStart', [{ x, y, id: 1 }]); await touch('touchMove', [{ x: x + dx * 60, y: y + dy * 60, id: 1 }]); await page.waitForFunction(([x, y]) => { const c = window.__game.cave; return Math.hypot(c.me.x - x, c.me.y - y) > 30 && c.raft.x === c.me.x; }, [x0, y0]); await touch('touchEnd', []);
+    ok(true, `${w} x ${h}: the walking thumb steers the raft`); if (shotsDir) await page.screenshot({ path: join(shotsDir, `raft-${w}.png`) });
+    await page.evaluate(() => { const c = window.__game.cave, t = c.raft.isle[0] - c.map.w; [c.me.x, c.me.y] = [(t % c.map.w + 0.5) * 16, (Math.floor(t / c.map.w) + 0.5) * 16]; [c.raft.x, c.raft.y] = [c.me.x, c.me.y]; });
+    await tap('Step ashore'); ok(await page.waitForFunction(() => { const c = window.__game.cave; return !c.aboard && c.map.block[Math.floor(c.me.y / 16) * c.map.w + Math.floor(c.me.x / 16)] === 0; }), `${w} x ${h}: ashore on the island`);
+    await open('mine'); await stand(await page.evaluate(() => window.__game.cave.cart.rails[0])); await tap('Ride the cart'); await page.waitForFunction(() => window.__game.cave.aboard === 'cart'); if (shotsDir) { await sleep(400); await page.screenshot({ path: join(shotsDir, `cart-${w}.png`) }); }
+    ok(await page.waitForFunction(() => { const c = window.__game.cave, t = c.cart.rails.at(-1); return !c.aboard && Math.floor(c.me.y / 16) * c.map.w + Math.floor(c.me.x / 16) === t; }), `${w} x ${h}: the cart runs to the end of the rails`);
+    errors(page, `the lake and the mine at ${w} x ${h}`); await context.close();
+  }
   // The trader and a shrine (CAVE-31, CAVE-32): each opens from its button, sells or deals once, fits every phone, and lets you walk on.
   for (const [w, h, side, low] of [[568, 320, 0, 0], [667, 375, 0, 0], [852, 393, 59, 21], [932, 430, 59, 21]]) {
     const { context, page } = await newPage(browser, 1, { width: w, height: h });

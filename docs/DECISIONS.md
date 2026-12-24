@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (wrecked ship, lake and mine, 0.8.8)
+
+- **The raft and the cart are extras: the way down never needs them.** Reason: the same as for puzzles, nobody should be stuck.
+- **On the raft you steer, in the cart you only ride.** Reason: two different feelings with one button each, and no new controls.
+- **Nothing hurts you in the cart.** Reason: you can't dodge while it runs, so a hit would be unfair.
+- **What foes drop over the water lands by you, or on the shore nearest you if you are on the raft.** Reason: gold in the middle of the lake would look like yours and be a chore to fetch.
+
 ## 2026-12-24 (puzzle rooms, 0.8.7)
 
 - **A puzzle is always extra: the way down never needs it.** Reason: nobody should be stuck on a level because of a puzzle they don't see through.

@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.8.7';
+const VERSION = '0.8.8';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -62,6 +62,7 @@ const FILES = [
   'engine/cavebot.js',
   'engine/cavegen.js',
   'engine/cavepuzzle.js',
+  'engine/cavesites.js',
   'engine/cavespots.js',
   'engine/cavetrip.js',
   'engine/davy.js',

@@ -13,17 +13,17 @@ import { loadSoundPrefs, saveSoundPrefs, playtestStorage, progressCode, emptySav
 const S = DATA.sound, read = f => readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8');
 
 // A stand-in AudioContext: it notes what starts, and its clock moves only when told to.
-function fake({ fails = false } = {}) {
-  const log = [], all = [];
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime(v) { this.value = v; }, setTargetAtTime(v) { this.value = v; } });
+function fake({ fails = false, breaks = '' } = {}) { // breaks: the one call that goes wrong
+  const log = [], all = [], bad = name => { if (breaks === name) throw new Error(`${name} failed`); };
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime(v, t) { this.ramp = [v, t]; }, setTargetAtTime(v) { this.value = v; } });
   class Context {
     constructor() { if (fails) throw new Error('no sound here'); this.state = 'suspended'; this.currentTime = 0; this.destination = {}; all.push(this); }
     resume() { this.state = 'running'; return Promise.resolve(); }
     suspend() { this.state = 'suspended'; return Promise.resolve(); }
     createGain() { return { gain: param(), connect() {} }; }
     createDynamicsCompressor() { return { connect() {} }; }
-    createBuffer(n, length) { const a = new Float32Array(length); return { length, getChannelData: () => a }; }
-    createBufferSource() { const src = { loop: false, connect(to) { src.to = to; }, start() { log.push(src); }, stop() { src.stopped = true; } }; return src; }
+    createBuffer(n, length) { bad('createBuffer'); const a = new Float32Array(length); return { length, getChannelData: () => a }; }
+    createBufferSource() { bad('createBufferSource'); const ctx = this, src = { loop: false, connect(to) { src.to = to; }, start() { bad('start'); src.at = ctx.currentTime; log.push(src); }, stop(t) { src.stopped = t; } }; return src; }
   }
   return { Context, log, get ctx() { return all[0]; }, made: all };
 }
@@ -32,7 +32,7 @@ function setUp(prefs = { fx: true, music: true }, opts) {
   return { f, sound, kept };
 }
 const at = (sound, mode, more = {}) => sound.frame({ mode, before: null, sim: { phase: 'waves', arena: null }, cave: null, money: 0, ...more });
-const untilTune = (sound, mode, name, more) => { for (let i = 0; i < 3000 && sound.now.tune !== name; i++) at(sound, mode, more); assert.equal(sound.now.tune, name); };
+const untilTune = (f, sound, mode, name, more) => { for (let i = 0; i < 3000 && sound.now.tune !== name; i++) { f.ctx.currentTime += 1 / 60; at(sound, mode, more); } assert.equal(sound.now.tune, name); };
 
 test('SND-1 every event of the sea and the cave has a sound that exists, or is silent on purpose', () => {
   assert.deepEqual(Object.keys(S.sea).sort(), Object.keys(EV).sort());
@@ -88,10 +88,10 @@ test('SND-3 sound and music are switched apart, on until switched off, kept on t
   for (const bad of ['', 'null', '[]', '7', '{oops']) { m.set(S.key, bad); assert.deepEqual(loadSoundPrefs(store, DATA), { fx: true, music: true }, bad); }
   for (const none of [null, { getItem() { throw new Error('private'); }, setItem() { throw new Error('private'); } }]) { assert.deepEqual(loadSoundPrefs(none, DATA), { fx: true, music: true }); saveSoundPrefs(none, DATA, { fx: false, music: false }); }
 
-  const { f, sound, kept } = setUp(); sound.wake(); untilTune(sound, 'title', 'harbour');
-  sound.toggle('music'); at(sound, 'title'); assert.equal(sound.now.tune, ''); assert.equal(sound.play('coin'), true, 'sounds go on');
+  const { f, sound, kept } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour');
+  sound.toggle('music'); assert.equal(f.log[0].stopped, f.ctx.currentTime, 'the music stops at once'); at(sound, 'title'); assert.equal(sound.now.tune, ''); assert.equal(sound.play('coin'), true, 'sounds go on');
   sound.toggle('fx'); assert.equal(f.ctx.state, 'suspended', 'both off: nothing runs'); assert.deepEqual(kept, [{ fx: true, music: false }, { fx: false, music: false }]);
-  sound.toggle('music'); assert.equal(f.ctx.state, 'running'); untilTune(sound, 'title', 'harbour'); assert.equal(sound.play('hurt'), false, 'music alone');
+  sound.toggle('music'); assert.equal(f.ctx.state, 'running'); untilTune(f, sound, 'title', 'harbour'); assert.equal(sound.play('hurt'), false, 'music alone');
   const html = read('index.html');
   for (const id of ['title', 'pause', 'cavepause']) { const at = html.indexOf(`<section id="${id}"`), part = html.slice(at, html.indexOf('</section>', at)); for (const k of ['fx', 'music']) assert.ok(part.includes(`data-snd="${k}"`), `${id}: ${k}`); }
 });
@@ -109,9 +109,14 @@ test('SND-4 SND-8 each place has its tune, bosses have theirs, and a run\'s end 
 });
 
 test('SND-4 one tune at a time, going round; the last one fades out; a place left and entered again makes nothing twice', () => {
-  const { f, sound } = setUp(); sound.wake(); untilTune(sound, 'title', 'harbour'); untilTune(sound, 'play', 'sea'); untilTune(sound, 'title', 'harbour');
-  assert.equal(f.log.length, 3); assert.ok(f.log.every(s => s.loop)); assert.deepEqual(f.log.map(s => !!s.stopped), [true, true, false]);
-  assert.equal(f.log[0].buffer, f.log[2].buffer);
+  const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour'); untilTune(f, sound, 'play', 'sea'); untilTune(f, sound, 'title', 'harbour');
+  assert.equal(f.log.length, 3); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[0].buffer, f.log[2].buffer);
+  for (const k of [0, 1]) {
+    const [a, b] = [f.log[k], f.log[k + 1]];
+    assert.deepEqual(a.to.gain.ramp, [0, a.stopped], 'it fades to nothing'); assert.ok(b.at >= a.stopped, 'and only then the next starts');
+  }
+  assert.ok(f.log[1].stopped > f.log[1].at && f.log[2].stopped === undefined);
+  const from = f.ctx.currentTime; at(sound, 'over', { sim: { ending: 'sunk' } }); assert.ok(Math.abs(f.log.find(s => s.loop && s.stopped > from).stopped - from - S.fadeSec) < 1e-9, 'the fade lasts as long as it says');
 });
 
 test('SND-5 the same sound waits its gap, a crowd is capped, and what matters is always heard', () => {
@@ -135,7 +140,9 @@ test('SND-7 in the cave what is far away is quieter, then silent', () => {
   assert.equal(nearness(S, 0), 1); assert.equal(nearness(S, S.nearPx), 1); assert.equal(nearness(S, (S.nearPx + S.farPx) / 2), 0.5); assert.equal(nearness(S, S.farPx + 50), 0);
   const { f, sound } = setUp(); sound.wake();
   sound.cave({ ev: [{ k: 'burst', x: S.farPx + 1, y: 0 }], gold: 0, me: { x: 0, y: 0 } }); assert.equal(f.log.length, 0);
-  sound.cave({ ev: [{ k: 'burst', x: 50, y: 0 }], gold: 0, me: { x: 0, y: 0 } }); assert.equal(f.log.length, 1);
+  const heard = x => { f.ctx.currentTime += 5; const n = f.log.length; sound.cave({ ev: [{ k: 'burst', x, y: 0 }], gold: 0, me: { x: 0, y: 0 } }); assert.equal(f.log.length, n + 1); return f.log[n].to.gain.value; };
+  const near = heard(50), half = heard((S.nearPx + S.farPx) / 2), far = heard(S.farPx - 7);
+  assert.equal(near, S.fxVol, 'near: straight to the sounds'); assert.ok(Math.abs(half - 0.5) < 1e-9 && Math.abs(far - 0.05) < 1e-9, `${half} ${far}`);
 });
 
 test('SND-8 a run and a trip end with a win or a loss, once, also when the phone is turned meanwhile', () => {
@@ -169,6 +176,22 @@ test('SND-9 the tunes: every voice keeps time, every note is in its key, the voi
     let clock = 0, bites = 1; const job = startTune(S, name, () => (clock += 1)); let a; while (!(a = job.work(S.sliceMs))) bites++;
     assert.ok(bites > 10, `${name}: ${bites}`); assert.equal(a.length, Math.round(tuneSec(T) * S.rate)); assert.ok(tuneSec(T) > 15 && tuneSec(T) < 45, name);
     assert.ok(a.every(v => Number.isFinite(v) && Math.abs(v) <= S.loudest + 1e-6)); assert.ok(Math.abs(a[a.length - 1] - a[0]) < 0.08, `${name}: no click where it goes round`);
+  }
+});
+
+test('SND-9 the player makes a tune in small bites too: never whole in one frame', () => {
+  for (const [mode, name] of [['title', 'harbour'], ['play', 'sea']]) {
+    const { f, sound } = setUp(); sound.wake(); at(sound, mode); assert.equal(sound.now.tune, '', 'not after one frame'); untilTune(f, sound, mode, name);
+  }
+});
+
+test('SND-10 an error from the browser\'s sound stops nothing: no error gets out, nothing is counted as playing, and the switches still work', () => {
+  for (const breaks of ['createBuffer', 'createBufferSource', 'start']) for (const prefs of [{ fx: true, music: true }, { fx: false, music: true }]) {
+    const { f, sound, kept } = setUp(prefs, { breaks }), sim = createRun(DATA, { seed: 3 }); sound.wake();
+    for (let i = 0; i < 400; i++) { f.ctx.currentTime += 0.5; sim.ev.n = 0; emit(sim, EV.COIN, 0, 0, 1); sound.sea(sim); sound.cave({ ev: [{ k: 'swing', x: 0, y: 0 }], gold: i, me: { x: 0, y: 0 } }); sound.play('hurt'); at(sound, 'play', { sim }); }
+    assert.equal(sound.now.playing, 0, breaks); assert.equal(f.log.length, 0); assert.equal(sound.now.tune, '');
+    assert.equal(f.ctx.state, 'suspended', 'it is off'); sound.wake(); assert.equal(f.ctx.state, 'suspended', 'and stays off');
+    const was = sound.prefs.music; sound.toggle('music'); assert.equal(sound.prefs.music, !was); assert.equal(kept.length, 1);
   }
 });
 

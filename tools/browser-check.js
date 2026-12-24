@@ -240,7 +240,7 @@ if (part('play')) {
   await sleep(600);
   ok((await sim(page, () => window.__game.sim.tick)) === t0 && await page.isVisible('#pause'), 'pause button pauses (no ticks, menu shown)');
   const menu = await page.$$eval('#pause button', bs => bs.map(b => [b.textContent, b.offsetWidth, b.offsetHeight]));
-  ok(menu.length === 2 && menu.every(([, w, h]) => w >= 44 && h >= 44), `pause menu: ${menu.map(m => m[0]).join(' and ')}`);
+  ok(menu.map(m => m[0]).join() === 'Continue,Quit run,Sound: on,Music: on' && menu.every(([, w, h]) => w >= 44 && h >= 44), `pause menu: ${menu.map(m => m[0]).join(' and ')}`);
   await page.tap('#continue');
   await sleep(300);
   ok((await sim(page, () => window.__game.sim.tick)) > t0 || await sim(page, () => window.__game.flow.mode === 'levelUp'), 'Continue resumes');

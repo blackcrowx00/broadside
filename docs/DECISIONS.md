@@ -15,6 +15,7 @@ Newest first. Each entry: date, decision, reason.
 - **Sound and music start on, with a switch each.** Reason: a sound nobody knows of is no use, and people who listen to their own music want the cannons without the tunes.
 - **The switches belong to the phone, not to the progress.** Reason: moving progress to another phone shouldn't change how loud that one is.
 - **It follows the iPhone's silent switch and doesn't stop other music.** Reason: this is a game for the sofa and the waiting room. Older iPhones can't be told, so there the switches do it.
+- **If the phone's sound ever fails, the game goes on in silence until it is opened again.** Reason: Jack found that one such error froze the picture. Silence is the smallest loss.
 - **A tune is made once, as one long loop.** Reason: it then plays by itself, so a busy sea can't make it stumble.
 
 ## 2026-12-24 (wrecked ship, lake and mine, 0.8.8)

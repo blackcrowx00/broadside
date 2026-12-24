@@ -599,7 +599,7 @@ test('CAVE-30 a boss for every place: its own hall, moves, picture and name, and
     for (const look of [F.throws?.look, F.slam?.look]) if (look) assert.ok(FOOT[look], look);
     if (level === C.levels) continue;
     // Nothing else uncovers the way, and a hole never passes a boss.
-    s.god = true; s.me.swingAt = 1e9; s.foes = [b]; s.lit = s.things.map(o => { const [x, y] = middle(s.map, o.t); return { x, y, left: 1, blast: 9, damage: 9999 }; }); go(s, 1); assert.ok(!s.way && !s.things.length, 'everything smashed, no way yet');
+    s.god = true; s.me.swingAt = 1e9; s.tried = 99; s.foes = [b]; s.lit = s.things.map(o => { const [x, y] = middle(s.map, o.t); return { x, y, left: 1, blast: 9, damage: 9999 }; }); go(s, 1); assert.ok(!s.way && !s.things.length, 'everything smashed, no way yet');
     [s.me.x, s.me.y] = middle(s.map, s.chest.t); go(s, 1); assert.ok(!s.chest.open && s.ev.some(e => e.k === 'locked'));
     b.hp = 1; s.lit = [{ x: b.x, y: b.y, left: 1, blast: 20, damage: 99 }]; go(s, 1);
     assert.ok(!bossOf(s) && s.way && !s.bossBeaten && s.bosses === 1 && s.drops.filter(o => o.kind === 'meat').length + s.food >= 1); [s.me.x, s.me.y] = middle(s.map, s.chest.t); s.me.x += 1; go(s, 2); assert.ok(s.chest.open);
@@ -668,8 +668,8 @@ test('CAVE-23 a trip is kept as each level begins, goes on just as it was, and a
   for (const start of [1, 11]) {
     const s = createCave(DATA, { seed: 12, gun: 'keg', level: start, start: true, god: true });
     while (s.level < start + 2) play(s, 1);
-    s.god = false; Object.assign(s, { arm: 'axe', ore: 7, bombs: 1, food: 2 }); if (s.arm0) s.arm0.kind = 'pike'; keepTrip(st, DATA, tripOf(s));
-    const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s)); assert.deepEqual([back.arm, back.ore, back.bombs, back.food], ['axe', 7, 1, 2]);
+    s.god = false; Object.assign(s, { arm: 'axe', ore: 7, bombs: 1, food: 2, bosses: 1 }); if (s.arm0) s.arm0.kind = 'pike'; keepTrip(st, DATA, tripOf(s));
+    const back = resumeTrip(DATA, loadSave(st, DATA).cave.trip); assert.deepEqual(tripOf(back), tripOf(s)); assert.deepEqual([back.arm, back.ore, back.bombs, back.food, back.bosses], ['axe', 7, 1, 2, 1]);
     for (const k of ['up', 'special', 'layout', 'things', 'chest']) assert.deepEqual(back[k], s[k], k);
     play(s, 900); play(back, 900); assert.deepEqual([back.me.hp, back.gold, back.level, back.smashed], [s.me.hp, s.gold, s.level, s.smashed], 'the same from here on');
   }

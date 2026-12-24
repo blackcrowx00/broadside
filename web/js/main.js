@@ -50,6 +50,7 @@ import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
 import { createCaveUI } from './cave-ui.js';
 import { createIslandUI } from './island-ui.js';
+import { createFullscreenUI } from './fullscreen.js';
 import { VERSION } from '../version.js';
 
 const q = new URLSearchParams(location.search);
@@ -100,7 +101,7 @@ const input = createInput(DATA.pad, {
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'voyage' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'voyage' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -384,6 +385,9 @@ createPlaytestUI({ flow, apply(p, was) {
   showBank();
 } });
 
+// Full screen and moving progress (FULL and CODE rules), from the title.
+createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); } });
+
 // The cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, getSave: () => save, setSave: s => { save = s; showBank(); } });
 const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
@@ -424,13 +428,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage', caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage', caveStart: 'cavestart', caveAsk: 'caveask', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
   if (shownMode === flow.mode) return;
   shownMode = flow.mode;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = flow.mode !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'voyage' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
@@ -441,6 +445,7 @@ function showScreen() {
   else if (flow.mode === 'voyage') { voyageUI.show(); focusFirst('voyage'); }
   else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
+  else if (flow.mode === 'full' || flow.mode === 'move') focusFirst(flow.mode);
   else if (flow.mode === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
 }
 
@@ -483,7 +488,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'voyage', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;

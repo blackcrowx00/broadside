@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-24 (full screen and moving progress, 0.8.1)
+
+- **On an iPhone, full screen means the Home Screen game.** Reason: iPhone browsers let only videos fill the screen. PokéSurvivor tells its iPhone players the same.
+- **The button tries the browser first, and shows the steps only where that fails.** Reason: if iPhones ever allow it, the button will just work.
+- **Progress moves by a code, not by an account or a server.** Reason: the game is offline and has no accounts; the owner chose copy and paste.
+- **A code is a copy, and using one replaces what is there.** Reason: adding two saves together would pay the same doubloons twice. The screen shows both first, and the replaced save is kept aside.
+- **A code can be edited by someone who knows how.** Reason: so can the save itself; it is a family game with no leaderboard.
+
 ## 2026-12-23 (the caves in full, 0.8.0)
 
 - **Every trip starts with the rusty sword, a lower start too; the sword for that depth is in a chest by the ladder.** Reason: the owner said "Sword restarts every run", and nobody should face level 21 with the Rusty Cutlass for long.

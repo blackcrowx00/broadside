@@ -3,11 +3,15 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
   './',
+  'art/icons/icon-180.png',
+  'art/icons/icon-192.png',
+  'art/icons/icon-512.png',
+  'art/icons/maskable-512.png',
   'art/palettes.js',
   'art/sprites/boss.js',
   'art/sprites/effects.js',
@@ -90,6 +94,7 @@ const FILES = [
   'js/fittings.js',
   'js/flow.js',
   'js/foot-view.js',
+  'js/fullscreen.js',
   'js/hud.js',
   'js/icons.js',
   'js/input.js',
@@ -105,6 +110,7 @@ const FILES = [
   'js/render.js',
   'js/results.js',
   'js/save.js',
+  'js/savecode.js',
   'js/seas.js',
   'js/ship-sprites.js',
   'js/ships-ui.js',

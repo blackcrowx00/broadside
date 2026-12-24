@@ -2,6 +2,10 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2026-12-24: full screen and moving progress (0.8.1)
+
+By Corvin, in Chromium only: `npm run check:browser -- --only full`. The button goes full screen and back; with full screen taken away, as on an iPhone, it shows the steps; a code carried a save from one game to another and it was there after a reload. The new screens fit an iPhone SE and an iPhone 15, with and without the browser's bars. The game's play is unchanged. Not tried on a real iPhone: the icon, "Add to Home Screen" and the paste.
+
 ## 2026-12-23: the caves in full (0.8.0)
 
 By Corvin, the cave bot, seeds 1 to 60 with each gun. From level 1 it is as in 0.7.5: 33, 36 and 45 of 60 trips came out with the treasure (Swivel Gun, Grapeshot, Powder Keg), none stuck.

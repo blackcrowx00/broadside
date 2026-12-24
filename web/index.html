@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a5482">
 <title>Broadside</title>
+<meta name="apple-mobile-web-app-title" content="Broadside">
+<link rel="icon" type="image/png" href="./art/icons/icon-192.png">
+<link rel="apple-touch-icon" href="./art/icons/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./styles.css">
 </head>
@@ -38,7 +41,31 @@
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
   <p class="small" id="titleline">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
   <p id="testnote" hidden></p>
+  <button id="movebtn" class="corner">Move progress</button>
+  <button id="fullbtn" class="corner" hidden>Full screen</button>
   <button id="version" aria-label="Playtest options"></button>
+</section>
+
+<section id="full" class="screen" hidden>
+  <header><button id="fullback">Back</button><h2>Play full screen</h2><button id="fullmove">Move progress</button></header>
+  <p>This browser can't hide its bars for a game. Broadside fills the screen when you open it from your Home Screen:</p>
+  <ol>
+    <li>Tap your browser's <b>Share</b> button, the square with an arrow. It may be behind the <b>...</b> button.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>. If you see "Open as Web App", leave it on.</li>
+    <li>Open Broadside from its new icon.</li>
+  </ol>
+  <p>The Home Screen game starts with a save of its own. To bring yours along, tap <b>Move progress</b> here and copy your code first.</p>
+</section>
+
+<section id="move" class="screen" hidden>
+  <header><button id="moveback">Back</button><h2>Move progress</h2><span></span></header>
+  <p id="movehere"></p>
+  <div class="movecols">
+    <div><b>From here</b><span>Copy your code, then paste it in the other Broadside.</span><button id="movecopy" class="big">Copy my code</button></div>
+    <div><b>To here</b><textarea id="movecode" aria-label="Paste your code here" placeholder="Paste your code here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    <span class="row"><button id="movepaste">Paste</button><button id="moveuse" disabled>Use this code</button></span></div>
+  </div>
+  <p id="movemsg" aria-live="polite"></p>
 </section>
 
 <section id="voyage" class="screen" hidden>

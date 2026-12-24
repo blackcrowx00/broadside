@@ -849,6 +849,20 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 - **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
 - **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood. A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
 
+## Full screen and moving progress (0.8.1)
+
+Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iPhone, and the Home Screen game starts with an empty save.
+
+- **FULL-1** The title has a "Full screen" button. It isn't there when the game was opened from the Home Screen, which already fills the screen.
+- **FULL-2** Where the browser can go full screen (computers, Android phones, iPads), the button does it at once, holds the phone sideways if it can, and becomes "Leave full screen". Where it can't, or refuses, it opens the steps (FULL-3). No browser on an iPhone can.
+- **FULL-3** The steps say how to add Broadside to the Home Screen, and lead on to "Move progress".
+- **FULL-4** The Home Screen icon is the Sloop at sea, drawn from the game's own art (`tools/icons.js`).
+- **CODE-1** "Move progress" on the title (never during a run) turns the whole save into a code to copy, a kept cave trip too. The save stays where it is: a code is a copy, and the two games don't stay in step.
+- **CODE-2** A pasted code is checked first. One that is something else, has a piece missing or comes from a newer game changes nothing, and the screen says why. What is in it is cleaned like any save.
+- **CODE-3** The screen says what a good code holds (level, doubloons, ships) beside what is here now. Only "Use this code" puts it in place.
+- **CODE-4** The save it replaces is kept aside on the phone (`save.replacedKey`, the last one only). If the phone can't write, nothing changes.
+- **CODE-5** Nothing can be moved while playtest mode is on (TEST-4).
+
 ## Playtest mode (0.4.6)
 
 For the owner's own testing (asked for on 2026-12-23).
@@ -885,7 +899,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
-- Gamepad (later build), mid-run saves, save export, leaderboards.
+- Gamepad (later build), mid-run saves, leaderboards.
 
 ## Open items (for the owner)
 

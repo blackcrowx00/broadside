@@ -9,7 +9,7 @@ import { unit, percent } from './tavern.js';
 
 const FACE = ['', '1s', '2s', '3s', '4s', '5s', '6s'], COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 export const bidWords = b => `${COUNT[b.count]} ${b.count === 1 ? b.face : FACE[b.face]}`;
-export function bonesResult(data, b) { // BONE-3
+export function bonesResult(data, b) { // DICE-3
   const x = b.show, who = i => (i ? data.bones.regulars[i - 1].name : 'You'), true_ = x.real >= x.bid.count;
   return `${who(x.by)} called “Bones!” on ${x.bid.by ? `${who(x.bid.by)}’s` : 'your'} ${bidWords(x.bid)}. There ${x.real === 1 ? 'is' : 'are'} ${COUNT[x.real]}, so ${true_ ? 'the bid was good' : 'the bid was too high'}. ${who(x.loser)} ${x.loser ? 'loses' : 'lose'} a die.`;
 }

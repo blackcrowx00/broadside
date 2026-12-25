@@ -372,7 +372,7 @@ Gold only, odds shown, plays capped, nothing to buy, ever (hard rule 8).
 - **TAV-9** Tavern results never change doubloons or Shipyard ranks. Any gold that comes from the tavern is tavern gold, never sea gold (GOLD-2), including a Gold Pouch or Patch gold won there.
 - **TAV-10** No pressure: no countdowns, streaks, "one more go" prompts or auto-replays, and Leave is one tap from every tavern screen.
 - **TAV-11** Family mode (`tavern.familyMode`, false): games use fun chips worth nothing, gold never changes, and plays are still capped.
-- **TAV-12** There are five games, all open at every port (`tavern.games`): High Tide, the Wheel of the Four Winds, and since 1.2.0 Bones, Three Kegs and the Bounty Wager. The last two are games of skill, so TAV-8's limits don't cover them; Bones has its own check (BONE-7).
+- **TAV-12** There are five games, all open at every port (`tavern.games`): High Tide, the Wheel of the Four Winds, and since 1.2.0 Bones, Three Kegs and the Bounty Wager. The last two are games of skill, so TAV-8's limits don't cover them; Bones has its own check (DICE-7).
 - **TAV-13** TAV-8 is checked in two ways for each named strategy below.
   - **Exact:** the return is computed by listing every possible outcome. For High Tide that is all 30,240 deals of the 5 cards a play can use. HT-6's fair rounding pays the exact pot on average, so the listing gives the rounded-gold average exactly. For the Wheel, it is the slice weights.
   - **Bot:** a seeded run of `tavern.botPlays` (1,000,000) plays through the real engine must land within `tavern.botToleranceSE` (4) standard errors of the exact value. The standard error is computed exactly from that strategy's own spread of payouts. The run is seeded, so it gives the same result every time and is never flaky.
@@ -426,13 +426,13 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 
 A simple Liar's Dice, against two regulars.
 
-- **BONE-1** The player and the two regulars (`bones.regulars`) each put in the same stake and hide `bones.dice` (3) dice. The player opens the first round.
-- **BONE-2** In turn, each says how many dice of one number are on the table, all dice counted, or calls. A bid must be higher than the last: more dice, or as many of a higher number. No number is wild.
-- **BONE-3** "Bones!" shows every die. If there are at least as many as the last bid said, the caller loses a die; if not, the bidder does. The loser opens the next round (the next seat, if that was their last die). A player out of dice has lost. The last one with dice wins the pot, three stakes.
-- **BONE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
-- **BONE-5** Leaving pays the player's share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts. Casting off does the same.
-- **BONE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
-- **BONE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake.
+- **DICE-1** The player and the two regulars (`bones.regulars`) each put in the same stake and hide `bones.dice` (3) dice. The player opens the first round.
+- **DICE-2** In turn, each says how many dice of one number are on the table, all dice counted, or calls. A bid must be higher than the last: more dice, or as many of a higher number. No number is wild.
+- **DICE-3** "Bones!" shows every die. If there are at least as many as the last bid said, the caller loses a die; if not, the bidder does. The loser opens the next round (the next seat, if that was their last die). A player out of dice has lost. The last one with dice wins the pot, three stakes.
+- **DICE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
+- **DICE-5** Leaving pays the player's share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts. Casting off does the same.
+- **DICE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
+- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake.
 
 ### Three Kegs (1.2.0)
 

@@ -1049,16 +1049,16 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 | Level | What it adds |
 |---|---|
-| 1 | Foes have 10% more hull |
-| 2 | Everything hits 10% harder |
-| 3 | 10% more foes come |
-| 4 | The Shipwright charges 20% more |
-| 5 | Foes are 8% faster |
-| 6 | Whirlpool bosses have 15% more hull |
+| 1 | The Shipwright charges 20% more |
+| 2 | One reroll fewer |
+| 3 | Whirlpool bosses have 15% more hull |
+| 4 | Foes are 5% faster |
+| 5 | Fort Barnacle has 20% more hull |
+| 6 | Foes have 5% more hull |
 | 7 | One more big foe on every leg |
-| 8 | One reroll fewer |
-| 9 | Fort Barnacle has 20% more hull |
-| 10 | Everything hits another 15% harder |
+| 8 | Everything hits 5% harder |
+| 9 | 10% more foes come |
+| 10 | Everything hits another 10% harder |
 
 ## The Captain's Log (1.3.2)
 

@@ -58,3 +58,11 @@ test('MID-5 a run from another version is only ended and banked; a damaged one i
   for (const bad of ['{', '7', '[]', '{}', '{"version":"1","end":{"doubloons":-4},"run":{"list":[]}}', JSON.stringify({ ...JSON.parse(good), run: { list: [] } }), good.replace('"Float64Array"', '"Function"'), good.replace(/"seed":9(?!.*"seed":9)/, '"seed":{"p":["__proto__"]}'), good.replace(/"weapons":\{"n":\d+\}/, '"weapons":{"n":99999}')]) { assert.notEqual(bad, good); st.setItem(KEY, bad); assert.ok(!takeUp(st, DATA, '1'), bad.slice(0, 60)); assert.ok(!keptRun(st, DATA, '1')); }
   assert.equal(loadSave(st, DATA).doubloons, 64);
 });
+
+test('MID-5 a pool cut short, too long or of an unknown kind is a damaged run; what a run can\'t hold is refused when it is put away', () => {
+  const packed = () => JSON.parse(JSON.stringify(packRun(sailed()))), pool = p => p.list.find(w => w.t && w.b.length > 3 && w.b[1] > 0); assert.ok(unpackRun(DATA, packed()));
+  for (const [what, spoil] of [['letters missing', w => { w.b[2] = w.b[2].slice(4); }], ['past the end', w => { w.b[0] = 1e7; }], ['a size below 0', w => { w.l = -1; }], ['a huge size', w => { w.l = 1e12; }], ['no size', w => { delete w.l; }], ['unknown kind', w => { w.t = 'Function'; }]]) { const p = packed(); spoil(pool(p)); assert.throws(() => unpackRun(DATA, p), /a damaged run/, what); }
+  for (const v of [() => 1, Symbol('x'), 5n, new Date(0)]) { const s = createRun(DATA, { seed: 1 }); s.extra = v; assert.throws(() => packRun(s), /can't be put away: run\.extra/); }
+  const s = createRun(DATA, { seed: 1 }); Object.assign(s, { odd: [NaN, Infinity, -Infinity, -0, undefined, null] }); const o = unpackRun(DATA, JSON.parse(JSON.stringify(packRun(s)))).odd; [NaN, Infinity, -Infinity, -0, undefined, null].forEach((v, k) => assert.ok(Object.is(o[k], v), String(v)));
+  delete s.odd; delete s.flareCount; assert.ok(!('flareCount' in unpackRun(DATA, JSON.parse(JSON.stringify(packRun(s))))), 'nothing of the fresh run is left over');
+});

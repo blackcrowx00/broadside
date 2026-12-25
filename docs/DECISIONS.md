@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (bigger sails, and a colour for the flag, 1.3.4)
+
+- **Bigger sails come at Sailmaker level 4, after the stripes (1) and the emblem (3).** Reason: each step of the Sailmaker now shows something, and level 5 is rare.
+- **The flag follows the trim until it gets a colour of its own.** Reason: every ship painted before this looks the same as it did.
+
 ## 2026-12-25 (your run is kept, 1.3.3)
 
 - **One run is kept, on this phone only, and it doesn't move with a progress code.** Reason: it is large, and one run on two phones would pay twice.

@@ -27,7 +27,7 @@ import { bountyIndex, bountyLeft } from '../engine/bounty.js';
 import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
-import { chestText, chestHead, createRevealClock, revealTick } from './chest.js';
+import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
 import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
@@ -588,7 +588,7 @@ function frame(now) {
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).
   if (sim.mode === 'chest' && sim.reveals[0]) {
     const shown = revealTick(revealClock, sim.reveals[0].id, dt, flow.mode === 'chest');
-    if (flow.mode === 'chest' && (opts.auto || shown >= (sim.reveals[0].items ? DATA.chest.manyRevealSec : DATA.chest.revealSec) - 1e-9)) closeChest();
+    if (flow.mode === 'chest' && (opts.auto || shown >= revealFor(DATA, sim.reveals[0]) - 1e-9)) closeChest();
   }
   // The autopilot picks for itself and uses the port (the same seeded rules as `npm run simulate`).
   if (opts.auto && flow.mode === 'treasure') { command(sim, 'treasureLeave'); treasureDone(); }

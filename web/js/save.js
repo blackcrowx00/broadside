@@ -157,8 +157,6 @@ export function buyInYard(storage, data, id) {
   return { ...r, save: r.bank };
 }
 
-// HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
-// like buyInYard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
 // HAUL rules: one Salvage Haul, or the look you name. { save, look } or { save, error }.
 export function haul(storage, data, roll, want = '') {
   const before = loadSave(storage, data), r = buySalvage(data, before, roll, want);
@@ -166,6 +164,8 @@ export function haul(storage, data, roll, want = '') {
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { look: r.look, save: r.bank };
 }
+// HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
+// like buyInYard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
   const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : isBadgeLook(cmd) ? setBadgeLook(data, before, cmd, id) : setPaint(data, before, cmd, id);

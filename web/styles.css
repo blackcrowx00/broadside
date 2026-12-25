@@ -645,3 +645,5 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #relics .missing canvas { filter: brightness(0); opacity: 0.35; }
 #relics [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--gold), 0 3px 0 var(--ink); }
 #relictext { min-height: 2.6em; margin: 0; }
+#ships header .buttons { display: flex; flex-wrap: nowrap; gap: 6px; }
+@media (max-width: 760px) { #ships header .buttons button { padding: 0 8px; font-size: 13px; } #ships header h2 { font-size: 20px; } #ships header .bankline { font-size: 13px; } }

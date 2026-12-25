@@ -15,7 +15,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-1** A run is `run.legs` (3) sea legs in order, with a port stop after every leg except the last.
 - **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold (or the Sea Chest's, META-8), the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
 - **RUN-3** Each leg has a timer that counts play ticks only (not while paused, in a picker, in a chest reveal or in port). A leg's sea phase lasts `leg.durationSec` for the leg (210, 270, 270): 3:30 on leg 1 and 4:30 on legs 2 and 3 (the owner, 2026-12-23; leg 1 was 4:30).
-- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.1, 2.7) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
+- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.6, 3.2) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
 - **RUN-6** When hull drops to 0 or below, the run ends as a loss at once, wherever it is (storm, boss fight, anywhere).
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
@@ -120,7 +120,7 @@ A gamepad with the browser's standard layout, by Bluetooth or cable. The whole g
 ## 3. Cannons and other weapons
 
 - **GUN-1** Weapons fire on their own; there is no fire button. Every weapon except the Parrot has a cooldown: when it is ready and its target rule is met, it fires and the cooldown restarts. If no target is available it stays ready.
-- **GUN-2** The ship holds at most `slots.weapons` (6) weapons. Each goes from level 1 to `weapons.maxLevel` (8), and each level's stats come from that weapon's level table in data.
+- **GUN-2** The ship holds at most `slots.weapons` (6) weapons. Each goes from level 1 to `weapons.maxLevel` (6), and each level's stats come from that weapon's level table in data.
 - **GUN-3** Deck Cannons fire in any direction, whichever way the ship is pointing. Each volley fires `shots` cannonballs at the nearest foes within `rangePx`, one per foe, nearest first; if there are fewer foes than shots, the spare shots go at the nearest foe.
 - **GUN-4** A cannonball flies straight at `shotSpeedPxPerSec` toward where its target was when fired (no homing). It disappears after travelling `rangePx` or after `pierce` hits.
 - **GUN-5** A shot hits a foe when their circles overlap, and never hits the same foe twice. Damage per hit is the weapon's damage × the ship's damage multiplier (CREW-2).
@@ -133,12 +133,12 @@ A gamepad with the browser's standard layout, by Bluetooth or cable. The whole g
 
 Weapons in v1 (level tables in `web/data/weapons.js`):
 
-| Weapon | Level 1 | Levels 2 to 8 add |
+| Weapon | Level 1 | Levels 2 to 6 add |
 |---|---|---|
-| Deck Cannons (starter) | damage 10, cooldown 1.0 s, range 140, 1 shot, shot speed 220, pierce 1 | L2 +1 shot, L3 +3 damage, L4 −10% cooldown, L5 +1 pierce, L6 +1 shot, L7 +3 damage, L8 +1 shot |
-| Powder Kegs | damage 25, cooldown 2.5 s, 1 keg, blast 24 | L2 +5 damage, L3 +1 keg, L4 +4 blast, L5 −10% cooldown, L6 +1 keg, L7 +6 blast, L8 +10 damage |
-| Parrot Familiar | damage 6, 1 parrot, orbit 36 px at 180°/s, body 6 | L2 +2 damage, L3 +60°/s, L4 +1 parrot, L5 +3 damage, L6 +8 orbit, L7 +1 parrot, L8 +4 damage |
-| Mortar | damage 30, cooldown 3.0 s, range 160, 1 shell, blast 28 | L2 +10 damage, L3 +1 shell, L4 +6 blast, L5 −15% cooldown, L6 +1 shell, L7 +10 damage, L8 +1 shell |
+| Deck Cannons (starter) | damage 10, cooldown 1.0 s, range 140, 1 shot, shot speed 220, pierce 1 | L2 +1 shot; L3 +3 damage; L4 −10% cooldown, +1 pierce; L5 +1 shot; L6 +1 shot, +3 damage |
+| Powder Kegs | damage 25, cooldown 2.5 s, 1 keg, blast 24 | L2 +5 damage; L3 +1 keg; L4 +4 blast, −10% cooldown; L5 +1 keg; L6 +6 blast, +10 damage |
+| Parrot Familiar | damage 6, 1 parrot, orbit 36 px at 180°/s, body 6 | L2 +2 damage; L3 +1 parrot; L4 +3 damage, +60°/s; L5 +1 parrot; L6 +4 damage, +8 orbit |
+| Mortar | damage 30, cooldown 3.0 s, range 160, 1 shell, blast 28 | L2 +10 damage; L3 +1 shell; L4 +6 blast, −15% cooldown; L5 +1 shell; L6 +1 shell, +10 damage |
 
 ### Unused alternate: side cannons
 
@@ -173,12 +173,12 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 
 ### Evolutions
 
-- **EVO-1** A recipe is a weapon plus its paired crew member. It is ready when the weapon is at level `evo.weaponLevel` (6) or higher and the crew member is aboard at any level. Whatever level it evolves at, the evolved weapon has its base weapon's level-8 stats plus its change. v1 recipes: Deck Cannons + Master Gunner = **Thunder Battery**; Powder Kegs + Powder Monkey = **Blackpowder Wake**.
+- **EVO-1** A recipe is a weapon plus its paired crew member. It is ready when the weapon is at level `evo.weaponLevel` (6) or higher and the crew member is aboard at any level. Whatever level it evolves at, the evolved weapon has its base weapon's top-level stats plus its change. v1 recipes: Deck Cannons + Master Gunner = **Thunder Battery**; Powder Kegs + Powder Monkey = **Blackpowder Wake**.
 - **EVO-2** An evolution happens only when the ship opens a chest on leg `evo.minLeg` (2) or later while holding a full recipe. The chest then gives the evolution instead of its normal reward.
 - **EVO-3** The evolved weapon replaces its base weapon in the same slot. It has no levels and is never offered on cards or in the shop.
 - **EVO-4** If several recipes are ready, one chest evolves only the first one in data order.
-- **EVO-5** Thunder Battery: Deck Cannons' level-8 stats plus `evo.thunderBattery.extraShots` (1) more shot per volley, and every `evo.thunderBattery.ringEvery` (4th) volley also fires `evo.thunderBattery.ringShots` (10) balls evenly spaced around the ship.
-- **EVO-6** Blackpowder Wake: Powder Kegs' level-8 stats with cooldown × `evo.blackpowderWake.cooldownMult` (0.5); an exploding keg sets off every other keg within `evo.blackpowderWake.chainPx` (40).
+- **EVO-5** Thunder Battery: Deck Cannons' top-level stats plus `evo.thunderBattery.extraShots` (1) more shot per volley, and every `evo.thunderBattery.ringEvery` (4th) volley also fires `evo.thunderBattery.ringShots` (10) balls evenly spaced around the ship.
+- **EVO-6** Blackpowder Wake: Powder Kegs' top-level stats with cooldown × `evo.blackpowderWake.cooldownMult` (0.5); an exploding keg sets off every other keg within `evo.blackpowderWake.chainPx` (40).
 - **EVO-7** Once the ship holds both halves of a recipe (at any levels), the run marks that recipe as known, so the build view can show it as a ghost slot.
 
 ### Chests
@@ -580,14 +580,14 @@ Each row's weights add up to 100. Tried on a copy of the 0.2.0 engine (120 seeds
   - `aboardSec` after leaving the ship it goes home; a hit due on that same tick lands first (so 4 s on one foe is 8 hits). Boarders can't be hurt and don't slow a foe. The boss can be boarded, by one boarder like any foe.
 - **GUN-17** Signal Flares: burning patches on the water around the ship. Each cooldown fires `flares` flares, with or without foes near (like Powder Kegs). Flare n of the run (from 0) comes down at an angle of n × 137.5° from east, `distPx` [35, 50, 65, 80] (entry n mod 4) from where the ship was when it fired, so they circle outward in a spiral. It lands after `flightSec` (0.5) and burns for `burnSec`: at landing and every `burnTickSec` (0.5) after, while it burns, every targetable foe its `patchPx` reaches takes `damage`. It goes out at `burnSec`, with no burn on that tick (so 3 s is 6 burns). The patch stays where it fell. Patches overlap freely.
 
-| Weapon (key) | Level 1 | Levels 2 to 8 add |
+| Weapon (key) | Level 1 | Levels 2 to 6 add |
 |---|---|---|
-| Swivel Gun (`swivelGun`) | damage 8, cooldown 0.3 s, range 130, 1 shot, shot speed 260, pierce 1, ball radius 2 | L2 +2 damage, L3 −15% cooldown, L4 +1 shot, L5 +2 damage, L6 +1 pierce, L7 −15% cooldown, L8 +1 shot |
-| Grapeshot (`grapeshot`) | damage 5, cooldown 1.4 s, range 75, 5 pellets, shot speed 240, pierce 1, pellet radius 2 | L2 +1 pellet, L3 +2 damage, L4 +15 range, L5 −15% cooldown, L6 +2 pellets, L7 +2 damage, L8 +1 pierce |
-| Chain Shot (`chainShot`) | damage 14, cooldown 2.6 s, range 160, 1 chain, shot speed 130, pierce 5, radius 8, slow 40% | L2 +4 damage, L3 +2 pierce, L4 −15% cooldown, L5 +1 chain, L6 +2 pierce, L7 +6 damage, L8 +1 chain |
-| Harpoon Line (`harpoonLine`) | damage 30, cooldown 3.0 s, range 150, 1 hook, pull 70, drag damage 10 | L2 +10 damage, L3 +20 pull, L4 +1 hook, L5 −15% cooldown, L6 +8 drag damage, L7 +20 damage, L8 +1 hook |
-| Boarding Crew (`boardingCrew`) | damage 5, cooldown 6 s, 2 boarders, leap 80, aboard 4 s | L2 +1 damage, L3 +1 boarder, L4 +20 leap, L5 +2 s aboard, L6 +1 boarder, L7 +2 damage, L8 −20% cooldown |
-| Signal Flares (`signalFlares`) | damage 5, cooldown 2.0 s, 1 flare, patch 18, burns 3 s | L2 +2 damage, L3 +1 flare, L4 +4 patch, L5 −10% cooldown, L6 +1 s burn, L7 +3 damage, L8 +1 flare |
+| Swivel Gun (`swivelGun`) | damage 8, cooldown 0.3 s, range 130, 1 shot, shot speed 260, pierce 1, ball radius 2 | L2 +2 damage; L3 +1 shot; L4 +2 damage, −15% cooldown; L5 +1 pierce; L6 +1 shot, −15% cooldown |
+| Grapeshot (`grapeshot`) | damage 5, cooldown 1.4 s, range 75, 5 pellets, shot speed 240, pierce 1, pellet radius 2 | L2 +1 pellet; L3 +2 damage; L4 +15 range, −15% cooldown; L5 +2 pellets; L6 +2 damage, +1 pierce |
+| Chain Shot (`chainShot`) | damage 14, cooldown 2.6 s, range 160, 1 chain, shot speed 130, pierce 5, radius 8, slow 40% | L2 +4 damage; L3 +2 pierce, −15% cooldown; L4 +1 chain; L5 +2 pierce, +6 damage; L6 +1 chain |
+| Harpoon Line (`harpoonLine`) | damage 30, cooldown 3.0 s, range 150, 1 hook, pull 70, drag damage 10 | L2 +10 damage; L3 +1 hook; L4 +20 pull, −15% cooldown; L5 +8 drag damage, +20 damage; L6 +1 hook |
+| Boarding Crew (`boardingCrew`) | damage 5, cooldown 6 s, 2 boarders, leap 80, aboard 4 s | L2 +1 damage; L3 +1 boarder; L4 +20 leap, +2 s aboard; L5 +1 boarder; L6 +2 damage, −20% cooldown |
+| Signal Flares (`signalFlares`) | damage 5, cooldown 2.0 s, 1 flare, patch 18, burns 3 s | L2 +2 damage; L3 +1 flare; L4 +4 patch, −10% cooldown; L5 +1 s burn, +3 damage; L6 +1 flare |
 
 ### The four new crew
 
@@ -607,8 +607,10 @@ CREW-1 to CREW-4 apply (percentages add up across levels).
 
 ### Seven new evolutions
 
-EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this order. Each evolution has its base weapon's level-8 stats and rules, plus the change below; damage is × the damage multiplier. The Mortar, the strongest weapon, got its evolution last (EVO-15, 1.1.2).
+EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this order. Each evolution has its base weapon's top-level stats and rules, plus the change below; damage is × the damage multiplier. The Mortar, the strongest weapon, got its evolution last (EVO-15, 1.1.2).
 
+- **EVO-16** Every weapon has a final form, and the cards say so. A weapon's card at a level-up or in the shop names it with what the ship would still need after taking the card: level `evo.weaponLevel`, the crew member, or only a chest (from leg `evo.minLeg` on). A new crew member's card names the final form it is for. The line is left out once the weapon or the crew member is banished, or while the crew is full without them. In the shop of a small phone it is the final form's name alone.
+- **EVO-17** The pause screen lists the ship's weapons, each with its level out of `weapons.maxLevel` and the same line; a final form shows as one.
 - **EVO-8** Parrot Familiar + Lookout = **Storm Parrot**. Every `boltSec` (2), if a targetable foe is inside the reference view, lightning strikes the toughest one for `boltDamage` (70); otherwise the bolt stays ready. Every `gatherSec` (45) from when it evolves, every gem on the sea starts flying to the ship (as in STORM-2, gems only). Both clocks count play ticks; Powder Monkey doesn't change them. The bolt lands in the parrot step, after the parrots' own hits.
 - **EVO-9** Harpoon Line + Sailmaker = **Tide-Taker Line**. +`extraHooks` (1) hook, and when a drag ends in any way except a dive, a blast at the dragged foe's place does `whipDamage` (40) to every targetable foe within `whipPx` (28), the dragged one included. The blast lands in the harpoon step; if the dragged foe is sunk later in the tick, it lands in the next tick's harpoon step, where the foe sank. A foe sunk by the storm wall (STORM-5) or cleared at the leg's end (STORM-6) sets off no blast.
 - **EVO-10** Chain Shot + Spyglass = **Mast Breaker**. Chain radius × `radiusMult` (1.5), and the slow becomes a full stop: `slowPct` 100 for `holdSec` (1.0). The boss is still never slowed.
@@ -624,8 +626,8 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 - **UNI-1** A union is two weapons that become one. It is ready when both are at level `evo.unionLevel` (6) or higher and neither has evolved. It happens as an evolution does: in a chest, from leg `evo.minLeg` (2) on, in place of the chest's normal reward.
 - **UNI-2** Evolutions go first (EVO-4), unions after them in data order. The new weapon takes the first weapon's slot and the second one's slot is free again. It has no levels, and neither of the two is offered again. It keeps the larger of their two tier bonuses (RAR-4).
 - **UNI-3** The chest names both weapons and says a slot is free. Holding both marks the union as known (EVO-7).
-- **UNI-4** Mortar + Powder Kegs = **Volcano Mortar**. The Mortar's level-8 stats, and every shell leaves a powder keg where it lands: the Kegs' level-8 keg, with `kegShare` (all) of its damage.
-- **UNI-5** Parrot Familiar + Signal Flares = **Firebird**. The Parrot's level-8 stats, and every `trailSec` (0.8) each parrot leaves a burning patch where it is, with the Flares' level-8 burn and size, for `trailBurnSec` (2.5).
+- **UNI-4** Mortar + Powder Kegs = **Volcano Mortar**. The Mortar's top-level stats, and every shell leaves a powder keg where it lands: the Kegs' top-level keg, with `kegShare` (all) of its damage.
+- **UNI-5** Parrot Familiar + Signal Flares = **Firebird**. The Parrot's top-level stats, and every `trailSec` (0.8) each parrot leaves a burning patch where it is, with the Flares' top-level burn and size, for `trailBurnSec` (2.5).
 
 ### Hull classes
 
@@ -1126,7 +1128,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `run.legs` | 3 | `web/data/run.js` |
 | `run.startWeapon` | "deckCannons" | `web/data/run.js` |
 | `leg.durationSec` | [210, 270, 270] (by leg) | `web/data/run.js` |
-| `leg.hpMult` | [1, 2.1, 2.7] (balance pass 2, 2026-12-22; was [1, 2.4, 3.0], from pass 1) | `web/data/run.js` |
+| `leg.hpMult` | [1, 2.6, 3.2] (Corvin's pick, 2026-12-25, to go with six weapon levels; was [1, 2.1, 2.7]) | `web/data/run.js` |
 | `leg.rateMult` | [1, 1.6, 1.7] (balance pass 2, 2026-12-22; was [1, 1.6, 1.8], from pass 1) | `web/data/run.js` |
 | `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
 | `storm.buoyDistPx` | 400 | `web/data/run.js` |
@@ -1589,7 +1591,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `gun.critDamagePct` | 50 | `web/data/weapons.js` |
 | `gun.sideArcDeg` | 45 (unused alternate, sides only) | `web/data/weapons.js` |
 | `slots.weapons` | 6 | `web/data/weapons.js` |
-| `weapons.maxLevel` | 8 | `web/data/weapons.js` |
+| `weapons.maxLevel` | 6 (the owner, 2026-12-25; was 8) | `web/data/weapons.js` |
 | `weapons.deckCannons` | damage 10, cooldownSec 1.0, rangePx 140, shots 1, shotSpeedPxPerSec 220, pierce 1, levels as in section 3 | `web/data/weapons.js` |
 | `weapons.powderKegs` | damage 25, cooldownSec 2.5, count 1, armSec 0.3, fuseSec 2, blastPx 24, levels as in section 3 | `web/data/weapons.js` |
 | `weapons.parrot` | damage 6, count 1, orbitPx 36, orbitDegPerSec 180, bodyPx 6, hitIntervalSec 0.5, levels as in section 3 | `web/data/weapons.js` |

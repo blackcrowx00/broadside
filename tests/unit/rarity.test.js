@@ -37,7 +37,7 @@ test('RAR-4 a weapon\'s tiers add up on all its damage, and an evolution keeps t
   assert.equal(gun(s, 'deckCannons').shots, gun(plain, 'deckCannons').shots, 'nothing but damage');
   recomputeStats(s); recomputeStats(s); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * (1 + (R.damagePct[3] + R.damagePct[1]) / 100), 'counted once however often');
   // The evolution, through a real chest.
-  const e = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] }), p = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] });
+  const e = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 6 }], crew: [{ id: 'masterGunner', level: 1 }] }), p = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 6 }], crew: [{ id: 'masterGunner', level: 1 }] });
   e.weapons[0].fine = 10;
   for (const t of [e, p]) { const c = t.chests; c.x[c.n] = 0; c.y[c.n] = 0; c.pull[c.n] = 1; c.n++; step(t, { mx: 0, my: 0 }); assert.equal(t.reveals[0].kind, 'evolution'); }
   near(e.guns[0].damage, p.guns[0].damage * 1.1); assert.equal(e.weapons[0].fine, 10);

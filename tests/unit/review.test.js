@@ -136,7 +136,7 @@ test('FOE-12 BOSS-17 (Jack\'s review) each foe shot carries the kind of foe that
 
 test('?weapon= starts a (test) run with the weapons and levels asked for; unknown names, repeats and any past the slots are left out', () => {
   const W = DATA.weapons;
-  assert.deepEqual(startWeapons('chainShot:8', DATA), [{ id: 'chainShot', level: 8 }]);
+  assert.deepEqual(startWeapons('chainShot:6', DATA), [{ id: 'chainShot', level: 6 }]);
   assert.deepEqual(startWeapons('swivelGun:3, mortar,swivelGun:5', DATA), [{ id: 'swivelGun', level: 3 }, { id: 'mortar', level: 1 }]);
   assert.deepEqual(startWeapons('mortar:99,grapeshot:-2,parrot:x', DATA).map(w => w.level), [W.maxLevel, 1, 1]);
   assert.deepEqual(startWeapons('maxLevel,constructor,,laser:2', DATA), []);
@@ -147,7 +147,7 @@ test('?weapon= starts a (test) run with the weapons and levels asked for; unknow
   const all = run(null, { weapons: startWeapons(DATA.evo.recipes.map(r => r.becomes).join(), DATA) });
   assert.deepEqual(all.weapons, DATA.evo.recipes.slice(0, DATA.slots.weapons).map(r => ({ id: r.becomes, from: r.weapon })));
   assert.deepEqual(all.guns.map(g => g.id), all.weapons.map(w => w.id));
-  const s = run(null, { weapons: startWeapons('chainShot:8,grapeshot', DATA) });
-  assert.deepEqual(s.guns.map(g => [g.id, g.level]), [['chainShot', 8], ['grapeshot', 1]]);
+  const s = run(null, { weapons: startWeapons('chainShot:6,grapeshot', DATA) });
+  assert.deepEqual(s.guns.map(g => [g.id, g.level]), [['chainShot', 6], ['grapeshot', 1]]);
   assert.deepEqual(run(null, { weapons: [] }).weapons, [{ id: DATA.run.startWeapon, level: 1 }], 'nothing usable: the normal start');
 });

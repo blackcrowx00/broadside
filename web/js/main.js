@@ -38,6 +38,7 @@ import { createStormUI } from './tempest-ui.js';
 import { createLogUI } from './logbook-ui.js';
 import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt, NO_ROOM } from './midrun.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
+import { cardForm, weaponList } from './forms.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs, cavesCard } from './save.js';
@@ -184,7 +185,7 @@ function renderPicker() {
     const t = cardText(DATA, c);
     btn.querySelector('b').textContent = t.title;
     btn.querySelector('i').textContent = t.tag;
-    btn.querySelector('.what').textContent = t.body;
+    btn.querySelector('.what').textContent = t.body; btn.querySelector('.form').textContent = cardForm(DATA, sim, c); // EVO-16
     setIcon(btn.querySelector('canvas'), iconFor(c));
     btn.dataset.kind = kindOf(c); setTier(btn, c, tierText(DATA, c));
     btn.disabled = banishing && (c.kind === 'patchHull' || c.kind === 'goldPouch'); // LVL-9: fill-ins can't be banished
@@ -321,7 +322,7 @@ const offerEls = [];
 for (let k = 0; k < DATA.shop.offers; k++) {
   const el = document.createElement('div');
   el.className = 'offer';
-  el.innerHTML = '<canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><div class="buttons"><button class="buy">Buy</button><button class="lock">Lock</button></div>';
+  el.innerHTML = '<canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><span class="form"></span><div class="buttons"><button class="buy">Buy</button><button class="lock">Lock</button></div>';
   el.querySelector('.buy').addEventListener('click', () => shopDo('buy', k));
   el.querySelector('.lock').addEventListener('click', () => shopDo('lock', k));
   $('offers').append(el);
@@ -341,6 +342,11 @@ function renderPort() {
   $('bottlebtn').hidden = sim.stowed || isTestRun(opts) || !stowable(DATA, sim, save).length; // KEEP-1: a test run keeps nothing
   $('tavernlabel').textContent = sim.tavern && sim.tavern.picker ? 'Tavern (pick waiting)' : 'Tavern';
 }
+// The final form's name and the rest of the line apart: a small phone's shop shows the name alone (EVO-16).
+function setForm(el, words) {
+  const [, name, rest] = words.match(/^([^:,]*)(.*)$/), more = document.createElement('span');
+  more.className = 'rest'; more.textContent = rest; el.replaceChildren(name, more); el.hidden = !words; el.classList.toggle('grows', rest.startsWith(':'));
+}
 function renderShop() {
   const p = sim.ship;
   const waiting = sim.tavern && sim.tavern.picker; // the Free Upgrade comes first
@@ -354,7 +360,7 @@ function renderShop() {
     const t = o ? cardText(DATA, o.item) : { title: 'Sold', tag: '', body: left && buys ? 'Reroll for a new offer.' : 'No more here at this port.' };
     el.querySelector('b').textContent = t.title;
     el.querySelector('i').textContent = t.tag;
-    el.querySelector('.what').textContent = t.body;
+    el.querySelector('.what').textContent = t.body; setForm(el.querySelector('.form'), o ? cardForm(DATA, sim, o.item) : '');
     setIcon(el.querySelector('canvas'), o ? iconFor(o.item) : '');
     el.dataset.kind = o ? kindOf(o.item) : ''; setTier(el, o && o.item, tierText(DATA, o && o.item));
     const buy = el.querySelector('.buy'), lock = el.querySelector('.lock');
@@ -555,6 +561,14 @@ addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.
 const screens = { news: 'news', title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
+// EVO-17: what the ship has, and what each weapon can become.
+function renderArms() {
+  $('armlist').replaceChildren(...weaponList(DATA, sim).map(w => {
+    const li = document.createElement('li'), pic = document.createElement('canvas'), b = document.createElement('b'), i = document.createElement('i'), s = document.createElement('span');
+    pic.className = 'icon'; pic.dataset.scale = '1'; pic.setAttribute('aria-hidden', 'true'); setIcon(pic, w.id); b.textContent = w.name; i.textContent = w.level; s.textContent = w.line;
+    li.append(pic, b, i, s); return li;
+  }));
+}
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
   if (shownMode === now) return;
@@ -564,6 +578,7 @@ function showScreen() {
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
+  if (flow.mode === 'paused') renderArms();
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
   if (flow.mode === 'title' && !cardTried && cardDue()) { cardTried = true; if (cardShown(true)) { flowEvent(flow, 'news'); showScreen(); return; } } // CAVE-20: only if the phone will remember it
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }

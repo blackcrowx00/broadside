@@ -84,7 +84,7 @@ export function cardText(data, card) {
     }
     case 'weaponLevel': {
       const w = data.weapons[card.id];
-      return { title: w.name, tag: `Level ${card.level}`, body: [addWords(card.id, w.levels[card.level - 2] || {}), extra].filter(Boolean).join(', ') };
+      return { title: w.name, tag: `Level ${card.level} of ${data.weapons.maxLevel}`, body: [addWords(card.id, w.levels[card.level - 2] || {}), extra].filter(Boolean).join(', ') };
     }
     case 'newCrew': case 'crewLevel': {
       const c = data.crew[card.id];

@@ -17,15 +17,15 @@ test('LOOK-1 each run starts plain on every hull, whatever its Shipyard ranks', 
   for (const hull of HULLS) assert.deepEqual(lookOf(DATA, run(null, { hull, ranks: { hullPlanks: 5, gunCrew: 5, sailCloth: 3 } })), []);
 });
 
-test('LOOK-1 more guns once weapon levels add up to look.gunsAtWeaponLevels; an evolved weapon counts as 8', () => {
+test('LOOK-1 more guns once weapon levels add up to look.gunsAtWeaponLevels; an evolved weapon counts as the top level, 6', () => {
   const s = run();
-  s.weapons = [{ id: 'deckCannons', level: 8 }, { id: 'mortar', level: 1 }];
+  s.weapons = [{ id: 'deckCannons', level: 6 }, { id: 'mortar', level: 3 }];
   assert.deepEqual(lookOf(DATA, s), []);
-  s.weapons[1].level = 2;
+  s.weapons[1].level = 4;
   assert.deepEqual(lookOf(DATA, s), ['cannons']);
-  s.weapons = [{ id: 'thunderBattery', from: 'deckCannons', level: 1 }, { id: 'mortar', level: 1 }];
+  s.weapons = [{ id: 'thunderBattery', from: 'deckCannons', level: 1 }, { id: 'mortar', level: 3 }];
   assert.deepEqual(lookOf(DATA, s), []);
-  s.weapons[1].level = 2;
+  s.weapons[1].level = 4;
   assert.deepEqual(lookOf(DATA, s), ['cannons']);
 });
 
@@ -45,7 +45,7 @@ test('LOOK-1 stripes from Sailmaker level 1, the emblem instead from level 3; ne
   crew(s, 'sailmaker', 1); assert.deepEqual(lookOf(DATA, s), ['stripes']);
   crew(s, 'sailmaker', 1); assert.deepEqual(lookOf(DATA, s), ['emblem']);
   crew(s, 'carpenter', 3); crew(s, 'ironFigurehead', 1);
-  s.weapons[0].level = 8; s.weapons.push({ id: 'mortar', level: 8 });
+  s.weapons[0].level = 6; s.weapons.push({ id: 'mortar', level: 6 });
   const all = lookOf(DATA, s);
   assert.deepEqual(all, ['emblem', 'armour', 'cannons', 'figurehead']);
   assert.deepEqual(all, PLAYER.PART_ORDER.filter(p => all.includes(p)));

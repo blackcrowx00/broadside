@@ -51,7 +51,7 @@ test('EVO-1 EVO-2 EVO-3 EVO-7 EVO-8 EVO-9 EVO-10 EVO-11 EVO-12 EVO-13 EVO-14 eac
     assert.deepEqual(s.known, [r.becomes]);
     assert.ok(!upgradePool(s).some(p => [r.weapon, r.becomes].includes(p.item.id)), 'never offered again');
     // Not on leg 1.
-    const one = run(calm, { crew: [{ id: r.crew, level: 1 }], weapons: [{ id: r.weapon, level: 8 }] });
+    const one = run(calm, { crew: [{ id: r.crew, level: 1 }], weapons: [{ id: r.weapon, level: 6 }] });
     openChest(one);
     assert.equal(one.weapons[0].id, r.weapon);
   }
@@ -187,7 +187,7 @@ test('EVO-8 the bolt lands after the parrots\' own hits: a foe they sink that ti
 });
 
 test('EVO-8 every gatherSec from when it evolves, every gem on the sea flies to the ship; coins and packs stay; Powder Monkey changes neither clock', () => {
-  const s = run(calm, { leg: 2, weapons: [{ id: 'parrot', level: 8 }], crew: [{ id: 'lookout', level: 1 }, { id: 'powderMonkey', level: 5 }] });
+  const s = run(calm, { leg: 2, weapons: [{ id: 'parrot', level: 6 }], crew: [{ id: 'lookout', level: 1 }, { id: 'powderMonkey', level: 5 }] });
   ticks(s, 100);
   openChest(s);
   assert.equal(s.weapons[0].id, 'stormParrot');
@@ -367,7 +367,7 @@ test('EVO-9 one whip can sink another dragged foe: that one cracks as well, this
 });
 
 test('EVO-9 hooks thrown before it evolved are plain ones: their drags end without a blast', () => {
-  const s = run(calm, { leg: 2, weapons: [{ id: 'harpoonLine', level: 8 }], crew: [{ id: 'sailmaker', level: 1 }] });
+  const s = run(calm, { leg: 2, weapons: [{ id: 'harpoonLine', level: 6 }], crew: [{ id: 'sailmaker', level: 1 }] });
   const u = put(s, 'whale', 140, 0, BIG);
   ticks(s, 3);
   openChest(s);
@@ -534,7 +534,7 @@ test('EVO-12 six boarders with no time limit: they stay until their foe is lost,
 });
 
 test('EVO-12 boarders out when it evolves come home at once, their foes are free, and all six can leap on the next tick', () => {
-  const s = run(calm, { leg: 2, weapons: [{ id: 'boardingCrew', level: 8 }], crew: [{ id: 'shipsCook', level: 1 }] });
+  const s = run(calm, { leg: 2, weapons: [{ id: 'boardingCrew', level: 6 }], crew: [{ id: 'shipsCook', level: 1 }] });
   for (let k = 0; k < 6; k++) put(s, 'whale', 60 * Math.cos(k), 60 * Math.sin(k));
   ticks(s, 10);
   assert.equal(s.boarders.n, 4);
@@ -546,7 +546,7 @@ test('EVO-12 boarders out when it evolves come home at once, their foes are free
   step(s, IDLE);
   assert.equal(s.boarders.n, 6);
   // Another evolution leaves them where they are.
-  const t = run(calm, { leg: 2, weapons: [{ id: 'boardingCrew', level: 8 }, { id: 'parrot', level: 8 }], crew: [{ id: 'lookout', level: 1 }] });
+  const t = run(calm, { leg: 2, weapons: [{ id: 'boardingCrew', level: 6 }, { id: 'parrot', level: 6 }], crew: [{ id: 'lookout', level: 1 }] });
   put(t, 'whale', 60, 0); ticks(t, 5); openChest(t);
   assert.deepEqual([t.weapons[1].id, t.boarders.n], ['stormParrot', 1]);
 });

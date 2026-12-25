@@ -12,7 +12,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 1.1.3: more elite foes (2026-12-25)
 
-- **Three new elites:** the Great White, Old Snapper and the Queen Jelly join the Sea Serpent. Each is a giant of a foe you know, with its trick: the shark charges, the turtle shuts its shell, and the jelly bursts into eight little ones.
+- **Three new elites:** the Great White, Old Snapper and the Queen Jelly join the Sea Serpent. They are tougher than the Serpent, and each is a giant of a foe you know, with its trick: the shark charges, the turtle shuts its shell, and the jelly bursts into eight little ones.
 - **You meet them all:** an elite you haven't seen in this run comes before one comes back. Each still drops a chest.
 
 ### 1.1.2: a final form for the Mortar, and two unions (2026-12-25)

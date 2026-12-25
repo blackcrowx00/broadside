@@ -34,6 +34,8 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     await g(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK);
     await look('tavernmenu', 'the menu with five games');
+    const back = async gold => { await page.tap('#tavernmenu [data-tavleave]'); await sleep(LOCK); await page.evaluate(n => { window.__game.sim.ship.gold = n; }, gold); await page.tap('#tavern'); await sleep(LOCK); };
+    await back(20); await look('tavernmenu', 'the menu when short of gold'); ok((await page.$$('#tavgames .game:disabled')).length === 5, `TAV-4 all five are greyed out${at}`); await back(500);
 
     // Bones: played by the page's own buttons to its end.
     await open(3); await look('bones', 'Bones before the stake');

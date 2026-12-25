@@ -35,7 +35,7 @@ test('RAR-4 a weapon\'s tiers add up on all its damage, and an evolution keeps t
   applyUpgrade(s, { kind: 'weaponLevel', id: 'deckCannons', level: 2, tier: 3 }); applyUpgrade(s, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 1 });
   assert.equal(s.weapons[0].level, 3); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * (1 + (R.damagePct[3] + R.damagePct[1]) / 100));
   assert.equal(gun(s, 'deckCannons').shots, gun(plain, 'deckCannons').shots, 'nothing but damage');
-  recomputeStats(s); recomputeStats(s); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * 1.15, 'counted once however often');
+  recomputeStats(s); recomputeStats(s); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * (1 + (R.damagePct[3] + R.damagePct[1]) / 100), 'counted once however often');
   // The evolution, through a real chest.
   const e = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] }), p = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] });
   e.weapons[0].fine = 10;
@@ -45,9 +45,9 @@ test('RAR-4 a weapon\'s tiers add up on all its damage, and an evolution keeps t
 
 test('RAR-5 RAR-7 a crew tier gives part of a level more, no level; Lucky Doubloon has none', () => {
   const s = run(); applyUpgrade(s, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 2 });
-  assert.equal(s.crew[0].level, 1); near(s.stats.damageMult, 1 + DATA.crew.masterGunner.damagePct * 1.5 / 100);
+  assert.equal(s.crew[0].level, 1); near(s.stats.damageMult, 1 + DATA.crew.masterGunner.damagePct * (1 + R.crewShare[2]) / 100);
   s.ship.hull = 10; const before = s.ship.maxHull; applyUpgrade(s, { kind: 'newCrew', id: 'shipsCook', level: 1, tier: 3 });
-  near(s.ship.maxHull, before + 40); near(s.ship.hull, 50, 'and it repairs as much');
+  near(s.ship.maxHull, before + 30); near(s.ship.hull, 40, 'and it repairs as much');
   const l = at(run({ leg: 3 }), 100); for (let k = 0; k < 200; k++) assert.equal(withTier(l, { kind: 'newCrew', id: 'luckyDoubloon', level: 1 }, l.rng.rarity, true).tier, undefined);
 });
 
@@ -64,8 +64,8 @@ test('RAR-6 the Shipwright charges by tier, and a locked offer keeps its tier', 
 test('RAR-8 CURSE-2 every tier has its word, and a card says what its tier adds', () => {
   assert.deepEqual([undefined, 1, 2, 3].map(tier => tierText(DATA, { kind: 'newWeapon', id: 'mortar', tier })), ['Rope', 'Brass', 'Silver', 'Gold']);
   assert.equal(tierText(DATA, { kind: 'patchHull' }), ''); assert.equal(tierText(DATA, { kind: 'cursed', id: 'lastPlank' }), 'Cursed');
-  assert.match(cardText(DATA, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 2 }).body, /\+3 damage, \+6% damage/);
-  assert.match(cardText(DATA, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 1 }).body, /12\.5% damage/);
+  assert.match(cardText(DATA, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 2 }).body, /\+3 damage, \+4% damage/);
+  assert.match(cardText(DATA, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 1 }).body, /11% damage/);
   for (const id of Object.keys(C.items)) { const t = cardText(DATA, { kind: 'cursed', id }); assert.match(t.body, /^.+\. But .+\.$/, id); assert.ok(!/undefined|NaN/.test(t.body)); }
 });
 
@@ -106,9 +106,9 @@ test('CURSE-7 the Siren\'s Lantern: gems and coins from anywhere, packs do nothi
   }
 });
 
-test('CURSE-8 the Last Plank: back with half the hull, once, safe for two seconds, and never spent in a whirlpool', () => {
+test('CURSE-8 the Last Plank: back with part of the hull, once, safe for two seconds, and never spent in a whirlpool', () => {
   const s = run({ curses: ['lastPlank'] }); s.ship.hull = 0; step(s, { mx: 0, my: 0 });
-  assert.equal(s.mode, 'sea'); near(s.ship.hull, s.ship.maxHull / 2); hitShip(s, 50, 0, 0); near(s.ship.hull, s.ship.maxHull / 2, 'safe');
+  assert.equal(s.mode, 'sea'); near(s.ship.hull, s.ship.maxHull * C.items.lastPlank.lastPlank); hitShip(s, 50, 0, 0); near(s.ship.hull, s.ship.maxHull * C.items.lastPlank.lastPlank, 'safe');
   s.tick = s.safeUntil + 1; s.ship.hull = 0; step(s, { mx: 0, my: 0 }); assert.deepEqual([s.mode, s.ending], ['over', 'sunk'], 'only once');
   const w = run({ curses: ['lastPlank'], whirlSec: 1, waves: true }); for (let k = 0; k < 20 * HZ && !w.arena; k++) { if (w.whirl && w.whirl.open) { w.ship.x = w.whirl.x; w.ship.y = w.whirl.y; } step(w, { mx: 0, my: 0 }); }
   assert.ok(w.arena, 'in the arena'); w.ship.hull = 0; step(w, { mx: 0, my: 0 }); assert.equal(w.plankUsed, false);
@@ -117,4 +117,49 @@ test('CURSE-8 the Last Plank: back with half the hull, once, safe for two second
 test('LVL-3 RAR-1 the pool and what is drawn stay as they were: only a tier is added', () => {
   const s = at(run({ leg: 3 }), 100), names = upgradePool(s).map(p => `${p.item.kind}:${p.item.id}`), d = drawItems(s, 3);
   assert.equal(new Set(d.map(i => i.id)).size, 3); for (const i of d) assert.ok(names.includes(`${i.kind}:${i.id}`));
+});
+
+test('CURSE-8 BOSS-6 the storm in the last fight can\'t hurt it in those two seconds either', () => {
+  const s = run({ curses: ['lastPlank'], leg: DATA.run.legs, bossAge: DATA.boss.squallAfterSec + 90, waves: true });
+  const idle = () => { s.foes.n = Math.min(s.foes.n, 1); s.ship.safe = 1; step(s, { mx: 0, my: 0 }); };
+  s.ship.hull = 0; idle(); const back = s.ship.hull, end = s.safeUntil; assert.ok(s.plankUsed && s.boss);
+  while (s.tick < end - 1) { idle(); near(s.ship.hull, back, `tick ${s.tick}`); }
+  idle(); idle(); assert.ok(s.ship.hull < back, 'and then it does');
+});
+
+// A level-up, a shop, a reroll and a chest through the real commands, after `sec` seconds.
+const levelUp = s => { s.mode = 'sea'; s.pendingLevels = 1; step(s, { mx: 0, my: 0 }); assert.equal(s.mode, 'levelUp'); return s.picker.cards; };
+const bare = x => { const { tier, ...rest } = x; return rest; };
+
+test('RAR-2 DET-4 CURSE-1 real level-ups, rerolls, shops and chests draw their tiers and cursed items from the rarity stream alone', () => {
+  const plain = structuredClone(DATA); plain.rarity.weights = [100, 0, 0, 0]; plain.curses.fromSec = 1e9; const full = structuredClone(DATA); full.curses.chancePct = 50;
+  for (const d of [plain, full]) d.chest.prizeWeights = { 1: 100 }; // CHEST-6: how many a chest holds is drawn from the rarity stream too (hauls.test.js)
+  let tiers = 0, cursed = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const [a, b] = [plain, full].map(d => { const s = at(createRun(d, { seed, leg: 3, waves: false, noBounty: true, noWild: true }), 60); s.rerolls = 2; return s; }), start = b.rng.rarity.s;
+    const same = (x, y) => y.forEach((c, k) => { if (c.tier) tiers++; if (c.kind === 'cursed') cursed++; else assert.deepEqual(bare(c), bare(x[k]), `seed ${seed}`); });
+    same(levelUp(a), levelUp(b)); for (const s of [a, b]) command(s, 'reroll'); same(a.picker.cards, b.picker.cards); for (const s of [a, b]) command(s, 'skip');
+    for (const s of [a, b]) { const c = s.chests; c.x[c.n] = 0; c.y[c.n] = 0; c.pull[c.n] = 1; c.n++; step(s, { mx: 0, my: 0 }); assert.equal(s.mode, 'chest'); }
+    same([a.reveals[0].item], [b.reveals[0].item]); for (const s of [a, b]) { command(s, 'closeChest'); s.leg = 1; s.toPort = true; levelUp(s); command(s, 'skip'); assert.equal(s.mode, 'port'); }
+    same(a.shop.offers, b.shop.offers); for (const s of [a, b]) { s.ship.gold = 99; assert.ok(command(s, 'shopReroll').ok); } same(a.shop.offers, b.shop.offers);
+    for (const name of Object.keys(a.rng)) if (name !== 'rarity') assert.equal(b.rng[name].s, a.rng[name].s, `seed ${seed}: ${name}`);
+    assert.notEqual(b.rng.rarity.s, start);
+  }
+  assert.ok(tiers > 50 && cursed > 10, `${tiers} ${cursed}`);
+});
+
+test('RAR-2 TAV-7 the Wheel\'s Free Upgrade draws its tiers from the tavern stream, not the rarity stream', () => {
+  const s = at(run({ leg: 1 }), 0); s.toPort = true; levelUp(s); command(s, 'skip'); s.leg = 3; s.legTick = 100 * HZ; let won = 0;
+  for (let k = 0; k < 200 && won < 5; k++) { s.ship.gold = 500; s.tavern.plays = s.tavern.spins = 0; const rare = s.rng.rarity.s; command(s, 'wheelSpin'); if (s.tavern.picker) { won++; assert.ok(s.tavern.picker.cards.length === 3); s.tavern.picker = null; } assert.equal(s.rng.rarity.s, rare); }
+  assert.equal(won, 5);
+});
+
+test('CURSE-1 CURSE-3 a real level-up and its reroll offer one as the last card; picking it puts it aboard; with two aboard none comes', () => {
+  const d = structuredClone(DATA); d.curses.chancePct = 100; const s = at(createRun(d, { seed: 5, waves: false, noBounty: true, noWild: true }), 119); s.rerolls = 9;
+  assert.ok(levelUp(s).every(c => c.kind !== 'cursed'), 'not before two minutes'); command(s, 'skip'); at(s, 121);
+  for (let n = 1; n <= C.max; n++) {
+    assert.deepEqual(levelUp(s).map(c => c.kind === 'cursed'), [false, false, true]); command(s, 'reroll'); assert.deepEqual(s.picker.cards.map(c => c.kind === 'cursed'), [false, false, true]);
+    const id = s.picker.cards[2].id; assert.ok(command(s, 'pick', 2).ok); assert.equal(s.curses.length, n); assert.equal(s.curses.at(-1), id);
+  }
+  for (let k = 0; k < 5; k++) { assert.ok(levelUp(s).every(c => c.kind !== 'cursed')); command(s, 'skip'); }
 });

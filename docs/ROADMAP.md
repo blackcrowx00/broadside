@@ -187,7 +187,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.0 | the gamepad is done (GPAD rules); the owner's iPhone checks are in `docs/IPHONE-CHECK.md` (was 0.9.6; the owner put it behind 1.1 to 1.3) | |
 | 1.4.1 | done: health in numbers, small health bars over hurt foes, the caves from level 3 with a card that says so, wild seas from level 10, and a faster Leviathan dive (FOE-26, HP-1, CAVE-43, CAVE-20, WILD-1, LEV-5) | the owner's list of 2026-12-25, 1.4.1 to 1.4.6 |
 | 1.4.2 | done: nobody walks through a building, doors open as you come near, and "Go inside" walks the pirate in through the door (ISLE-2, ISLE-6, ISLE-7) | the same list |
-| 1.4.3 | Fort Barnacle's entrance: a real event instead of a sudden cut, you can sail from the first moment, and no free hits | |
+| 1.4.3 | done: Fort Barnacle's entrance: the sea stirs for 12 seconds, the fort comes up from below, the ship sails from the first moment, and nothing can hit the fort before it is up (BOSS-8, BOSS-26) | the same list |
 | 1.4.4 | Progress bars on every flag, sail pattern and upgrade still to earn; flags take from 10 up to 100 minutes, ship by ship, instead of 100 each | |
 | 1.4.5 | A living sea: rolling waves and moving water, and a few different seas | the owner picks from samples |
 | 1.4.6 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |

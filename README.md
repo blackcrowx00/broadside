@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.3: Fort Barnacle makes an entrance (2026-12-25)
+
+- **The sea stirs for 12 seconds before it comes:** the water darkens and bubbles, thunder rolls, and a banner warns you.
+- **Then the fort breaks the surface** while its health bar fills. You can sail from the first moment.
+- **No free hits.** Nothing can hurt it until it is up, and then it attacks at once.
+
 ### 1.4.2: doors on the island (2026-12-25)
 
 - **Nobody walks through a building any more.** Walls, sides and roofs all stop the pirate.

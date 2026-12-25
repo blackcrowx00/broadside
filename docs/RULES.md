@@ -51,7 +51,8 @@ Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept in
 - **BOSS-8** On that tick, in this order:
   1. Foes still afloat are gone, with no drops.
   2. Every gem, coin, pack, crate and chest left on the sea is the ship's at once, with any level-up cards and chests, so nothing is lost.
-  3. The ship and the boss are put in the arena, the boss in the middle and the ship `arena.startPx` (95) to its left. For `boss.introSec` (3) the boss's banner shows and nobody moves. The banner is gone before the first warning.
+  3. The ship and the boss are put in the arena, the boss in the middle and the ship `arena.startPx` (95) to its left. For `boss.introSec` (3) it comes up from below: its shadow grows, foam runs out over the arena, and it breaks the surface while its health bar fills. The ship sails freely from the first moment. The fort can't be hit or do harm until it is up, and the swell over it (`boss.riseRadiusPx`, 48, round its middle) keeps the ship from sailing in. Its banner shows, and is gone before the first warning, which comes as soon as it is up.
+- **BOSS-26** The sea stirs for the last `boss.omenSec` (12) seconds before it comes: the water darkens, bubbles rise, the picture trembles now and then, thunder rolls, and a banner says who is coming. This is only drawn and heard. Inside a whirlpool nothing shows.
 - **BOSS-9** The arena is the whirlpool's: `arena.radiusPx` (130), no rocks, islands or seaweed. The storm ring stops the ship and the boss and never hurts (the owner, 2026-12-22). The boss's shots end at the ring.
 - **BOSS-10** No waves, escorts, tuna, gulls, Crab Nests or new flotsam crates come (exceptions to HEAL-2, FOE-15, FOE-19 and FOE-24). The only other foes are the crabs of BOSS-16. Repairs from crew and level-ups work as usual, unlike in a whirlpool (WHIRL-13).
 - **BOSS-11** There is no time limit, unlike the whirlpool. Winning wins the run (RUN-5) and sinking ends it (RUN-6).
@@ -1673,6 +1674,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.shotRangePx` | 300 (farther than across the arena, BOSS-9) | `web/data/enemies.js` |
 | `boss.shotRadiusPx` | 3 | `web/data/enemies.js` |
 | `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
+| `boss.omenSec` | 12 (Corvin's pick, 2026-12-25) | `web/data/enemies.js` |
+| `boss.riseRadiusPx` | 48 | `web/data/enemies.js` |
 | `boss.introSec` | 3 (0.4.3, like every row down to `spiralDamage`; the draft said 2) | `web/data/enemies.js` |
 | `boss.attackMaxDamage` | 30 | `web/data/enemies.js` |
 | `boss.attackMaxShare` | 0.3 | `web/data/enemies.js` |

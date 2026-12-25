@@ -59,7 +59,9 @@ export const boss = {
   touchDamage: 25,
   radiusPx: 30,
   coverRadiusPx: 32,
-  introSec: 3,             // BOSS-8: nobody moves, and the banner shows
+  omenSec: 12,             // BOSS-26: the sea stirs this long before it comes
+  introSec: 3,             // BOSS-8: it comes up from below: out of reach, while the ship sails freely
+  riseRadiusPx: 48,        // BOSS-8: the swell over it, which the ship can't sail into
   attackMaxShare: 0.3,     // BOSS-13: or this share of the ship class's own hull, if that is less (the Schooner)
   attackMaxDamage: 30,     // BOSS-13: the most one attack and the boss's touch can take
   stageAttacks: [          // BOSS-19: by stage; equal shares of its health

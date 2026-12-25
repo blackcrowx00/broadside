@@ -8,7 +8,7 @@ import { rand, randInt } from './rng.js';
 import { buildGrid } from './grid.js';
 import { hullBase } from './hulls.js';
 import { warn } from './attacks.js';
-import { emit, EV, tickHz, seaPools, spawnFoe, bossIndex, fireFoeShot, collectSea } from './sim.js'; // used only when called
+import { emit, EV, tickHz, seaPools, spawnFoe, bossIndex, fireFoeShot, collectSea, legSec } from './sim.js'; // used only when called
 
 const RAD = Math.PI / 180;
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
@@ -29,6 +29,23 @@ export function startBoss(s) {
   s.boss.uid = spawnFoe(s, b.id, x, y); // BOSS-5: no cap stops it
   buildGrid(s.grid, s.foes.x, s.foes.y, s.foes.r, s.foes.n);
   emit(s, EV.BOSS, x, y);
+}
+
+// BOSS-8: is it still on its way up?
+export const rising = s => !!s.boss && s.boss.phase === 'intro';
+// BOSS-8: the swell over it keeps the ship off, so it never comes up under a hull.
+export function holdOff(s) {
+  if (!rising(s)) return;
+  const A = s.boss.arena, p = s.ship, dx = p.x - A.x, dy = p.y - A.y, d = Math.hypot(dx, dy), r = s.data.boss.riseRadiusPx;
+  if (d >= r) return;
+  const ux = d > 0 ? dx / d : -1, uy = d > 0 ? dy / d : 0, into = p.vx * ux + p.vy * uy;
+  p.x = A.x + ux * r; p.y = A.y + uy * r;
+  if (into < 0) { p.vx -= into * ux; p.vy -= into * uy; } // it slides round
+}
+// BOSS-26: the seconds until it comes, once the sea stirs; else -1.
+export function omenLeft(s) {
+  const d = s.data, left = legSec(d, s.leg) - s.legTick / tickHz(s);
+  return s.leg === d.run.legs && s.phase === 'waves' && s.mode !== 'over' && !s.arena && left <= d.boss.omenSec ? Math.max(0, left) : -1;
 }
 
 // BOSS-13: the most one attack and the fort's touch can take from this ship.
@@ -60,7 +77,7 @@ export function bossMind(s, i, ux, uy) {
   if (!B || f.uid[i] !== B.uid) return still; // one a test placed: it lies there
   const t = ++B.ticks, to = phase => { B.phase = phase; B.ticks = 0; };
   const rest = () => { to('rest'); B.rest = ticksOf(s, b.restSec[B.stage]); };
-  if (B.phase === 'intro') { if (t >= ticksOf(s, b.introSec)) begin(s, i); return still; }
+  if (B.phase === 'intro') { if (t >= ticksOf(s, b.introSec)) { emit(s, EV.SLAM, f.x[i], f.y[i], f.r[i]); begin(s, i); } return still; }
   if (B.phase === 'rest') {
     const now = stageOf(s.data, f.hp[i] / B.maxHp);
     if (now > B.stage) { // BOSS-21

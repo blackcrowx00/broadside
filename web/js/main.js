@@ -59,8 +59,9 @@ import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createGamepad } from './gamepad-ui.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice, treasureNotice } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice, omenNotice, treasureNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
+import { riseShare } from './motion.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
 import { paintIcons, setIcon, iconFor, kindOf, setTier } from './icons.js';
@@ -252,7 +253,7 @@ function showNotice() {
   const storm = sim.phase === 'storm';
   noticeLeft = storm ? DATA.hud.noticeSec : DATA.boss.introSec; // gone before the first attack shows (BOSS-8)
   $('legendtitle').textContent = storm ? `Leg ${sim.leg} survived!` : `${DATA.boss.name}!`;
-  $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : 'Stay out of the red water. Sink it to win the run!';
+  $('legendtext').textContent = storm ? 'The Storm Front is coming. Sail for the Port Buoy (follow the arrow) before the storm wall catches you.' : 'It\'s coming up! Stay out of the red water, and sink it to win the run.';
   $('legend').classList.toggle('boss', !storm);
   setIcon($('legendicon'), storm ? 'storm' : 'boss');
   syncNotice();
@@ -305,13 +306,14 @@ function wagerBanner() {
 // The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg).
 const wildSaid = new Set();
 function wildBanner() {
-  const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase !== 'waves' ? null : wildNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';
+  const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase !== 'waves' ? null : omenNotice(DATA, sim) || wildNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';
   if (!n || wildSaid.has(key)) return;
   wildSaid.add(key);
   noticeLeft = DATA.hud.noticeSec;
   $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
-  $('legend').classList.remove('boss');
-  setIcon($('legendicon'), 'storm');
+  $('legend').classList.toggle('boss', n.key === 'omen');
+  setIcon($('legendicon'), n.key === 'omen' ? 'boss' : 'storm');
+  if (n.key === 'omen') sound.play('thunder');
 }
 
 // --- The port and the Shipwright (PORT and SHOP rules; the engine decides) ---
@@ -619,7 +621,7 @@ function hud() {
     const w = bossWords(DATA, bossAge(sim), sim.boss.stageAt < 0 ? Infinity : sim.tick - sim.boss.stageAt); // BOSS-7, BOSS-21
     $('bossname').textContent = w.text;
     $('bosshud').dataset.kind = w.kind;
-    $('bossbar').style.width = `${Math.max(0, 100 * sim.foes.hp[b] / sim.boss.maxHp)}%`;
+    $('bossbar').style.width = `${Math.max(0, 100 * riseShare(sim) * sim.foes.hp[b] / sim.boss.maxHp)}%`; // BOSS-8: it fills as the fort comes up
   }
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }

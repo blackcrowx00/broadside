@@ -42,7 +42,7 @@ import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdI
 import { inkMult, updateWarnings } from './attacks.js';
 import { admiralHarmless, admiralRushing } from './admiral.js';
 import { bossAt } from './strikes.js';
-import { startBoss, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
+import { startBoss, holdOff, rising, bossMind, bossHit, bossHarmless, bossRushing, outsideArena, mixBoss } from './fort.js';
 
 // Events the sim writes for the renderer (and later audio): type, x, y, v, k.
 export const EV = { FIRE: 1, HIT: 2, SINK: 3, PICKUP: 4, HURT: 5, LEVEL: 6, SPLASH: 7, HEAL: 8, FOE_FIRE: 9, SPAWN: 10, COIN: 11, SWIM_AWAY: 12, BLAST: 13, KEG: 14, LOB: 15, CHEST: 16, STORM: 17, BOSS: 18, VOLLEY: 19, STORM_SINK: 20, CRATE: 21, CRATE_OPEN: 22, HARPOON: 23, BOARDER_HOME: 24, FLARE_OUT: 25, BOLT: 26, WHIP: 27, STAR: 28, BOMB: 29, WHIRL: 30, WHIRL_OUT: 31, ARENA: 32, SLAM: 33, STAGE: 34, WAVE: 35 };
@@ -786,7 +786,6 @@ function moveShip(s, input) {
   let mx = Number(input && input.mx) || 0, my = Number(input && input.my) || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
-  if (s.boss && s.boss.phase === 'intro') mx = my = 0; // BOSS-8
   const top = s.stats.speedPxPerSec * (s.stats.weedProof ? 1 : weedMult(s, p.x, p.y)) * inkMult(s); // TERR-3, FIT-6, KRAK-5
   let tvx = mx * top, tvy = my * top;
   // MOVE-11: under way, a turn swings the ship's course round and keeps its speed, so it never stops to turn.
@@ -813,7 +812,7 @@ function moveShip(s, input) {
   p.x += p.vx * dt; p.y += p.vy * dt;
   stopShip(s);
   if (s.arena) { holdIn(s, s.arena); return; } // WHIRL-13: no repairs in there
-  if (s.boss) holdIn(s, s.boss.arena); // BOSS-9
+  if (s.boss) { holdIn(s, s.boss.arena); holdOff(s); } // BOSS-9, BOSS-8
   if (s.stats.hullRegenPerSec > 0 && p.hull > 0) p.hull = Math.min(p.maxHull, p.hull + s.stats.hullRegenPerSec * dt);
 }
 
@@ -830,9 +829,10 @@ export const hitByBoss = (s, dmg, x, y) => hurt(s, bossHit(s, dmg * s.stats.hitM
 
 // --- Foes (FOE-2 to FOE-17) -------------------------------------------------
 
-// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1) or faded (ADM-2), or a spiky rock still rising (WILD-4).
+// Out of reach: a diving mermaid (FOE-11), a faded Ghost Ship (FOE-18) or a whirlpool boss under water (KRAK-1) or faded (ADM-2), or a spiky rock still rising (WILD-4), or Fort Barnacle on its way up (BOSS-8).
 export function isDiving(s, i) {
   const mv = s.foes.mv[i];
+  if (mv === MOVE.boss) return rising(s) && s.foes.uid[i] === s.boss.uid;
   return (mv === MOVE.dive || mv === MOVE.fade || mv === MOVE.fixed || mv === MOVE.sail || mv === MOVE.spikes) && s.foes.act[i] === 1;
 }
 // GUN-11: afloat, with hit points left, and not diving or faded.

@@ -1,5 +1,6 @@
 // HUD maths, pure so Node tests it.
 
+import { omenLeft } from '../engine/fort.js';
 import { portArrow } from '../art/sprites/port.js';
 
 // The drawn arrow's reach from its anchor, in game px: [left, right, top, bottom].
@@ -56,6 +57,11 @@ export function wildNotice(s) {
   if (s.wild.twister) return { key: `twister${s.leg}`, title: 'Tornado!', text: 'It spins your enemies round and hurts whatever it touches. Keep out of its middle.' };
   for (let i = 0; i < s.foes.n; i++) if (s.defs[s.foes.type[i]].hazard) return { key: 'rocks', title: 'Spiky rocks!', text: 'They hurt you and your enemies alike. Steer round them, or shoot them apart.' };
   return null;
+}
+
+// BOSS-26: the banner that says it is coming, or null.
+export function omenNotice(data, s) {
+  return omenLeft(s) < 0 ? null : { key: 'omen', title: 'The sea is stirring!', text: `Something huge is coming up. Get ready for ${data.boss.name}!` };
 }
 
 // TREA-5: the banner for the Cursed Treasure, and for the end of its hunt, or null.

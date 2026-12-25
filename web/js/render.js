@@ -16,7 +16,8 @@ import { bountyIndex } from '../engine/bounty.js';
 import { TERRAIN_SPRITES, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
-import { MOTION, createWake, kick, flinch, wreck, wantsCalm } from './motion.js';
+import { MOTION, createWake, kick, flinch, wreck, wantsCalm, riseShare, omenDark } from './motion.js';
+import { rising, omenLeft } from '../engine/fort.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
 import * as ENEMIES from '../art/sprites/enemies.js';
@@ -135,6 +136,8 @@ export function createRenderer(canvas, data) {
   const wake = createWake(); // ANIM-1
   let run = null, calm = false, kickAt = -1, kickTo = 0, pickAt = -1, endAge = 0; // ANIM-2, ANIM-4, ANIM-6
   const order = new Int32Array(data.limits.foes);
+  const DEEP = '#0b1626';
+  let rumbleAt = Infinity; // BOSS-26: the next tremble
   let hurtFlash = 0, hpLeg = 0; // hpLeg: the leg's place in leg.hpMult, for the rocks' health bars
 
   function pushFx(kind, x, y, v = 0) {
@@ -212,7 +215,7 @@ export function createRenderer(canvas, data) {
   // `paint`: { sail, trim }. `hull`: between runs, the hull to have ready for the next one; no ship is drawn then.
   function draw(s, frameDt, { paint = data.look.paint, hull = null } = {}) {
     if (misfits(canvas, fitted, screenOf(canvas))) resize(); // FULL-5
-    if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); fx.n = fxNext = 0; shake = hurtFlash = endAge = 0; kickAt = pickAt = -1; } // the setting is read once a run (ANIM-8)
+    if (s !== run) { run = s; calm = wantsCalm(); wake.clear(); fx.n = fxNext = 0; shake = hurtFlash = endAge = 0; kickAt = pickAt = -1; rumbleAt = Infinity; } // the setting is read once a run (ANIM-8)
     dress(hull || s.hull, paint);
     const look = lookNow(s);
     time += frameDt;
@@ -247,6 +250,7 @@ export function createRenderer(canvas, data) {
 
     if (s.whirl && s.whirl.open) drawWhirl(s.whirl);
     if (s.arena) drawInk(s);
+    drawOmen(s, camX, camY); // BOSS-26, BOSS-8
 
     // Signal Flares' burning patches (GUN-17) lie on the water, under everything afloat; then each burns out.
     const fl = s.flares;
@@ -359,6 +363,7 @@ export function createRenderer(canvas, data) {
       if (Math.abs(mx) < 0.05 && Math.abs(my) < 0.05) { mx = p.x - f.x[i]; my = p.y - f.y[i]; }
       const [ox, oy] = white && !calm && !defs[f.type[i]].boss ? flinch(f.x[i] - p.x, f.y[i] - p.y) : STILL; // ANIM-3
       const fx0 = f.x[i] + ox, fy0 = f.y[i] + oy;
+      if (f.mv[i] === MOVE.boss && rising(s)) { drawRise(s); return; } // BOSS-8
       const diving = isDiving(s, i);
       if (diving) b.globalAlpha = 0.35;
       if (spr.dirs) { // the pirate sloop: 8 drawn directions, never mirrored
@@ -532,6 +537,36 @@ export function createRenderer(canvas, data) {
     drawIt(Math.round(down * tall)); b.restore();
     b.fillStyle = sea.foam;
     for (let k = 0; k < 9; k++) { const a = k * 0.7 + time * 3; disc(x + Math.cos(a) * w, y + 1 + Math.sin(a) * w * 0.25, k % 3 ? 1 : 2); }
+  }
+  // BOSS-26: the water darkens and bubbles before Fort Barnacle comes. BOSS-8: then its shadow grows, and a ring of foam runs out over the arena.
+  function drawOmen(s, camX, camY) {
+    const left = omenLeft(s), up = rising(s) ? riseShare(s) : -1, dark = up >= 0 ? 0.3 * (1 - up) : omenDark(left, data.boss.omenSec), p = s.ship;
+    if (dark <= 0) return;
+    b.fillStyle = DEEP; b.globalAlpha = dark; b.fillRect(camX, camY, bufW, bufH); b.globalAlpha = 1;
+    b.fillStyle = sea.foam;
+    if (up < 0) {
+      if (!calm && s.mode === 'sea' && left < rumbleAt) { rumbleAt = left - 2.4; shake = Math.max(shake, 0.14); }
+      const n = Math.round(10 + 26 * (1 - left / data.boss.omenSec));
+      for (let k = 0; k < n; k++) { // each in its own place on the sea, popping in its own time
+        const u = (time * 0.9 + k * 0.37) % 1, gx = 47 + k * 61 % 53, X = Math.floor(p.x / 160) * 160 + (k * 83 % 480) - 160 + gx % 7, Y = Math.floor(p.y / 160) * 160 + (k * 137 % 400) - 120;
+        ring(X, Y - u * 3, 1 + 3 * u, 1);
+      }
+      return;
+    }
+    const A = s.boss.arena, sec = up * data.boss.introSec, r = data.boss.riseRadiusPx;
+    if (sec < 0.9 && !calm) { ring(A.x, A.y, 10 + (A.r - 10) * sec / 0.9, 3); ring(A.x, A.y, Math.max(4, (A.r - 10) * (sec - 0.12) / 0.9), 1); }
+    b.fillStyle = DEEP; b.globalAlpha = 0.55; disc(A.x, A.y, 8 + (r - 14) * up); b.globalAlpha = 1;
+    b.fillStyle = sea.foam;
+    for (let k = 0; k < 3; k++) ring(A.x, A.y, r * (0.35 + 0.65 * ((time * 0.7 + k / 3) % 1)), 1);
+    for (let k = 0; k < 14; k++) { const a = k * 2.4 + time * 0.5, u = (time * 1.4 + k * 0.29) % 1; ring(A.x + Math.cos(a) * r * 0.75 * ((k * 0.37) % 1), A.y + Math.sin(a) * r * 0.75 * ((k * 0.37) % 1) - u * 4, 1 + 3 * u, 1); }
+    if (!calm && up > 0.55) shake = Math.max(shake, 0.05);
+  }
+  // BOSS-8: in the last part of its way up the fort breaks the surface.
+  function drawRise(s) {
+    const from = 0.55, u = (riseShare(s) - from) / (1 - from), i = bossIndex(s);
+    if (u <= 0 || i < 0) return;
+    const spr = foeSprites[s.foes.type[i]], x = s.foes.x[i], y = s.foes.y[i], down = (1 - Math.min(1, u * 1.15)) ** 2;
+    sinking(x, y + 10, spr.w, spr.anchor[1] + 10, down, d => bank.draw(b, spr, spr.frames[bank.frameAt(spr, time)], x, y + d));
   }
   // ANIM-5: a boss breaks up: blasts all over it while it goes down.
   function drawWreck(x, y, type, age) {

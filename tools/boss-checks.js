@@ -27,8 +27,31 @@ const MESSAGES = [
   { key: 'squall', text: 'Storm! Losing hull!', from: B.squallAfterSec, losing: true },
 ];
 
+// BOSS-26 and BOSS-8: the sea stirs, then the fort comes up while the ship sails and nothing hits it.
+async function checkEntrance({ browser, base, ok, shotsDir }) {
+  for (const size of [{ width: 568, height: 320 }, { width: 852, height: 393 }]) {
+    const { context, page } = await newPage(browser, 2, size), name = `${size.width}x${size.height}`;
+    await page.goto(`${base}?seed=9&leg=${DATA.run.legs}&hull=frigate`); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+    await page.evaluate(() => { const s = window.__game.sim, D = s.data.leg.durationSec; s.god = true; s.legTick = Math.round(((Array.isArray(D) ? D[s.leg - 1] : D) - 1.5) * s.data.sim.tickHz); });
+    await page.waitForFunction(() => document.getElementById('legendtitle').textContent === 'The sea is stirring!' && !document.getElementById('legend').hidden, null, { timeout: 5000 }).catch(() => {});
+    const inside = () => page.evaluate(() => { const r = document.getElementById('legend').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+    ok(await page.textContent('#legendtitle') === 'The sea is stirring!' && await inside(), `BOSS-26 ${name}: the sea stirs, and its banner fits`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `omen-${name}.png`) });
+    await page.keyboard.down('ArrowUp');
+    await page.waitForFunction(() => { const g = window.__game, s = g.sim; if (s.boss && g.flow.mode !== 'play') { s.reveals = []; s.pendingLevels = 0; s.mode = 'sea'; g.flow.mode = 'play'; } return s.boss && s.boss.ticks > 5; });
+    const a = await page.evaluate(() => ({ y: window.__game.sim.ship.y, bar: parseFloat(document.getElementById('bossbar').style.width) }));
+    await page.waitForFunction(() => window.__game.sim.boss.ticks > 130);
+    const c = await page.evaluate(() => { const s = window.__game.sim; return { y: s.ship.y, hp: s.foes.hp[0], full: s.boss.maxHp, phase: s.boss.phase, bar: parseFloat(document.getElementById('bossbar').style.width) }; });
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `rise-${name}.png`) });
+    ok(a.y - c.y > 20 && c.phase === 'intro' && c.hp === c.full && c.bar > a.bar && c.bar < 100, `BOSS-8 ${name}: the ship sails while the fort comes up unhurt and its bar fills (${JSON.stringify([a, c])})`);
+    await page.keyboard.up('ArrowUp'); await page.waitForFunction(() => window.__game.sim.boss.phase !== 'intro');
+    ok(!page.errors.length, `BOSS-8 ${name}: no errors`); await context.close();
+  }
+}
+
 export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.legs] }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  await checkEntrance({ browser, base, ok, shotsDir });
   for (const phone of PHONES) for (const leg of legs) for (const m of MESSAGES) {
     const { context, page } = await newPage(browser, 2, { width: phone.width, height: phone.height });
     const [l, r, t, b] = phone.safe;

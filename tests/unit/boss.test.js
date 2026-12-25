@@ -2,11 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, legSec, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
+import { createRun, step, legSec, command, spawnFoe, dropGem, dropCoin, dropPack, dropCrate, dropChest, bossIndex, recomputeStats, bossAge, squallRate, results, fingerprint, EV } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
-import { stageOf, attackLimit } from '../../web/engine/fort.js';
+import { stageOf, attackLimit, omenLeft } from '../../web/engine/fort.js';
 import { under } from '../../web/engine/attacks.js';
-import { bossWords } from '../../web/js/hud.js';
+import { omenDark, riseShare } from '../../web/js/motion.js';
+import { bossWords, omenNotice } from '../../web/js/hud.js';
 import { isTestRun } from '../../web/js/results.js';
 import { runStall } from '../../tools/stall.js';
 import { run, ticks, near, data, sailToPort, countEvents, IDLE } from './helpers.js';
@@ -35,7 +36,10 @@ function attack(name, { stage = 0, dx = -80, dy = 0, patch, ...opts } = {}) {
 }
 const until = (s, ok, input = IDLE, most = 1e4) => { let n = 0; while (!ok() && s.mode === 'sea' && n++ < most) step(s, typeof input === 'function' ? input(s) : input); assert.ok(n < most, 'it happens'); return n; };
 
-test('BOSS-8 at the leg\'s end: foes go with no drops, everything afloat is the ship\'s with its level-up and chest, and the two meet in the arena, still for boss.introSec', () => {
+// BOSS-8: never nearer the rising fort than its swell, at any tick.
+const clearOf = s => { const A = s.boss.arena, d = Math.hypot(s.ship.x - A.x, s.ship.y - A.y); assert.ok(d >= B.riseRadiusPx - 1e-3, `${d} px from the middle`); };
+
+test('BOSS-8 at the leg\'s end: foes go with no drops, everything afloat is the ship\'s with its level-up and chest, and the two meet in the arena, the fort on its way up for boss.introSec while the ship sails', () => {
   const s = run(d => { d.leg.durationSec = 1; }, { leg: DATA.run.legs, crew: [] });
   for (const g of s.guns) g.timer = 1e12;
   ticks(s, HZ - 1);
@@ -58,13 +62,38 @@ test('BOSS-8 at the leg\'s end: foes go with no drops, everything afloat is the 
   assert.ok(near(A.x - s.ship.x, DATA.arena.startPx) && near(s.ship.y, A.y));
   s.mode = 'sea'; s.reveals = []; s.pendingLevels = 0;
   const x = s.ship.x;
-  ticks(s, T(B.introSec) - 1, { mx: 1, my: 0 });
-  assert.equal(s.ship.x, x, 'nobody moves');
+  for (let n = 0; n < T(B.introSec) - 1; n++) { step(s, { mx: 1, my: 0 }); clearOf(s); } // 'but not into the swell'
+  assert.ok(s.ship.x > x + 10, 'the ship sails at once');
   assert.equal(s.foes.x[i], A.x);
   assert.equal(s.warns.length, 0);
   ticks(s, 2, { mx: 1, my: 0 });
   assert.ok(s.warns.length > 0, 'then the first warning');
-  assert.ok(s.ship.x > x);
+});
+
+test('BOSS-8 on its way up the fort can\'t be hit or do harm, with every weapon, final form and union, from every side; and it never comes up under the ship', () => {
+  const arms = [...Object.keys(DATA.weapons).filter(id => DATA.weapons[id].kind).map(id => ({ id, level: DATA.weapons.maxLevel })),
+    ...DATA.evo.recipes.map(r => ({ id: r.becomes, from: r.weapon })), ...DATA.evo.unions.map(r => ({ id: r.becomes, from: r.weapon, also: r.with }))];
+  // Straight across the middle, and turning back to it all the time, so the ship is there at the last tick too.
+  const steer = { across: (s, a) => ({ mx: -Math.cos(a), my: -Math.sin(a) }), back: s => ({ mx: s.boss.arena.x - s.ship.x, my: s.boss.arena.y - s.ship.y }) };
+  for (const w of arms) for (const a of [0, 2, 4]) for (const how in steer) {
+    const s = run(null, { bossAge: 0, crew: [] }), A = s.boss.arena; s.weapons = [w]; recomputeStats(s); assert.equal(s.guns[0].id, w.id);
+    const hull = s.ship.hull; s.ship.x = A.x + Math.cos(a) * 50; s.ship.y = A.y + Math.sin(a) * 50;
+    for (let n = 0; n < T(B.introSec) - 1; n++) { step(s, steer[how](s, a)); clearOf(s); assert.equal(s.foes.hp[bossIndex(s)], B.hp, w.id); }
+    assert.equal(s.boss.phase, 'intro'); assert.equal(s.ship.hull, hull);
+    step(s, steer[how](s, a)); step(s, IDLE); assert.equal(s.boss.phase, 'warn', 'the first warning comes as soon as it is up'); assert.ok(Math.hypot(s.ship.x - A.x, s.ship.y - A.y) > B.radiusPx + DATA.hulls[s.hull].radiusPx, 'clear of it');
+    ticks(s, 1); assert.equal(s.ship.hull, hull);
+  }
+});
+
+test('BOSS-26 the sea stirs for the last boss.omenSec before the fort, on the last leg only, and the run is the same', () => {
+  const at = (leg, left) => { const s = run(d => { d.leg.durationSec = 60; }, { leg }); s.legTick = T(60 - left); return s; }, last = DATA.run.legs;
+  assert.equal(omenLeft(at(last, B.omenSec + 1)), -1); assert.ok(near(omenLeft(at(last, 5)), 5)); assert.equal(omenLeft(at(last - 1, 5)), -1);
+  const s = at(last, 5); s.arena = {}; assert.equal(omenLeft(s), -1, 'not inside a whirlpool'); s.arena = null;
+  for (const mode of ['levelUp', 'chest']) { s.mode = mode; assert.ok(omenLeft(s) > 0, `dark behind a card too: ${mode}`); } s.mode = 'over'; assert.equal(omenLeft(s), -1);
+  assert.equal(omenLeft(run(null, { bossAge: 0 })), -1, 'over once it has come');
+  assert.match(omenNotice(DATA, at(last, 5)).text, new RegExp(B.name)); assert.equal(omenNotice(DATA, at(last, 50)), null);
+  assert.equal(omenDark(-1, 12), 0); assert.ok(omenDark(1, 12) > omenDark(10, 12) && omenDark(0, 12) <= 0.3);
+  const b = run(null, { bossAge: 0 }); b.data.boss.introSec = 2; assert.equal(riseShare(b), 0); b.boss.ticks = HZ; assert.equal(riseShare(b), 0.5); b.boss.phase = 'rest'; assert.equal(riseShare(b), 1);
 });
 
 test('BOSS-9 the ring stops the ship and the boss and never hurts; no rocks, islands or seaweed; the boss\'s shots end at the ring', () => {

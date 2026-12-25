@@ -6,6 +6,7 @@ Newest first. Each entry: date, decision, reason.
 
 - **The game isn't close to finished: 1.4.1 to 1.4.6 come before 1.5.0.** Reason: the owner's call, with a list of what to change.
 - **The caves open at captain level 3 (was 5), wild seas at 10 (was 12), and the Leviathan's dive takes 1.5 seconds (was 2.4).** Reason: the owner asked for "level two or three", "level 10" and a faster dive. Corvin read "the mines" as the caves, and chose 3 because the Sloop already comes at 2. The slowest ship still gets out of the dive's circle in time (LEV-6).
+- **Fort Barnacle comes up from below, out of reach, while the ship sails; the sea stirs for 12 seconds before.** Reason: the owner found the cut awkward, with a few seconds of free hits while nobody could move. The arena, the attacks and its health stay as they were.
 - **On the island the pirate walks in through the door before a screen opens (0.45 seconds), and comes out before that door.** Reason: the owner asked for doors that open and a "Go inside" button. The boat shed got two doors, which it didn't have; the cave has no door, only its dark mouth.
 - **Hurt foes show a health bar, worked out by the picture alone.** Reason: the engine keeps nothing new, so runs, seeds and kept runs stay as they were.
 - **The caves' card also shows on the title, once, for a captain below level 5 who has never been down.** Reason: they get the caves with the update, or by ending a waiting run, and no results tell them (Jack).

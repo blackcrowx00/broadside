@@ -1,4 +1,4 @@
-// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules), the Storm level dial (DIAL rules) and the Captain's Log (LOG rules).
+// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules), the Storm level dial (DIAL rules) the Captain's Log (LOG rules) and a run taken up again (MID rules).
 // `npm run check:browser` runs them with the games; on their own: node tools/captains-checks.js [--shots <folder>]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -17,7 +17,7 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     const { context, page } = await newPage(browser, 2, size), at = ` at ${size.width} × ${size.height}`, errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     if (size.width > 800) await page.addInitScript(css => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }); }, SAFE);
-    const start = async save => { await page.goto(`${base}?seed=9`); await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [KEY, save]); await page.reload(); await page.waitForSelector('#title:not([hidden])'); await sleep(LOCK); };
+    const start = async save => { await page.goto(`${base}?seed=9`); await page.evaluate(([k, s]) => { localStorage.setItem('broadside.run', ''); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, save]); await page.reload(); await page.waitForSelector('#title:not([hidden])'); await sleep(LOCK); };
     const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
     // Each piece whole on screen once scrolled to, no words cut off, and every button at least 44 px.
     const look = async (id, name) => {
@@ -66,6 +66,18 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     }
     await page.tap('#logback'); await sleep(200); await page.tap('#voyageback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.evaluate(() => { window.__game.sim.ship.hull = 0; });
     await page.waitForSelector('#over:not([hidden])', { timeout: 15000 }); const kept = (await saved()).log; ok(kept.ships.sloop.runs === 124 && kept.best.length === 10, `LOG-1 a finished run is in the log${at}`);
+    // A run in progress (MID rules): the page is closed in the middle of it and opened again.
+    const at2 = () => page.evaluate(() => { const g = window.__game.sim; return JSON.stringify([g.seed, g.tick, g.leg, g.mode, g.ship.gold, g.ship.hull, g.foes.n]); }), mode = () => page.evaluate(() => window.__game.flow.mode), again = async () => { await page.reload(); await page.waitForSelector('#title:not([hidden])'); await sleep(LOCK); };
+    await start({ ...SAVE, bottle: undefined }); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.tick > 120); await page.tap('#pausebtn'); await sleep(300); let was = await at2();
+    await again(); ok(/waiting/.test(await page.textContent('#titleline')), `MID-3 the title says a run is waiting${at}`); await look('title', 'the title with a run waiting');
+    await page.click('[data-leg="1"]'); await sleep(LOCK); await look('kept', 'the waiting run'); await page.tap('#keptgo'); await sleep(300); ok(await mode() === 'paused' && await at2() === was, `MID-1 MID-3 it is the same run, paused${at}`);
+    await page.tap('#continue'); await page.waitForFunction(t => window.__game.sim.tick > t, JSON.parse(was)[1] + 30); ok(true, `it sails on${at}`);
+    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.ship.gold = 200; g.toPort = true; }); await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK); await page.tap('#tavgames .game:nth-child(3)'); await sleep(LOCK); await page.tap('#bonesstake .big'); await sleep(LOCK);
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); was = await at2();
+    await again(); await page.click('[data-leg="1"]'); await sleep(LOCK); await page.tap('#keptgo'); await sleep(LOCK); ok(await mode() === 'bones' && await at2() === was, `MID-2 MID-3 kept in the background, and back in the same game of Bones${at}`); await look('bones', 'Bones taken up again');
+    await page.evaluate(k => { const v = JSON.parse(localStorage.getItem(k)); v.version = '0'; v.end.doubloons = 7; localStorage.setItem(k, JSON.stringify(v)); }, 'broadside.run'); const had = (await saved()).doubloons;
+    await again(); ok((await saved()).doubloons === had + 7 && /updated.* 7 doubloons/.test(await page.textContent('#titleline')), `MID-5 a run from before an update is banked, and the title says so${at}`); await look('title', 'the title after an update');
+    await page.click('[data-leg="1"]'); await sleep(300); ok(await mode() === 'play', `and Set sail starts anew${at}`);
     ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);
     await context.close();
   }

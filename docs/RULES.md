@@ -21,7 +21,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
 - **RUN-8** However the run ends, its doubloons (META-1) and captain XP (CPT-1) are banked and saved together, before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
 - **RUN-9** The results screen shows: the ending, time at sea, level, foes sunk, gold earned at sea, tavern net as its own line, doubloons earned, the run seed, and damage per weapon (total and per second).
-- **RUN-10** There is no mid-run save in v1. If the app is closed during a run, that run is lost and banks nothing. (A cave trip is kept, CAVE-23.) (Pausing on app switch, MOVE-2, covers the usual case.)
+- **RUN-10** The run in progress is kept on the phone, so closing the app doesn't lose it (MID rules; until 1.3.3 it did). The save itself still holds nothing of it.
 
 ### The Storm Front (how legs 1 and 2 end)
 
@@ -1069,11 +1069,19 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **LOG-5** Best runs: this phone's `logbook.bestRuns` (10) best, a win before a loss, then the higher Storm level, the further leg, the more gold earned at sea, and the shorter time.
 - **LOG-6** Eight pages: Ships, Captains, Weapons, Final forms, Crew, Cursed, Foes and Best runs. Names, numbers and one line each; no story (the owner).
 
+## Saving in the middle of a run (1.3.3)
+
+- **MID-1** A run put away and taken up again is the same run: ship, foes, shots, gold, shop, chests, tavern games and luck, and it plays on exactly as it would have.
+- **MID-2** It is written whenever the pause menu or the port opens, and when the app goes to the background, on any screen of the run. There is one, under its own key (`save.runKey`), so it isn't in the save and doesn't move with a progress code. A test run or playtest mode keeps none.
+- **MID-3** While a run is waiting the title says so, and Set sail, there or on the island, asks: go on with it, or end it and start anew. At sea it opens paused; in port it opens there, with a tavern game still going.
+- **MID-4** Ending it is quitting it (RUN-7): it banks what it had earned when it was kept. A run that ends, any way, is no longer kept, and none is ever banked twice.
+- **MID-5** After a game update a waiting run can't go on, because the rules it was sailed under are gone. It is ended and banked as in MID-4, and the title says how much. A damaged one is dropped.
+
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
-- Gamepad (later build), mid-run saves. A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
+- Gamepad (later build). A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
 
 ## Open items (for the owner)
 
@@ -1736,6 +1744,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
 | `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
 | `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.2, 0.1, 60 | `web/data/treasure.js` |
+| `save.runKey` | broadside.run | `web/data/meta.js` |
 | `logbook.bestRuns` | 10 | `web/data/logbook.js` |
 | `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |

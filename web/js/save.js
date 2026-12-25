@@ -11,7 +11,7 @@
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
-// Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10), except a cave trip.
+// Nothing else is kept between runs (META-2) except a cave trip, and the run in progress, which has a key of its own (save.runKey, MID-2; midrun.js).
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
 // kept, and so did the games before version 2: on a phone that still has one cached,
 // a version 2 save keeps its hulls and paint through it (tests/unit/save.test.js). This is the only file that touches storage (a
@@ -223,6 +223,18 @@ export function useProgress(storage, data, text) {
   } catch { return { error: 'notSaved' }; }
   return writeSave(storage, data, r.save) ? r : { error: 'notSaved' };
 }
+
+// MID-2: the run in progress, under its own key, so it never moves with the progress (CODE-1). An empty text is none.
+export function readKept(storage, data) {
+  let text = null;
+  try { text = storage ? storage.getItem(data.save.runKey) : null; } catch { return null; }
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { return false; } // damaged
+}
+export function writeKept(storage, data, kept) {
+  try { const text = JSON.stringify(kept); storage.setItem(data.save.runKey, text); return storage.getItem(data.save.runKey) === text; } catch { return false; } // storage is off or full
+}
+export function dropKept(storage, data) { try { if (storage.getItem(data.save.runKey)) storage.setItem(data.save.runKey, ''); } catch { /* storage is off */ } }
 
 // TEST-4: the storage the game uses, which playtest mode can swap for a copy in memory. While the copy is
 // in use nothing at all is written to the phone, and it is gone when the mode is off or the game is closed.

@@ -709,3 +709,7 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #logpage .entry b, #logpage .entry span { display: block; } #logpage .entry b { font-size: 14px; } #logpage .entry span { font-size: 12px; line-height: 1.25; font-weight: 600; }
 #logpage .entry .stars { font-size: 15px; line-height: 1; color: #8a5a00; }
 #logpage .missing { background: #cfc6b8; } #logpage .missing canvas { filter: brightness(0); opacity: .45; }
+
+/* A run is waiting (MID-3). */
+#kept { gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
+#kept p { margin: 0; } #keptline { color: var(--gold-l); font-weight: 700; }

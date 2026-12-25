@@ -199,7 +199,7 @@ test('DET-7 a run replays from its seed and input log to the same results', () =
   assert.deepEqual(results(b), results(a));
 });
 
-test('RUN-10 there is no mid-run save: the save holds only doubloons, ranks and its version, and only save.js touches storage', () => {
+test('RUN-10 the save holds nothing of the run in progress (MID-2), and only save.js touches storage', () => {
   assert.deepEqual(Object.keys(emptySave(DATA)).sort(), KEPT);
   const walk = dir => readdirSync(dir).flatMap(f => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
   for (const f of walk(WEB).filter(f => f.endsWith('.js') && !f.includes('/art/'))) {
@@ -208,7 +208,7 @@ test('RUN-10 there is no mid-run save: the save holds only doubloons, ranks and 
     assert.ok(!/localStorage|sessionStorage|indexedDB|setItem\s*\(/.test(src), `${f} must not touch storage`);
   }
   const main = readFileSync(join(WEB, 'js', 'main.js'), 'utf8');
-  assert.ok(!/beforeunload|pagehide|unload/.test(main), 'nothing saves the run when the app closes');
+  assert.ok(!/beforeunload|pagehide|unload/.test(main), 'the app going to the background keeps the run (MID-2); iPhones may skip these');
 });
 
 // --- The Storm Front ----------------------------------------------------------

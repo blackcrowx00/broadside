@@ -5,7 +5,7 @@ import { results, allRecipes } from '../engine/sim.js';
 import { runXp } from '../engine/captain.js';
 import { newCaptains } from '../engine/captains.js';
 import { stormOpen } from '../engine/tempest.js';
-import { bankRun, loadSave } from './save.js';
+import { bankRun, loadSave, dropKept } from './save.js';
 import { badgeWords } from './badges.js';
 import { fittedNames } from './fittings.js';
 
@@ -37,6 +37,7 @@ export function finishRun(sim, storage, data, { bank = true, day = '' } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
   const before = loadSave(storage, data);
+  if (bank) dropKept(storage, data); // MID-4: first, so that it can never be banked twice
   const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r, day }) : { saved: true };
   return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? [badgeWords(data, before, b.save, r.hull), ...newCaptains(data, before, b.save).map(id => `${data.captains.list[id].name} will sail with you now! See Captains, on the Ships screen.`), stormOpen(data, b.save) > stormOpen(data, before) ? `Storm level ${stormOpen(data, b.save)} is open: harder seas, more doubloons.` : ''].filter(Boolean).join(' ') : '' }; // CAPN-3
 }

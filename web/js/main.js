@@ -33,6 +33,7 @@ import { pickedStorm, stormOpen } from '../engine/tempest.js';
 import { dayOf } from './cave.js';
 import { createStormUI } from './tempest-ui.js';
 import { createLogUI } from './logbook-ui.js';
+import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt } from './midrun.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
@@ -397,6 +398,7 @@ function botInPort() {
 let endLeft = 0; // ANIM-6: seconds until the results show; the doubloons are banked before
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
+  atSea = false;
   const xpBefore = xpNow();
   const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts), day: dayOf(new Date()) });
   save = s;
@@ -430,10 +432,10 @@ function endOfRun() {
   flowEvent(flow, 'runOver');
   showBank();
 }
-const titleLine = $('titleline').textContent;
+const titleLine = $('titleline').textContent; let endedLine = '';
 const showBank = () => {
   voyageUI.title();
-  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : titleLine; // CPT-8
+  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : waiting() ? 'A run is waiting. Set sail to go on with it.' : endedLine || titleLine; // CPT-8
   $('stormbtn').hidden = !stormOpen(DATA, save); $('stormbtn').textContent = `Storm ${pickedStorm(DATA, save)}`; $('stormbtn').setAttribute('aria-label', `Storm level ${pickedStorm(DATA, save)}: change it`); // DIAL-4
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
@@ -484,9 +486,29 @@ function focusFirst(id) {
   if (b) b.focus({ preventScroll: true });
 }
 
+// The run in progress on the phone (MID rules). A test run keeps nothing and sees nothing.
+function waiting() { return isTestRun(opts) ? null : keptRun(storage, DATA, VERSION); }
+let atSea = false; // a run is on: from Set sail to its results
+function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { version: VERSION, day: dayOf(new Date()) }); }
+function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } return r; }
+$('keptgo').addEventListener('click', () => {
+  if (flow.mode !== 'kept') return;
+  const s = takeUp(storage, DATA, VERSION);
+  begin(s || newRun(opts.leg));
+  if (!s) return;
+  for (const ev of opensAt(s)) flowEvent(flow, ev);
+});
+$('keptend').addEventListener('click', () => { if (flow.mode === 'kept') { endWaiting(); begin(newRun(opts.leg)); } });
+$('keptback').addEventListener('click', () => flowEvent(flow, 'keptBack'));
+
 function start(leg) {
+  const k = waiting();
+  if (!k) begin(newRun(leg));
+  else if (flowEvent(flow, 'kept') === 'kept') { $('keptline').textContent = keptWords(DATA, k.end); $('keptpays').textContent = `Ending it banks ${k.end.doubloons} doubloons, as if you had quit.`; }
+}
+function begin(run) {
   if (flow.mode !== 'play') {
-    sim = newRun(leg);
+    sim = run; endedLine = ''; atSea = true;
     noticeFor = ''; whirlSaid = bountySaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
@@ -505,20 +527,21 @@ const portrait = matchMedia('(orientation: portrait)');
 const orient = () => flowEvent(flow, portrait.matches ? 'portrait' : 'landscape');
 portrait.addEventListener ? portrait.addEventListener('change', orient) : portrait.addListener(orient);
 orient();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flowEvent(flow, 'hidden'); input.reset(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flowEvent(flow, 'hidden'); input.reset(); putAway(); } });
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
   if (shownMode === now) return;
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
+  if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
@@ -528,6 +551,7 @@ function showScreen() {
   else if (flow.mode === 'voyage') { voyageUI.show(); focusFirst('voyage'); }
   else if (flow.mode === 'museum') { museumUI.show(); focusFirst('museum'); }
   else if (flow.mode === 'hauls') { haulsUI.render(); focusFirst('hauls'); }
+  else if (flow.mode === 'kept') focusFirst('kept');
   else if (flow.mode === 'log') { logUI.render(); focusFirst('log'); }
   else if (flow.mode === 'storm') { stormUI.render(); focusFirst('storm'); }
   else if (flow.mode === 'captains') { captainsUI.render(); focusFirst('captains'); }
@@ -577,7 +601,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'log', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'museum', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'log', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'museum', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -639,6 +663,9 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+// MID-5: a run kept by another version of the game can't go on: it is ended and banked.
+{ const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons); showBank(); } } }
 
 // Bots and stress tests start sailing at once.
 if (opts.cave) caveUI.go();

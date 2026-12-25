@@ -298,3 +298,8 @@ test('art: every foe has a sprite in web/art/sprites, using the foe-to-sprite id
   const player = await import('../../web/art/sprites/player.js');
   assert.equal(player.sloop.dirs, 16);
 });
+
+test('no two rules share an ID', () => {
+  const ids = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8').split('\n').map(l => (/^\s*- \*\*([A-Z]+-\d+)\*\*/.exec(l) || [])[1]).filter(Boolean);
+  assert.ok(ids.length > 300); assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});

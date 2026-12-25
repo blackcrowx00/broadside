@@ -38,7 +38,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     // Bones: played by the page's own buttons to its end.
     await open(3); await look('bones', 'Bones before the stake');
     await page.tap('#bonesstake .big'); await sleep(LOCK); await look('bones', 'Bones opening');
-    ok((await page.$$('.seat .die.hid')).length === 6 && !(await page.isVisible('#bonesback')), `BONE-1 the regulars' six dice are hidden, and Back is away during a game${at}`);
+    ok((await page.$$('.seat .die.hid')).length === 6 && !(await page.isVisible('#bonesback')), `DICE-1 the regulars' six dice are hidden, and Back is away during a game${at}`);
     let shows = 0, bids = 0;
     for (let k = 0; k < 80 && await g(() => !!window.__game.sim.tavern.bones); k++) {
       if (await page.isVisible('#bonesnext')) { if (!shows++) await look('bones', 'Bones after a call'); await page.tap('#bonesnext'); }
@@ -46,7 +46,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
       else { await page.tap('#bonesbid'); if (bids++ === 1) { await sleep(LOCK); await look('bones', 'Bones in a round'); } }
       await sleep(LOCK);
     }
-    ok(shows > 0 && await page.isVisible('#bonesover'), `BONE-3 a whole game by taps: ${(await page.textContent('#bonesover'))}${at}`);
+    ok(shows > 0 && await page.isVisible('#bonesover'), `DICE-3 a whole game by taps: ${(await page.textContent('#bonesover'))}${at}`);
     await look('bones', 'Bones over'); await page.tap('#bonesback');
 
     // Three Kegs: no tap counts until they stand still; then the right keg pays double.

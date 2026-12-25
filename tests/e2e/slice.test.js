@@ -344,7 +344,7 @@ async function walkShips(page, lookAt) {
     for (let n = 1; n <= cards; n++) {
       const at = `#hullcards .hullcard:nth-child(${n})`;
       await page.$eval(at, e => e.scrollIntoView({ block: 'nearest', inline: 'center' }));
-      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#sailpaint', '#trimpaint', '#pennantpaint', '#shipsask', at]);
+      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#sailpaint', '#trimpaint', '#shipsask', at]);
     }
     // The badges' flags and patterns are further down (BDG-3): scrolled to, all of the paint is in view at once.
     if (await page.isVisible('#paints')) {

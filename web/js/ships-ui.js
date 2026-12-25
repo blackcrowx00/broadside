@@ -132,7 +132,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       s.words.textContent = l.left ? (l.level ? `Lv ${l.level}` : `${l.left} min`) : l.name;
       s.btn.setAttribute('aria-label', l.left ? lockedWords(data, l) : lookTitle(l));
     }
-    $('shipsmsg').textContent = message || 'Paint is free and covers all your ships. Swipe up for sail patterns, mast flags and captain\'s prizes.';
+    $('shipsmsg').textContent = message || 'Paint is free and covers all your ships. Swipe up for flags, sail patterns and captain\'s prizes.';
     $('shipsmsg').classList.toggle('failed', failed);
     $('paints').hidden = $('shipsmsg').hidden = !!asking;
     $('shipsask').hidden = !asking;

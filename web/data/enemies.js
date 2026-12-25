@@ -7,7 +7,7 @@
 // foe -> sprite id table).
 export const chest = {
   fallbackGold: 25,  // CHEST-2
-  prizeWeights: { 1: 84, 3: 13, 5: 3 }, // CHEST-6: how many upgrades an ordinary chest holds
+  prizeWeights: { 1: 94, 3: 5, 5: 1 }, // CHEST-6: how many upgrades an ordinary chest holds
   driftPxPerSec: 160,  // CHEST-5: how fast a chest drifts to the ship (faster than any ship can sail, a test checks); 0 = it stays
   manyRevealSec: 9,  // CHEST-7: the same for 3 or 5 prizes, which take longer to read
   revealSec: 3,      // how long the reveal screen shows before play goes on by itself; a tap ends it sooner (CHEST-3, CHEST-4) (prototype value; Skua confirmed 2026-12-21)

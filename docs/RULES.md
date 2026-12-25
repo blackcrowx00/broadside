@@ -173,7 +173,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-2** A chest's normal reward is one upgrade drawn from the level-up pool (LVL-3, LVL-4, loot stream), applied at once. If the pool is empty it gives `chest.fallbackGold` (25) gold.
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
-- **CHEST-6** An ordinary chest holds 1, 3 or 5 upgrades, by `chest.prizeWeights` (84, 13, 3 in 100). Each after the first is drawn from the pool as the last one left it (LVL-10) and applied at once, all from the rarity stream (DET-3). It stops early if the pool runs dry. An evolution always comes alone.
+- **CHEST-6** An ordinary chest holds 1, 3 or 5 upgrades, by `chest.prizeWeights` (94, 5, 1 in 100). Each after the first is drawn from the pool as the last one left it (LVL-10) and applied at once, all from the rarity stream (DET-3). It stops early if the pool runs dry. An evolution always comes alone.
 - **CHEST-7** Three prizes are called a Big haul and five a Salvage Haul. They come up one after another and show side by side, for `chest.manyRevealSec` (9) seconds at most; one tap still ends the reveal (CHEST-3).
 - **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (160, faster than any ship can sail with every speed upgrade, ship level and fitting) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
 
@@ -317,8 +317,8 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **RAR-1** Every upgrade on a card, at the Shipwright, in a chest or from the Wheel has a tier: Rope, Brass, Silver or Gold. A tier makes that one upgrade better, for this run. Fill-in cards have none.
 - **RAR-2** Brass can come from `rarity.fromSec` into the run (120), Silver from 300 and Gold from 420, counted in seconds of the legs. Of the tiers open by then, each is as likely as its weight (`rarity.weights`: 60, 25, 11, 4). Tiers come from their own random stream, **rarity** (DET-3); the Wheel's come from the tavern's.
 - **RAR-3** An upgrade from a chest is Brass or better at any time (`rarity.chestWeights`: 0, 60, 30, 10).
-- **RAR-4** On a weapon, a tier adds `rarity.damagePct` (0, 3, 6, 12) percent to all that weapon's damage. What several upgrades add is summed, and an evolution keeps it.
-- **RAR-5** On a crew member, a tier gives `rarity.crewShare` (0, 0.25, 0.5, 1) of a level more of what they do. It doesn't count as a level.
+- **RAR-4** On a weapon, a tier adds `rarity.damagePct` (0, 2, 4, 8) percent to all that weapon's damage. What several upgrades add is summed, and an evolution keeps it.
+- **RAR-5** On a crew member, a tier gives `rarity.crewShare` (0, 0.1, 0.25, 0.5) of a level more of what they do. It doesn't count as a level.
 - **RAR-6** At the Shipwright the price is multiplied by `rarity.priceMult` (1, 1.2, 1.5, 2), rounded down. A locked offer keeps its tier.
 - **RAR-7** Lucky Doubloon is always Rope: a reroll can't be shared out.
 - **RAR-8** A tier shows as a word with a shape (circle, square, diamond, star), never only as a colour.
@@ -329,7 +329,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **CURSE-5** Cursed items never bring the most hull below `curses.minHull` (20).
 - **CURSE-6** Cracked Hourglass: weapons fire faster (CREW-3's limit holds), but nothing mends the hull by itself: not the Carpenter, the Salvager or the Shipyard. Health packs, ports and repairs still work.
 - **CURSE-7** Siren's Lantern: gems and coins fly to the ship from anywhere, but health packs mend nothing.
-- **CURSE-8** The Last Plank: the first time the hull runs out at sea, the ship is back at once with half its hull, and nothing can hurt it for `whirl.safeSec` (2). It isn't used up in a whirlpool, where a loss ends no run (WHIRL-15).
+- **CURSE-8** The Last Plank: the first time the hull runs out at sea, the ship is back at once with 30% of its most hull (`lastPlank`), and nothing can hurt it for `whirl.safeSec` (2), not even the storm in the last fight (BOSS-6). It isn't used up in a whirlpool, where a loss ends no run (WHIRL-15).
 - **CURSE-9** The pause screen lists the cursed items aboard.
 
 ## 6. Gold and doubloons
@@ -1516,7 +1516,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
-| `chest.prizeWeights` | { 1: 84, 3: 13, 5: 3 } | `web/data/enemies.js` |
+| `chest.prizeWeights` | { 1: 94, 3: 5, 5: 1 } | `web/data/enemies.js` |
 | `chest.manyRevealSec` | 9 | `web/data/enemies.js` |
 | `chest.driftPxPerSec` | 160 (0.4.9; was 140, and 0 before balance pass 2) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
@@ -1623,14 +1623,14 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `rarity.fromSec` | [0, 120, 300, 420] | `web/data/rarity.js` |
 | `rarity.weights` | [60, 25, 11, 4] | `web/data/rarity.js` |
 | `rarity.chestWeights` | [0, 60, 30, 10] | `web/data/rarity.js` |
-| `rarity.damagePct` | [0, 3, 6, 12] | `web/data/rarity.js` |
-| `rarity.crewShare` | [0, 0.25, 0.5, 1] | `web/data/rarity.js` |
+| `rarity.damagePct` | [0, 2, 4, 8] | `web/data/rarity.js` |
+| `rarity.crewShare` | [0, 0.1, 0.25, 0.5] | `web/data/rarity.js` |
 | `rarity.priceMult` | [1, 1.2, 1.5, 2] | `web/data/rarity.js` |
 | `curses.fromSec` | 120 | `web/data/rarity.js` |
 | `curses.chancePct` | 10 | `web/data/rarity.js` |
 | `curses.max` | 2 | `web/data/rarity.js` |
 | `curses.minHull` | 20 | `web/data/rarity.js` |
-| `curses.items.*` | Widow's Powder: +30% damage, -30 hull; Bloody Sails: +25% speed, hits hurt 20% more; Miser's Purse: +60% gold, -15% XP; Cracked Hourglass: -20% cooldowns; Siren's Lantern: +10% damage; Last Plank: -25 hull, half the hull back | `web/data/rarity.js` |
+| `curses.items.*` | Widow's Powder: +30% damage, -30 hull; Bloody Sails: +25% speed, hits hurt 20% more; Miser's Purse: +60% gold, -15% XP; Cracked Hourglass: -20% cooldowns; Siren's Lantern: +10% damage; Last Plank: -30 hull, 30% of the hull back | `web/data/rarity.js` |
 | `levelUp.inputLockSec` | 0.4 | `web/data/levelup.js` |
 | `levelUp.cards` | 3 (owner agreed) | `web/data/levelup.js` |
 | `levelUp.ownedWeightMult` | 3 (balance pass 2, 2026-12-22; was 1.5) | `web/data/levelup.js` |

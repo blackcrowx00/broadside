@@ -582,7 +582,7 @@ function frame(now) {
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
   bountyBanner();
-  wildBanner(); plankBanner(); wagerBanner(); treasureBanner();
+  wildBanner(); plankBanner(); treasureBanner(); wagerBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

@@ -54,6 +54,7 @@ import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
+import { createGamepad } from './gamepad-ui.js';
 import { createRenderer } from './render.js';
 import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice, treasureNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
@@ -540,6 +541,7 @@ addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
 const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
@@ -620,6 +622,8 @@ function frame(now) {
   let dt = Math.max(0, (now - last) / 1000); // the first frame's time can be earlier than `last`
   last = now;
   if (dt > 0.25) dt = 0.25;
+  if (portrait.matches !== (flow.mode === 'rotate')) orient(); // MOVE-1: seen every frame, should the phone not say that it was turned
+  gamepad.frame(dt);
   const t0 = performance.now();
   stats.ticks += advance(clock, sim, flow, readInput, dt, 4);
   if (flow.mode === 'quitting') { command(sim, 'quit'); endOfRun(); }

@@ -90,18 +90,31 @@ Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept in
 
 Rules only; how the pad and prompts look is Heron's.
 
-- **MOVE-1** Phones play sideways only. When the screen is taller than it is wide, the game pauses and shows the turn-your-phone prompt. Turning back does not resume by itself; the player taps Continue.
+- **MOVE-1** Phones play sideways only. When the screen is taller than it is wide, the game pauses and shows the turn-your-phone prompt. Turning back does not resume by itself; the player taps Continue. The game looks at every frame, so it doesn't depend on the phone saying that it was turned.
 - **MOVE-2** When the game loses focus (app switch, screen lock, hidden tab), it pauses.
 - **MOVE-3** A touch that starts anywhere on screen, except on the pause button, places the thumb pad's centre at that point. Dragged further than `pad.fullPx` from the centre, the pad follows, so the thumb is never past its rim (0.4.0). The pad is drawn on top of everything, HUD and slots included.
 - **MOVE-4** Pad output: for a drag distance d from the centre, strength is 0 when d ≤ `pad.deadZonePx` (8 CSS px), 1 when d ≥ `pad.fullPx` (48 CSS px), and (d − dead zone) ÷ (full − dead zone) in between. Direction is the drag direction. Output length is never above 1.
 - **MOVE-5** Lifting the thumb sets the output to 0 and removes the pad. Only the first touch steers; other touches are ignored while it is down.
 - **MOVE-6** A touch that starts on the pause button pauses the game and never starts a pad.
-- **MOVE-7** Keyboard: the arrow keys and WASD steer. Diagonals are scaled to length 1. P and Esc pause and unpause. (A plugged-in controller comes in a later build, through the same steering vector.)
+- **MOVE-7** Keyboard: the arrow keys and WASD steer. Diagonals are scaled to length 1. P and Esc pause and unpause. A gamepad: the GPAD rules.
 - **MOVE-8** All input becomes one steering vector per tick (length 0 to 1) plus commands (pick a card, reroll, pause and so on). The simulation sees nothing else.
 - **MOVE-9** The ship's target velocity is the steering vector × `ship.speedPxPerSec` (80). Its actual velocity moves toward the target by at most `ship.accelPxPerSec2` (400) per second. Its heading turns toward its direction of travel at up to `ship.turnDegPerSec` (360) and stays put when the ship is stopped.
 - **MOVE-11** Turning keeps speed (0.4.0): while the ship is moving and being steered, the direction of its velocity swings toward the steering direction at up to `ship.steerDegPerSec` (540) and only its speed follows MOVE-9, so it never stops to turn, not even for a U-turn. Not while it is pressed against a rock or island (TERR-4): there MOVE-9 alone applies.
 - **MOVE-12** On a phone the game claims a touch that starts a pad, so the browser doesn't take a swipe from the screen's edge for "go back".
 - **MOVE-10** No ticks run while paused, in a picker, in a chest reveal or in port. The pause menu offers Continue and Quit run.
+
+### Gamepad (1.4.0)
+
+A gamepad with the browser's standard layout, by Bluetooth or cable. The whole game can be played with it.
+
+- **GPAD-1** The left stick or the cross steers, at sea, on the island and in the cave. The stick rests below `gamepad.deadZone` (0.2) and gives full speed from `gamepad.full` (0.9), linear between. A thumb on the screen wins over the gamepad, and the gamepad over the keyboard.
+- **GPAD-2** Start pauses and goes on, at sea and in the cave.
+- **GPAD-3** On a screen, the stick or the cross moves from button to button, to the nearest one that way; held, it goes on after `gamepad.repeatFirstSec`, then every `gamepad.repeatSec`. Left and right move a slider. The lowest round button (A or ✕) presses, exactly as a tap does, so locks and confirm steps count. A stick still held when a screen opens does nothing until it is let go. The right stick scrolls.
+- **GPAD-4** The right round button (B or ○) goes back, or closes what is open. Where a choice must be made (a level-up, the Cursed Treasure, the port, the results) it does nothing.
+- **GPAD-5** The first press only wakes the gamepad. If the one in use goes away during a run or a trip, the game pauses.
+- **GPAD-6** While it is in use, the button it is on is marked and the pause menus say what its buttons do; a touch or a key takes that away.
+- **GPAD-7** While it is in use at sea or in the cave, the game asks the phone to keep its screen on.
+- **GPAD-8** In the cave: the left round button (X or □) or the right trigger fires, held too; A or ✕ uses what is near; B or ○ drops a bomb; the top one (Y or △) eats. On the island A or ✕ opens a place and B or ○ goes to the title.
 
 ## 3. Cannons and other weapons
 
@@ -1083,7 +1096,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 ## Deferred (not in v1)
 
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
-- Gamepad (later build). A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
+- A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
 
 ## Open items (for the owner)
 
@@ -1544,6 +1557,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `limits.boarders`, `limits.flares` | 8, 64 | `web/data/sim.js` |
 | `pad.deadZonePx` | 8 (CSS px) | `web/data/input.js` |
 | `pad.fullPx` | 48 (CSS px) | `web/data/input.js` |
+| `gamepad.deadZone`, `gamepad.full`, `gamepad.menuAt` | 0.2, 0.9, 0.5 | `web/data/input.js` |
+| `gamepad.repeatFirstSec`, `gamepad.repeatSec` | 0.4, 0.14 | `web/data/input.js` |
 | `hud.buoyArrowInsetPx` | 16 (CSS px) | `web/data/hud.js` |
 | `ship.hull` | 100 | `web/data/ship.js` |
 | `ship.speedPxPerSec` | 80 | `web/data/ship.js` |

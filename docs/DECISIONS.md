@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (your run is kept, 1.3.3)
+
+- **One run is kept, on this phone only, and it doesn't move with a progress code.** Reason: it is large, and one run on two phones would pay twice.
+- **A run from before an update is ended and paid out.** Reason: the rules it was sailed under may have changed, and a broken run is worse than an ended one.
+- **Set sail asks before it ends a waiting run.** Reason: one wrong tap shouldn't cost a run.
+
 ## 2026-12-25 (the Captain's Log, 1.3.2)
 
 - **The log starts empty with this version.** Reason: the game didn't write down foes or finds before.

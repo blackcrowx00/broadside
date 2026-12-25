@@ -118,3 +118,47 @@ test('LVL-3 RAR-1 the pool and what is drawn stay as they were: only a tier is a
   const s = at(run({ leg: 3 }), 100), names = upgradePool(s).map(p => `${p.item.kind}:${p.item.id}`), d = drawItems(s, 3);
   assert.equal(new Set(d.map(i => i.id)).size, 3); for (const i of d) assert.ok(names.includes(`${i.kind}:${i.id}`));
 });
+
+test('CURSE-8 BOSS-6 the storm in the last fight can\'t hurt it in those two seconds either', () => {
+  const s = run({ curses: ['lastPlank'], leg: DATA.run.legs, bossAge: DATA.boss.squallAfterSec + 90, waves: true });
+  const idle = () => { s.foes.n = Math.min(s.foes.n, 1); s.ship.safe = 1; step(s, { mx: 0, my: 0 }); };
+  s.ship.hull = 0; idle(); const back = s.ship.hull, end = s.safeUntil; assert.ok(s.plankUsed && s.boss);
+  while (s.tick < end - 1) { idle(); near(s.ship.hull, back, `tick ${s.tick}`); }
+  idle(); idle(); assert.ok(s.ship.hull < back, 'and then it does');
+});
+
+// A level-up, a shop, a reroll and a chest through the real commands, after `sec` seconds.
+const levelUp = s => { s.mode = 'sea'; s.pendingLevels = 1; step(s, { mx: 0, my: 0 }); assert.equal(s.mode, 'levelUp'); return s.picker.cards; };
+const bare = x => { const { tier, ...rest } = x; return rest; };
+
+test('RAR-2 DET-4 CURSE-1 real level-ups, rerolls, shops and chests draw their tiers and cursed items from the rarity stream alone', () => {
+  const plain = structuredClone(DATA); plain.rarity.weights = [100, 0, 0, 0]; plain.curses.chancePct = 0; const full = structuredClone(DATA); full.curses.chancePct = 50;
+  let tiers = 0, cursed = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const [a, b] = [plain, full].map(d => { const s = at(createRun(d, { seed, leg: 3, waves: false, noBounty: true, noWild: true }), 60); s.rerolls = 2; return s; }), start = b.rng.rarity.s;
+    const same = (x, y) => y.forEach((c, k) => { if (c.tier) tiers++; if (c.kind === 'cursed') cursed++; else assert.deepEqual(bare(c), bare(x[k]), `seed ${seed}`); });
+    same(levelUp(a), levelUp(b)); for (const s of [a, b]) command(s, 'reroll'); same(a.picker.cards, b.picker.cards); for (const s of [a, b]) command(s, 'skip');
+    for (const s of [a, b]) { const c = s.chests; c.x[c.n] = 0; c.y[c.n] = 0; c.pull[c.n] = 1; c.n++; step(s, { mx: 0, my: 0 }); assert.equal(s.mode, 'chest'); }
+    same([a.reveals[0].item], [b.reveals[0].item]); for (const s of [a, b]) { command(s, 'closeChest'); s.leg = 1; s.toPort = true; levelUp(s); command(s, 'skip'); assert.equal(s.mode, 'port'); }
+    same(a.shop.offers, b.shop.offers); for (const s of [a, b]) { s.ship.gold = 99; assert.ok(command(s, 'shopReroll').ok); } same(a.shop.offers, b.shop.offers);
+    for (const name of Object.keys(a.rng)) if (name !== 'rarity') assert.equal(b.rng[name].s, a.rng[name].s, `seed ${seed}: ${name}`);
+    assert.notEqual(b.rng.rarity.s, start);
+  }
+  assert.ok(tiers > 50 && cursed > 10, `${tiers} ${cursed}`);
+});
+
+test('RAR-2 TAV-7 the Wheel\'s Free Upgrade draws its tiers from the tavern stream, not the rarity stream', () => {
+  const s = at(run({ leg: 1 }), 0); s.toPort = true; levelUp(s); command(s, 'skip'); s.leg = 3; s.legTick = 100 * HZ; let won = 0;
+  for (let k = 0; k < 200 && won < 5; k++) { s.ship.gold = 500; s.tavern.plays = s.tavern.spins = 0; const rare = s.rng.rarity.s; command(s, 'wheelSpin'); if (s.tavern.picker) { won++; assert.ok(s.tavern.picker.cards.length === 3); s.tavern.picker = null; } assert.equal(s.rng.rarity.s, rare); }
+  assert.equal(won, 5);
+});
+
+test('CURSE-1 CURSE-3 a real level-up and its reroll offer one as the last card; picking it puts it aboard; with two aboard none comes', () => {
+  const d = structuredClone(DATA); d.curses.chancePct = 100; const s = at(createRun(d, { seed: 5, waves: false, noBounty: true, noWild: true }), 119); s.rerolls = 9;
+  assert.ok(levelUp(s).every(c => c.kind !== 'cursed'), 'not before two minutes'); command(s, 'skip'); at(s, 121);
+  for (let n = 1; n <= C.max; n++) {
+    assert.deepEqual(levelUp(s).map(c => c.kind === 'cursed'), [false, false, true]); command(s, 'reroll'); assert.deepEqual(s.picker.cards.map(c => c.kind === 'cursed'), [false, false, true]);
+    const id = s.picker.cards[2].id; assert.ok(command(s, 'pick', 2).ok); assert.equal(s.curses.length, n); assert.equal(s.curses.at(-1), id);
+  }
+  for (let k = 0; k < 5; k++) { assert.ok(levelUp(s).every(c => c.kind !== 'cursed')); command(s, 'skip'); }
+});

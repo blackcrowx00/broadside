@@ -322,7 +322,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **CURSE-5** Cursed items never bring the most hull below `curses.minHull` (20).
 - **CURSE-6** Cracked Hourglass: weapons fire faster (CREW-3's limit holds), but nothing mends the hull by itself: not the Carpenter, the Salvager or the Shipyard. Health packs, ports and repairs still work.
 - **CURSE-7** Siren's Lantern: gems and coins fly to the ship from anywhere, but health packs mend nothing.
-- **CURSE-8** The Last Plank: the first time the hull runs out at sea, the ship is back at once with 30% of its most hull (`lastPlank`), and nothing can hurt it for `whirl.safeSec` (2). It isn't used up in a whirlpool, where a loss ends no run (WHIRL-15).
+- **CURSE-8** The Last Plank: the first time the hull runs out at sea, the ship is back at once with 30% of its most hull (`lastPlank`), and nothing can hurt it for `whirl.safeSec` (2), not even the storm in the last fight (BOSS-6). It isn't used up in a whirlpool, where a loss ends no run (WHIRL-15).
 - **CURSE-9** The pause screen lists the cursed items aboard.
 
 ## 6. Gold and doubloons

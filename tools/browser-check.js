@@ -731,7 +731,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   // Every card: words and an icon, and nothing sticking out of it.
   const cardsFit = sel => page.$$eval(sel, els => els.filter(e => e.offsetParent).map(e => {
     const r = e.getBoundingClientRect(), c = e.querySelector('canvas'), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    const good = [...e.querySelectorAll('b, i, .what, .form, #chestwhat, canvas, button')].every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
+    const good = [...e.querySelectorAll('b, i, .what, .form, #chestwhat, canvas, button')].filter(x => x.offsetParent || !x.matches('.form')).every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
     return good && e.querySelector('b').textContent.length > 3 && e.querySelector('.what, #chestwhat').textContent.length > 5 && px.some(v => v > 0);
   }));
   // RAR-8: the tier's word shows, in the card's corner, on none of its other words and off its picture.

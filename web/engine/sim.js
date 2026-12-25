@@ -1318,7 +1318,6 @@ function updateKegs(s) {
   for (let i = kg.n - 1; i >= 0; i--) if (kg.boom[i]) removeAt(kg, i);
 }
 
-// GUN-8: a shell flies over everything and lands where it was aimed after its flight time.
 // UNI-4: the Powder Kegs' level-8 keg, for the Volcano Mortar to leave where a shell lands.
 function kegOf(d, id, share) { const k = weaponStats(d, id, d.weapons.maxLevel); return { ...k, damage: k.damage * share }; }
 function leaveKeg(s, g, x, y) {
@@ -1329,6 +1328,7 @@ function leaveKeg(s, g, x, y) {
   kg.dmg[i] = k.damage * s.stats.damageMult * (1 + (g.fine || 0) / 100); kg.blast[i] = k.blastPx * s.stats.blastMult; kg.chain[i] = 0; kg.boom[i] = 0; kg.src[i] = g.code;
   emit(s, EV.KEG, x, y);
 }
+// GUN-8: a shell flies over everything and lands where it was aimed after its flight time.
 function updateShells(s) {
   const sh = s.shells, dt = 1 / tickHz(s);
   for (let i = sh.n - 1; i >= 0; i--) {
@@ -1338,10 +1338,10 @@ function updateShells(s) {
     blast(s, x, y, sh.blast[i], sh.dmg[i], src);
     const g = s.guns.find(q => q.code === src);
     if (g && g.keg) leaveKeg(s, g, x, y); // UNI-4
-    if (sh.hop[i] > 0) { // EVO-15: one more, shorter leap along the way it came
+    if (g && sh.hop[i] > 0) { // EVO-15: one more, shorter leap along the way it came
       const dx = x - sh.sx[i], dy = y - sh.sy[i], k = sh.hop[i] / (Math.hypot(dx, dy) || 1);
       sh.sx[i] = x; sh.sy[i] = y; sh.tx[i] = x + dx * k; sh.ty[i] = y + dy * k;
-      sh.age[i] = 0; sh.flight[i] /= 2; sh.dmg[i] *= g ? g.hopShare : 0.5; sh.hop[i] = 0;
+      sh.age[i] = 0; sh.flight[i] /= 2; sh.dmg[i] *= g.hopShare; sh.hop[i] = 0;
     } else removeAt(sh, i);
   }
 }
@@ -1959,10 +1959,10 @@ export function fingerprint(s) {
   for (let i = 0; i < s.harpoons.n; i++) { mix(s.harpoons.uid[i]); mix(s.harpoons.end[i]); mix(s.harpoons.nHit[i]); mix(s.harpoons.whip[i]); }
   for (let i = 0; i < s.boarders.n; i++) { mix(s.boarders.uid[i]); mix(s.boarders.left[i]); mix(s.boarders.hitAt[i]); }
   for (let i = 0; i < s.flares.n; i++) { mix(s.flares.x[i]); mix(s.flares.y[i]); mix(s.flares.out[i]); mix(s.flares.star[i]); }
-  for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
+  for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); mix(s.shells.hop[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
   for (const w of s.weapons) { mix(w.from ? -1 : w.level); mix(w.fine || 0); }
-  for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
+  for (const g of s.guns) if (g.gatherSec || g.ramDamage || g.trailSec) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) { mix(c.level); mix(c.fine || 0); }
   mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);

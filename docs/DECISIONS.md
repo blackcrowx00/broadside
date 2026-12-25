@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (a final form for the Mortar, and two unions, 1.1.2)
+
+- **A union needs both weapons at level 6 and frees a slot.** Reason: two weapons at the top level would come too late in a run to enjoy it.
+- **Earthshaker needs the Carpenter.** Reason: no other weapon's final form did, and it fits a deck that must hold a shaking gun.
+- **Bot runs: 84 wins of 160 with these weapons.** Reason to leave the numbers: 1.1.1 with a few more big chests than now won 90 on the same seeds.
+
 ## 2026-12-25 (bigger chests and Salvage Hauls, 1.1.1)
 
 - **A Salvage Haul never gives a look twice, and any look can be bought outright for twice the price.** Reason: it is a surprise, not a gamble; the Lab's plan asks for healthy odds.

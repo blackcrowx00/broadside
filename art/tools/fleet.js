@@ -168,7 +168,7 @@ export const CLASSES = {
 // ---------- looks: which palette codes each material uses ----------
 export const PLAYER_LOOK = {
   wood: ['d', 'w', 'W', 'h'], tar: ['o', 'd', 'w'], deck: ['w', 'W', 'h'],
-  sail: ['c', 's', 'S', 'E'], trim: ['p', 'P', 'l'], iron: ['m', 'M', 'n'],
+  sail: ['c', 's', 'S', 'E'], trim: ['p', 'P', 'l'], flag: ['H', 'I', 'Q'], iron: ['m', 'M', 'n'],
   gold: ['y', 'Y', 'u'], plate: ['m', 'M', 'n', 'N'], rope: 'd', glow: 'u',
   shell: ['g', 'G', 'v'], shell2: ['g', 'G', 'G'],
   emblem: 'Y', emblemDark: 'y',
@@ -182,12 +182,12 @@ export const DUTCH_LOOK = {
 export const PIRATE_LOOK = {
   ...PLAYER_LOOK,
   wood: ['O', '8', '8', 'd'], tar: ['O', 'O', '8'], deck: ['8', 'd', 'w'], // 8 = line in sunny, lighter on the dark seas
-  sail: ['o', 'm', 'M', 'M'], trim: ['r', 'R', 'q'], rope: 'O', glow: 'f',
+  sail: ['o', 'm', 'M', 'M'], trim: ['r', 'R', 'q'], flag: ['r', 'R', 'q'], rope: 'O', glow: 'f',
   emblem: 'E', emblemDark: 'O',
 };
 
 // the Bounty Captain (BNTY-2): the same black hull under blood-red sails, trimmed in stolen gold
-export const BOUNTY_LOOK = { ...PIRATE_LOOK, sail: ['O', 'r', 'R', 'q'], trim: ['y', 'Y', 'u'] };
+export const BOUNTY_LOOK = { ...PIRATE_LOOK, sail: ['O', 'r', 'R', 'q'], trim: ['y', 'Y', 'u'], flag: ['y', 'Y', 'u'] };
 
 const T = (ramp, cuts) => tone(ramp, cuts);
 
@@ -259,9 +259,13 @@ const rotZ = (p, b, mx) => {
 // the hull's half-width at x (also used for the foam and wake)
 export const hullW = (K) => hullShape({ xs: K.xs, xb: K.xb, beam: K.beam, wide: K.xs * 0.28, sternW: K.beam * 0.78 });
 
+// LOOK-4: the same ship under bigger sails: wider and rounder, the gaff sails longer.
+const fullSails = K => ({ ...K, sailWide: 1.24, masts: K.masts && K.masts.map(M => ({ ...M, sails: M.sails.map(s => (s.type === 'square' ? { ...s, hw: s.hw * 1.24, foot: s.foot * 1.24, bulge: s.bulge * 1.5 } : { ...s, len: s.len * 1.22, peak: s.peak + 0.8 })) })) });
+
 // ---------- the model ----------
 // opt: { frame, look, pattern: 'band' | 'plain' | 'stripes' | 'emblem', figurehead, armour, cannons }
 export function shipFaces(K, opt = {}) {
+  if (opt.full) K = fullSails(K); // LOOK-4
   if (K.raft) return raftFaces(K, opt);
   const look = opt.look || PLAYER_LOOK;
   const frame = opt.frame || 0;
@@ -455,11 +459,12 @@ export function shipFaces(K, opt = {}) {
   }
   // a flag at the masthead, rippling: the trim colour
   if (flagTop) {
+    const FLAG = T(look.flag, [0.3, 0.62]); // LOOK-5: a colour of its own
     const [fx, ft] = flagTop;
     const fl = [0, 0.5, -0.5][frame];
     const z0 = ft - 1.6, z1 = ft + 0.1;
-    F.push({ pts: [[fx - 0.2, 0, z0], [fx - 2.0, fl, z0 + 0.2], [fx - 2.0, fl, z1], [fx - 0.2, 0, z1]], tone: TRIM, group: 'flag', twoSided: true, grow: 0.3 });
-    F.push({ pts: [[fx - 2.0, fl, z0 + 0.2], [fx - 3.8, -fl * 0.5, z0 + 0.6], [fx - 3.8, -fl * 0.5, z1 - 0.2], [fx - 2.0, fl, z1]], tone: TRIM, group: 'flag', twoSided: true, grow: 0.3 });
+    F.push({ pts: [[fx - 0.2, 0, z0], [fx - 2.0, fl, z0 + 0.2], [fx - 2.0, fl, z1], [fx - 0.2, 0, z1]], tone: FLAG, group: 'flag', twoSided: true, grow: 0.3 });
+    F.push({ pts: [[fx - 2.0, fl, z0 + 0.2], [fx - 3.8, -fl * 0.5, z0 + 0.6], [fx - 3.8, -fl * 0.5, z1 - 0.2], [fx - 2.0, fl, z1]], tone: FLAG, group: 'flag', twoSided: true, grow: 0.3 });
   }
 
   // ---------- upgrade parts ----------
@@ -538,7 +543,7 @@ function raftFaces(K, opt) {
   F.push(...beam([-7.0, 1.6, Z + 4.6], [-7.3, 1.6, Z + 7.4], 0.5, IRON, 'pipe', { bias: 0.5 }));
   F.push(...box([4.6, -3.4, Z + 1.3], 1.1, 1.1, 1.1, OLD, 'crate')); // cargo
   // the mast leans, and so does everything on it
-  const mx = 1.6, top = 23.5, lean = z => (z - Z) * 0.09, P = (u, v) => [mx + 0.6 + 2.4 * (1 - u * u) * Math.sin(Math.PI * (0.15 + 0.7 * v)), u * (5.8 + 0.8 * v) + lean(21 - v * 12.5) + u * v * 0.6, 21 - v * 12.5 + u * 0.9];
+  const mx = 1.6, top = 23.5, lean = z => (z - Z) * 0.09, P = (u, v) => [mx + 0.6 + 2.4 * (1 - u * u) * Math.sin(Math.PI * (0.15 + 0.7 * v)), u * (5.8 + 0.8 * v) * (K.sailWide || 1) + lean(21 - v * 12.5) + u * v * 0.6, 21 - v * 12.5 + u * 0.9];
   F.push(...beam([mx, 0, Z], [mx, lean(top), top], 0.42, WOOD, 'spar'));
   const turn = p => rotZ(p, 1.0, mx), NU = 4, NV = 6;
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
@@ -551,7 +556,7 @@ function raftFaces(K, opt) {
     F.push({ pts: Array.from({ length: 10 }, (_, k) => { const a = k / 5 * Math.PI, q = P(Math.cos(a) * r / 6, 0.47 - Math.sin(a) * r / 12.5); return turn([q[0] + off, q[1], q[2]]); }), code, group: 'emblem0', twoSided: true, bias: 0.6 + off, grow: 0.12 });
   }
   const fl = [0, 0.5, -0.5][frame], fy = lean(top);
-  F.push({ pts: [[mx - 0.2, fy, top - 1.6], [mx - 3.6, fy + fl, top - 1.2], [mx - 3.4, fy - fl, top], [mx - 0.2, fy, top + 0.1]], tone: TRIM, group: 'flag', twoSided: true, grow: 0.3 });
+  F.push({ pts: [[mx - 0.2, fy, top - 1.6], [mx - 3.6, fy + fl, top - 1.2], [mx - 3.4, fy - fl, top], [mx - 0.2, fy, top + 0.1]], tone: T(look.flag, [0.3, 0.62]), group: 'flag', twoSided: true, grow: 0.3 });
   // one iron gun a side
   for (const s of [1, -1]) F.push(...beam([2.4, s * (B - 1.8), Z + 1.0], [2.4, s * (B + 0.8), Z + 1.1], 0.5, IRON, 'guns'));
   // ---------- upgrade parts ----------

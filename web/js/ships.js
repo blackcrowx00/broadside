@@ -59,5 +59,5 @@ export function shipsMessage(data, cmd, id, r) {
   if (cmd === 'level') return `The ${data.hulls[id].name} is now level ${r.level}: ${levelGives(data, id, r.level)}. Saved.`;
   if (cmd === 'pick') return `You sail the ${data.hulls[id].name} from the next run on. Saved.`;
   if (isBadgeLook(cmd)) return `${lookTitle(looksOf(data, r.save || {}, cmd).find(l => l.id === id)).replace(/^The /, '')}. Saved.`;
-  return cmd === 'sail' ? `${data.look.sails[id]} sails. Saved.` : `${data.look.trims[id]} flag and trim. Saved.`;
+  return cmd === 'sail' ? `${data.look.sails[id]} sails. Saved.` : `${data.look.trims[id]} ${cmd === 'trim' ? 'trim' : 'flag'}. Saved.`;
 }

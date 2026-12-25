@@ -682,9 +682,12 @@ All drawing only: the simulation never reads them and the body radius never chan
   - **More guns** (`cannons`) once weapon levels add up to `look.gunsAtWeaponLevels` (10); an evolved weapon counts as 8, and a union as 16.
   - **Armour** (`armour`) once Carpenter and Ship's Cook levels add up to `look.armourAtCrewLevels` (3).
   - **Figurehead** (`figurehead`) while the Iron Figurehead is aboard.
-  - **Sail pattern:** `stripes` from Sailmaker level `look.stripesAtSailmaker` (1), `emblem` instead from level `look.emblemAtSailmaker` (3). Otherwise no pattern part (`plain` is not used). Bigger sails, one of the owner's examples, aren't drawn yet; the sail patterns stand in for them, and bigger sails are deferred.
+  - **Sail pattern:** `stripes` from Sailmaker level `look.stripesAtSailmaker` (1), `emblem` instead from level `look.emblemAtSailmaker` (3). Otherwise no pattern part (`plain` is not used). Bigger sails come last (LOOK-4).
 - **LOOK-2** A new look appears on the tick after the upgrade is taken (when play goes on) and stays for the run.
-- **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a flag and trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The flag, rail and sail band share one colour, as drawn. Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once. Flags and sail patterns come from Sailing badges (below); none of this paint ever needs one.
+- **LOOK-3** Paint is free and always open, on the Ships screen: a sail colour from `SAIL_DYES` (canvas, crimson, sunflower, emerald, royal, violet, storm) and a trim colour from `TRIM_DYES` (blue, red, gold, green, violet, white). The rail and the sail band share it, and so does the flag until it gets its own (LOOK-5). Every mix is allowed, one choice covers all hulls, and it recolours the LOOK-1 parts too. A preview of the ship shows it at once. Flags and sail patterns come from Sailing badges (below); none of this paint ever needs one.
+
+- **LOOK-4** (1.3.4) From Sailmaker level `look.fullSailsAtSailmaker` (4) the ship carries bigger sails (`fullSails`), with the emblem on them, in place of the `emblem` part.
+- **LOOK-5** (1.3.4) The flag at the masthead can have a colour of its own, any of the trim's, free like the rest. The save's `paint` holds it as `pennant` only while it differs from the trim; choosing the trim's colour makes the flag follow the trim again. A mast flag (BDG-4) has its own colours and flies in its place.
 
 ### Sailing badges (0.4.12)
 
@@ -1079,7 +1082,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## Deferred (not in v1)
 
-- Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build). A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
 
@@ -1914,7 +1916,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `playtest.doubloons`, `playtest.gold` | 99999, 9999 | `web/data/meta.js` |
 | `save.version`, `save.freshFrom` | 3, 3 (CPT-8; the version was 2) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
-| `look.stripesAtSailmaker`, `look.emblemAtSailmaker` | 1, 3 | `web/data/looks.js` |
+| `look.stripesAtSailmaker`, `look.emblemAtSailmaker`, `look.fullSailsAtSailmaker` | 1, 3, 4 | `web/data/looks.js` |
 | `look.paint` | sail "canvas", trim "blue" (the defaults) | `web/data/looks.js` |
 | `sound.fxVol` | 0.5 | `web/data/sound.js` |
 | `sound.musicVol` | 0.3 | `web/data/sound.js` |

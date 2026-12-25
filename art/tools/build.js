@@ -67,8 +67,8 @@ function writeFile(file, header, sprites, tail = '') {
 
 // ---- ships: any class, any number of directions, 3 frames (bob and wake) ----
 const BOB = [0, -1, 0];
-const PARTS = ['plain', 'stripes', 'emblem', 'armour', 'cannons', 'figurehead'];
-const PART_OPT = { plain: { pattern: 'plain' }, stripes: { pattern: 'stripes' }, emblem: { pattern: 'emblem' }, armour: { armour: true }, cannons: { cannons: true }, figurehead: { figurehead: true } };
+const PARTS = ['plain', 'stripes', 'emblem', 'fullSails', 'armour', 'cannons', 'figurehead'];
+const PART_OPT = { plain: { pattern: 'plain' }, stripes: { pattern: 'stripes' }, emblem: { pattern: 'emblem' }, fullSails: { pattern: 'emblem', full: true }, armour: { armour: true }, cannons: { cannons: true }, figurehead: { figurehead: true } };
 function diffPatch(base, withPart) {
   let x0 = 99, y0 = 99, x1 = -1, y1 = -1;
   for (let y = 0; y < base.length; y++) for (let x = 0; x < base[0].length; x++) {
@@ -113,7 +113,7 @@ function buildShip(K, { dirs = 16, look = PLAYER_LOOK, pattern = 'band', parts =
 }
 
 // Sail and trim colours: code swaps applied to the player's ship frames and parts.
-// Sails use only c s S E; the trim (rail, sail band, stripes, flag) uses only p P l.
+// Sails use only c s S E; the trim (rail, sail band, stripes) uses only p P l, and the flag at the masthead H I Q.
 const SAIL_DYES = {
   canvas: {},
   crimson: { c: 'r', s: 'R', S: 'q', E: 'q' },
@@ -132,15 +132,17 @@ const TRIM_DYES = {
   white: { p: 's', P: 'S', l: 'E' },
 };
 const shipTail = `
-// Upgrade parts, in the order to draw them over a frame (each is optional; at most one of plain / stripes / emblem).
+// Upgrade parts, in the order to draw them over a frame (each is optional; at most one of plain / stripes / emblem / fullSails).
 // Draw a part at the frame's top-left + (x, y), shifted by bob[frame] like the ship.
 export const PART_ORDER = ${JSON.stringify(PARTS)};
 
 // Sail colours: swap these codes in the ship's frames and parts (all at once, from the original codes).
 export const SAIL_DYES = ${JSON.stringify(SAIL_DYES)};
 
-// Trim colours (rail, sail band and stripes, flag): swap these codes the same way.
+// Trim colours (rail, sail band and stripes): swap these codes the same way. The flag at the masthead has the
+// codes in FLAG_CODES, in the same order as p P l, so it takes any of these colours too (LOOK-5).
 export const TRIM_DYES = ${JSON.stringify(TRIM_DYES)};
+export const FLAG_CODES = { p: 'H', P: 'I', l: 'Q' };
 `;
 
 writeFile('player.js', "The player's ships: nine hulls, 16 directions (E, ESE, SE, ... clockwise), 3 frames of bob and wake, with upgrade parts and colour swaps.", [

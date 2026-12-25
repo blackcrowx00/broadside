@@ -302,7 +302,7 @@ async function walkCaptain(page, look) {
   const buys = id => page.$$eval(`#${id} .buy`, b => b.map(x => x.textContent));
   await open({ version: 2, doubloons: 640, ranks: { gunCrew: 5 }, hulls: ['sloop', 'frigate'], hull: 'frigate', paint: { sail: 'royal', trim: 'gold' } });
   assert.match(await page.textContent('#titleline'), /fresh/);
-  assert.deepEqual([await page.textContent('#bank'), await page.getAttribute('#titleship', 'aria-label')], ['640 doubloons banked', 'Junkyard Raft, royal sails, gold flag and trim']);
+  assert.deepEqual([await page.textContent('#bank'), await page.getAttribute('#titleship', 'aria-label')], ['640 doubloons banked', 'Junkyard Raft, royal sails, gold trim, gold flag']);
   await look('title, the fresh start', ['#title']);
   await page.tap('#title [data-ships]'); await sleep(450);
   assert.deepEqual(await buys('hullcards'), ['Picked', 2, 3, 5, 7, 9, 11, 14, 18].map(L => (L === 'Picked' ? L : `Opens at level ${L}`)));
@@ -344,7 +344,7 @@ async function walkShips(page, lookAt) {
     for (let n = 1; n <= cards; n++) {
       const at = `#hullcards .hullcard:nth-child(${n})`;
       await page.$eval(at, e => e.scrollIntoView({ block: 'nearest', inline: 'center' }));
-      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#sailpaint', '#trimpaint', '#shipsask', at]);
+      await lookAt(`${where}, card ${n}`, ['#ships header', '#shipsmsg', '#sailpaint', '#trimpaint', '#pennantpaint', '#shipsask', at]);
     }
     // The badges' flags and patterns are further down (BDG-3): scrolled to, all of the paint is in view at once.
     if (await page.isVisible('#paints')) {
@@ -712,7 +712,7 @@ test('saves: a bought, picked and painted ship survives a reload, also offline, 
   await page.reload(); // at once, still offline
   await page.waitForSelector('#title:not([hidden])');
   assert.equal(await page.textContent('#bank'), '50 doubloons banked');
-  assert.equal(await page.getAttribute('#titleship', 'aria-label'), 'Brigantine, storm sails, blue flag and trim');
+  assert.equal(await page.getAttribute('#titleship', 'aria-label'), 'Brigantine, storm sails, blue trim, blue flag');
   await page.tap('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.hull, s.ship.maxHull, s.weapons.map(w => w.id), window.__game.renderer.info.ship]; }), ['brigantine', DATA.hulls.brigantine.hull + DATA.meta.shipyard.hullPlanks.maxHull, ['deckCannons', 'swivelGun'], 'brigantine:storm:blue'], 'the ship, its planks, its guns and its paint');

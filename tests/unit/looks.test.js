@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { applyUpgrade, dropGem, command } from '../../web/engine/sim.js';
-import { lookOf, createLookWatch, setPaint, paintView } from '../../web/js/looks.js';
+import { lookOf, createLookWatch, setPaint, paintView, cleanPaint } from '../../web/js/looks.js';
 import { dressShip } from '../../web/js/ship-sprites.js';
 import * as PLAYER from '../../web/art/sprites/player.js';
 import { emptySave } from '../../web/js/save.js';
@@ -85,18 +85,18 @@ test('LOOK-3 the paint swaps the sail and trim codes once, on every frame and ev
     const spr = PLAYER[hull];
     assert.equal(dressShip(hull, { sail: 'canvas', trim: 'blue' }).frames[0][0], spr.frames[0][0], 'the default paint is the drawing itself');
     // Royal sails become the trim's blue: that blue must not be swapped again to gold.
-    const paint = { sail: 'royal', trim: 'gold' }, map = { ...PLAYER.SAIL_DYES.royal, ...PLAYER.TRIM_DYES.gold };
+    const paint = { sail: 'royal', trim: 'gold' }, map = { ...PLAYER.SAIL_DYES.royal, ...PLAYER.TRIM_DYES.gold, H: 'y', I: 'Y', Q: 'u' };
     const d = dressShip(hull, paint), dyed = rows => rows.map(r => [...r].map(c => map[c] || c).join(''));
     for (let dir = 0; dir < 16; dir++) {
       spr.frames[dir].forEach((rows, k) => { assert.deepEqual(d.frames[dir][k], dyed(rows)); assert.equal(d.white(d.frames[dir][k]), rows, 'the hit flash is shared by every paint'); });
-      for (const p of ['stripes', 'emblem', 'armour', 'cannons', 'figurehead']) {
+      for (const p of ['stripes', 'emblem', 'fullSails', 'armour', 'cannons', 'figurehead']) {
         const a = spr.parts[p][dir], b = d.parts[p][dir];
         if (!a) assert.equal(b, null); else assert.deepEqual(b, { x: a.x, y: a.y, rows: dyed(a.rows) });
       }
     }
     // Everything the game can draw of this ship is in the list to paint ahead.
     const plain = new Set(d.jobs.filter(j => !j[2]).map(j => j[0])), white = new Set(d.jobs.filter(j => j[2]).map(j => j[0]));
-    for (let dir = 0; dir < 16; dir++) for (const rows of [...d.frames[dir], ...['stripes', 'emblem', 'armour', 'cannons', 'figurehead'].map(p => d.parts[p][dir]?.rows).filter(Boolean)]) {
+    for (let dir = 0; dir < 16; dir++) for (const rows of [...d.frames[dir], ...['stripes', 'emblem', 'fullSails', 'armour', 'cannons', 'figurehead'].map(p => d.parts[p][dir]?.rows).filter(Boolean)]) {
       assert.ok(plain.has(rows) && white.has(d.white(rows)));
     }
   }
@@ -105,4 +105,19 @@ test('LOOK-3 the paint swaps the sail and trim codes once, on every frame and ev
 test('LOOK-1 drawing only: nothing in web/engine/ reads looks or paint', () => {
   const dir = new URL('../../web/engine/', import.meta.url);
   for (const f of readdirSync(dir)) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /data\.look|\bpaint\b|looks\.js/, f);
+});
+
+test('LOOK-4 bigger sails from Sailmaker level 4, with the emblem on them, and drawn larger on every ship', () => {
+  const at = level => lookOf(DATA, run(null, { crew: [{ id: 'sailmaker', level }] })); assert.deepEqual([1, 2, 3, 4, 5].map(l => at(l)[0]), ['stripes', 'stripes', 'emblem', 'fullSails', 'fullSails']); assert.equal(at(4).length, 1);
+  const cloth = (hull, part) => { const spr = PLAYER[hull]; let n = 0; for (let d = 0; d < 16; d++) { const g = spr.frames[d][0].map(r => [...r]), a = spr.parts[part][d]; if (a) a.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') g[a.y + y][a.x + x] = c; })); n += g.flat().filter(c => 'csSE'.includes(c)).length; } return n; };
+  for (const hull of HULLS) assert.ok(cloth(hull, 'fullSails') > 1.06 * cloth(hull, 'emblem'), `${hull} ${cloth(hull, 'fullSails') / cloth(hull, 'emblem')}`);
+});
+
+test('LOOK-5 the flag takes a colour of its own, follows the trim until then, and nothing else changes with it', () => {
+  let b = emptySave(DATA); const set = (part, id) => { const r = setPaint(DATA, b, part, id); assert.ok(!r.error, r.error); b = r.bank; }, on = () => paintView(DATA, b, 'pennant').find(v => v.on).id;
+  assert.equal(on(), 'blue'); set('trim', 'red'); assert.equal(on(), 'red'); assert.ok(!('pennant' in b.paint)); assert.equal(setPaint(DATA, b, 'pennant', 'red').error, 'same');
+  set('pennant', 'gold'); assert.equal(on(), 'gold'); assert.equal(b.paint.trim, 'red'); set('trim', 'green'); assert.equal(on(), 'gold'); set('trim', 'gold'); assert.ok(!('pennant' in b.paint), 'it follows the trim again'); set('trim', 'white'); assert.equal(on(), 'white');
+  assert.equal(setPaint(DATA, b, 'pennant', 'canvas').error, 'unknown'); assert.ok(!('pennant' in cleanPaint(DATA, { sail: 'canvas', trim: 'red', pennant: 'x' })));
+  const flat = d => d.frames.flat(2).join(''), plain = flat(dressShip('sloop', { sail: 'canvas', trim: 'white' })), own = flat(dressShip('sloop', { sail: 'canvas', trim: 'white', pennant: 'red' })), spr = PLAYER.sloop.frames.flat(2).join(''); let n = 0;
+  [...spr].forEach((c, i) => { if ('HIQ'.includes(c)) { n++; assert.equal(own[i], { H: 'r', I: 'R', Q: 'q' }[c]); } else if (own[i] !== plain[i]) assert.fail(`another pixel changed: ${c}`); }); assert.ok(n > 100);
 });

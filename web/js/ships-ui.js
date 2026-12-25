@@ -10,7 +10,7 @@ import { changeShips, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
 import { shipPicture } from './ship-sprites.js';
-import { paintView } from './looks.js';
+import { paintView, pennantOf } from './looks.js';
 import { looksOf, minutesOf, lockedWords, lookTitle, lookOpensAt } from './badges.js';
 import * as FLAGS from '../art/sprites/flags.js';
 import { PATTERNS, goldCloth } from './patterns.js';
@@ -65,16 +65,16 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     $('hullcards').append(card);
     return { id, name, card, pic, price, btn, stats, special, next, says, pips, up, bar, fill };
   });
-  const swatches = ['sail', 'trim'].flatMap(part => paintView(data, getSave(), part).map(({ id, name }) => {
+  const swatches = ['sail', 'trim', 'pennant'].flatMap(part => paintView(data, getSave(), part).map(({ id, name }) => {
     const btn = el('button', 'swatch'), chip = el('span', 'dye'), dye = (part === 'sail' ? SAIL_DYES : TRIM_DYES)[id];
     chip.setAttribute('aria-hidden', 'true');
     const [dark, mid, light] = (part === 'sail' ? ['c', 's', 'S'] : ['p', 'P', 'l']).map(c => ink(dye[c] || c));
     chip.style.background = `linear-gradient(${light} 0 34%, ${mid} 34% 72%, ${dark} 72%)`;
     btn.dataset.paint = `${part}:${id}`;
-    btn.setAttribute('aria-label', part === 'sail' ? `${name} sails` : `${name} flag and trim`);
+    btn.setAttribute('aria-label', part === 'sail' ? `${name} sails` : `${name} ${part === 'trim' ? 'trim' : 'flag'}`);
     btn.append(chip, el('span', '', name));
     btn.addEventListener('click', () => change(part, id));
-    $(part === 'sail' ? 'sailpaint' : 'trimpaint').append(btn);
+    $(`${part}paint`).append(btn);
     return { part, id, btn };
   }));
 
@@ -120,7 +120,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       row.scrollLeft = card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
     }
     for (const s of swatches) {
-      const on = save.paint[s.part] === s.id;
+      const on = (s.part === 'pennant' ? pennantOf(save.paint) : save.paint[s.part]) === s.id;
       s.btn.setAttribute('aria-pressed', String(on));
       s.btn.classList.toggle('on', on);
     }

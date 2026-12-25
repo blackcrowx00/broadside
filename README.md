@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.1.2: a final form for the Mortar, and two unions (2026-12-25)
+
+- **Earthshaker:** the Mortar has a final form at last. Bring the Mortar to its top level with a Carpenter aboard, then open a chest. Its shells hop on after they land.
+- **Unions:** two weapons can now join into one and free a slot. The Mortar and the Powder Kegs become the Volcano Mortar, and the Parrot and the Signal Flares become the Firebird. Both need level 6, then a chest.
+
 ### 1.1.1: bigger chests and Salvage Hauls (2026-12-25)
 
 - **Chests can hold more:** most still hold one prize, but now and then one holds three, and very rarely five.

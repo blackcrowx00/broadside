@@ -40,7 +40,7 @@ export function buySalvage(data, bank, roll, want = '') {
   if (!left.length) return { error: 'full' };
   if (bank.doubloons < cost) return { error: 'poor' };
   const look = want || left[Math.min(left.length - 1, Math.floor(roll * left.length))];
-  return { look, bank: { ...bank, doubloons: bank.doubloons - cost, salvage: [...got, look] } };
+  return { look, bank: { ...bank, doubloons: bank.doubloons - cost, salvage: [...(Array.isArray(bank.salvage) ? bank.salvage.filter(k => typeof k === 'string' && k !== look) : []), look] } }; // a newer game's looks are kept
 }
 export const isBadgeLook = kind => KINDS.includes(kind) || kind === 'bow';
 export const firstLook = (data, kind) => Object.keys(names(data, kind))[0];

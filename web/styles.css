@@ -333,7 +333,7 @@ canvas[hidden] { display: none !important; }
 
 /* Bones, Three Kegs and the Bounty Wager */
 .gamebox { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; }
-.gamebox[hidden] { display: none; }
+.gamebox[hidden], .row[hidden] { display: none; }
 .tav .help { max-width: 640px; font-size: 14px; line-height: 1.35; }
 #bonesseats { display: flex; gap: 10px; justify-content: center; }
 .seat { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 176px; min-height: 84px; padding: 6px; background: rgba(31, 18, 32, .55); border: 2px solid var(--wood-d); border-radius: 6px; }
@@ -363,6 +363,13 @@ canvas[hidden] { display: none !important; }
 .keg .coin { position: absolute; left: 36px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); border: 3px solid var(--ink); box-shadow: inset 2px 2px 0 var(--gold-l); visibility: hidden; }
 .keg.up.has .coin { visibility: visible; }
 
+@media (max-height: 340px) { /* the smallest iPhone: the games' words and dice shrink, the buttons don't */
+  #bones, #kegs, #wager { gap: 4px; } #bones .gamebox { gap: 5px; } #bonestext, #kegstext, #wagertext { font-size: 13px; }
+  .tav .help { font-size: 12px; line-height: 1.22; max-width: 540px; } .tav .stake { gap: 4px 10px; }
+  #bonesseats { gap: 6px; } .seat { width: 160px; min-height: 0; padding: 3px; gap: 2px; font-size: 13px; } .seat .dice { min-height: 26px; } .seat .die { width: 26px; height: 26px; } .seat .says { min-height: 15px; font-size: 12px; }
+  #bonessay { font-size: 12px; } #bones .guess { min-height: 44px; padding: 2px 8px; gap: 0; } #bones .guess span { font-size: 12px; line-height: 1.1; }
+  #kegsrow { flex: none; } #kegsrow:has(+ #kegsstart:not([hidden])) { display: none; } /* no kegs to follow yet */
+}
 #wheel .spinner { display: flex; align-items: center; justify-content: center; gap: 22px; }
 #wheelart { width: 270px; height: 270px; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 #wheel .side { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 252px; }

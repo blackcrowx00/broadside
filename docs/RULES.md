@@ -1045,7 +1045,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## The Storm level dial (1.3.1)
 
-- **DIAL-1** A run can be sailed at a Storm level from 0 to 10. Level 0 is the usual run. Each level adds one step from `tempest.steps` and keeps the ones before it, by changing the run's own copy of the numbers. The level can't change during a run.
+- **DIAL-1** A run can be sailed at a Storm level from 0 to 10. Level 0 is the usual run. Each level adds one step from `tempest.steps` and keeps the ones before it, by changing the run's own copy of the numbers. The level can't change during a run. "Foes" are all that come in the waves, big ones too. The Bounty Captain also gets level 6's extra hull but, like the bosses, keeps its speed. Shots fly as fast as ever.
 - **DIAL-2** The first win opens level 1, and a win at the highest open level opens the next. The save's `stormWon` is the highest level won at, and `storm` the level chosen; one that isn't open can't be chosen. A test run opens nothing.
 - **DIAL-3** Each level pays `tempest.doubloonPct` (15%) more doubloons, on top of the win's part (META-1), rounded down. The Bounty Captain's reward (BNTY-5) stays as it is. Captain XP is the same at every level.
 - **DIAL-4** The dial opens from the title, once it has a level to offer, and shows what every step does. A replay needs the level, and the results name it.

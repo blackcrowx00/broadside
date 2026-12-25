@@ -29,7 +29,7 @@ import { bountyIndex, bountyLeft } from '../engine/bounty.js';
 import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { pickedCaptain, keepsakeOn, stowable } from '../engine/captains.js';
 import { createCaptainsUI } from './captains-ui.js';
-import { pickedStorm } from '../engine/tempest.js';
+import { pickedStorm, stormOpen } from '../engine/tempest.js';
 import { createStormUI } from './tempest-ui.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
@@ -432,6 +432,7 @@ const titleLine = $('titleline').textContent;
 const showBank = () => {
   voyageUI.title();
   $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : titleLine; // CPT-8
+  $('stormbtn').hidden = !stormOpen(DATA, save); $('stormbtn').textContent = `Storm ${pickedStorm(DATA, save)}`; $('stormbtn').setAttribute('aria-label', `Storm level ${pickedStorm(DATA, save)}: change it`); // DIAL-4
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
 };

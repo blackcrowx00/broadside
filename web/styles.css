@@ -691,3 +691,4 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #storm p { margin: 0; font-size: 13px; } #stormmsg:empty { display: none; }
 #stormsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; margin: 0; padding-left: 22px; font-size: 12px; font-weight: 700; text-align: left; color: #b9c6d8; }
 #stormsteps li.on { color: var(--gold-l); } #stormsteps li.shut { opacity: .75; }
+@media (max-width: 620px) { #title #rankbtn { min-width: 0; width: 150px; padding: 4px 6px; font-size: 12px; } #title #stormbtn { padding: 0 8px; font-size: 14px; } #title .bankline { font-size: 13px; } #title .row:has(#rankbtn) { gap: 8px; } }

@@ -240,9 +240,9 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Bomb Barge | 60 | 24 | 10 | 10 | 13 | medium | 50%, 3 gold | 3 |
 | Snapper Turtle | 36 | 30 | 10 | 9 | 11 | medium | 30%, 2 gold | 2 |
 | Crab Nest (stays put) | 90 | 0 | 0 | 12 | 14 | large | 100%, 8 gold | 2 |
-| Great White (elite) | 260 | 40 | 14 | 12 | 14 | large | 100%, 10 gold, plus a chest | 1 |
-| Old Snapper (elite) | 280 | 36 | 14 | 17 | 20 | large | 100%, 10 gold, plus a chest | 2 |
-| Queen Jelly (elite) | 300 | 34 | 12 | 14 | 17 | large, then it splits | 100%, 10 gold, plus a chest | 2 |
+| Great White (elite) | 420 | 46 | 20 | 12 | 14 | large | 100%, 10 gold, plus a chest | 1 |
+| Old Snapper (elite) | 420 | 42 | 18 | 17 | 20 | large | 100%, 10 gold, plus a chest | 2 |
+| Queen Jelly (elite) | 440 | 42 | 18 | 14 | 17 | large, then it splits | 100%, 10 gold, plus a chest | 2 |
 | Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
 | Fort Barnacle (boss) | 24000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 

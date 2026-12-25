@@ -9,6 +9,10 @@ Newest first. Each entry: date, decision, reason.
 - **The drawbacks are small, and Ironbeard gives 25 hull for 10% speed, not 40 for 8%.** Reason: with 40 the bot won 53 of 80 runs, against 28 to 33 for the other captains with a drawback. Now it wins 45 to 64 of 120 runs with each captain, and 54 with Captain Pip.
 - **One keepsake at a time, at level 1.** Reason: it should flavour a start, not make it.
 
+## 2026-12-25 (the Ship's Cat, 1.2.2)
+
+- **The Ship's Cat is the owner's cat: a tortoiseshell with a black coat, a gold blaze and green eyes.** Reason: the owner asked, with a photo. Only the picture changes; the photo is not in the repo.
+
 ## 2026-12-25 (Cursed Treasure, 1.2.1)
 
 - **The gift and its price are both shown before the choice.** Reason: like the cursed items, it must be the player's own choice and never a trap.

@@ -55,6 +55,6 @@ test('MID-4 ending a kept run pays exactly what quitting it pays, once; and a ru
 test('MID-5 a run from another version is only ended and banked; a damaged one is dropped and stops nothing', () => {
   const st = store(); keepRun(st, DATA, sailed(), V); assert.equal(keptRun(st, DATA, '2').fits, false); assert.ok(!takeUp(st, DATA, '2')); assert.equal(endKept(st, DATA, '2').doubloons, 64); assert.equal(loadSave(st, DATA).doubloons, 64);
   const good = (() => { const x = store(); keepRun(x, DATA, sailed(), V); return x.getItem(KEY); })();
-  for (const bad of ['{', '7', '[]', '{}', '{"version":"1","end":{"doubloons":-4},"run":{"list":[]}}', JSON.stringify({ ...JSON.parse(good), run: { list: [] } }), good.replace('"Float64Array"', '"Function"'), good.replace('"seed":9', '"seed":{"p":["__proto__"]}'), good.replace(/"weapons":\{"n":\d+\}/, '"weapons":{"n":99999}')]) { assert.notEqual(bad, good); st.setItem(KEY, bad); assert.ok(!takeUp(st, DATA, '1'), bad.slice(0, 60)); assert.ok(!keptRun(st, DATA, '1')); }
+  for (const bad of ['{', '7', '[]', '{}', '{"version":"1","end":{"doubloons":-4},"run":{"list":[]}}', JSON.stringify({ ...JSON.parse(good), run: { list: [] } }), good.replace('"Float64Array"', '"Function"'), good.replace(/"seed":9(?!.*"seed":9)/, '"seed":{"p":["__proto__"]}'), good.replace(/"weapons":\{"n":\d+\}/, '"weapons":{"n":99999}')]) { assert.notEqual(bad, good); st.setItem(KEY, bad); assert.ok(!takeUp(st, DATA, '1'), bad.slice(0, 60)); assert.ok(!keptRun(st, DATA, '1')); }
   assert.equal(loadSave(st, DATA).doubloons, 64);
 });

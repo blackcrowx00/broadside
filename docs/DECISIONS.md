@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (Storm levels, 1.3.1)
+
+- **It starts at 0 and nobody has to touch it.** Reason: it is for players who already win; the game itself doesn't get harder.
+- **Each level adds one change you can name.** Reason: a player should know why a run is harder.
+
 ## 2026-12-25 (captains to choose, and keepsakes, 1.3.0)
 
 - **The captains' names are stand-ins until the owner gives them family names.** Reason: only the owner knows who should be who. The names are in one place, `web/data/captains.js`.

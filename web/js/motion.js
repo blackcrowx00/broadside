@@ -16,6 +16,10 @@ export const MOTION = {
   shakePx: 2,
 };
 
+// BOSS-8: how far Fort Barnacle has come up, 0 to 1; and BOSS-26: how dark the water is before it does.
+export const riseShare = s => (s.boss && s.boss.phase === 'intro' ? Math.min(1, s.boss.ticks / (s.data.boss.introSec * s.data.sim.tickHz)) : 1);
+export const omenDark = (left, omenSec) => (left < 0 ? 0 : 0.3 * (1 - left / omenSec));
+
 // ANIM-8: the phone's "Reduce Motion" setting.
 export const wantsCalm = (w = globalThis) => { try { return !!w.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 

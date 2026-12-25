@@ -41,7 +41,7 @@ Rebuilt in 0.4.3 from the owner's playtest: at the end of leg 3 you are swept in
 - **BOSS-1** On the last leg, when the timer reaches `leg.durationSec`, the boss `boss.id` (Fort Barnacle) comes instead of a Storm Front (BOSS-8).
 - **BOSS-2** The boss has `boss.hp` (24000) hit points, drifts at `boss.speedPxPerSec` (20), deals `boss.touchDamage` (25) on touch (FOE-3, within BOSS-13) and has a body radius of `boss.radiusPx` (30).
 - **BOSS-5** The boss is never blocked by a cap and never recycled (FOE-6).
-- **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 435 s, 3 from 450 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes. Time alive counts play ticks only.
+- **BOSS-6** The squall: once the boss has been alive for `boss.squallAfterSec` (450; the owner, 2026-12-25, it was 420), the ship loses `boss.squallDamagePerSec` (1) hull a second, and that much more a second every `boss.squallStepSec` (15): 1, then 2 from 465 s, 3 from 480 s and so on. Like the storm's damage (STORM-5), it is not a hit (CREW-7). It ends every fight gradually and adds no foes. Time alive counts play ticks only.
 - **BOSS-7** Warnings, drawing only. Words take the place of the boss's name above its health bar; there is no banner.
   - From `boss.squallWarnSec` (10) before the squall: "Storm coming! Sink the fort!"
   - During the squall: "Storm! Losing hull!"
@@ -1531,7 +1531,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.spiralEverySec` | 0.15 | `web/data/enemies.js` |
 | `boss.spiralDegPerSec` | 40 | `web/data/enemies.js` |
 | `boss.spiralDamage` | 8 | `web/data/enemies.js` |
-| `boss.squallAfterSec` | 420 (0.3.1) | `web/data/enemies.js` |
+| `boss.squallAfterSec` | 450 (0.9.6; was 420) | `web/data/enemies.js` |
 | `boss.squallDamagePerSec` | 1 (0.3.1; also how much is added each step) | `web/data/enemies.js` |
 | `boss.squallStepSec` | 15 (0.3.1) | `web/data/enemies.js` |
 | `boss.squallWarnSec` | 10 (0.3.1) | `web/data/enemies.js` |

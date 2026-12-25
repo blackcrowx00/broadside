@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.9.6: more time at Fort Barnacle (2026-12-25)
+
+- **The fort's storm comes 30 seconds later,** 7 and a half minutes after the fort arrives.
+
 ### 0.9.5: more time for the bosses (2026-12-25)
 
 - **Whirlpool boss fights last up to 105 seconds,** 30 more than before. Fort Barnacle still has no time limit.
@@ -223,7 +227,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 ### 0.3.1: a fairer angry boss (2026-12-22)
 - Fort Barnacle warns you now: "Getting angry!", then "ANGRY!" with an angry face by its health bar and over the fort.
 - It gets angry once, 2 and a half minutes after it arrives, and its hits stop growing. A long fight no longer ends in one giant hit.
-- 7 minutes after it arrives, a storm wears your hull down, slowly at first, so no fight goes on for ever. You are warned 10 seconds before.
+- 7 and a half minutes after it arrives, a storm wears your hull down, slowly at first, so no fight goes on for ever. You are warned 10 seconds before.
 
 ### 0.3.0: the content release (2026-12-22)
 - Everything in 0.2.5 to 0.2.8 below goes out together, balanced as one game: 6 new weapons, 4 new crew, 7 new evolutions, 3 ships and free paint.

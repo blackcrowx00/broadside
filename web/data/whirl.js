@@ -11,7 +11,7 @@ export const whirl = {
   foePullPxPerSec: 90,   // WHIRL-5: at the middle, nothing at the edge
   shipPullPxPerSec: 30,  // WHIRL-6: the same way
   mouthPx: 18,           // WHIRL-5, WHIRL-7
-  bossHp: [1000, 2400, 3800], // WHIRL-11: by leg (the bot won about 3 fights in 5, 2026-12-22)
+  bossHp: [1000, 2400, 3800], // WHIRL-11: by leg (the bot wins about 8 fights in 10, 2026-12-25)
   fightSec: 105,         // WHIRL-12 (the owner; was 75)
   bossGems: 5,           // WHIRL-14: large gems
   bossGold: 30,

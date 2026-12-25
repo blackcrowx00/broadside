@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the fort's storm, and what comes next, 0.9.6)
+
+- **Fort Barnacle's storm comes after 7:30, not 7:00.** Reason: the owner said yes to 30 more seconds there too.
+- **1.1.0 to 1.3.4 are built next, and the gamepad and the finished game come after them, as 1.4.0 and 1.5.0.** Reason: the owner: "let's build 1.1-1.3. And push back 0.9.6 to later build". The finished game had the number 1.0.0, which would now come after 1.3.4.
+
 ## 2026-12-25 (more time for the bosses, 0.9.5)
 
 - **A whirlpool fight lasts 105 seconds at most, not 75.** Reason: the owner: "need another 30 seconds". In 160 bot runs with each clock the bot won 341 of 414 fights (82%) instead of 277 of 411 (67%), and 22 ran out of time instead of 94. Poseidon stays the hardest (3 of 11). Boss health stays as it was, because more time to win is what was asked for.

@@ -36,5 +36,7 @@ test('CAVE-20 the card comes over a run\'s results or the title, never a run, an
 
 test('CAVE-20 a phone shows the card once; one that can\'t remember never shows it on the title', () => {
   const m = new Map(), st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; assert.deepEqual([cavesCard(st), cavesCard(st, true), cavesCard(st)], [false, true, true]);
-  assert.equal(cavesCard({ getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }), true);
+  const off = () => { throw new Error('off'); };
+  assert.equal(cavesCard({ getItem: off, setItem: off }), true, 'never due');
+  const full = { getItem: () => null, setItem: off }; assert.deepEqual([cavesCard(full), cavesCard(full, true)], [false, false], 'due, but not kept, so main.js leaves it');
 });

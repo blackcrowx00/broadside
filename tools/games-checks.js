@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
-const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
+const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
 const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

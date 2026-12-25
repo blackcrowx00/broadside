@@ -88,6 +88,12 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await page.evaluate(k => { const v = JSON.parse(localStorage.getItem(k)); v.version = '0'; v.end.doubloons = 7; localStorage.setItem(k, JSON.stringify(v)); }, 'broadside.run'); const had = (await saved()).doubloons;
     await again(); ok((await saved()).doubloons === had + 7 && /updated.* 7 doubloons/.test(await page.textContent('#titleline')), `MID-5 a run from before an update is banked, and the title says so${at}`); await look('title', 'the title after an update');
     await page.click('[data-leg="1"]'); await sleep(300); ok(await mode() === 'play', `and Set sail starts anew${at}`);
+    // RUN-9: the most a run can say at once: a win, a full ship, new captains, a Storm level, a badge and a captain's level.
+    await start({ ...SAVE, captainXp: 0, deeds: { sunk: 999, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 0, sailed: { sloop: 5990 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.evaluate(async () => { const g = window.__game.sim, d = g.data, { recomputeStats } = await import('./engine/sim.js');
+      g.weapons = Object.keys(d.weapons).filter(id => d.weapons[id].kind).slice(0, 6).map(id => ({ id, level: 1 })); recomputeStats(g); g.dmgTotal.fill(123456); g.ship.level = 30; g.goldEarned = 4000; g.ship.sunk = 2000; g.whirls.push({ result: 'win' }); g.tick += 60 * 60 * 20; g.mode = 'over'; g.result = 'win'; g.ending = 'victory'; });
+    await page.waitForSelector('#over:not([hidden])', { timeout: 8000 }).catch(() => {}); await sleep(LOCK); const said = await page.textContent('#overbadge');
+    ok(/new captains/.test(said) && /Storm level 1 is open/.test(said), `CAPN-3 DIAL-2 the results tell what opened${at}: "${said}"`); await look('over', 'the results with everything at once');
     ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);
     await context.close();
   }

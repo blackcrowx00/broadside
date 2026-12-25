@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { createRun, command, fingerprint, results } from '../../web/engine/sim.js';
-import { addDeeds, captainsView, pickedCaptain, stowable, keepsakesView, keepsakeOn, newCaptains } from '../../web/engine/captains.js';
+import { addDeeds, captainsView, pickedCaptain, stowable, keepsakesView, keepsakeOn, newCaptains, buyKeepsake, toggleKeepsake, cleanBottle, boardExtras } from '../../web/engine/captains.js';
 import { loadSave, changeCaptains, bankRun, progressCode, useProgress } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 import { captainGives, captainCosts, deedWords } from '../../web/js/captains.js';
@@ -74,4 +74,23 @@ test('META-7 CODE-3 captains, deeds and keepsakes survive a run, a broken save a
   const st = store({ skipper: 'nell', deeds: { legs: 9 }, bottle: { found: ['mortar', 'ghost', 7], paid: { mortar: 120, ghost: 5, parrot: 'x' }, on: 'mortar' } }), other = store();
   bankRun(st, DATA, 5); assert.deepEqual(loadSave(st, DATA).bottle, { found: ['mortar'], paid: { mortar: 120 }, on: 'mortar' });
   assert.ok(!useProgress(other, DATA, progressCode(st, DATA)).error); assert.deepEqual(loadSave(other, DATA), loadSave(st, DATA)); assert.equal(pickedCaptain(DATA, loadSave(other, DATA)), 'nell');
+});
+
+test('CAPN-2 CAPN-3 the list shows who sails, the deed and how far it is; odd counts in a save count as nothing', () => {
+  const v = captainsView(DATA, { skipper: 'nell', deeds: { legs: 7, sunk: 40.9, whirls: -2, gold: 'x', level: '1e999' } }), at = id => v.find(x => x.id === id);
+  assert.deepEqual(v.filter(x => x.on).map(x => x.id), ['nell']); assert.deepEqual([at('nell').done, at('polly').done, at('gus').done, at('penny').done, at('jo').done], [5, 40, 0, 0, 0]);
+  assert.deepEqual(at('polly').deed, L.polly.deed); assert.equal(at('pip').deed, null); assert.equal(at('pip').done, 0); assert.deepEqual(captainsView(DATA, { deeds: 7 }).filter(x => x.open).map(x => x.id), ['pip']); assert.equal(pickedCaptain(DATA, { deeds: null }), 'pip');
+});
+
+test('KEEP-3 KEEP-4 the list says what is owned, on and missing; a bottle in a damaged save loads as far as it can', () => {
+  const bank = { doubloons: PRICE - 30, bottle: { found: ['mortar', 'sailmaker'], paid: { sailmaker: 0 }, on: 'mortar' } }, v = keepsakesView(DATA, bank);
+  assert.deepEqual(v.map(x => [x.id, x.kind, x.owned, x.on, x.short]), [['mortar', 'weapon', false, false, 30], ['sailmaker', 'crew', true, false, 30]], 'not on: it was never bought'); assert.equal(keepsakesView(DATA, { ...bank, doubloons: 500 })[0].short, 0);
+  assert.deepEqual(buyKeepsake(DATA, bank, 'mortar'), { error: 'short', short: 30 }); const t = toggleKeepsake(DATA, bank, 'sailmaker'); assert.equal(t.on, true); assert.equal(toggleKeepsake(DATA, t.bank, 'sailmaker').on, false);
+  assert.deepEqual(cleanBottle(DATA, { found: ['constructor', 'toString', 'dropWeight'], paid: { mortar: 1.5 }, on: 5 }), { found: [], paid: {}, on: null });
+});
+
+test('CAPN-4 KEEP-4 a full deck or a full crew takes no more, and what is aboard, also in a union, does not come twice', () => {
+  const crew = n => Object.keys(DATA.crew).filter(id => typeof DATA.crew[id] === 'object' && id !== 'sailmaker').slice(0, n).map(id => ({ id, level: 1 })), max = DATA.slots.crew, board = (w, c, slots, cap, keep) => boardExtras(DATA, w, c, slots, cap, keep);
+  assert.equal(board([], crew(max), 5, 'pip', 'sailmaker').crew.length, max); assert.deepEqual(board([], crew(max - 1), 5, 'pip', 'sailmaker').crew.at(-1), { id: 'sailmaker', level: 1 }); assert.equal(board([], [{ id: 'sailmaker', level: 3 }], 5, 'pip', 'sailmaker').crew.length, 1);
+  const u = [{ id: 'firebird', from: 'parrot', also: 'signalFlares' }]; assert.equal(board(u, [], 5, 'pip', 'signalFlares').weapons.length, 1); assert.equal(board(u, [], 5, 'polly', null).weapons.length, 1); assert.equal(board(u, [], 5, 'pip', 'mortar').weapons.length, 2); assert.equal(board(u, [], 1, 'pip', 'mortar').weapons.length, 1);
 });

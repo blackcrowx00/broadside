@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (bigger chests and Salvage Hauls, 1.1.1)
+
+- **A Salvage Haul never gives a look twice, and any look can be bought outright for twice the price.** Reason: it is a surprise, not a gamble; the Lab's plan asks for healthy odds.
+- **Hauls cost doubloons and give looks only.** Reason: they must never make a ship stronger.
+- **94 chests in 100 hold one prize, 5 hold three and 1 holds five.** Reason: with 84, 13 and 3 the bot won 95 of 160 runs, and with 92, 7 and 1 it won 178 of 320; with one prize only it won 79 of 160. More rarely keeps the surprise and most of the challenge.
+
+## 2026-12-25 (upgrade tiers and cursed items, 1.1.0)
+
+- **Upgrades have four tiers and there are six cursed items, as in the Lab's first plan.** Reason: the owner asked for 1.1.0 to 1.3.4. The numbers are Skua's.
+- **Tiers add 2, 4 or 8% damage, or a tenth, a quarter or half of a crew level.** Reason: with 3, 6, 12% and up to a whole level the bot won 25 of 40 runs. It won 68 of 160 with no tiers or cursed items (43%), and wins 75 of 160 (47%) with these numbers and the cursed items, which can be chance.
+- **The Last Plank gives back 30% of the hull and costs 30, not half for 25.** Reason: with it from the start the bot won 46 of 80 runs, against 35 of 80 without it. None of the other five raised its wins (23 to 33 of 80).
+- **Cursed items come only on level-up cards, one in ten, never from a chest.** Reason: a chest gives its prize at once, and a cursed item must be a choice.
+
 ## 2026-12-25 (the fort's storm, and what comes next, 0.9.6)
 
 - **Fort Barnacle's storm comes after 7:30, not 7:00.** Reason: the owner said yes to 30 more seconds there too.

@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.2.0: three more tavern games (2026-12-25)
+
+- **Bones:** you and two regulars hide three dice each and bid on how many of a number are on the table. Raise the bid, or call "Bones!" if you don't believe it. The screen shows the chances. The last one with dice wins the pot.
+- **Three Kegs:** follow the keg with the coin while they swap places. Find it and you get twice your stake.
+- **Bounty Wager:** bet that you'll sink the next leg's first elite without your hull going under half. It pays double at once.
+
 ### 1.1.3: more elite foes (2026-12-25)
 
 - **Three new elites:** the Great White, Old Snapper and the Queen Jelly join the Sea Serpent. They are tougher than the Serpent, and each is a giant of a foe you know, with its trick: the shark charges, the turtle shuts its shell, and the jelly bursts into eight little ones.

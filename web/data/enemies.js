@@ -86,7 +86,7 @@ export const boss = {
   spiralEverySec: 0.15,
   spiralDegPerSec: 40,
   spiralDamage: 8,
-  squallAfterSec: 420,    // BOSS-6: the ship starts losing hull
+  squallAfterSec: 450,    // BOSS-6: the ship starts losing hull (the owner; was 420)
   squallDamagePerSec: 1,  // at first, and added again every squallStepSec
   squallStepSec: 15,
   squallWarnSec: 10,      // BOSS-7: "Storm coming! Sink the fort!" this long before

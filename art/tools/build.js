@@ -27,6 +27,7 @@ import * as FL from './flotsam.js';
 import * as A3 from './arms.js';
 import * as CO from './arms-content.js';
 import { CONTENT_ICONS } from './icons-content.js';
+import { CAPTAIN_ICONS } from './captains.js';
 import { RELICS } from './relics.js';
 import * as FT from './foot.js';
 
@@ -283,7 +284,7 @@ writeFile('tiles.js', 'Tiles, 16 x 16.', [
 ]);
 
 // ---- art pass 3: icons for the screens and the HUD ----
-writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS, ...RELICS].map(([name, fn, note]) => {
+writeFile('icons.js', 'UI icons for the screens and the HUD (art pass 3). One frame each; draw them at a whole-number scale.', [...I3.ICONS, ...CONTENT_ICONS, ...CAPTAIN_ICONS, ...RELICS].map(([name, fn, note]) => {
   const g = fn();
   return [name, { w: g[0].length, h: g.length, frames: [g] }, note];
 }));

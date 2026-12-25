@@ -152,7 +152,7 @@
 </section>
 
 <section id="ships" class="screen" hidden>
-  <header><div class="buttons"><button id="shipsback">Back</button><button id="shipsparts">Fittings</button><button id="shipshaul">Haul</button></div><h2>Ships</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="shipsbank"></span></p></header>
+  <header><div class="buttons"><button id="shipsback">Back</button><button id="shipsparts">Fittings</button><button id="shipshaul">Haul</button><button id="shipscaptains">Captains</button></div><h2>Ships</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="shipsbank"></span></p></header>
   <div class="row" id="hullcards"></div>
   <p id="shipsmsg" aria-live="polite"></p>
   <div id="paints">
@@ -168,6 +168,22 @@
     <button id="shipsno">Not now</button>
     <button id="shipsyes" class="big"></button>
   </div>
+</section>
+
+<section id="captains" class="screen" hidden>
+  <header><button id="captainsback">Back</button><h2>Captains</h2><p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="captainsbank"></span></p></header>
+  <div class="row" id="captaincards"></div>
+  <p id="keepq">Keepsakes</p>
+  <div class="row" id="keepcards" role="group" aria-label="Keepsakes"></div>
+  <p id="captainsmsg" aria-live="polite"></p>
+</section>
+
+<section id="bottle" class="screen" hidden>
+  <h2>Message in a Bottle</h2>
+  <p>Stow one thing for later runs. Your ship keeps it too. Once each run.</p>
+  <div class="row" id="bottleitems"></div>
+  <p id="bottlemsg" aria-live="polite"></p>
+  <button id="bottleback">Not now</button>
 </section>
 
 <section id="hauls" class="screen" hidden>
@@ -256,6 +272,7 @@
   <div class="row">
     <button id="shipwright" class="tile"><canvas data-icon="shipwright" data-scale="2" aria-hidden="true"></canvas>Shipwright</button>
     <button id="tavern" class="tile"><canvas data-icon="tavern" data-scale="2" aria-hidden="true"></canvas><span id="tavernlabel">Tavern</span></button>
+    <button id="bottlebtn" class="tile" hidden><canvas data-icon="bottle" data-scale="2" aria-hidden="true"></canvas>Bottle</button>
     <button id="castoff" class="big tile"><canvas data-icon="castOff" data-scale="2" aria-hidden="true"></canvas>Cast Off</button>
   </div>
 </section>

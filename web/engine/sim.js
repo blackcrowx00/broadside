@@ -32,6 +32,7 @@ import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } 
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
+import { knownCaptain, captainBonus, boardExtras, keepsakeKind } from './captains.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
@@ -185,6 +186,10 @@ export function createRun(data, opts = {}) {
   if (surprise && !startWeapons.length) startWeapons.push({ id: weaponIds[randInt(rng.start, weaponIds.length)], level: surprise }); // HULL-9
   const guns = cleanGuns(data, opts.ranks, opts.guns);
   if (!(opts.weapons && opts.weapons.length)) startWeapons = armShip(startWeapons, guns, data.slots.weapons + (hullBonus(data, opts.hull, opts.hullLevel).weaponSlots || 0)); // META-11
+  // CAPN-4, KEEP-4: who sails and what is in the bottle. A test's own `weapons` are used as they are.
+  const skipper = knownCaptain(data, opts.captain), keepsake = keepsakeKind(data, opts.keepsake) ? opts.keepsake : null;
+  let startCrew = (opts.crew || []).map(c => ({ id: c.id, level: c.level }));
+  if (!(opts.weapons && opts.weapons.length)) ({ weapons: startWeapons, crew: startCrew } = boardExtras(data, startWeapons, startCrew, data.slots.weapons + (hullBonus(data, opts.hull, opts.hullLevel).weaponSlots || 0), skipper, keepsake));
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
@@ -192,11 +197,13 @@ export function createRun(data, opts = {}) {
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
+    skipper, keepsake, captainBonus: captainBonus(data, skipper), // CAPN-4, KEEP-4
     bounty: null, // the Bounty Captain (bounty.js)
     wild: null, // this leg's rogue waves, spiky rocks and tornadoes (hazards.js)
     mode: 'sea', // 'sea' | 'levelUp' (the picker: no ticks) | 'chest' (a chest reveal: no ticks) | 'port' (no ticks) | 'over'
     // The leg's sea phase: 'waves', then 'storm' (STORM rules) or, on the last leg, 'boss' (BOSS rules).
     phase: 'waves', storm: null, boss: null, bossSunk: false,
+    stowed: false, // KEEP-1: the bottle has gone overboard this run
     toPort: false, // the leg has ended at the buoy; port opens once the reveals and pickers waiting are done
     ports: 0, shop: null, portRepaired: 0, // ports visited, the Shipwright's offers (SHOP rules)
     tavern: null, // this port's tavern: plays used, a High Tide play or a Free Upgrade waiting (tavern.js)
@@ -225,7 +232,7 @@ export function createRun(data, opts = {}) {
     // Damage per weapon for the results (RUN-9): total dealt and ticks owned, by dmgIds index.
     dmgIds, dmgTotal: new F64(dmgIds.length), dmgTicks: new F64(dmgIds.length),
     weapons: startWeapons,
-    crew: (opts.crew || []).map(c => ({ id: c.id, level: c.level })),
+    crew: startCrew,
     guns: [],
     touched: -1, // EVO-11: the first foe that did touch damage this tick (a pool index), or -1
     // Level-ups waiting, counting the one the picker shows (XP-5), and the picker (LVL rules).
@@ -254,7 +261,7 @@ export function createRun(data, opts = {}) {
   planWhirl(s);
   s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
   s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s);
-  s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
+  s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0) + (s.captainBonus.rerolls || 0) + s.crew.reduce((n, c) => n + (data.crew[c.id].rerollsPerLevel || 0) * (keepsake === c.id ? c.level : 0), 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
   s.ship.hull = s.ship.maxHull; // RUN-2: full hull, Shipyard planks included
@@ -287,7 +294,7 @@ export function recomputeStats(s) {
   }
   const cursed = s.curses.map(id => d.curses.items[id]), bends = k => cursed.reduce((v, c) => c[k] || v, 0);
   for (const c of cursed) for (const k in sum) if (typeof c[k] === 'number') sum[k] += c[k]; // CURSE-2
-  for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0) + (s.fitBonus[k] || 0);
+  for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0) + (s.fitBonus[k] || 0) + (s.captainBonus[k] || 0);
   const st = s.stats;
   st.damageMult = 1 + sum.damagePct / 100;
   st.cooldownMult = Math.max(d.stats.minCooldownMult, 1 - sum.cooldownCutPct / 100); // CREW-3
@@ -1761,6 +1768,13 @@ function portCommand(s, cmd, arg) {
   const d = s.data, p = s.ship, sh = s.shop;
   const k = Number.isInteger(arg) && arg >= 0 && arg < sh.offers.length ? arg : -1;
   switch (cmd) {
+    // KEEP-1: once a run, in port, one thing aboard goes in the bottle (the save keeps it; the ship keeps it too).
+    case 'stow': {
+      if (s.stowed) return { error: 'stowed' };
+      if (!s.weapons.some(w => (w.from || w.id) === arg || w.also === arg) && !s.crew.some(c => c.id === arg)) return { error: 'not aboard' };
+      s.stowed = true;
+      return { ok: true };
+    }
     case 'castOff': castOff(s); return { ok: true }; // PORT-3, PORT-4
     case 'buy': { // SHOP-3, LVL-10, GOLD-3
       const o = k >= 0 ? offerInfo(s, k) : null;
@@ -1837,7 +1851,7 @@ export function results(s) {
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
 }
 
@@ -1862,7 +1876,7 @@ export function command(s, cmd, arg) {
     return { ok: true };
   }
   if (TAVERN_COMMANDS.includes(cmd)) return s.mode === 'port' ? tavernCommand(s, cmd, arg) : { error: 'not in port' };
-  if (['castOff', 'buy', 'lock', 'shopReroll', 'repair'].includes(cmd)) return portCommand(s, cmd, arg);
+  if (['stow', 'castOff', 'buy', 'lock', 'shopReroll', 'repair'].includes(cmd)) return portCommand(s, cmd, arg);
   if (cmd === 'treasureTake' || cmd === 'treasureLeave') return treasureCommand(s, cmd);
   if (!['pick', 'reroll', 'skip', 'banish'].includes(cmd)) return { error: 'unknown command' };
   if (s.mode !== 'levelUp' || !s.picker) return { error: 'no picker open' };
@@ -1981,6 +1995,7 @@ export function fingerprint(s) {
   for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) { mix(c.level); mix(c.fine || 0); }
   mix(s.rng.elite.s); mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
+  mix(s.stowed ? 1 : 0);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
   mixWhirl(s, mix);

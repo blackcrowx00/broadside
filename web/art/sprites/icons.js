@@ -1586,6 +1586,182 @@ export const wanted = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// Message in a Bottle: a letter in a corked bottle (KEEP-1)
+export const bottle = { w: 16, h: 16, frames: [
+  [
+    '..........OOO...',
+    '.........OiThO..',
+    '........OciiTO..',
+    '......OOcCcOO...',
+    '....OOcCCcO.....',
+    '...OcCCEEEcO....',
+    '..OcCEEEEhEcO...',
+    '.OcCEEhEEEEcO...',
+    '.OcCEEEhEEhcO...',
+    '.OcCEhEEhEccO...',
+    '.OccCEEhEccO....',
+    '..OccCEccOO.....',
+    '...OccccO.......',
+    '....OOOO........',
+    '................',
+    '................',
+  ],
+] };
+
+// Captain Pip: a blue three-cornered hat
+export const pip = { w: 16, h: 16, frames: [
+  [
+    '......OOO.......',
+    '....OOPPPOO.....',
+    '.O.OPPPPPPPO.O..',
+    'OPOOPPYYYPPOOPO.',
+    'OPPPPPPPPPPPPO..',
+    '.OpppppppppppO..',
+    '.OhKKKKKKKKhO...',
+    '.OhKoKKKoKKhO...',
+    '.OhKoKKKoKKhO...',
+    '.OhKKKkKKKkhO...',
+    '..OKKKrrKKkO....',
+    '...OKKKKkkO.....',
+    '..OPPEEEEPPO....',
+    '.OPPPYEEYPPPO...',
+    '.OPPPPYYPPPPO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Polly: a green bandana, red hair
+export const polly = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '....OOOOOO......',
+    '...OGGGGGGO.....',
+    '..OGEGGEGGGO....',
+    '.OGGGEGGEGGgO...',
+    '.OgggggggggGgO..',
+    '.ORKKKKKKKKRO...',
+    '.ORKoKKKoKKRO...',
+    '.ORKoKKKoKKRO...',
+    '.ORKKKkKKKkRO...',
+    '..OKKKrrKKkO....',
+    '...OKKKKkkO.....',
+    '..OGGEEEEGGO....',
+    '.OGGGYEEYGGGO...',
+    '.OGGGGYYGGGGO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Nell: a white bandana, dark hair
+export const nell = { w: 16, h: 16, frames: [
+  [
+    '................',
+    '....OOOOOO......',
+    '...OEEEEEEO.....',
+    '..OEPEEPEEEO....',
+    '.OEEEPEEPEEPO...',
+    '.OPPPPPPPPPEPO..',
+    '.OmKKKKKKKKmO...',
+    '.OmKoKKKoKKmO...',
+    '.OmKoKKKoKKmO...',
+    '.OmKKKkKKKkmO...',
+    '..OKKKrrKKkO....',
+    '...OKKKKkkO.....',
+    '..OPPEEEEPPO....',
+    '.OPPPEEEEPPPO...',
+    '.OPPPPEEPPPPO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Gus: a dark hat and a dark beard
+export const gus = { w: 16, h: 16, frames: [
+  [
+    '......OOO.......',
+    '....OOmmmOO.....',
+    '.O.OmmmmmmmO.O..',
+    'OmOOmmEEEmmOOmO.',
+    'OmmmmmmmmmmmmO..',
+    '.OMMMMMMMMMMMO..',
+    '.OmKKKKKKKKmO...',
+    '.OmKoKKKoKKmO...',
+    '.OmKoKKKoKKmO...',
+    '.OmmmKkKmmmmO...',
+    '..OmmmrrmmmO....',
+    '...OmmmmmmO.....',
+    '..OiiEEEEiiO....',
+    '.OiiiYEEYiiiO...',
+    '.OiiiiYYiiiiO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Penny: a tall golden hat
+export const penny = { w: 16, h: 16, frames: [
+  [
+    '....OEEOOO......',
+    '...OEEYYYYO.....',
+    '...OEYYYYYYO....',
+    '..OYYYRRYYYO....',
+    '.OYYYYYYYYYYO...',
+    'OyyyyyyyyyyyyO..',
+    '.OhKKKKKKKKhO...',
+    '.OhKoKKKoKKhO...',
+    '.OhKoKKKoKKhO...',
+    '.OhKKKkKKKkhO...',
+    '..OKKKrrKKkO....',
+    '...OKKKKkkO.....',
+    '..ORREEEERRO....',
+    '.ORRRYEEYRRRO...',
+    '.ORRRRYYRRRRO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Jo: a red hat, fair hair
+export const jo = { w: 16, h: 16, frames: [
+  [
+    '......OOO.......',
+    '....OORRROO.....',
+    '.O.ORRRRRRRO.O..',
+    'OROORREEERROORO.',
+    'ORRRRRRRRRRRRO..',
+    '.OrrrrrrrrrrrO..',
+    '.OYKKKKKKKKYO...',
+    '.OYKoKKKoKKYO...',
+    '.OYKoKKKoKKYO...',
+    '.OYKKKkKKKkYO...',
+    '..OKKKrrKKkO....',
+    '...OKKKKkkO.....',
+    '..ORREEEERRO....',
+    '.ORRREEEERRRO...',
+    '.ORRRREERRRRO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
+// Captain Ironbeard: a grey hat and a long grey beard
+export const ironbeard = { w: 16, h: 16, frames: [
+  [
+    '....OEEOOO......',
+    '...OEEnnnnO.....',
+    '...OEnnnnnnO....',
+    '..OnnnYYnnnO....',
+    '.OnnnnnnnnnnO...',
+    'OMMMMMMMMMMMMO..',
+    '.ONKKKKKKKKNO...',
+    '.ONKoKKKoKKNO...',
+    '.ONKoKKKoKKNO...',
+    '.ONNNKkKNNNNO...',
+    '..ONNNrrNNNO....',
+    '...ONNNNNNO.....',
+    '..OnnEEEEnnO....',
+    '.OnnnYEEYnnnO...',
+    '.OnnnnYYnnnnO...',
+    '..OOOOOOOOOO....',
+  ],
+] };
+
 // Relic: Golden Crab
 export const relicCrab = { w: 16, h: 16, frames: [
   [

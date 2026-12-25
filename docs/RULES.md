@@ -1019,10 +1019,31 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **CPT-8** The captain levels came with a fresh start for the whole family (the owner, 2026-12-23): in a save older than `save.freshFrom` (3) the bought ships, ship levels, Shipyard ranks and fittings are gone, with nothing paid back. Its doubloons, paint and won runs (`bossWins`, HULL-14) stay (Corvin's reading: the owner spoke of things bought). The title says so until the new save is first written, and the old save is kept on the phone, whole, under `save.asideKey`.
 - **CPT-7** The Voyage log shows every level: its rank, what it opens, and which are open, next or still locked.
 
+## Captains to choose, and keepsakes (1.3.0)
+
+- **CAPN-1** Seven captains (`captains.list`). Captain Pip is there from the start and adds nothing and takes nothing; the others each give something and cost something. The names are stand-ins until the owner picks family ones.
+- **CAPN-2** The captain is chosen on the Captains screen, opened from the Ships screen, so never during a run, and sails whichever ship you take. The save's `skipper` holds the choice; one that isn't open yet can't be chosen, and doesn't sail.
+- **CAPN-3** Each captain but Pip opens by a deed, counted over all finished runs, won, lost or quit: foes sunk, legs finished, whirlpool bosses beaten, gold earned at sea, the best level in one run, or runs won (a win from before 1.3.0 counts, HULL-14). The count starts with 1.3.0, shows on the card, and a captain who opens is named on the results screen. A test run counts nothing. Captain levels (CPT-4) don't matter here.
+- **CAPN-4** What a captain gives and costs adds up with the crew's, the ship's and the fittings' bonuses (CREW-2). Three more rerolls means at the start of the run. A captain's weapon comes aboard at level 1 after the ship's own and the Armoury's, if a slot is free; one aboard already changes nothing.
+- **KEEP-1** Message in a Bottle: once a run, in port, one thing aboard can be stowed for later runs. The ship keeps it. It is saved at once, whatever becomes of the run. A test run has no bottle.
+- **KEEP-2** Any weapon (an evolved one as the weapon it was, a union as either of its two) or crew aboard that hasn't been stowed before.
+- **KEEP-3** A stowed keepsake can be bought on the Captains screen, once, for `captains.keepsake.price` (120) doubloons.
+- **KEEP-4** One bought keepsake at a time can be taken along, or left at home. It starts every run aboard at `captains.keepsake.level` (1), after the captain's weapon, if a slot is free; one aboard already changes nothing. A replay needs the captain and the keepsake, and the results name them.
+
+| Captain | Gives | Costs | Opens by |
+|---|---|---|---|
+| Captain Pip | nothing | nothing | the start |
+| Captain Polly | the Parrot Familiar | 20 hull | 1,000 foes sunk |
+| Captain Nell | 12% speed | 8% damage | 5 legs finished |
+| Captain Gus | the Powder Kegs | 6% speed | 3 whirlpool bosses beaten |
+| Captain Penny | 20% more gold | 15 hull | 2,000 gold earned at sea |
+| Captain Jo | 3 rerolls | guns load 4% slower | level 25 in one run |
+| Captain Ironbeard | 40 hull | 8% speed | a win |
+
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
-- Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
+- The Storm level dial, the Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build), mid-run saves, leaderboards.
 
@@ -1687,6 +1708,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
 | `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
 | `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.2, 0.1, 60 | `web/data/treasure.js` |
+| `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |
 | `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |
 | `tavern.playsPerPort` | 3 | `web/data/tavern.js` |
 | `tavern.minStake` | 5 | `web/data/tavern.js` |

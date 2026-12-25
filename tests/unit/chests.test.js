@@ -77,7 +77,7 @@ test('CHEST-2 the normal reward is one upgrade drawn from the level-up pool (loo
   openOne(twin);
   const r = s.reveals[0];
   assert.equal(r.kind, 'upgrade');
-  assert.ok(pool.includes(JSON.stringify(r.item)), 'the item comes from the pool');
+  const { tier, ...item } = r.item; assert.ok(pool.includes(JSON.stringify(item)), 'the item comes from the pool'); // its tier: RAR-3
   assert.notEqual(s.rng.loot.s, loot, 'drawn from the loot stream');
   assert.equal(s.rng.sea.s, sea, 'not from the sea stream');
   assert.deepEqual(twin.reveals[0], r, 'same seed, same reward');
@@ -281,7 +281,8 @@ test('LVL-10 (chest part) chest upgrades follow the card rules: slots, max level
   crewUp(s, 'lookout');
   s.crew[0].level = DATA.crew.maxLevel;
   openOne(s);
-  assert.deepEqual(s.reveals[0].item, { kind: 'weaponLevel', id: 'deckCannons', level: MAX }, 'full slots: no new weapon or crew; the only item left');
+  const { tier, ...only } = s.reveals[0].item; assert.ok(tier >= 1, 'RAR-3');
+  assert.deepEqual(only, { kind: 'weaponLevel', id: 'deckCannons', level: MAX }, 'full slots: no new weapon or crew; the only item left');
   command(s, 'closeChest');
   openOne(s);
   assert.equal(s.reveals[0].kind, 'gold', 'everything at max: the pool is empty');

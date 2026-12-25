@@ -11,6 +11,7 @@ import { xp, gems, coins, pickup } from './xp.js';
 import { gun, slots as weaponSlots, weapons, evo } from './weapons.js';
 import { slots as crewSlots, crew } from './crew.js';
 import { levelUp } from './levelup.js';
+import { rarity, curses } from './rarity.js';
 import { chest, foe, foes, healthPack, boss } from './enemies.js';
 import { flotsam } from './flotsam.js';
 import { terrain } from './terrain.js';
@@ -33,7 +34,7 @@ export const DATA = {
   pad, hud,
   ship, stats, hulls, hullLevels, look, badges,
   xp, gems, coins, pickup,
-  gun, weapons, evo, crew, levelUp,
+  gun, weapons, evo, crew, levelUp, rarity, curses,
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,

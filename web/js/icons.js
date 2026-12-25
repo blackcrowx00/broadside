@@ -8,7 +8,8 @@ import { LEGEND, PALETTES } from '../art/palettes.js';
 const COLORS = PALETTES.sunny.colors;
 
 // Stand-in icons until Heron draws one (an id with its own icon always wins).
-const PLACEHOLDER = { hullPlanks: 'patchHull', gunCrew: 'masterGunner', sailCloth: 'sailmaker', longGlass: 'lookout', spareCharts: 'luckyDoubloon' };
+const PLACEHOLDER = { hullPlanks: 'patchHull', gunCrew: 'masterGunner', sailCloth: 'sailmaker', longGlass: 'lookout', spareCharts: 'luckyDoubloon',
+  widowsPowder: 'powderKegs', bloodySails: 'sailmaker', misersPurse: 'goldPouch', crackedGlass: 'hudClock', sirensLantern: 'signalFlares', lastPlank: 'carpenter' };
 
 // Which icon goes with a card, a shop offer or a chest reward.
 export function iconFor(item) {
@@ -27,7 +28,16 @@ export function kindOf(item) {
   if (item.kind === 'newWeapon' || item.kind === 'weaponLevel') return 'weapon';
   if (item.kind === 'newCrew' || item.kind === 'crewLevel') return 'crew';
   if (item.kind === 'evolution') return 'evolution';
+  if (item.kind === 'cursed') return 'cursed';
   return 'supplies';
+}
+
+// RAR-8: the tier's word in a card's corner, with its shape (styles.css).
+export function setTier(card, item, word) {
+  let el = card.querySelector('.tier');
+  if (!el) { el = document.createElement('em'); el.className = 'tier'; card.append(el); }
+  el.textContent = word; el.hidden = !word;
+  card.dataset.tier = !word ? '' : item.kind === 'cursed' ? 'cursed' : String(item.tier || 0);
 }
 
 // Paint `name` into the canvas `c` (or clear it if there is no such icon).

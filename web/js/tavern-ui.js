@@ -5,8 +5,8 @@
 import { command } from '../engine/sim.js';
 import { gameInfo, playsLeft, tideView, wheelSlices } from '../engine/tavern.js';
 import { flowEvent } from './flow.js';
-import { createLock, lockOpen, lockAllows, cardText } from './picker.js';
-import { setIcon, iconFor, kindOf } from './icons.js';
+import { createLock, lockOpen, lockAllows, cardText, tierText } from './picker.js';
+import { setIcon, iconFor, kindOf, setTier } from './icons.js';
 import { unit, sideText, cashText, potText, tideTable, tideHelp, tideResult, whyClosed, chanceWords, prizeText, wheelResult, spinTurn } from './tavern.js';
 import { drawWheel, sliceColor, lookOf } from './wheel.js';
 
@@ -207,7 +207,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
       b.querySelector('i').textContent = t.tag;
       b.querySelector('.what').textContent = t.body;
       setIcon(b.querySelector('canvas'), iconFor(c));
-      b.dataset.kind = kindOf(c);
+      b.dataset.kind = kindOf(c); setTier(b, c, tierText(data, c));
     });
   }
   function pick(i) {

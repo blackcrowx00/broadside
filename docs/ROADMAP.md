@@ -172,7 +172,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.9.4 | done: the caves open at captain level 5, as the owner asked (CAVE-20) | |
 | 0.9.5 | done: 30 more seconds for the whirlpool bosses, 105 in all, as the owner asked (WHIRL-12) | |
 | 0.9.6 | done: Fort Barnacle's storm comes 30 seconds later, after 7:30, as the owner asked (BOSS-6) | |
-| 1.1.0 | Upgrade rarity tiers and Cursed items, with their one-rule-bender limit | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
+| 1.1.0 | done: upgrade tiers (Rope, Brass, Silver, Gold) and six cursed items, one rule-bender at most (RAR and CURSE rules) | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
 | 1.1.1 | Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls | 1.1.0 |
 | 1.1.2 | A Mortar evolution, and two-weapon unions | |
 | 1.1.3 | Elites other than the Sea Serpent | |

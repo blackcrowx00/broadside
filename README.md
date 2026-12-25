@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.1.0: upgrade tiers and cursed items (2026-12-25)
+
+- **Upgrades come in four tiers:** Rope, Brass, Silver and Gold. The finer the tier, the more that one upgrade gives. Finer ones turn up later in a run, and chests always hold Brass or better.
+- **Six cursed items:** now and then a level-up offers one. Each helps you and hurts you at once, and the card says how. You may hold two, and only one that bends a rule. Taking one is always up to you.
+
 ### 0.9.6: more time at Fort Barnacle (2026-12-25)
 
 - **The fort's storm comes 30 seconds later,** 7 and a half minutes after the fort arrives.

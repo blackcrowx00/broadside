@@ -23,6 +23,7 @@
 // ranks and costs live in shipyard.js, the hull classes in hulls.js, and the
 // seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
+import { withTier, tierOf, maybeCurse, curseIds } from './rarity.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
@@ -225,6 +226,7 @@ export function createRun(data, opts = {}) {
     touched: -1, // EVO-11: the first foe that did touch damage this tick (a pool index), or -1
     // Level-ups waiting, counting the one the picker shows (XP-5), and the picker (LVL rules).
     pendingLevels: 0, picker: null, pickers: 0,
+    curses: (opts.curses || []).filter(id => data.curses.items[id]), plankUsed: false, // CURSE rules
     rerolls: 0, banishes: data.levelUp.banishes, banished: [],
     // Chests opened and waiting to be shown, the one on screen first (CHEST-3, CHEST-4),
     // and the recipes the ship has held both halves of (EVO-7).
@@ -277,17 +279,20 @@ export function recomputeStats(s) {
   const sum = { damagePct: 0, cooldownCutPct: 0, speedPct: 0, pickupPct: 0, maxHull: 0, hullPerSec: 0, hullPerSink: 0, reachPct: 0, hitCutPct: 0, goldPct: 0, xpPct: 0, blastPct: 0, packPct: 0, spikeDamage: 0, bowDamage: 0, weedProof: 0, weaponSlots: 0, ghostHull: 0, critPct: 0, critDamagePct: 0 };
   for (const c of s.crew) {
     const def = d.crew[c.id];
-    for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * c.level;
+    for (const k in sum) if (typeof def[k] === 'number') sum[k] += def[k] * (c.level + (c.fine || 0)); // RAR-5
   }
+  const cursed = s.curses.map(id => d.curses.items[id]), bends = k => cursed.reduce((v, c) => c[k] || v, 0);
+  for (const c of cursed) for (const k in sum) if (typeof c[k] === 'number') sum[k] += c[k]; // CURSE-2
   for (const k in sum) sum[k] += (s.shipyard[k] || 0) + (s.hullBonus[k] || 0) + (s.fitBonus[k] || 0);
   const st = s.stats;
   st.damageMult = 1 + sum.damagePct / 100;
   st.cooldownMult = Math.max(d.stats.minCooldownMult, 1 - sum.cooldownCutPct / 100); // CREW-3
   st.speedPxPerSec = base.speedPxPerSec * (1 + sum.speedPct / 100);
   st.pickupRadiusPx = d.ship.pickupRadiusPx * (1 + sum.pickupPct / 100);
-  st.maxHull = base.hull + sum.maxHull;
-  st.hullRegenPerSec = d.ship.hullRegenPerSec + sum.hullPerSec;
-  st.hullPerSink = sum.hullPerSink; // CREW-5: a flat stat with base 0; no percentage scales it
+  st.maxHull = cursed.length ? Math.max(d.curses.minHull, base.hull + sum.maxHull) : base.hull + sum.maxHull; // CURSE-5
+  st.noMend = !!bends('noMend'); st.lure = !!bends('lure'); st.lastPlank = bends('lastPlank'); // CURSE-6 to CURSE-8
+  st.hullRegenPerSec = st.noMend ? 0 : d.ship.hullRegenPerSec + sum.hullPerSec;
+  st.hullPerSink = st.noMend ? 0 : sum.hullPerSink; // CREW-5: a flat stat with base 0; no percentage scales it
   st.reachMult = 1 + sum.reachPct / 100; // CREW-6
   st.hitMult = Math.max(0, 1 - sum.hitCutPct / 100); // CREW-7
   st.goldPct = sum.goldPct; // CREW-8
@@ -306,6 +311,7 @@ export function recomputeStats(s) {
     const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0, volleys: 0, ramWait: 0, gatherIn: -1 };
     if (w.from) Object.assign(g, evolvedStats(d, w.from, w.id));
     else Object.assign(g, weaponStats(d, w.id, w.level));
+    if (w.fine) for (const k in g) if (/damage$/i.test(k) && typeof g[k] === 'number') g[k] *= 1 + w.fine / 100; // RAR-4
     if (g.gatherSec && g.gatherIn < 0) g.gatherIn = Math.round(g.gatherSec * d.sim.tickHz); // EVO-8: counted from when it evolves
     for (const k of REACH) if (g[k]) g[k] *= st.reachMult; // CREW-6
     if (g.blastPx) g.blastPx *= st.blastMult; // HULL-7: kegs and shells
@@ -350,7 +356,8 @@ export function readyRecipe(s) {
 // EVO-3: the evolved weapon takes its base weapon's slot and has no levels.
 function evolve(s, r) {
   const i = s.weapons.findIndex(w => w.id === r.weapon);
-  s.weapons[i] = { id: r.becomes, from: r.weapon };
+  const fine = s.weapons[i].fine;
+  s.weapons[i] = { id: r.becomes, from: r.weapon, ...(fine ? { fine } : {}) }; // RAR-4: it keeps its extra damage
   if (s.data.weapons[r.weapon].kind === 'boarders') recallBoarders(s); // EVO-12: those out come home at once
   recomputeStats(s);
 }
@@ -379,7 +386,7 @@ export function upgradePool(s) {
 
 // Draw up to n items from the pool with no repeats (loot stream, or the tavern's for
 // the Wheel, WHL-3), leaving out `skip` keys.
-export function drawItems(s, n, skip = [], rng = s.rng.loot) {
+export function drawItems(s, n, skip = [], rng = s.rng.loot, chest = false) {
   const weights = {}, items = {};
   for (const { item, weight } of upgradePool(s)) {
     const k = cardKey(item);
@@ -387,9 +394,10 @@ export function drawItems(s, n, skip = [], rng = s.rng.loot) {
     weights[k] = weight; items[k] = item;
   }
   const out = [];
+  const tiers = rng === s.rng.loot ? s.rng.rarity : rng;
   while (out.length < n && Object.keys(weights).length) {
     const k = pickWeighted(rng, weights);
-    out.push(items[k]);
+    out.push(withTier(s, items[k], tiers, chest)); // RAR-2, RAR-3
     delete weights[k];
   }
   return out;
@@ -402,6 +410,7 @@ function dealCards(s) {
   const n = s.data.levelUp.cards;
   const cards = drawItems(s, n);
   for (let k = 0; cards.length < n; k++) cards.push(fillIn(k));
+  maybeCurse(s, cards);
   return cards;
 }
 
@@ -430,16 +439,28 @@ export function earn(s, n) {
   s.goldEarned += n;
 }
 
+// CURSE-8: The Last Plank, once a run: the ship comes back with a share of its hull.
+function lastPlank(s) {
+  if (!s.stats.lastPlank || s.plankUsed) return false;
+  s.plankUsed = true;
+  s.ship.hull = s.ship.maxHull * s.stats.lastPlank;
+  s.safeUntil = Math.max(s.safeUntil, s.tick + toTicks(s.data, s.data.whirl.safeSec));
+  emit(s, EV.HEAL, s.ship.x, s.ship.y, s.ship.hull);
+  return true;
+}
+
 // Applies one upgrade: a card, a chest's reward, or a Shipwright offer (LVL-10).
 // Returns { ok: true } or { error }.
 export function applyUpgrade(s, item) {
-  const d = s.data, p = s.ship, id = item && item.id;
+  const d = s.data, p = s.ship, id = item && item.id, tier = tierOf(item);
+  const better = (o, list) => { if (tier) o.fine = (o.fine || 0) + list[tier]; }; // RAR-4, RAR-5
   switch (item && item.kind) {
     case 'newWeapon':
       if (!s.weaponIds.includes(id)) return { error: 'no such weapon' };
       if (s.weapons.some(w => w.id === id || w.from === id)) return { error: 'already owned' };
       if (s.weapons.length >= s.stats.weaponSlots) return { error: 'no free weapon slot' }; // GUN-2, HULL-11
       s.weapons.push({ id, level: 1 });
+      better(s.weapons[s.weapons.length - 1], d.rarity.damagePct);
       break;
     case 'weaponLevel': {
       const w = s.weapons.find(x => x.id === id);
@@ -447,6 +468,7 @@ export function applyUpgrade(s, item) {
       if (w.from) return { error: 'evolved weapons have no levels' }; // EVO-3
       if (w.level >= d.weapons.maxLevel) return { error: 'already at max level' };
       w.level++;
+      better(w, d.rarity.damagePct);
       break;
     }
     case 'newCrew': case 'crewLevel': {
@@ -462,13 +484,19 @@ export function applyUpgrade(s, item) {
         if (c.level >= d.crew.maxLevel) return { error: 'already at max level' };
         c.level++;
       }
+      better(c, d.rarity.crewShare);
       recomputeStats(s);
       // Given once, when the level is taken: Ship's Cook repairs, Lucky Doubloon adds rerolls (LVL-7).
       const def = d.crew[id];
-      if (def.maxHull) p.hull = Math.min(p.maxHull, p.hull + def.maxHull);
+      if (def.maxHull) p.hull = Math.min(p.maxHull, p.hull + def.maxHull * (1 + d.rarity.crewShare[tier]));
       if (def.rerollsPerLevel) s.rerolls += def.rerollsPerLevel;
       return { ok: true };
     }
+    case 'cursed': // CURSE-2 to CURSE-4
+      if (!curseIds(s).includes(id)) return { error: 'no such cursed item to take' };
+      s.curses.push(id);
+      recomputeStats(s);
+      return { ok: true };
     case 'patchHull': p.hull = Math.min(p.maxHull, p.hull + d.levelUp.patchHull); return { ok: true };
     case 'goldPouch': earn(s, d.levelUp.goldPouch); return { ok: true };
     default: return { error: 'unknown upgrade' };
@@ -1405,7 +1433,7 @@ function openChest(s) {
     s.reveals.push({ id, kind: 'evolution', from: r.weapon, crew: r.crew, becomes: r.becomes });
     return;
   }
-  const [item] = drawItems(s, 1);
+  const [item] = drawItems(s, 1, [], s.rng.loot, true);
   if (item) {
     applyUpgrade(s, item);
     s.reveals.push({ id, kind: 'upgrade', item });
@@ -1455,7 +1483,7 @@ function removeSunk(s) {
 // XP-2: within the pickup radius things fly to the ship and are collected on touch.
 function pull(s, pool, collect) {
   const p = s.ship, d = s.data, dt = 1 / tickHz(s);
-  const reach = s.stats.pickupRadiusPx, R = hullBase(d, s.hull).radiusPx, step = d.pickup.flySpeedPxPerSec * dt;
+  const reach = s.stats.lure && (pool === s.gems || pool === s.coins) ? Infinity : s.stats.pickupRadiusPx, R = hullBase(d, s.hull).radiusPx, step = d.pickup.flySpeedPxPerSec * dt;
   for (let i = pool.n - 1; i >= 0; i--) {
     let dx = p.x - pool.x[i], dy = p.y - pool.y[i], dist = Math.hypot(dx, dy);
     if (!pool.pull[i] && dist <= reach) pool.pull[i] = 1;
@@ -1489,7 +1517,7 @@ function pickups(s) {
   });
   pull(s, s.coins, i => { const v = coinGold(s, s.coins.val[i]); earn(s, v); emit(s, EV.COIN, s.coins.x[i], s.coins.y[i], v); });
   pull(s, s.packs, i => { // HEAL-1
-    const gain = Math.min(d.healthPack.hull * s.stats.packMult, Math.max(0, p.maxHull - p.hull));
+    const gain = s.stats.lure ? 0 : Math.min(d.healthPack.hull * s.stats.packMult, Math.max(0, p.maxHull - p.hull));
     p.hull += gain;
     emit(s, EV.HEAL, s.packs.x[i], s.packs.y[i], gain);
   });
@@ -1585,7 +1613,7 @@ export function collectSea(s) {
 // shake the screen and blank the ship white on every tick to the end.
 function updateSquall(s) {
   const rate = squallRate(s.data, bossAge(s));
-  if (rate > 0 && !s.god) s.ship.hull -= rate / tickHz(s);
+  if (rate > 0 && !s.god && s.tick >= s.safeUntil) s.ship.hull -= rate / tickHz(s); // CURSE-8
 }
 
 // The boss's index in the foe pool, or -1.
@@ -1612,12 +1640,15 @@ function enterPort(s) {
   const offers = new Array(n).fill(null), locked = new Array(n).fill(false);
   if (old) for (let k = 0; k < n; k++) {
     const o = old.offers[k];
-    if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = pool[cardKey(o)]; locked[k] = true; }
+    if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = sameTier(pool[cardKey(o)], o); locked[k] = true; }
   }
   s.shop = { offers, locked, rerolls: 0, buys: 0 };
   s.tavern = newTavern(); // TAV-3: plays are counted per port
   fillOffers(s);
 }
+
+// RAR-6: a locked offer keeps its tier.
+const sameTier = (item, was) => (was.tier ? { ...item, tier: was.tier } : item);
 
 // Every upgrade in the pool now, by key.
 function poolByKey(s) {
@@ -1639,7 +1670,7 @@ function fillOffers(s) {
 // SHOP-2: an offer's price at this port.
 export function shopPrice(s, item) {
   const d = s.data.shop, mult = d.portPriceMult[Math.min(Math.max(0, s.ports - 1), d.portPriceMult.length - 1)];
-  return Math.floor(d.price[item.kind] * mult);
+  return Math.floor(d.price[item.kind] * mult * s.data.rarity.priceMult[tierOf(item)]); // RAR-6
 }
 
 // SHOP-7: how many more upgrades can be bought at this port.
@@ -1656,7 +1687,7 @@ export function offerInfo(s, k) {
   const offer = s.shop && s.shop.offers[k];
   if (!offer) return null;
   // A Free Upgrade from the Wheel can raise an item that is on offer here: show the level it would give now.
-  const now = poolByKey(s)[cardKey(offer)], item = now || offer, price = shopPrice(s, item);
+  const now = poolByKey(s)[cardKey(offer)], item = now ? sameTier(now, offer) : offer, price = shopPrice(s, item);
   const waiting = !!(s.tavern && s.tavern.picker); // the Free Upgrade is picked first, so its cards stay true
   return { item, price, locked: s.shop.locked[k], inPool: !!now, waiting, canBuy: !!now && !waiting && shopBuysLeft(s) > 0 && price <= s.ship.gold };
 }
@@ -1862,7 +1893,7 @@ export function step(s, input) {
     if (r) endFight(s, r);
     if (!s.arena.over) return;
     if (!r && calmOver(s)) { leaveArena(s); return; } // WHIRL-20; else its loot's chests and level-ups show below
-  } else if (s.ship.hull <= 0 && !s.god) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
+  } else if (s.ship.hull <= 0 && !s.god && !lastPlank(s)) { endRun(s, 'loss', 'sunk'); return; } // RUN-6 (even on the boss's last tick)
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
   if (s.phase === 'waves' && s.legTick >= Math.round(legSec(d, s.leg) * tickHz(s))) {
@@ -1898,9 +1929,10 @@ export function fingerprint(s) {
   for (let i = 0; i < s.flares.n; i++) { mix(s.flares.x[i]); mix(s.flares.y[i]); mix(s.flares.out[i]); mix(s.flares.star[i]); }
   for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
-  for (const w of s.weapons) mix(w.from ? -1 : w.level);
+  for (const w of s.weapons) { mix(w.from ? -1 : w.level); mix(w.fine || 0); }
   for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
-  for (const c of s.crew) mix(c.level);
+  for (const c of s.crew) { mix(c.level); mix(c.fine || 0); }
+  mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
   mixWhirl(s, mix);

@@ -16,9 +16,9 @@ const NUMBERS = d => ({ hull: d.leg.hpMult[1], more: d.leg.rateMult[1], price: d
 test('DIAL-1 each level adds its own step and keeps the ones before it; level 0 is the usual run', () => {
   assert.equal(stormData(DATA, 0), DATA); assert.equal(fingerprint(run(0)), fingerprint(run(undefined))); const before = JSON.stringify(DATA);
   const at = Array.from({ length: TOP + 1 }, (_, n) => NUMBERS(stormData(DATA, n))), b = at[0];
-  const want = { 1: ['hull', b.hull * 1.1], 3: ['more', b.more * 1.1], 4: ['price', b.price * 1.2], 5: ['speed', b.speed * 1.08], 6: ['whirl', b.whirl * 1.15], 7: ['elites', b.elites + 1], 8: ['rerolls', b.rerolls - 1], 9: ['fort', b.fort * 1.2] };
+  const want = { 1: ['price', b.price * 1.2], 2: ['rerolls', b.rerolls - 1], 3: ['whirl', b.whirl * 1.15], 4: ['speed', b.speed * 1.05], 5: ['fort', b.fort * 1.2], 6: ['hull', b.hull * 1.05], 7: ['elites', b.elites + 1], 9: ['more', b.more * 1.1] };
   for (let n = 1; n <= TOP; n++) for (const k of Object.keys(b)) near(at[n][k], want[n] && want[n][0] === k ? want[n][1] : at[n - 1][k]);
-  for (const [n, pct] of [[1, 0], [2, 10], [9, 10], [10, 25]]) { const s = run(n), h = s.ship.hull; hitShip(s, 10, 0, 0); near(h - s.ship.hull, 10 * (1 + pct / 100)); }
+  for (const [n, pct] of [[7, 0], [8, 5], [9, 5], [10, 15]]) { const s = run(n), h = s.ship.hull; hitShip(s, 10, 0, 0); near(h - s.ship.hull, 10 * (1 + pct / 100)); }
   assert.equal(JSON.stringify(DATA), before, 'the game\'s own numbers never change'); assert.equal(run(99).stormLevel, TOP); assert.equal(run('x').stormLevel, 0);
   assert.deepEqual(stormData(DATA, 7).waves.leg1.elitesAtSec, [60, ...DATA.waves.leg1.elitesAtSec]); assert.equal(run(8).rerolls, run(0).rerolls - 1);
   assert.ok(shopPrice(run(4), { kind: 'newWeapon', id: 'mortar' }) > 0);

@@ -1066,7 +1066,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 ## The Captain's Log (1.3.2)
 
 - **LOG-1** The Captain's Log opens from the Voyage log and reads the save's `log`, which every finished run writes, won, lost or quit. It starts with 1.3.2, and a test run writes nothing. It moves with the progress (CODE-1).
-- **LOG-2** Foes: how many of each kind were sunk, bosses and the Bounty Captain too.
+- **LOG-2** Foes: how many of each kind were sunk, bosses and the Bounty Captain too. A boss's helpers (the Kraken's arms, the ghost boats) count among a run's foes sunk but have no entry.
 - **LOG-3** Weapons, final forms (evolutions and unions), crew and cursed items count as found once a finished run had them aboard. What isn't found yet is a dark shape with no name. A final form's recipe shows once both its parts were found.
 - **LOG-4** Ship mastery: each ship has five stars (`logbook.stars`): reach leg 3, beat a whirlpool boss, sink Fort Barnacle, sail 240 minutes (the badge's, BDG-1), and win at Storm level 3. Stars are for show only.
 - **LOG-5** Best runs: this phone's `logbook.bestRuns` (10) best, a win before a loss, then the higher Storm level, the further leg, the more gold earned at sea, and the shorter time.

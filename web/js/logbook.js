@@ -18,7 +18,7 @@ export function logPage(data, save, page) {
   switch (page) {
     case 'ships': return Object.entries(data.hulls).map(([id, h]) => {
       const stars = shipStars(data, save, id), n = stars.filter(s => s.got).length, next = stars.find(s => !s.got), runs = log.ships[id] ? log.ships[id].runs : 0;
-      return { id, got: ownsHull(data, save, id), name: h.name, stars: n, of: stars.length, line: `${num(runs)} ${runs === 1 ? 'run' : 'runs'}. ${next ? `Next star: ${next.words.toLowerCase()}.` : 'Mastered!'}` };
+      return { id, got: ownsHull(data, save, id), name: h.name, stars: n, of: stars.length, line: `${num(runs)} ${runs === 1 ? 'run' : 'runs'}. ${next ? `Next star: ${next.words[0].toLowerCase()}${next.words.slice(1)}.` : 'Mastered!'}` };
     });
     case 'captains': return captainsView(data, save).map(v => ({ id: v.id, got: v.open, name: v.name, line: v.open ? `${captainGives(data, v.id)}.` : `${deedWords(v)}.` }));
     case 'weapons': return real(data.weapons).map(([id, w]) => hide(id, w.name, cardText(data, { kind: 'newWeapon', id, level: 1 }).body, have(id), 'Not sailed with yet.'));

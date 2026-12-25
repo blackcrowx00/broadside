@@ -2,9 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, results, allRecipes } from '../../web/engine/sim.js';
+import { createRun, step, command, results, allRecipes, bossIndex } from '../../web/engine/sim.js';
 import { addToLog, cleanLog, shipStars } from '../../web/engine/logbook.js';
 import { loadSave, bankRun, progressCode, useProgress } from '../../web/js/save.js';
+import { createFlow, flowEvent } from '../../web/js/flow.js';
+import { bountyIndex } from '../../web/engine/bounty.js';
+import { whirlOpen } from '../../web/engine/whirl.js';
+import { headIndex } from '../../web/engine/kraken.js';
 import { finishRun } from '../../web/js/results.js';
 import { PAGES, logPage, pageCount } from '../../web/js/logbook.js';
 
@@ -54,4 +58,34 @@ test('LOG-1 LOG-5 odd counts count as nothing, a run with nothing aboard is fine
   assert.deepEqual(cleanLog(DATA, { foes: { a: 2.9, b: -1, c: 'x', d: Infinity, e: '3' } }).foes, { a: 2, e: 3 }); assert.deepEqual(addToLog(DATA, null, R({ aboard: undefined })).have, []); assert.deepEqual(addToLog(DATA, { have: ['a'] }, R({ aboard: ['b', 'a'] })).have, ['a', 'b']);
   const base = { win: 0, storm: 1, leg: 2, gold: 50, sec: 100 }, first = (a, b) => { for (const best of [[a, b], [b, a]]) { const l = cleanLog(DATA, { best }).best; assert.deepEqual([l[0].leg, l[0].gold, l[0].sec, l[0].storm, l[0].win], [a.leg, a.gold, a.sec, a.storm, a.win]); } };
   first({ ...base, win: 1, storm: 0 }, base); first({ ...base, storm: 2, leg: 1 }, base); first({ ...base, leg: 3, gold: 1 }, base); first({ ...base, gold: 60, sec: 900 }, base); first({ ...base, sec: 90 }, base);
+});
+
+test('LOG-3 a recipe shows once both its parts were found, not with one, for an evolution and for a union', () => {
+  for (const r of [allRecipes(DATA).find(x => x.crew), allRecipes(DATA).find(x => x.with)]) {
+    const parts = [r.weapon, r.with || r.crew], names = parts.map(id => (DATA.weapons[id] || DATA.crew[id]).name), line = have => { const e = logPage(DATA, { log: { have } }, 'finals').find(x => x.id === r.becomes); assert.ok(!e.got && e.name === '?'); return e.line; };
+    for (const have of [[], [parts[0]], [parts[1]]]) { assert.equal(line(have), 'Not found yet.'); assert.ok(!names.some(n => line(have).includes(n))); }
+    assert.equal(line(parts), `${names.join(' + ')}. You have had both.`);
+  }
+});
+
+test('LOG-2 a whirlpool boss, Fort Barnacle and the Bounty Captain count, one each', () => {
+  const o = { seed: 5, hull: 'sloop', god: true, noWild: true }, sunk = (s, i) => { const id = s.types[s.foes.type[i]], was = results(s).sunkBy[id] || 0; assert.ok(i >= 0); s.foes.hp[i] = 0; step(s, { mx: 0, my: 0 }); assert.equal(results(s).sunkBy[id], was + 1, id); return id; }, go = (s, done) => { for (let k = 0; k < 20000 && !done(); k++) { step(s, { mx: 0, my: 0 }); while (s.mode === 'levelUp') command(s, 'skip'); if (s.mode === 'chest') command(s, 'closeChest'); s.ev.n = 0; } };
+  const fort = createRun(DATA, { ...o, leg: 3, bossAge: 5, noBounty: true }); go(fort, () => bossIndex(fort) >= 0); assert.equal(sunk(fort, bossIndex(fort)), DATA.boss.id);
+  const cap = createRun(DATA, { ...o, bountySec: 0 }); go(cap, () => bountyIndex(cap) >= 0); assert.equal(sunk(cap, bountyIndex(cap)), 'bountyCaptain');
+  const w = createRun(DATA, { ...o, whirlSec: 1, whirlBoss: 'kraken', noBounty: true }); go(w, () => whirlOpen(w)); w.ship.x = w.whirl.x; w.ship.y = w.whirl.y; go(w, () => w.arena); assert.equal(sunk(w, headIndex(w)), 'kraken');
+});
+
+test('LOG-3 both weapons of a union count as found', () => {
+  const s = createRun(DATA, { seed: 4, hull: 'sloop', waves: false, weapons: [{ id: 'firebird', from: 'parrot', also: 'signalFlares' }] }); assert.deepEqual(results(s).aboard.slice().sort(), ['firebird', 'parrot', 'signalFlares']);
+});
+
+test('LOG-6 LOG-4 a ship not owned is dark, and the next star is named as it is written', () => {
+  const at = (save, id) => logPage(DATA, save, 'ships').find(e => e.id === id); assert.equal(at({ hulls: [] }, 'galleon').got, false); assert.equal(at({ hulls: ['galleon'], captainXp: 1e6 }, 'galleon').got, true);
+  const log = addToLog(DATA, null, R({ leg: 3, whirlsWon: 1 })); assert.equal(at({ log }, 'sloop').line, '1 run. Next star: sink Fort Barnacle.'); assert.equal(at({}, 'sloop').line, '0 runs. Next star: reach leg 3.');
+});
+
+test('LOG-1 the log opens from the Voyage log only', () => { for (const mode of ['voyage', 'title', 'play', 'paused', 'port', 'over', 'ships', 'island']) { const f = createFlow(); f.mode = mode; flowEvent(f, 'log'); assert.equal(f.mode, mode === 'voyage' ? 'log' : mode, mode); } });
+
+test("LOG-1 a ship's count from a newer game stays in the save", () => {
+  const log = cleanLog(DATA, { ships: { sloop: { runs: 2, ghosts: 7, odd: 'x' } } }); assert.equal(log.ships.sloop.ghosts, 7); assert.ok(!('odd' in log.ships.sloop)); const after = addToLog(DATA, log, R()); assert.deepEqual([after.ships.sloop.runs, after.ships.sloop.ghosts], [3, 7]);
 });

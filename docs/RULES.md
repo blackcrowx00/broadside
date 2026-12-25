@@ -457,7 +457,7 @@ A simple Liar's Dice, against two regulars.
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind (a cave trip's are in CAVE-21 to CAVE-23), and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only.
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind (a cave trip's are in CAVE-21 to CAVE-23), and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only. The deeds that open captains are counted too (CAPN-3), and one keepsake can be stowed (KEEP-1).
 - **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4), those of META-10 at 4 to 12. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** There are no refunds (the owner, 2026-12-23: Refund All "should be removed entirely"). Ranks, ships, ship levels and fittings are bought for good.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.

@@ -470,6 +470,7 @@ if (part('run')) {
   } else ok(false, 'the Fort Barnacle banner is up during play, to check it hides under pause');
   await clearPicker(page);
   await page.evaluate(async () => { const { bossIndex } = await import('./engine/sim.js'); const s = window.__game.sim; s.goldEarned = 100; s.foes.hp[bossIndex(s)] = 0; });
+  await page.waitForSelector('#news:not([hidden])'); await sleep(400); await page.tap('#newslater'); // CAVE-20: this win opens the caves, and the card comes first
   await page.waitForSelector('#over:not([hidden])');
   const res = await page.evaluate(() => ({ title: document.getElementById('overtitle').textContent, rows: document.querySelectorAll('#overdmg tbody tr').length, seed: document.getElementById('overseed').textContent, coins: document.getElementById('overcoins').textContent, saved: JSON.parse(localStorage.getItem('broadside.save')) }));
   ok(res.title === 'Victory!' && res.rows >= 1 && res.seed.includes('4242'), `Victory: the results (${res.rows} weapon rows, ${res.seed})`);

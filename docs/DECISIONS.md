@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (bigger chests and Salvage Hauls, 1.1.1)
+
+- **A Salvage Haul never gives a look twice, and any look can be bought outright for twice the price.** Reason: it is a surprise, not a gamble; the Lab's plan asks for healthy odds.
+- **Hauls cost doubloons and give looks only.** Reason: they must never make a ship stronger.
+- **94 chests in 100 hold one prize, 5 hold three and 1 holds five.** Reason: with 84, 13 and 3 the bot won 95 of 160 runs, and with 92, 7 and 1 it won 178 of 320; with one prize only it won 79 of 160. More rarely keeps the surprise and most of the challenge.
+
 ## 2026-12-25 (upgrade tiers and cursed items, 1.1.0)
 
 - **Upgrades have four tiers and there are six cursed items, as in the Lab's first plan.** Reason: the owner asked for 1.1.0 to 1.3.4. The numbers are Skua's.

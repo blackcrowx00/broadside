@@ -22,7 +22,7 @@
 //   ?captain=nell, ?keep=mortar  with this captain and keepsake (CAPN-4, KEEP-4)
 //   ?cave=3       go straight into the cave, as a test trip, at this level (with ?gun=grape, ?seed, ?god and ?auto)
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild or ?fit is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild, ?fit, ?captain or ?keep is a test run: its doubloons are not banked.
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, shopAllLocked, bossIndex, bossAge } from '../engine/sim.js';
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';

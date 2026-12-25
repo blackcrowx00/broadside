@@ -680,7 +680,8 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 .keep span { display: flex; flex-direction: column; align-items: flex-start; }
 .keep b { font-size: 13px; line-height: 1.15; } .keep i { font-size: 11px; font-style: normal; font-weight: 700; }
 .keep.on { background: var(--gold); }
-#bottleitems { gap: 8px; max-width: min(760px, 100%); }
+#bottleitems { gap: 8px; max-width: min(760px, 100%); flex: 0 1 auto; min-height: 0; align-content: flex-start; padding-bottom: 4px; overflow: hidden auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; } /* a full ship scrolls; the title and Not now stay */
+#bottle > :not(#bottleitems) { flex: 0 0 auto; }
 #captaincards, #keepcards { flex: 0 0 auto; }
 #keepq[hidden] { display: none; }
 #ships header .buttons { display: flex; flex-wrap: nowrap; gap: 6px; }
@@ -689,7 +690,6 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
   #ships header h2 { font-size: 20px; } #ships header .bankline, #captains header .bankline { font-size: 13px; }
   #port .row { gap: 8px; flex-wrap: nowrap; } #port button.tile { min-width: 0; width: 120px; padding-left: 4px; padding-right: 4px; }
 }
-@media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } }
 
 /* The Storm level screen (DIAL rules). */
 #storm { gap: 6px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
@@ -720,3 +720,5 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 /* A run is waiting (MID-3). */
 #kept { gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
 #kept p { margin: 0; } #keptline { color: var(--gold-l); font-weight: 700; }
+@media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } #bottle { gap: 6px; } #bottle h2 { font-size: 21px; } #bottle p { font-size: 13px; line-height: 1.25; } }
+@media (max-height: 310px) { #captains { gap: 1px; } #captaincards .part { padding: 2px 6px; } }

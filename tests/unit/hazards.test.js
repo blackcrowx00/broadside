@@ -29,8 +29,8 @@ const rockAt = (x, y, patch, opts) => {
   return { s, uid };
 };
 
-test('WILD-1 CPT-4 wild seas open at captain level 12; a calm run is otherwise the same, and a replay knows', () => {
-  assert.deepEqual([11, 12].map(L => featureOpen(DATA, totalTo(L), 'wild')), [false, true]);
+test('WILD-1 CPT-4 wild seas open at captain level 10; a calm run is otherwise the same, and a replay knows', () => {
+  assert.deepEqual([9, 10].map(L => featureOpen(DATA, totalTo(L), 'wild')), [false, true]);
   const w = quiet(), n = quiet(null, { noWild: true });
   assert.ok(w.wild); assert.equal(n.wild, null);
   assert.deepEqual([results(w).noWild, results(n).noWild], [false, true]);

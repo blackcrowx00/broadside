@@ -53,7 +53,7 @@ test('CPT-4 each ship opens at its own level, and not before', () => {
   assert.deepEqual(['sloop', 'brigantine', 'schooner', 'frigate', 'bombKetch'].map(h => opensAt(DATA, h)), [2, 3, 5, 7, 9]);
   for (const id of Object.keys(DATA.hulls)) {
     const L = opensAt(DATA, id); assert.ok(C.levels.some(l => l.hull === id), `${id} has a level`);
-    assert.equal(C.levels[L - 1].opens, DATA.hulls[id].name + (id === 'schooner' ? ' and the caves' : '')); // CAVE-20: level 5 opens both
+    assert.equal(C.levels[L - 1].opens, DATA.hulls[id].name + (id === 'brigantine' ? ' and the caves' : '')); // CAVE-20: level 3 opens both
     assert.ok(isOpen(DATA, totalTo(L), id)); if (L > 1) assert.ok(!isOpen(DATA, totalTo(L) - 1, id));
   }
   assert.ok(isOpen(DATA, 0, 'junkyardRaft'));

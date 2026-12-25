@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the owner's list after 1.4.0)
+
+- **The game isn't close to finished: 1.4.1 to 1.4.6 come before 1.5.0.** Reason: the owner's call, with a list of what to change.
+- **The caves open at captain level 3 (was 5), wild seas at 10 (was 12), and the Leviathan's dive takes 1.5 seconds (was 2.4).** Reason: the owner asked for "level two or three", "level 10" and a faster dive. Corvin read "the mines" as the caves, and chose 3 because the Sloop already comes at 2. The slowest ship still gets out of the dive's circle in time (LEV-6).
+- **Hurt foes show a health bar, and the most health is the most the picture has seen.** Reason: it is drawing only, so runs, seeds and kept runs stay as they were. After going on with a kept run, a foe hurt before shows no bar until its next hit.
+
 ## 2026-12-25 (the gamepad, 1.4.0)
 
 - **It presses the same buttons a finger does, on every screen.** Reason: nothing has to be built twice, and locks and confirm steps can't be missed.

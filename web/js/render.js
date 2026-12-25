@@ -8,7 +8,7 @@
 import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats, allRecipes } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
-import { createHurt, barWide } from './hurt.js';
+import { createHurt, foeShare, barWide } from './hurt.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex, screenOf, misfits } from './view.js';
 import { buoyArrow } from './hud.js';
@@ -380,7 +380,7 @@ export function createRenderer(canvas, data) {
     // FOE-26: a small bar over every foe that took a hit and lived. The ones with a bar of their own at the top, and a boss's body, have none.
     if (s !== hurtFor) { hurtFor = s; hurt.clear(); }
     for (let i = 0; i < f.n; i++) {
-      const d = defs[f.type[i]], left = hurt.share(f.uid[i], f.hp[i]);
+      const d = defs[f.type[i]], left = foeShare(s, i, hurt);
       if (left >= 1 || d.boss || d.body || f.mv[i] === MOVE.spikes || f.mv[i] === MOVE.fixed || (s.bounty && f.uid[i] === s.bounty.uid) || isDiving(s, i)) continue;
       const w = barWide(f.r[i]), x = Math.round(f.x[i] - w / 2), y = Math.round(f.y[i] - (foeSprites[f.type[i]].anchor || [0, f.r[i]])[1]) - 4;
       b.fillStyle = sea.ink; b.fillRect(x - 1, y - 1, w + 2, 4); b.fillStyle = sea.red; b.fillRect(x, y, Math.max(1, Math.round(w * left)), 2);

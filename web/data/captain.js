@@ -5,6 +5,7 @@ export const captain = {
   xpPerLeg: 50,    // each leg finished
   xpPerWhirl: 50,  // each whirlpool boss sunk
   xpForWin: 200,   // Fort Barnacle sunk
+  cavesCardBelow: 5, // CAVE-20: who gets the caves' card on the title
   firstCost: 100,  // CPT-2: what level 2 costs
   costBase: 230,   // level 3
   costStep: 30,    // each level after that costs this much more

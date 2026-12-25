@@ -278,3 +278,9 @@ export function saveSoundPrefs(storage, data, prefs) {
 export function browserStorage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
+
+// CAVE-20: has this phone shown the card that says the caves are open? `mark` says that it does now. With no storage: yes, or it would come every time.
+const CARD_KEY = 'broadside.cavesCard';
+export function cavesCard(storage, mark = false) {
+  try { if (mark) storage.setItem(CARD_KEY, '1'); return !!storage.getItem(CARD_KEY); } catch { return true; }
+}

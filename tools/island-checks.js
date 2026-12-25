@@ -117,6 +117,14 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     }
     await context.close();
   }
+  // CAVE-20: who gets the caves with the update has the card on the title, once; others never.
+  for (const [who, save, due] of [['level 3', { captainXp: 340 }, true], ['level 3 and been down', { captainXp: 340, cave: { best: 2 } }, false], ['level 2', { captainXp: 120 }, false], ['level 20', { captainXp: 8830 }, false]]) {
+    const { context, page } = await newPage(browser, 2, { width: 568, height: 320 }); await page.goto(base); await page.waitForFunction(() => window.__game);
+    await page.evaluate(s => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, ...s })), save); await page.reload(); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150);
+    const mode = () => page.evaluate(() => window.__game.flow.mode), first = await mode(); let after = ''; if (first === 'news') { await page.tap('#newslater'); await page.waitForSelector('#title:not([hidden])'); await page.reload(); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150); after = await mode(); }
+    ok(first === (due ? 'news' : 'title') && (!due || after === 'title') && !page.errors.length, `CAVE-20 ${who}: ${due ? 'the card shows on the title, once' : 'no card'} (${first} ${after})`); await context.close();
+  }
+
   // CAVE-20 in one visit: shut, the board and the Voyage log; then a run that reaches level 3, and it is open at home.
   // The results of that run (RUN-9) fit too, with one or two levels gained, a badge, and a full ship's weapons.
   for (const [w, h] of [[568, 320], [667, 300], [734, 316], [667, 375]]) for (const two of [false, true]) {

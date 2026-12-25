@@ -40,8 +40,8 @@ import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt, NO_R
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
-import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
-import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs, cavesCard } from './save.js';
+import { cleanXp, levelAt, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
@@ -478,6 +478,8 @@ createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, g
 // The cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, hear: sound.cave, getSave: () => save, setSave: s => { save = s; showBank(); } });
 let caveNews = false; // CAVE-20: this run opened the caves, and the card hasn't shown yet
+const cardShown = mark => cavesCard(storage, mark);
+const cardDue = () => cavesOpen() && !save.cave && levelAt(DATA, xpNow()) < DATA.captain.cavesCardBelow && !cardShown();
 function paintNews() { const c = $('newspic'), f = caveMouth.frames[0]; if (c.width === f[0].length) return; c.width = f[0].length; c.height = f.length; c.getContext('2d').drawImage(createSpriteBank().get(f), 0, 0); }
 $('newsgo').addEventListener('click', () => flowEvent(flow, 'newsGo')); $('newslater').addEventListener('click', () => flowEvent(flow, 'newsBack'));
 const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
@@ -555,11 +557,12 @@ function showScreen() {
   if (shownMode === now) return;
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
+  if (flow.mode === 'title' && cardDue()) { cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } // CAVE-20
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
@@ -577,7 +580,7 @@ function showScreen() {
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'full' || flow.mode === 'move') focusFirst(flow.mode);
   else if (now === 'news') { paintNews(); focusFirst('news'); }
-  else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
+  else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;

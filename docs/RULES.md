@@ -363,7 +363,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **TREA-2** It stays for `staySec` (40), but never into a storm or the last fight. It doesn't drift, and nothing can hit it.
 - **TREA-3** Touching it (within `touchPx`, 22) stops play and shows a gift and its price: a Gold upgrade (RAR-1; Lucky Doubloon stays Rope, RAR-7) and one of two curses. Take both or leave both; nothing is forced. Either way the chest is gone. With no upgrade left to give, it just sinks.
 - **TREA-4** The curses, each as likely: it **bites**, for `hullShare` (35%) of the full hull, but never leaves less than `keepShare` (10%); or the ship is **hunted**: one of the leg's elites (WAVE-14) comes at once, carries no chest, and leaves after `huntSec` (90).
-- **TREA-5** A banner says when it comes up, the arrow points to it (after the buoy, a whirlpool and the Bounty Captain), and it glows. Another banner tells of the hunt.
+- **TREA-5** A banner says when it comes up, the arrow points to it (after the buoy, a whirlpool and the Bounty Captain), and it glows. In a whirlpool's arena neither shows: it waits with the rest of the sea (WHIRL-9). Another banner tells of the hunt.
 
 ## 7. The tavern
 
@@ -1036,12 +1036,12 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 | Captain | Gives | Costs | Opens by |
 |---|---|---|---|
 | Captain Pip | nothing | nothing | the start |
-| Captain Polly | the Parrot Familiar | 20 hull | 1,000 foes sunk |
-| Captain Nell | 12% speed | 8% damage | 5 legs finished |
-| Captain Gus | the Powder Kegs | 6% speed | 3 whirlpool bosses beaten |
-| Captain Penny | 20% more gold | 15 hull | 2,000 gold earned at sea |
-| Captain Jo | 3 rerolls | guns load 4% slower | level 25 in one run |
-| Captain Ironbeard | 40 hull | 8% speed | a win |
+| Captain Polly | the Parrot Familiar | 10 hull | 1,000 foes sunk |
+| Captain Nell | 12% speed | 4% damage | 5 legs finished |
+| Captain Gus | the Powder Kegs | 3% speed | 3 whirlpool bosses beaten |
+| Captain Penny | 20% more gold | 8 hull | 2,000 gold earned at sea |
+| Captain Jo | 3 rerolls | guns load 2% slower | level 25 in one run |
+| Captain Ironbeard | 25 hull | 10% speed | a win |
 
 ## The Storm level dial (1.3.1)
 

@@ -362,7 +362,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **TREA-1** On every leg from `treasure.fromLeg` (2) on, one glowing violet chest comes up, once, between `fromSec` (40) and `jitterSec` (60) later, `distPx` (170) from the ship and clear of rocks (TERR-6). When, where and what it costs are drawn as the leg begins, and its gift when it is touched, all from its own random stream, **treasure** (DET-3).
 - **TREA-2** It stays for `staySec` (40), but never into a storm or the last fight. It doesn't drift, and nothing can hit it.
 - **TREA-3** Touching it (within `touchPx`, 22) stops play and shows a gift and its price: a Gold upgrade (RAR-1; Lucky Doubloon stays Rope, RAR-7) and one of two curses. Take both or leave both; nothing is forced. Either way the chest is gone. With no upgrade left to give, it just sinks.
-- **TREA-4** The curses, each as likely: it **bites**, for `hullShare` (20%) of the full hull, but never leaves less than `keepShare` (10%); or the ship is **hunted**: one of the leg's elites (WAVE-14) comes at once, carries no chest, and leaves after `huntSec` (60).
+- **TREA-4** The curses, each as likely: it **bites**, for `hullShare` (35%) of the full hull, but never leaves less than `keepShare` (10%); or the ship is **hunted**: one of the leg's elites (WAVE-14) comes at once, carries no chest, and leaves after `huntSec` (90).
 - **TREA-5** A banner says when it comes up, the arrow points to it (after the buoy, a whirlpool and the Bounty Captain), and it glows. Another banner tells of the hunt.
 
 ## 7. The tavern
@@ -1727,7 +1727,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `wager.playsPerPort`, `wager.maxStake`, `wager.hullShare`, `wager.pays` | 1, 30, 0.5, 2 | `web/data/tavern.js` |
 | `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
 | `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
-| `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.2, 0.1, 60 | `web/data/treasure.js` |
+| `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.35, 0.1, 90 | `web/data/treasure.js` |
 | `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |
 | `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |

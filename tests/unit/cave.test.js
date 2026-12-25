@@ -922,11 +922,11 @@ test('CAVE-42 the mine has its rooms and its rails in the open; and in the cart 
 const phone = v => { const m = new Map(v ? [[DATA.save.key, JSON.stringify(v)]] : []); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, String(x)) }; };
 const held = st => JSON.parse(st.getItem(DATA.save.key));
 
-test('CAVE-20 the cave opens at captain level 10, and a board across its mouth says so until then', () => {
-  const ten = Array.from({ length: 10 }, (_, k) => costOf(DATA, k + 1)).reduce((a, b) => a + b);
-  assert.equal(featureOpensAt(DATA, 'caves'), 10); assert.equal(featureOpensAt(DATA, 'fittings'), 10, 'the Fittings stay');
-  assert.ok(featureOpen(DATA, ten, 'caves') && !featureOpen(DATA, ten - 1, 'caves') && featureOpen(DATA, topXp(DATA), 'caves'));
-  assert.ok(!DATA.captain.levels[9].soon, 'built'); assert.match(DATA.captain.levels[9].opens, /caves/);
+test('CAVE-20 the cave opens at captain level 5, and a board across its mouth says so until then', () => {
+  const five = Array.from({ length: 5 }, (_, k) => costOf(DATA, k + 1)).reduce((a, b) => a + b);
+  assert.equal(featureOpensAt(DATA, 'caves'), 5); assert.equal(featureOpensAt(DATA, 'fittings'), 10, 'the Fittings stay');
+  assert.ok(featureOpen(DATA, five, 'caves') && !featureOpen(DATA, five - 1, 'caves') && featureOpen(DATA, topXp(DATA), 'caves'));
+  assert.ok(!DATA.captain.levels[4].soon, 'built'); assert.match(DATA.captain.levels[4].opens, /caves/);
   const { shutSign: [x, y], solid: [left, top, w, h] } = DATA.island.places.cave; assert.ok(x > left && x < left + w && y > top && y <= top + h, 'on the cave');
 });
 

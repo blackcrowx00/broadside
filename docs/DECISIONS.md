@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the caves at level 5, 0.9.4)
+
+- **The caves open at captain level 5, not 10.** Reason: the owner's call. The Schooner still opens there too, and the Fittings stay at level 10. The gamepad is now 0.9.5.
+
 ## 2026-12-24 (half a sea from the Home Screen, 0.9.3)
 
 - **The game looks at the screen's size before every picture, not only when the phone says it changed.** Reason: on the owner's iPhone, opened from the Home Screen, the sea was made for a screen about twice as tall, so the ship sat at the bottom edge. The same picture came back here by giving the game a wrong height at the start and no word when it was right again.

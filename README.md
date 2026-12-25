@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.9.4: the caves from level 5 (2026-12-25)
+
+- **The caves open at captain level 5** instead of 10. The sign on the island says so.
+
 ### 0.9.3: the whole sea from the Home Screen (2026-12-24)
 
 - **Fixed:** opened from an iPhone's Home Screen, only the upper half of the sea could be seen.
@@ -18,7 +22,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - **Sound and music,** with a switch each on the title and the pause screens.
 - **More movement:** ships leave a wake, bosses break up and sink, and you see your ship go down before the results. With "Reduce Motion" on in your phone's settings, nothing shakes.
-- **The caves open at captain level 10.** Level 20 opens the Legend's flag, a gold skull and crown on black.
+- **The caves opened at captain level 10** (level 5 since 0.9.4). Level 20 opens the Legend's flag, a gold skull and crown on black.
 
 ### 0.8.1: full screen (2026-12-24)
 
@@ -28,7 +32,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.8.0: the caves in full (2026-12-23)
 
-- **The cave opens at captain level 10** (0.9.1). To try it sooner, tap the version number on the title and switch on "Everything open".
+- **The cave opens at captain level 5** (since 0.9.4). To try it sooner, tap the version number on the title and switch on "Everything open".
 - **What you bring up is saved:** 10 gold is a doubloon. If you are beaten or give up, you keep half.
 - **Start lower down.** Once you have reached level 6, 11, 16 or 21, a new trip can start there. You still begin with the Rusty Cutlass, with a few prizes in your bag, and a better sword waits near the ladder if one is due. The treasure pays less if you skip levels.
 - **Stop for now** on the pause screen keeps your trip. So does closing the game. You go on from the start of that level.

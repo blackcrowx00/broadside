@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { createRun, command, fingerprint, results, hitShip, shopPrice } from '../../web/engine/sim.js';
-import { stormData, stormOpen, pickedStorm, topStorm, stormPay } from '../../web/engine/tempest.js';
+import { stormData, stormOpen, pickedStorm, topStorm, stormPay, pickStorm, cleanStorm } from '../../web/engine/tempest.js';
 import { changeCaptains, bankRun, loadSave } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 
@@ -39,4 +39,10 @@ test('DIAL-3 DIAL-4 a level pays 15% more each, the bounty and the captain XP as
   const paid = n => { const s = run(n); s.goldEarned = 1000; command(s, 'quit'); return results(s); }; assert.deepEqual([paid(0).doubloons, paid(3).doubloons, paid(3).storm], [100, 145, 3]);
   assert.match(resultText(DATA, paid(3), null).seed, /Storm level 3/); assert.ok(!/Storm/.test(resultText(DATA, paid(0), null).seed));
   const s = run(1); command(s, 'quit'); s.result = 'win'; s.ending = 'victory'; assert.match(finishRun(s, store({ bossWins: 1 }), DATA).badge, /Storm level 2 is open/);
+});
+
+test('DIAL-1 DIAL-2 leg 3 changes too, both ends of the dial can be chosen, and odd levels in a save count as none', () => {
+  const d = stormData(DATA, 7); for (const leg of [1, 2, 3]) assert.deepEqual(d.waves[`leg${leg}`].elitesAtSec, [...DATA.waves[`leg${leg}`].elitesAtSec, 60].sort((a, b) => a - b), `leg ${leg}`);
+  const all = { bossWins: 1, stormWon: TOP }; for (const n of [0, TOP]) assert.equal(pickStorm(DATA, all, n).bank.storm, n); assert.equal(pickStorm(DATA, all, TOP + 1).error, 'unknown'); assert.equal(pickStorm(DATA, all, -1).error, 'unknown');
+  for (const [v, n] of [[2.7, 2], ['x', 0], [-3, 0], [Infinity, 0], [undefined, 0], ['4', 4]]) assert.equal(cleanStorm(DATA, v), n, String(v)); assert.equal(stormOpen(DATA, { bossWins: 0.5 }), 0);
 });

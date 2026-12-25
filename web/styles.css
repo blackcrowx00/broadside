@@ -402,9 +402,10 @@ canvas[hidden] { display: none !important; }
 #overdmg th:first-child, #overdmg td:first-child { text-align: left; }
 #overdmg th { font-size: 11px; opacity: .8; font-weight: 700; }
 #overdmg tbody tr:nth-child(odd) { background: rgba(255, 243, 216, .07); }
-@media (max-height: 380px) { /* a level gained, a badge and a full ship must all fit with the buttons */
+@media (max-height: 400px) { /* a level gained, a badge and a full ship must all fit with the buttons */
   #over { gap: 4px; padding-top: max(5px, var(--safe-t)); padding-bottom: max(5px, var(--safe-b)); }
   #over h2, #over.win h2 { font-size: 20px; }
+  #overseed { max-width: none; font-size: 11px; line-height: 1.2; }
   #overicon { max-height: 28px; width: auto !important; object-fit: contain; }
   #over .results { gap: 8px; }
   #over .sum { gap: 2px; padding: 5px 8px; }
@@ -698,7 +699,6 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #storm p { margin: 0; font-size: 13px; } #stormmsg:empty { display: none; }
 #stormsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; margin: 0; padding-left: 22px; font-size: 12px; font-weight: 700; text-align: left; color: #b9c6d8; }
 #stormsteps li.on { color: var(--gold-l); } #stormsteps li.shut { opacity: .75; }
-@media (max-width: 620px) { #title #rankbtn { min-width: 0; width: 150px; padding: 4px 6px; font-size: 12px; } #title #stormbtn { padding: 0 8px; font-size: 14px; } #title .bankline { font-size: 13px; } #title .row:has(#rankbtn) { gap: 8px; } }
 
 /* The Captain's Log (LOG rules). */
 #logbtn { justify-self: end !important; }
@@ -716,5 +716,7 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #logpage .entry b, #logpage .entry span { display: block; } #logpage .entry b { font-size: 14px; } #logpage .entry span { font-size: 12px; line-height: 1.25; font-weight: 600; }
 #logpage .entry .stars { font-size: 15px; line-height: 1; color: #8a5a00; }
 #logpage .missing { background: #cfc6b8; } #logpage .missing canvas { filter: brightness(0); opacity: .45; }
+@media (max-width: 620px), (max-height: 340px) { #title #rankbtn { min-width: 0; width: 150px; padding: 4px 6px; font-size: 12px; } #title #stormbtn { padding: 0 8px; font-size: 14px; } #title .bankline { font-size: 13px; } #title .row:has(#rankbtn) { gap: 8px; } }
 @media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } #bottle { gap: 6px; } #bottle h2 { font-size: 21px; } #bottle p { font-size: 13px; line-height: 1.25; } }
 @media (max-height: 310px) { #treasure { gap: 4px; } #treasure .prize { min-height: 140px; padding: 6px 10px; } #captains { gap: 1px; } #captaincards .part { padding: 2px 6px; } }
+@media (max-width: 620px) { #over .sum p { font-size: 11px; line-height: 1.2; } #over .row button { min-height: 44px; font-size: 15px; } }

@@ -39,7 +39,7 @@ export function finishRun(sim, storage, data, { bank = true, day = '' } = {}) {
   const r = results(sim);
   const before = loadSave(storage, data);
   const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r, day }) : { saved: true };
-  return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? [badgeWords(data, before, b.save, r.hull), captainWords(data, newCaptains(data, before, b.save)), stormOpen(data, b.save) > stormOpen(data, before) ? `Storm level ${stormOpen(data, b.save)} is open!` : ''].filter(Boolean).join(' ') : '' }; // CAPN-3
+  return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? [badgeWords(data, before, b.save, r.hull), captainWords(data, newCaptains(data, before, b.save)), stormOpen(data, b.save) > stormOpen(data, before) ? `Storm level ${stormOpen(data, b.save)} is open!` : ''].filter(Boolean).join(' · ') : '' }; // CAPN-3
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

@@ -33,7 +33,7 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
         return out;
       }, id);
       ok(!bad.length, `${name} fits${at}${bad.length ? `: ${bad.join('; ')}` : ''}`);
-      if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-${name.replaceAll(' ', '-')}-${size.width}.png`) });
+      if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-${name.replaceAll(' ', '-')}-${size.width}x${size.height}.png`) });
     };
 
     await start(SAVE); await page.tap('#title [data-ships]'); await sleep(LOCK); await page.tap('#shipscaptains'); await sleep(LOCK);
@@ -76,11 +76,16 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await page.tap('#logback'); await sleep(200); await page.tap('#voyageback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.evaluate(() => { window.__game.sim.ship.hull = 0; });
     await page.waitForSelector('#over:not([hidden])', { timeout: 15000 }); const kept = (await saved()).log; ok(kept.ships.sloop.runs === 124 && kept.best.length === 10, `LOG-1 a finished run is in the log${at}`);
     // RUN-9: the most a run can say at once: a win, a full ship, new captains, a Storm level, a badge and a captain's level.
-    await start({ ...SAVE, captainXp: 0, deeds: { sunk: 999, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 0, sailed: { sloop: 5990 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await start({ ...SAVE, captainXp: 100, skipper: 'polly', deeds: { sunk: 1200, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 1, stormWon: 8, storm: 9, sailed: { sloop: 5990 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(async () => { const g = window.__game.sim, d = g.data, { recomputeStats } = await import('./engine/sim.js');
-      g.weapons = Object.keys(d.weapons).filter(id => d.weapons[id].kind).slice(0, 6).map(id => ({ id, level: 1 })); recomputeStats(g); g.dmgTotal.fill(123456); g.ship.level = 30; g.goldEarned = 4000; g.ship.sunk = 2000; g.whirls.push({ result: 'win' }); g.tick += 60 * 60 * 20; g.mode = 'over'; g.result = 'win'; g.ending = 'victory'; });
+      g.weapons = Object.keys(d.weapons).filter(id => d.weapons[id].kind).slice(0, 7).map(id => ({ id, level: 1 })); recomputeStats(g); g.guns.forEach(w => { g.dmgTicks[w.code] = 9999; }); g.dmgTotal.fill(123456); g.seed = 4294967295; g.hullLevel = 10; g.startGuns = ['harpoonLine', 'boardingCrew']; g.fittings = Object.keys(d.fittings.list || d.fittings.parts).slice(0, 2);
+      g.ship.level = 30; g.goldEarned = 4000; g.ship.sunk = 2000; g.whirls.push({ result: 'win' }); g.tick += 60 * 60 * 20; g.mode = 'over'; g.result = 'win'; g.ending = 'victory'; });
     await page.waitForSelector('#over:not([hidden])', { timeout: 8000 }).catch(() => {}); await sleep(LOCK); const said = await page.textContent('#overbadge');
-    ok(/new captains/.test(said) && /Storm level 1 is open/.test(said), `CAPN-3 DIAL-2 the results tell what opened${at}: "${said}"`); await look('over', 'the results with everything at once');
+    ok(/new captains/.test(said) && /Storm level 10 is open/.test(said) && await page.locator('#overdmg tbody tr').count() >= 7 && await page.isVisible('#overup'), `CAPN-3 DIAL-2 the results tell what opened${at}: "${said}"`); await look('over', 'the results with everything at once');
+    ok(await page.evaluate(() => { const o = document.getElementById('over'); return o.scrollHeight <= o.clientHeight + 1 && [...o.querySelectorAll('button')].every(b => b.getBoundingClientRect().bottom <= innerHeight - 2); }), `RUN-9 and its buttons stay clear of the edge${at}: ${await page.textContent('#overseed')}`);
+    // DIAL-4: the title with the longest rank, a big bank and a Storm level: nothing lies over anything else.
+    await start({ ...SAVE, doubloons: 98765, captainXp: 999999, bossWins: 9, stormWon: 9, storm: 10 }); const over = await page.evaluate(() => { const all = [...document.querySelectorAll('#title button, #title .bankline, #title h1, #title p')].filter(e => e.offsetParent), o = []; all.forEach((a, i) => all.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) o.push(`${a.id || a.textContent.trim()} on ${b.id || b.textContent.trim()}`); })); return o; });
+    ok(!over.length, `DIAL-4 a full title has nothing on top of anything${at}: ${over.join('; ')}`); await look('title', 'the title with a big bank');
     ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);
     await context.close();
   }

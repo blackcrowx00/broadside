@@ -24,4 +24,11 @@ export const badges = {
     flag: { anchor: 'Anchor', admiral: 'Admiral', legend: 'Legend' },
     pattern: { stars: 'Stars', chevrons: 'Chevron', lines: 'Lines', gold: 'Golden' },
   },
+  // HAUL rules: looks fished up in a Salvage Haul, or bought one by one. Looks only, never power.
+  salvage: {
+    flag: { fish: 'Fish', heart: 'Heart', moon: 'Moon', cat: 'Cat' },
+    pattern: { zigzag: 'Zigzag', bricks: 'Bricks', bubbles: 'Bubbles', rain: 'Rain', plaid: 'Plaid' },
+  },
+  haulCost: 60,   // HAUL-1: doubloons for one haul
+  haulPick: 120,  // HAUL-3: doubloons to choose the look yourself
 };

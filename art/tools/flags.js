@@ -13,6 +13,11 @@ const CLOTHS = {
   anchor: ['444EE444', '444EE444', 'E4EEEE4E', 'EE4EE4EE', '4EEEEEE4'],
   admiral: ['uuuuuuuuuuuu', 'uRRRRYRRRR..', 'uRRRYYYRRR..', 'uRYYYFYYY...', 'uRRRYYYRRR..', 'uRRRYRYRRR..', 'uuuuuuuuuuuu'],
   legend: ['yYYYYYYYYYYYYY', 'YmmmYmYmYmmmm.', 'YmmmYYYYYmmm..', 'YmmmEEEEEmm...', 'YmmmEREREmm...', 'YmmmEEEEEmmm..', 'YmmmmEmEmmmmm.', 'yYYYYYYYYYYYYY'],
+  // Salvage Hauls (HAUL rules).
+  fish: ['44444444', '4444yY44', 'Y4yYYEY4', 'yYYYYYYY', 'Y4yYYYY4'],
+  heart: ['mrrmmrrm', 'rRRrrRRr', 'mrRRRRrm', 'mmrRRrmm', 'mmmrrmmm'],
+  moon: ['444YY444', '44YF44E4', '44YF4444', '44YF44E4', '444YY444'],
+  cat: ['mEmmmmEm', 'mEEEEEEm', 'mEGEEGEm', 'mEEEEEEm', 'mmEEEEmm'],
   wisp: ['44444444', '444ee444', '44eEEe44', '444eeZ44', '4444Z444'],
 };
 export function flag(name) {

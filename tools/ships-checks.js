@@ -168,7 +168,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
       for (let k = 1; k <= 8; k++) await touch('touchMove', [{ x: b.x + 20, y: b.y + 60 - 12 * k }]);
       await touch('touchEnd', []); await sleep(200);
       ok(await page.evaluate(() => document.getElementById('ships').scrollTop) > 20, 'HULL-8 a short screen scrolls down with a finger on a card');
-      await page.focus('#shipsback');
+      await page.focus('#ships header button:nth-last-child(2)'); // one Tab before the cards' first stop but one
       const off = [];
       for (let k = 0; k < 9; k++) { await page.keyboard.press('Tab'); const o = await page.evaluate(() => { const c = document.activeElement.closest('.hullcard'); if (!c) return null; const r = c.getBoundingClientRect(), q = document.getElementById('hullcards').getBoundingClientRect(); return r.left < q.left - 1 || r.right > q.right + 1; }); off.push(o); }
       ok(off.filter(o => o === false).length >= 8 && !off.includes(true), `HULL-8 tabbing shows each card whole (${off.join()})`);
@@ -282,7 +282,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await tap('flag:skull'); await tap('pattern:slashes');
     const paint = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint, KEY);
     ok(paint.flag === 'skull' && paint.pattern === 'slashes', 'BDG-3 earned ones go on and are saved');
-    ok(await page.$$eval('.look', b => b.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.scrollWidth <= e.clientWidth; })), 'every look is at least 44 px and its words fit');
+    ok(await page.$$eval('#ships .look', b => b.length > 20 && b.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.scrollWidth <= e.clientWidth; })), 'every look is at least 44 px and its words fit');
     await shot(page, 'badges');
     await tap('bow:serpent'); await tap('flag:admiral');
     ok((await page.textContent('#shipsmsg')).includes('Admiral flag') && (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint.bow, KEY)) === 'serpent', 'CPT-9 a captain level\'s prize goes on');
@@ -335,6 +335,45 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok(/25 for the bounty/.test(await page.textContent('#overcoins')) && /Ram Bow/.test(await page.textContent('#overseed')), 'BNTY-5 FIT-3 the results count the bounty and name the part');
     await shot(page, 'bounty-over');
     errors(page, 'bounty');
+    await context.close();
+  }
+
+  // --- Chests with 3 and 5 prizes, and a Salvage Haul on the Ships screen, from the smallest phone up ---
+  for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
+    const { context, page } = await newPage(browser, 2, { width, height });
+    await page.goto(`${base}?god=1`);
+    await page.click('[data-leg="1"]');
+    await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
+    await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.foes.n = 0; s.ship.xpNext = 1e9; });
+    const wide = [{ kind: 'newCrew', id: 'quartermaster', level: 1, tier: 1 }, { kind: 'newWeapon', id: 'harpoonLine', level: 1, tier: 2 }, { kind: 'newWeapon', id: 'signalFlares', level: 1, tier: 3 }, { kind: 'weaponLevel', id: 'boardingCrew', level: 4, tier: 1 }, { kind: 'newCrew', id: 'ironFigurehead', level: 1, tier: 1 }];
+    for (const n of [3, 5]) {
+      await page.evaluate(items => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'upgrade', item: items[0], items }); s.mode = 'chest'; }, wide.slice(0, n));
+      await page.waitForSelector('#chest:not([hidden])'); await sleep(900);
+      const bad = await page.evaluate(() => [...document.querySelectorAll('#chestmore .prize')].flatMap(e => { const r = e.getBoundingClientRect(); return [...e.children].filter(x => { const q = x.getBoundingClientRect(); return q.left < r.left || q.right > r.right || q.bottom > r.bottom || r.left < 0 || r.right > innerWidth || x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline'; }).map(x => x.textContent); }));
+      const go = await page.$eval('#chestgo', e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; });
+      ok(!bad.length && go && (await page.$$('#chestmore .prize')).length === n && (await page.textContent('#chesthead')).includes(`${n} upgrades`), `CHEST-7 ${n} prizes side by side fit at ${width} x ${height} ${bad.join(', ')}`);
+      if (n === 5) await shot(page, `haul-chest-${width}`);
+      await page.tap('#chestgo');
+      await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    }
+    await page.evaluate(async () => { const { DATA } = await import('./data/index.js'); localStorage.setItem(DATA.save.key, JSON.stringify({ version: DATA.save.version, doubloons: 200 })); });
+    await page.goto(base);
+    await page.waitForSelector('#title:not([hidden])');
+    await sleep(300);
+    await page.tap('#title [data-ships]'); await sleep(500); await page.tap('#shipshaul'); await sleep(500);
+    ok(await page.$$eval('#hauls button', b => b.filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && e.scrollWidth <= e.clientWidth; })), 'the Haul screen: every button fits and is at least 44 px');
+    await page.tap('#haulbtn'); await sleep(500); await page.tap('#haulyes'); await sleep(700);
+    const got = await page.evaluate(async () => { const { DATA } = await import('./data/index.js'); const s = JSON.parse(localStorage.getItem(DATA.save.key)); return [s.doubloons, s.salvage]; });
+    ok(got[0] === 140 && got[1].length === 1 && (await page.textContent('#haulmsg')).startsWith('New!'), `HAUL-1 a haul asks, takes 60 and brings up a look (${got[1]})`);
+    await page.tap(`[data-paint="${got[1][0]}"]`); await sleep(500);
+    ok(await page.$eval(`[data-paint="${got[1][0]}"]`, e => e.classList.contains('on')), 'HAUL-2 it goes on with a tap');
+    const want = await page.$eval('#haullooks .locked', e => e.dataset.paint);
+    await page.tap(`[data-paint="${want}"]`); await sleep(500);
+    ok((await page.textContent('#haulq')).includes('120'), 'HAUL-3 a tap on one not found yet asks before it is bought');
+    await page.tap('#haulyes'); await sleep(600);
+    ok(await page.$eval(`[data-paint="${want}"]`, e => !e.classList.contains('locked')) && await page.$eval('#haulbtn', e => e.disabled), 'HAUL-3 bought, and with 20 doubloons left the net is off');
+    await shot(page, `haul-ships-${width}`);
+    errors(page, `hauls at ${width}`);
     await context.close();
   }
 }

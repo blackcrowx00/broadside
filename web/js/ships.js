@@ -1,7 +1,7 @@
 // The Ships screen's words (HULL-1, HULL-2, LOOK-3), kept pure so Node tests
 // them. The screen itself is ships-ui.js; the rules are in web/engine/hulls.js.
 import { coins } from './shipyard.js';
-import { isBadgeLook, looksOf, lockedWords, lookTitle } from './badges.js';
+import { isBadgeLook, looksOf, lockedWords, lookTitle, lookName, salvageAll, salvaged } from './badges.js';
 import { hullBonus, startingWeapons, topLevel } from '../engine/hulls.js';
 
 // A hull's stats in plain words at its level (SHIP-3), one short line each, set against the other hulls.
@@ -40,7 +40,15 @@ export const levelButton = v => (v.levelCost == null ? 'Top level' : v.levelShor
 export const buttonWords = v => (v.picked ? 'Picked' : v.owned ? 'Pick' : v.locked ? `Opens at level ${v.opens}` : v.why === 'needsWin' ? 'Beat the boss first' : v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`);
 export const priceWords = v => (v.owned ? 'Yours' : v.price ? coins(v.price) : 'A gift');
 
-export const askWords = (data, id) => `Buy the ${data.hulls[id].name} for ${coins(data.hulls[id].price)}? A ship can't be sold back.`;
+// HAUL rules: the question before a haul (`haul`) or a chosen look (`flag:fish`), and what came of it.
+const lookOf = (data, key, save = {}) => { const [kind, id] = key.split(':'); return looksOf(data, save, kind).find(l => l.id === id); };
+export const haulWords = (data, save) => { const n = salvageAll(data).length - salvaged(data, save).length; return n ? `${data.badges.haulCost} doubloons for one of the ${n} looks you don't have yet, each as likely. Or tap a look to choose it for ${data.badges.haulPick}. Looks only.` : 'You have every look from the sea. Well fished!'; };
+export function haulMessage(data, r) {
+  if (r.error === 'notSaved') return "Couldn't save: phone storage is full or blocked. Nothing was bought, no doubloons were spent.";
+  if (r.error === 'poor') return 'Not enough doubloons for that yet.';
+  return r.look ? `New! You fished up ${lookName(lookOf(data, r.look, r.save))}. Tap to put it on. Saved.` : '';
+}
+export const askWords = (data, id) => id === 'haul' ? `Lower the net for ${coins(data.badges.haulCost)}?` : id.includes(':') ? `Buy ${lookName(lookOf(data, id))} for ${coins(data.badges.haulPick)}?` : `Buy the ${data.hulls[id].name} for ${coins(data.hulls[id].price)}? A ship can't be sold back.`;
 
 // What just happened; `r` is what changeShips returned.
 export function shipsMessage(data, cmd, id, r) {

@@ -133,6 +133,7 @@ const bare = x => { const { tier, ...rest } = x; return rest; };
 
 test('RAR-2 DET-4 CURSE-1 real level-ups, rerolls, shops and chests draw their tiers and cursed items from the rarity stream alone', () => {
   const plain = structuredClone(DATA); plain.rarity.weights = [100, 0, 0, 0]; plain.curses.fromSec = 1e9; const full = structuredClone(DATA); full.curses.chancePct = 50;
+  for (const d of [plain, full]) d.chest.prizeWeights = { 1: 100 }; // CHEST-6: how many a chest holds is drawn from the rarity stream too (hauls.test.js)
   let tiers = 0, cursed = 0;
   for (let seed = 1; seed <= 25; seed++) {
     const [a, b] = [plain, full].map(d => { const s = at(createRun(d, { seed, leg: 3, waves: false, noBounty: true, noWild: true }), 60); s.rerolls = 2; return s; }), start = b.rng.rarity.s;

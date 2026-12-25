@@ -1436,7 +1436,13 @@ function openChest(s) {
   const [item] = drawItems(s, 1, [], s.rng.loot, true);
   if (item) {
     applyUpgrade(s, item);
-    s.reveals.push({ id, kind: 'upgrade', item });
+    const items = [item], n = Number(pickWeighted(s.rng.rarity, d.chest.prizeWeights)); // CHEST-6
+    while (items.length < n) { // each from the pool as the last one left it, all from their own stream
+      const [next] = drawItems(s, 1, [], s.rng.rarity, true);
+      if (!next) break;
+      applyUpgrade(s, next); items.push(next);
+    }
+    s.reveals.push({ id, kind: 'upgrade', item, ...(items.length > 1 ? { items } : {}) });
   } else {
     earn(s, d.chest.fallbackGold);
     s.reveals.push({ id, kind: 'gold', gold: d.chest.fallbackGold });

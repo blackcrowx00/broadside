@@ -424,6 +424,154 @@ export const legend = { w: 16, h: 12, anchor: [0,1], fps: 6, frames: [
   ],
 ] };
 
+// The fish flag.
+export const fish = { w: 10, h: 9, anchor: [0,1], fps: 6, frames: [
+  [
+    '......OOO.',
+    '.OO..O444O',
+    'O44OO4Y44O',
+    'O4444yEY4O',
+    'OY444YYYYO',
+    'OyYyYYYY4O',
+    'OY4YYYOOO.',
+    '.OOyYO....',
+    '...OO.....',
+  ],
+  [
+    '..........',
+    '.OOOO..OO.',
+    'O4444OO44O',
+    'O44444444O',
+    'OY4yYyYY4O',
+    'OyYYYYEYYO',
+    'OY4yYYYY4O',
+    '.OOOOYYOO.',
+    '.....OO...',
+  ],
+  [
+    '....OO....',
+    '.OOO44OO..',
+    'O4444y44O.',
+    'O444YYY44O',
+    'OY4yYYEY4O',
+    'OyYYYYYY4O',
+    'OY4yOOYYYO',
+    '.OOO..OO4O',
+    '........O.',
+  ],
+] };
+
+// The heart flag.
+export const heart = { w: 10, h: 9, anchor: [0,1], fps: 6, frames: [
+  [
+    '......OOO.',
+    '.OO..OrrmO',
+    'OmrOOmRRrO',
+    'OrRrmrRrmO',
+    'OmrRrRrmmO',
+    'OmmRRRmmmO',
+    'OmmrRrOOO.',
+    '.OOmrO....',
+    '...OO.....',
+  ],
+  [
+    '..........',
+    '.OOOO..OO.',
+    'OmrrmOOrmO',
+    'OrRRrmrRrO',
+    'OmrRRrRrmO',
+    'OmmrRRRmmO',
+    'OmmmrRrmmO',
+    '.OOOOrmOO.',
+    '.....OO...',
+  ],
+  [
+    '....OO....',
+    '.OOOmmOO..',
+    'OmrrrrrrO.',
+    'OrRRRRRRmO',
+    'OmrRRRRrrO',
+    'OmmrrrrmmO',
+    'OmmmOOmmmO',
+    '.OOO..OOmO',
+    '........O.',
+  ],
+] };
+
+// The moon flag.
+export const moon = { w: 10, h: 9, anchor: [0,1], fps: 6, frames: [
+  [
+    '......OOO.',
+    '.OO..O444O',
+    'O44OOY4E4O',
+    'O444Y4444O',
+    'O44YF44E4O',
+    'O44YF4444O',
+    'O44YFYOOO.',
+    '.OO4YO....',
+    '...OO.....',
+  ],
+  [
+    '..........',
+    '.OOOO..OO.',
+    'O444YOO44O',
+    'O44YFY4E4O',
+    'O44YF4444O',
+    'O44YF44E4O',
+    'O444Y4444O',
+    '.OOOOY4OO.',
+    '.....OO...',
+  ],
+  [
+    '....OO....',
+    '.OOOYYOO..',
+    'O444F444O.',
+    'O44YF44E4O',
+    'O44YF4444O',
+    'O44YYY4E4O',
+    'O444OO444O',
+    '.OOO..OO4O',
+    '........O.',
+  ],
+] };
+
+// The cat flag.
+export const cat = { w: 10, h: 9, anchor: [0,1], fps: 6, frames: [
+  [
+    '......OOO.',
+    '.OO..OmEmO',
+    'OmEOOmEEmO',
+    'OmEmmEGEmO',
+    'OmEEEEEEmO',
+    'OmEGEEEmmO',
+    'OmmEEEOOO.',
+    '.OOEEO....',
+    '...OO.....',
+  ],
+  [
+    '..........',
+    '.OOOO..OO.',
+    'OmEmmOOEmO',
+    'OmEEEmmEmO',
+    'OmEGEEEEmO',
+    'OmEEEEGEmO',
+    'OmmEEEEmmO',
+    '.OOOOEEOO.',
+    '.....OO...',
+  ],
+  [
+    '....OO....',
+    '.OOOmmOO..',
+    'OmEmEEmEO.',
+    'OmEEEEEEmO',
+    'OmEGEEGEmO',
+    'OmEEEEEEmO',
+    'OmmEOOEmmO',
+    '.OOO..OOmO',
+    '........O.',
+  ],
+] };
+
 // The wisp flag.
 export const wisp = { w: 10, h: 9, anchor: [0,1], fps: 6, frames: [
   [

@@ -683,3 +683,11 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
   #port .row { gap: 8px; flex-wrap: nowrap; } #port button.tile { min-width: 0; width: 120px; padding-left: 4px; padding-right: 4px; }
 }
 @media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } }
+
+/* The Storm level screen (DIAL rules). */
+#storm { gap: 6px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
+#stormnum { min-width: 70px; font-size: 34px; font-weight: 900; line-height: 1; text-align: center; color: var(--gold-l); }
+#storm .row button { min-width: 56px; font-size: 24px; }
+#storm p { margin: 0; font-size: 13px; } #stormmsg:empty { display: none; }
+#stormsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; margin: 0; padding-left: 22px; font-size: 12px; font-weight: 700; text-align: left; color: #b9c6d8; }
+#stormsteps li.on { color: var(--gold-l); } #stormsteps li.shut { opacity: .75; }

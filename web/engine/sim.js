@@ -32,6 +32,7 @@ import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } 
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
+import { cleanStorm, stormData, stormHitPct, stormPay } from './tempest.js';
 import { knownCaptain, captainBonus, boardExtras, keepsakeKind } from './captains.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
@@ -173,7 +174,8 @@ export function seaPools(data) {
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
 // wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (calm seas, CPT-4).
-export function createRun(data, opts = {}) {
+export function createRun(plain, opts = {}) {
+  const stormLevel = cleanStorm(plain, opts.storm), data = stormData(plain, stormLevel); // DIAL-1
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
   const leg = Math.min(Math.max(1, opts.leg | 0 || 1), data.run.legs);
@@ -193,7 +195,7 @@ export function createRun(data, opts = {}) {
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
-    data, seed, leg,
+    data, seed, leg, stormLevel, stormHit: stormHitPct(plain, stormLevel), // DIAL-1
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
@@ -305,7 +307,7 @@ export function recomputeStats(s) {
   st.hullRegenPerSec = st.noMend ? 0 : d.ship.hullRegenPerSec + sum.hullPerSec;
   st.hullPerSink = st.noMend ? 0 : sum.hullPerSink; // CREW-5: a flat stat with base 0; no percentage scales it
   st.reachMult = 1 + sum.reachPct / 100; // CREW-6
-  st.hitMult = Math.max(0, 1 - sum.hitCutPct / 100); // CREW-7
+  st.hitMult = Math.max(0, 1 - sum.hitCutPct / 100) * (1 + s.stormHit / 100); // CREW-7, DIAL-1
   st.goldPct = sum.goldPct; // CREW-8
   st.xpPct = sum.xpPct; // CREW-9
   st.blastMult = 1 + sum.blastPct / 100; // HULL-7
@@ -1850,7 +1852,7 @@ export function results(s) {
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
-    doubloons: doubloonsFor(d, s.goldEarned, win) + bountyWon(s), bounty: bountyWon(s), // BNTY-5
+    doubloons: stormPay(d, s.stormLevel, doubloonsFor(d, s.goldEarned, win)) + bountyWon(s), storm: s.stormLevel, bounty: bountyWon(s), // BNTY-5
     seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
 }

@@ -21,6 +21,7 @@ import { bounty } from './bounty.js';
 import { hazards } from './hazards.js';
 import { fittings } from './fittings.js';
 import { captains } from './captains.js';
+import { tempest } from './tempest.js';
 import { shop } from './shop.js';
 import { treasure } from './treasure.js';
 import { tavern, highTide, wheel, bones, kegs, wager } from './tavern.js';
@@ -40,7 +41,7 @@ export const DATA = {
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
-  whirl, arena, whirlBosses, bounty, hazards, fittings, captains,
+  whirl, arena, whirlBosses, bounty, hazards, fittings, captains, tempest,
   treasure, shop, tavern, highTide, wheel, bones, kegs, wager, meta, save, playtest, captain,
   foot, cave, island, sound,
 };

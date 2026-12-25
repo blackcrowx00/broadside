@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { command, results } from '../../web/engine/sim.js';
-import { costOf } from '../../web/engine/captain.js';
+import { costOf, opensAt } from '../../web/engine/captain.js';
 import { minutesOf, looksOf, badgeWords, lockedWords, addSailed, lookOpensAt } from '../../web/js/badges.js';
 import { setBadgeLook, cleanPaint, setPaint } from '../../web/js/looks.js';
 import { PATTERNS, TO_TRIM } from '../../web/js/patterns.js';
@@ -35,14 +35,16 @@ test('BDG-1 a banked run adds its minutes to the ship it sailed, however it ende
 });
 
 test('BDG-2 data check: every ship earns one flag and one pattern of its own, each named and drawn, the flag first', () => {
-  assert.deepEqual(Object.keys(B.ships), HULLS); assert.ok(0 < B.flagMinutes && B.flagMinutes < B.fullMinutes);
+  assert.deepEqual(Object.keys(B.ships), HULLS); const mins = HULLS.map(h => B.flagMinutes[h]), byLevel = [...HULLS].sort((a, b) => opensAt(DATA, a) - opensAt(DATA, b));
+  assert.deepEqual(Object.keys(B.flagMinutes).sort(), [...HULLS].sort()); assert.ok(mins.every(m => m > 0 && m < B.fullMinutes)); assert.deepEqual([Math.min(...mins), Math.max(...mins)], [10, 100]);
+  byLevel.forEach((h, k) => assert.ok(!k || B.flagMinutes[h] > B.flagMinutes[byLevel[k - 1]], `${h} takes longer than the ship before it`));
   for (const [kind, names, drawn] of [['flag', B.flags, FLAGS], ['pattern', B.patterns, PATTERNS]]) {
     const ids = HULLS.map(h => B.ships[h][kind]);
     assert.deepEqual([...new Set(ids)].length, HULLS.length); assert.deepEqual(Object.keys(names).sort(), ['plain', ...ids].sort());
     for (const id of ids) assert.ok(drawn[id], `${id} is drawn`);
   }
-  const s = sailed({ frigate: B.flagMinutes });
-  assert.deepEqual([look(s, 'flag', 'cross').left, look(s, 'pattern', 'checks').left, look(s, 'flag', 'skull').left], [0, B.fullMinutes - B.flagMinutes, B.flagMinutes]);
+  const s = sailed({ frigate: B.flagMinutes.frigate });
+  assert.deepEqual([look(s, 'flag', 'cross').left, look(s, 'pattern', 'checks').left, look(s, 'flag', 'skull').left], [0, B.fullMinutes - B.flagMinutes.frigate, B.flagMinutes.sloop]);
   assert.equal(look(sailed({ frigate: B.fullMinutes }), 'pattern', 'checks').left, 0);
 });
 
@@ -51,7 +53,7 @@ test('BDG-3 an earned look goes on, for all ships, and comes off again; one not 
   assert.equal(changeShips(st, DATA, 'pattern', 'slashes').error, undefined); changeShips(st, DATA, 'flag', 'skull');
   assert.deepEqual(loadSave(st, DATA).paint, { ...DATA.look.paint, pattern: 'slashes', flag: 'skull' });
   const r = changeShips(st, DATA, 'flag', 'crown');
-  assert.deepEqual([r.error, shipsMessage(DATA, 'flag', 'crown', r)], ['locked', 'The Crown flag: sail the Galleon 57 more minutes.']);
+  assert.deepEqual([r.error, shipsMessage(DATA, 'flag', 'crown', r)], ['locked', 'The Crown flag: sail the Galleon 42 more minutes.']);
   assert.equal(loadSave(st, DATA).paint.flag, 'skull');
   assert.equal(shipsMessage(DATA, 'pattern', 'slashes', {}), 'Slashes sails. Saved.');
   changeShips(st, DATA, 'sail', 'storm'); assert.equal(loadSave(st, DATA).paint.pattern, 'slashes', 'paint leaves it on');
@@ -104,12 +106,12 @@ test('BDG-5 META-7 paint keeps its two keys unless a flag or pattern is on; an u
 
 test('BDG-6 the results say how far the badge is, or what the run earned', () => {
   const words = (a, b) => badgeWords(DATA, sailed({ frigate: a }), sailed({ frigate: b }), 'frigate');
-  assert.equal(words(31, 43), 'Frigate badge: 43 of 240 minutes sailed');
-  assert.equal(words(95, 108), 'New for your ships: the Cross flag!');
+  assert.equal(words(31, 43), 'Frigate: 43 of 50 minutes to its flag');
+  assert.equal(words(45, 58), 'New for your ships: the Cross flag!'); assert.equal(words(58, 70), 'Frigate: 70 of 240 minutes to its sail pattern');
   assert.equal(words(235, 251), 'New for your ships: Checks sails!');
   assert.equal(words(0, 240), 'New for your ships: the Cross flag and Checks sails!');
   assert.equal(words(240, 250), '', 'nothing more to say once it is full');
-  const st = store(sailed({ sloop: 99 })), s = run(); s.tick = 61 * HZ; command(s, 'quit');
+  const st = store(sailed({ sloop: 19 })), s = run(); s.tick = 61 * HZ; command(s, 'quit');
   assert.equal(finishRun(s, st, DATA).badge, 'New for your ships: the Skull flag!');
   const broken = { getItem: () => null, setItem: () => { throw new Error('full'); } }, t = run(); command(t, 'quit');
   assert.equal(finishRun(t, broken, DATA).badge, '', 'nothing is promised that was not saved');

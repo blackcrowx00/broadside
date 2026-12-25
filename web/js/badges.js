@@ -13,7 +13,8 @@ export function addSailed(save, hull, sec) {
   return { ...all, [hull]: Math.round(secOf(save, hull) + Math.max(0, sec)) };
 }
 export const minutesOf = (data, save, hull) => Math.min(data.badges.fullMinutes, Math.floor(secOf(save, hull) / 60));
-const needs = (data, kind) => (kind === 'flag' ? data.badges.flagMinutes : data.badges.fullMinutes);
+export const flagMinutes = (data, hull) => data.badges.flagMinutes[hull]; // BDG-2
+const needs = (data, kind, hull) => (kind === 'flag' ? flagMinutes(data, hull) : data.badges.fullMinutes);
 
 // BDG-2, BDG-3, CPT-9: every look of a kind, with whose badge it is (`hull`) or its captain level (`level`), and
 // the minutes still to sail or levels still to climb (`left`; 0: it is yours).
@@ -24,7 +25,7 @@ export function looksOf(data, save, kind) {
     if (level) return { kind, id, name, hull: null, level, on: on === id, left: Math.max(0, level - levelAt(data, save.captainXp)) };
     if (isSalvage(data, kind, id)) return { kind, id, name, hull: null, salvage: true, on: on === id, left: salvaged(data, save).includes(`${kind}:${id}`) ? 0 : 1 }; // HAUL-2
     const hull = Object.keys(B.ships).find(h => B.ships[h][kind] === id) || null;
-    return { kind, id, name, hull, on: on === id, left: hull ? Math.max(0, needs(data, kind) - minutesOf(data, save, hull)) : 0 };
+    return { kind, id, name, hull, on: on === id, left: hull ? Math.max(0, needs(data, kind, hull) - minutesOf(data, save, hull)) : 0 };
   });
 }
 // HAUL rules: every look a Salvage Haul can hold, as 'kind:id', and those a save has (`salvage`, there once one is).
@@ -50,7 +51,7 @@ export const knownLook = (data, kind, id) => typeof id === 'string' && Object.ha
 export function badgeWords(data, before, after, hull) {
   const got = KINDS.flatMap(kind => looksOf(data, after, kind).filter((l, k) => l.hull === hull && !l.left && looksOf(data, before, kind)[k].left).map(l => lookName(l)));
   const m = minutesOf(data, after, hull), name = data.hulls[hull].name;
-  return got.length ? `New for your ships: ${got.join(' and ')}!` : m >= data.badges.fullMinutes ? '' : `${name} badge: ${m} of ${data.badges.fullMinutes} minutes sailed`;
+  return got.length ? `New for your ships: ${got.join(' and ')}!` : m >= data.badges.fullMinutes ? '' : `${name}: ${m} of ${needs(data, m < flagMinutes(data, hull) ? 'flag' : 'pattern', hull)} minutes to its ${m < flagMinutes(data, hull) ? 'flag' : 'sail pattern'}`;
 }
 export const lookName = l => (l.kind === 'flag' ? `the ${l.name} flag` : l.kind === 'bow' ? (l.id === 'plain' ? 'a bare bow' : `the ${l.name} figurehead`) : `${l.name} sails`);
 export const lookTitle = l => `${lookName(l)[0].toUpperCase()}${lookName(l).slice(1)}`;

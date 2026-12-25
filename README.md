@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.4: progress bars (2026-12-25)
+
+- **A bar on everything still to earn:** flags, sail patterns, captain's prizes, ships, Shipyard ranks, Fittings and captains, with the numbers in it.
+- **Flags come sooner.** Each ship's takes its own time, from 10 minutes for the Junkyard Raft to 100 for the Flying Dutchman.
+
 ### 1.4.3: Fort Barnacle makes an entrance (2026-12-25)
 
 - **The sea stirs for 12 seconds before it comes:** the water darkens and bubbles, thunder rolls, and a banner warns you.

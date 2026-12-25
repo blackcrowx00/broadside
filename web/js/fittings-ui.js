@@ -5,6 +5,7 @@ import { fittingsView } from '../engine/fittings.js';
 import { changeFittings, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
+import { meter, buyProgress } from './progress.js';
 import { setIcon } from './icons.js';
 import { coins } from './shipyard.js';
 import { givesWords, costsWords, fitButton, fitState, slotWords, fittingsMessage } from './fittings.js';
@@ -32,7 +33,7 @@ export function createFittingsUI({ data, storage, flow, getSave, setSave }) {
     view.forEach((v, k) => {
       const c = cards[k];
       c.card.classList.toggle('on', v.on);
-      c.state.textContent = fitState(v);
+      meter(c.state, v.owned ? null : buyProgress(data, save, v, v.price), fitState(v)); // PROG-3
       c.btn.textContent = fitButton(v);
       c.btn.disabled = v.locked || (v.owned ? !v.on && v.full : !v.canBuy);
       c.btn.setAttribute('aria-label', `${v.name}: ${fitButton(v)}`);

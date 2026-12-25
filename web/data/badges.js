@@ -1,8 +1,9 @@
 // Sailing badges (docs/RULES.md, BDG rules): each ship's bar fills with the minutes you sail it, and
 // earns a mast flag part of the way and a sail pattern at the end. Looks only, never power. Skua owns the numbers.
 export const badges = {
-  flagMinutes: 100,  // BDG-2
-  fullMinutes: 240,  // BDG-1: about 15 to 20 runs
+  // BDG-2: a flag's minutes by ship, in the order captain levels open them, so the first comes in a run or so.
+  flagMinutes: { junkyardRaft: 10, sloop: 20, brigantine: 30, schooner: 40, frigate: 50, bombKetch: 60, turtleShip: 70, galleon: 85, flyingDutchman: 100 },
+  fullMinutes: 240,  // BDG-1: a pattern's, about 15 to 20 runs
   // What each ship earns. A flag's key is its sprite (web/art/sprites/flags.js); a pattern's is its painter (web/js/patterns.js).
   ships: {
     junkyardRaft: { flag: 'patchwork', pattern: 'patches' },

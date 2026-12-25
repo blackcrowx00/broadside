@@ -183,7 +183,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.3.1 | done: ten Storm levels, each a named change on top of the ones before, for more doubloons (DIAL rules) | |
 | 1.3.2 | done: the Captain's Log, ship mastery stars and this phone's ten best runs (LOG rules) | |
 | 1.3.3 | done: a run stopped in the middle waits on the phone (MID rules) | |
-| 1.3.4 | More looks: bigger sails in a run, a flag colour apart from the trim | |
+| 1.3.4 | done: bigger sails at Sailmaker level 4 and a flag colour of its own (LOOK-4, LOOK-5) | |
 | 1.4.0 | Polish 3: gamepad and real-iPhone checks (was 0.9.6; the owner put it behind 1.1 to 1.3) | |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 

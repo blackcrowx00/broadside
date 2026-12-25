@@ -489,7 +489,7 @@ function focusFirst(id) {
 // The run in progress on the phone (MID rules). A test run keeps nothing and sees nothing.
 function waiting() { return isTestRun(opts) ? null : keptRun(storage, DATA, VERSION); }
 let runId = ''; // MID-4: this run's own id, so that it is paid once
-const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 let atSea = false; // a run is on: from Set sail to its results
 function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { id: runId, version: VERSION, day: dayOf(new Date()) }); }
 function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } return r; }

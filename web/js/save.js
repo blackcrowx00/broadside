@@ -12,6 +12,7 @@
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) except a cave trip, and the run in progress, which has a key of its own (save.runKey, MID-2; midrun.js).
+// `runsPaid` holds the ids of the last runs paid, so that none is paid twice (MID-4).
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
 // kept, and so did the games before version 2: on a phone that still has one cached,
 // a version 2 save keeps its hulls and paint through it (tests/unit/save.test.js). This is the only file that touches storage (a

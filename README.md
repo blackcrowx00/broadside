@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.3.4: bigger sails, and a color for the flag (2026-12-25)
+
+- **Bigger sails:** at Sailmaker level 4 your ship carries bigger sails for the rest of the run.
+- **Flag color:** the flag at the masthead can have its own color, apart from the trim. It's free, on the Ships screen.
+
 ### 1.3.3: your run is kept (2026-12-25)
 
 - **Your run is kept:** close the game in the middle of a run and it's still there. The title says a run is waiting, and Set sail asks if you want to go on with it. At sea it opens paused.

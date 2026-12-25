@@ -68,7 +68,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.tap('[data-paint="trim:gold"]');
     s = await saved();
     ok(await picture() !== before && s.paint.sail === 'crimson' && s.paint.trim === 'gold' && s.doubloons === 50, 'LOOK-3 paint is free, saved at once, and shows on the ships at once');
-    ok(await page.getAttribute('[data-paint="trim:gold"]', 'aria-pressed') === 'true' && (await page.$$eval('#ships .swatch', b => b.filter(x => x.getAttribute('aria-pressed') === 'true').length)) === 5, 'one sail colour, trim colour, pattern, flag and figurehead are marked');
+    ok(await page.getAttribute('[data-paint="trim:gold"]', 'aria-pressed') === 'true' && (await page.$$eval('#paints .paintrow', rows => rows.map(r => r.querySelectorAll('.swatch[aria-pressed="true"]').length).join())) === '1,1,1,1,1,1', 'LOOK-5 one sail colour, trim colour, flag colour, pattern, flag and figurehead are marked, each in its own row');
     await shot(page, 'painted');
     await sleep(LOCK);
     await page.tap(btn('sloop'));

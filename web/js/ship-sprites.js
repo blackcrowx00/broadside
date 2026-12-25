@@ -6,6 +6,7 @@ import * as PLAYER from '../art/sprites/player.js';
 import * as FLAGS from '../art/sprites/flags.js';
 import { PATTERNS, TO_TRIM, goldCloth } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
+import { pennantOf } from './looks.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
 
@@ -13,7 +14,9 @@ export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `p
 // flash is painted from: the drawing before paint, so one set of white pictures serves every
 // colour. `jobs`: [grid, flip, white] for everything this ship can draw (seas.js).
 export function dressShip(hull, paint) {
-  const spr = PLAYER[hull], dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim] };
+  const spr = PLAYER[hull], flagDye = PLAYER.TRIM_DYES[pennantOf(paint)];
+  // LOOK-5: the masthead's flag has codes of its own; undyed they are the trim's own blues.
+  const dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim], ...Object.fromEntries(Object.entries(flagDye).map(([c, to]) => [PLAYER.FLAG_CODES[c], to])) };
   const from = new Map(), jobs = [], codes = Object.keys(dye).join('');
   const re = codes ? new RegExp(`[${codes}]`, 'g') : null, on = Object.hasOwn(PATTERNS, paint.pattern || '') ? PATTERNS[paint.pattern] : null;
   const sew = paint.pattern === 'gold' ? goldCloth : on && ((c, x, y) => (on(x, y) ? TO_TRIM[c] : c)); // CPT-9
@@ -56,7 +59,7 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
 
 // A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):
 // seen from the side, bow a little toward the viewer, plain, cropped to the drawing, `scale` CSS px per art px.
-export const paintKey = (hull, p) => [hull, p.sail, p.trim, p.pattern, p.flag, p.bow].filter(Boolean).join(':');
+export const paintKey = (hull, p) => [hull, p.sail, p.trim, p.pennant && `flag ${p.pennant}`, p.pattern, p.flag, p.bow].filter(Boolean).join(':');
 // One drawing with its flag and figurehead in the same grid, with room around it for them.
 function withFlag(ship, dir, fr) {
   const head = ship.bow && ship.bow[dir];
@@ -81,5 +84,5 @@ export function shipPicture(canvas, data, hull, paint, scale) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.drawImage(art, left, top, w, h, 0, 0, w * k, h * k);
-  canvas.setAttribute('aria-label', `${data.hulls[hull].name}, ${data.look.sails[paint.sail].toLowerCase()} sails, ${data.look.trims[paint.trim].toLowerCase()} flag and trim`);
+  canvas.setAttribute('aria-label', `${data.hulls[hull].name}, ${data.look.sails[paint.sail].toLowerCase()} sails, ${data.look.trims[paint.trim].toLowerCase()} trim, ${data.look.trims[pennantOf(paint)].toLowerCase()} flag`);
 }

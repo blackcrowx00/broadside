@@ -138,6 +138,31 @@ canvas[hidden] { display: none !important; }
 }
 #levelup .card i:empty, #shop .offer i:empty { display: none; }
 
+/* RAR-8: a tier's word and shape in the card's corner: a circle, a square, a diamond, a star; a skull-like shield for cursed items. */
+.tier {
+  position: absolute; top: 6px; right: 8px; display: flex; align-items: center; gap: 4px; pointer-events: none;
+  font: 900 11px/16px system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tier-ink, var(--wood));
+}
+.tier[hidden] { display: none; }
+.tier::before { content: ''; width: 10px; height: 10px; background: var(--tier, var(--wood-l)); clip-path: circle(50%); }
+#chest .prize, #shop .offer { position: relative; }
+[data-tier="1"] { --tier: var(--blue); --tier-ink: var(--blue-d); }
+[data-tier="1"] .tier::before { clip-path: none; }
+[data-tier="2"] { --tier: var(--violet); --tier-ink: var(--violet-d); }
+[data-tier="2"] .tier::before { width: 12px; height: 12px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+[data-tier="3"] { --tier: var(--gold-d); --tier-ink: var(--gold-d); }
+[data-tier="3"] .tier::before { width: 13px; height: 13px; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 70% 60%, 82% 96%, 50% 74%, 18% 96%, 30% 60%, 0 38%, 37% 36%); }
+[data-tier="cursed"] { --tier: var(--green-d); --tier-ink: var(--green-d); }
+[data-tier="cursed"] .tier::before { width: 12px; height: 12px; clip-path: polygon(0 0, 100% 0, 100% 60%, 75% 60%, 75% 100%, 60% 100%, 60% 75%, 40% 75%, 40% 100%, 25% 100%, 25% 60%, 0 60%); }
+#levelup .card[data-tier="1"], #wheelpick .card[data-tier="1"], #shop .offer[data-tier="1"], #chest .prize[data-tier="1"],
+#levelup .card[data-tier="2"], #wheelpick .card[data-tier="2"], #shop .offer[data-tier="2"], #chest .prize[data-tier="2"],
+#levelup .card[data-tier="3"], #wheelpick .card[data-tier="3"], #shop .offer[data-tier="3"], #chest .prize[data-tier="3"],
+#levelup .card[data-tier="cursed"] { border-color: var(--tier); }
+#levelup:not(.banishing) .card[data-tier="cursed"] { background: linear-gradient(#d9f0c4 0 60%, #b6d69a); }
+[data-kind="cursed"] { --tag: var(--green-d); }
+#curselist { display: flex; flex-direction: column; gap: 2px; max-width: 640px; margin: 0; }
+#curselist:empty { display: none; }
+
 /* The level-up picker (LVL rules). */
 #levelup { gap: 8px; }
 #levelup .cards, #wheelpick .cards { flex-wrap: nowrap; gap: 12px; }

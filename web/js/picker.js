@@ -37,9 +37,10 @@ function addWords(id, add) {
   }).join(', ');
 }
 
-// What a crew member gives per level, in words.
-function crewWords(def) {
-  const out = [];
+// What a crew member gives per level, in words; a finer tier gives a share of a level more (RAR-5).
+function crewWords(base, share = 0) {
+  const out = [], def = {};
+  for (const k in base) def[k] = typeof base[k] === 'number' ? Math.round(base[k] * (1 + share) * 1000) / 1000 : base[k];
   if (def.damagePct) out.push(`+${def.damagePct}% damage`);
   if (def.cooldownCutPct) out.push(`−${def.cooldownCutPct}% cooldowns`);
   if (def.pickupPct) out.push(`+${def.pickupPct}% pickup reach`);
@@ -55,20 +56,43 @@ function crewWords(def) {
   return out.join(', ');
 }
 
+// CURSE-2: the good first, then the price.
+function curseWords(c) {
+  const good = [], bad = [];
+  const put = (k, unit) => { if (c[k]) (c[k] > 0 ? good : bad).push(`${c[k] > 0 ? '+' : '−'}${Math.abs(c[k])}${unit}`); };
+  put('damagePct', '% damage'); put('speedPct', '% speed'); put('goldPct', '% gold'); put('maxHull', ' max hull'); put('xpPct', '% XP');
+  if (c.cooldownCutPct) good.push(`−${c.cooldownCutPct}% cooldowns`);
+  if (c.hitCutPct) bad.push(`hits hurt ${-c.hitCutPct}% more`);
+  if (c.lastPlank) good.push(`once, you come back with ${c.lastPlank === 0.5 ? 'half' : `${Math.round(c.lastPlank * 100)}% of`} your hull`);
+  if (c.lure) { good.push('gems and coins fly in from anywhere'); bad.push('health packs do nothing'); }
+  if (c.noMend) bad.push('your hull stops mending by itself');
+  return `${good.join(', ').replace(/^./, x => x.toUpperCase())}. But ${bad.join(', ')}.`;
+}
+// The cursed items aboard, for the pause screen (CURSE-9).
+export const curseList = (data, ids) => ids.map(id => `${data.curses.items[id].name}: ${curseWords(data.curses.items[id])}`);
+
+// RAR-8: a tier is a word and a shape (styles.css), never only a colour.
+export const tierText = (data, card) => (!card ? '' : card.kind === 'cursed' ? 'Cursed' : card.id ? data.rarity.names[card.tier || 0] : '');
+
 // A card's title, its tag line ("New weapon", "Level 3") and what it does.
 export function cardText(data, card) {
+  const tier = card.tier || 0, extra = tier ? `+${data.rarity.damagePct[tier]}% damage` : ''; // RAR-4
   switch (card.kind) {
     case 'newWeapon': {
       const w = data.weapons[card.id];
-      return { title: w.name, tag: 'New weapon', body: WEAPON_BLURB[w.kind] || '' };
+      return { title: w.name, tag: 'New weapon', body: [WEAPON_BLURB[w.kind] || '', extra && `${extra}.`].filter(Boolean).join(' ') };
     }
     case 'weaponLevel': {
       const w = data.weapons[card.id];
-      return { title: w.name, tag: `Level ${card.level}`, body: addWords(card.id, w.levels[card.level - 2] || {}) };
+      return { title: w.name, tag: `Level ${card.level}`, body: [addWords(card.id, w.levels[card.level - 2] || {}), extra].filter(Boolean).join(', ') };
     }
     case 'newCrew': case 'crewLevel': {
       const c = data.crew[card.id];
-      return { title: c.name, tag: card.kind === 'newCrew' ? 'New crew' : `Level ${card.level}`, body: crewWords(c) };
+      return { title: c.name, tag: card.kind === 'newCrew' ? 'New crew' : `Level ${card.level}`, body: crewWords(c, data.rarity.crewShare[tier]) };
+    }
+    case 'cursed': {
+      const c = data.curses.items[card.id];
+      return { title: c.name, tag: c.rule ? 'Bends a rule' : 'Cursed item', body: curseWords(c) };
     }
     case 'patchHull': return { title: 'Patch Hull', tag: 'Repair', body: `+${data.levelUp.patchHull} hull` };
     case 'goldPouch': return { title: 'Gold Pouch', tag: 'Gold', body: `+${data.levelUp.goldPouch} gold` };

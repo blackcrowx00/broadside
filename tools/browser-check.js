@@ -720,15 +720,22 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
   await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.foes.n = 0; s.ship.xpNext = 1e9; }); // no level-up of its own in the way
   const W = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'], C = ['spyglass', 'ironFigurehead', 'quartermaster', 'shipsCat'];
-  const items = [...W.map(id => ({ kind: 'newWeapon', id, level: 1 })), ...C.map(id => ({ kind: 'newCrew', id, level: 1 })), { kind: 'weaponLevel', id: 'boardingCrew', level: 4 }, { kind: 'weaponLevel', id: 'harpoonLine', level: 6 }];
+  const items = [...W.map(id => ({ kind: 'newWeapon', id, level: 1 })), ...C.map(id => ({ kind: 'newCrew', id, level: 1 })), { kind: 'weaponLevel', id: 'boardingCrew', level: 4 }, { kind: 'weaponLevel', id: 'harpoonLine', level: 6 }].map((x, i) => (i % 4 ? { ...x, tier: i % 4 } : x)); // RAR-8: each tier in turn
   // Every card: words and an icon, and nothing sticking out of it.
   const cardsFit = sel => page.$$eval(sel, els => els.filter(e => e.offsetParent).map(e => {
     const r = e.getBoundingClientRect(), c = e.querySelector('canvas'), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     const good = [...e.querySelectorAll('b, i, .what, #chestwhat, canvas, button')].every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
     return good && e.querySelector('b').textContent.length > 3 && e.querySelector('.what, #chestwhat').textContent.length > 5 && px.some(v => v > 0);
   }));
+  // RAR-8: the tier's word shows, in the card's corner, on none of its other words and off its picture.
+  const tiersClear = sel => page.$$eval(sel, els => els.filter(e => e.offsetParent).map(e => {
+    const t = e.querySelector('.tier'), q = t && t.getBoundingClientRect(), r = e.getBoundingClientRect(); if (!t || !t.textContent) return 'no word';
+    if (q.left < r.left || q.right > r.right || q.top < r.top) return 'sticks out';
+    const hit = [...e.querySelectorAll('b, i, .what, canvas, .key, button')].find(x => { const o = x.getBoundingClientRect(); return o.width && o.left < q.right && o.right > q.left && o.top < q.bottom && o.bottom > q.top; });
+    return hit ? `${t.textContent} on ${hit.tagName} of ${e.querySelector('b').textContent}` : '';
+  }));
   const good = { picker: 0, chest: 0, shop: 0, wheel: 0 };
-  const tally = async (key, id, sel, n) => { const f = await cardsFit(sel); if (f.length === n && f.every(Boolean) && await inside(page, id)) good[key] += n; else console.log(`     ${key}: ${JSON.stringify(f)}`); };
+  const tally = async (key, id, sel, n) => { const f = await cardsFit(sel), t = await tiersClear(sel); if (t.some(Boolean)) f.push(...t); if (f.length === n && f.every(Boolean) && await inside(page, id)) good[key] += n; else console.log(`     ${key}: ${JSON.stringify(f)}`); };
   const pic = async name => { if (shotsDir) await page.screenshot({ path: join(shotsDir, `cards-${name}-${size.width}.png`) }); };
   for (let k = 0; k < items.length; k += 3) {
     await page.evaluate(cards => { const s = window.__game.sim; s.pendingLevels = 1; s.picker = { id: ++s.pickers, cards }; s.mode = 'levelUp'; }, items.slice(k, k + 3));
@@ -737,6 +744,16 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
     if (k === 3) await pic('picker');
     await clearPicker(page);
   }
+  // CURSE-2: the cursed cards, on the level-up picker only.
+  good.cursed = 0; const curses = Object.keys(await sim(page, () => window.__game.sim.data.curses.items)).map(id => ({ kind: 'cursed', id }));
+  for (let k = 0; k < curses.length; k += 3) {
+    await page.evaluate(cards => { const s = window.__game.sim; s.pendingLevels = 1; s.picker = { id: ++s.pickers, cards }; s.mode = 'levelUp'; }, curses.slice(k, k + 3));
+    await page.waitForSelector('#levelup:not([hidden])');
+    await tally('cursed', 'levelup', '#levelup .card', 3);
+    await pic(`cursed${k}`);
+    await clearPicker(page);
+  }
+  ok(good.cursed === 6, `CURSE-2 the six cursed cards show both sides and fit at ${size.width} × ${size.height}`); delete good.cursed;
   for (const item of items) {
     await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'upgrade', item: x }); s.mode = 'chest'; }, item);
     await page.waitForSelector('#chest:not([hidden])');

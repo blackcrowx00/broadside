@@ -26,7 +26,7 @@ import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, shopAllLo
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';
 import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
-import { createLock, lockOpen, lockAllows, keyCard, cardText } from './picker.js';
+import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
 import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
@@ -48,7 +48,7 @@ import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNoti
 import { levelOf } from '../engine/hulls.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
-import { paintIcons, setIcon, iconFor, kindOf } from './icons.js';
+import { paintIcons, setIcon, iconFor, kindOf, setTier } from './icons.js';
 import { createCaveUI } from './cave-ui.js';
 import { createMuseumUI } from './museum.js';
 import { createIslandUI } from './island-ui.js';
@@ -124,7 +124,7 @@ function renderChest() {
   $('chesttag').textContent = t.tag;
   $('chestwhat').textContent = t.body;
   setIcon($('chesticon'), iconFor(r)); // Heron's icons (art pass 3)
-  $('chest').dataset.kind = kindOf(r);
+  $('chest').dataset.kind = kindOf(r); setTier($('chest').querySelector('.prize'), r.item, r.kind === 'upgrade' ? tierText(DATA, r.item) : '');
 }
 // One tap ends the reveal (CHEST-3); the next chest's reveal or a waiting level-up follows.
 function closeChest() {
@@ -156,7 +156,7 @@ function renderPicker() {
     btn.querySelector('i').textContent = t.tag;
     btn.querySelector('.what').textContent = t.body;
     setIcon(btn.querySelector('canvas'), iconFor(c));
-    btn.dataset.kind = kindOf(c);
+    btn.dataset.kind = kindOf(c); setTier(btn, c, tierText(DATA, c));
     btn.disabled = banishing && (c.kind === 'patchHull' || c.kind === 'goldPouch'); // LVL-9: fill-ins can't be banished
   });
   $('reroll').textContent = `Reroll (${sim.rerolls})`;
@@ -231,6 +231,16 @@ function bountyBanner() {
   setIcon($('legendicon'), 'wanted');
 }
 
+// CURSE-8: the Last Plank has just saved the ship.
+let plankSaid = null;
+function plankBanner() {
+  if (!sim.plankUsed || plankSaid === sim) return;
+  plankSaid = sim; noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = 'The Last Plank holds!'; $('legendtext').textContent = 'You are back with half your hull. It works only once.';
+  $('legend').classList.remove('boss');
+  setIcon($('legendicon'), 'carpenter');
+}
+
 // The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg).
 const wildSaid = new Set();
 function wildBanner() {
@@ -282,7 +292,7 @@ function renderShop() {
     el.querySelector('i').textContent = t.tag;
     el.querySelector('.what').textContent = t.body;
     setIcon(el.querySelector('canvas'), o ? iconFor(o.item) : '');
-    el.dataset.kind = o ? kindOf(o.item) : '';
+    el.dataset.kind = o ? kindOf(o.item) : ''; setTier(el, o && o.item, tierText(DATA, o && o.item));
     const buy = el.querySelector('.buy'), lock = el.querySelector('.lock');
     buy.textContent = o ? `Buy (${o.price} gold)` : 'Sold';
     buy.disabled = !o || !o.canBuy; // GOLD-3, LVL-10
@@ -447,6 +457,7 @@ function showScreen() {
   $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
+  if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
@@ -521,7 +532,7 @@ function frame(now) {
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
   bountyBanner();
-  wildBanner();
+  wildBanner(); plankBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

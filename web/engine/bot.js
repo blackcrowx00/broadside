@@ -16,7 +16,7 @@ import { under } from './attacks.js';
 import { makeRng, streamSeed, rand } from './rng.js';
 
 // How much the bot likes each kind of card (a simple rule, not game data).
-const LIKES = { newWeapon: 4, weaponLevel: 3, newCrew: 2, crewLevel: 2, patchHull: 1, goldPouch: 1 };
+const LIKES = { newWeapon: 4, weaponLevel: 3, newCrew: 2, crewLevel: 2, patchHull: 1, goldPouch: 1, cursed: 2 };
 
 // A seeded pick: weighted by kind (Patch Hull is liked more when the hull is
 // below half), drawn from the bot's own generator, seeded by the run seed and

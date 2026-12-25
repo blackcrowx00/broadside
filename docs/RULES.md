@@ -303,6 +303,28 @@ The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). T
 - **LVL-9** Banish removes one shown card's item from the pool for the rest of the run and redraws only that card. The ship has `levelUp.banishes` (1) per run. Fill-in cards can't be banished.
 - **LVL-10** Upgrades bought in the shop (SHOP-3) and won from chests (CHEST-2) follow the same pool and slot rules as cards.
 
+### Tiers and cursed items (1.1.0)
+
+From the Lab's first plan; the owner said to build them on 2026-12-25. The numbers are Skua's.
+
+- **RAR-1** Every upgrade on a card, at the Shipwright, in a chest or from the Wheel has a tier: Rope, Brass, Silver or Gold. A tier makes that one upgrade better, for this run. Fill-in cards have none.
+- **RAR-2** Brass can come from `rarity.fromSec` into the run (120), Silver from 300 and Gold from 420, counted in seconds of the legs. Of the tiers open by then, each is as likely as its weight (`rarity.weights`: 60, 25, 11, 4). Tiers come from their own random stream, **rarity** (DET-3); the Wheel's come from the tavern's.
+- **RAR-3** An upgrade from a chest is Brass or better at any time (`rarity.chestWeights`: 0, 60, 30, 10).
+- **RAR-4** On a weapon, a tier adds `rarity.damagePct` (0, 3, 6, 12) percent to all that weapon's damage. What several upgrades add is summed, and an evolution keeps it.
+- **RAR-5** On a crew member, a tier gives `rarity.crewShare` (0, 0.25, 0.5, 1) of a level more of what they do. It doesn't count as a level.
+- **RAR-6** At the Shipwright the price is multiplied by `rarity.priceMult` (1, 1.2, 1.5, 2), rounded down. A locked offer keeps its tier.
+- **RAR-7** Lucky Doubloon is always Rope: a reroll can't be shared out.
+- **RAR-8** A tier shows as a word with a shape (circle, square, diamond, star), never only as a colour.
+- **CURSE-1** From `curses.fromSec` (120) into the run, a level-up has a `curses.chancePct` (10)% chance that its last card is a cursed item, drawn evenly from those that can be taken. Taking it is always a choice.
+- **CURSE-2** A cursed item helps and hurts at once, and its card says both. It counts once, for the rest of the run, and takes no weapon or crew slot. There are six: Widow's Powder, Bloody Sails, the Miser's Purse, the Cracked Hourglass, the Siren's Lantern and the Last Plank.
+- **CURSE-3** A ship holds at most `curses.max` (2), never the same one twice.
+- **CURSE-4** The last three bend a rule. A ship holds at most one of those.
+- **CURSE-5** Cursed items never bring the most hull below `curses.minHull` (20).
+- **CURSE-6** Cracked Hourglass: weapons fire faster (CREW-3's limit holds), but nothing mends the hull by itself: not the Carpenter, the Salvager or the Shipyard. Health packs, ports and repairs still work.
+- **CURSE-7** Siren's Lantern: gems and coins fly to the ship from anywhere, but health packs mend nothing.
+- **CURSE-8** The Last Plank: the first time the hull runs out at sea, the ship is back at once with half its hull, and nothing can hurt it for `whirl.safeSec` (2). It isn't used up in a whirlpool, where a loss ends no run (WHIRL-15).
+- **CURSE-9** The pause screen lists the cursed items aboard.
+
 ## 6. Gold and doubloons
 
 - **GOLD-1** Gold is in-run money. It starts at 0 each run (or at what the Sea Chest gives, META-8), coins add their value, and it is gone when the run ends.
@@ -430,7 +452,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Nine seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name.
+- **DET-3** Ten seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's and CURSE-1's.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -940,7 +962,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## Deferred (not in v1)
 
-- Rarity tiers (Rope, Brass, Silver, Gold), Cursed items and the one-rule-bender limit.
 - Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
 - A Mortar evolution, and two-weapon unions.
 - Elites other than the Sea Serpent.
@@ -1565,6 +1586,17 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `gems.max` | 400 | `web/data/xp.js` |
 | `coins.max` | 200 | `web/data/xp.js` |
 | `pickup.flySpeedPxPerSec` | 240 | `web/data/xp.js` |
+| `rarity.fromSec` | [0, 120, 300, 420] | `web/data/rarity.js` |
+| `rarity.weights` | [60, 25, 11, 4] | `web/data/rarity.js` |
+| `rarity.chestWeights` | [0, 60, 30, 10] | `web/data/rarity.js` |
+| `rarity.damagePct` | [0, 3, 6, 12] | `web/data/rarity.js` |
+| `rarity.crewShare` | [0, 0.25, 0.5, 1] | `web/data/rarity.js` |
+| `rarity.priceMult` | [1, 1.2, 1.5, 2] | `web/data/rarity.js` |
+| `curses.fromSec` | 120 | `web/data/rarity.js` |
+| `curses.chancePct` | 10 | `web/data/rarity.js` |
+| `curses.max` | 2 | `web/data/rarity.js` |
+| `curses.minHull` | 20 | `web/data/rarity.js` |
+| `curses.items.*` | Widow's Powder: +30% damage, -30 hull; Bloody Sails: +25% speed, hits hurt 20% more; Miser's Purse: +60% gold, -15% XP; Cracked Hourglass: -20% cooldowns; Siren's Lantern: +10% damage; Last Plank: -25 hull, half the hull back | `web/data/rarity.js` |
 | `levelUp.inputLockSec` | 0.4 | `web/data/levelup.js` |
 | `levelUp.cards` | 3 (owner agreed) | `web/data/levelup.js` |
 | `levelUp.ownedWeightMult` | 3 (balance pass 2, 2026-12-22; was 1.5) | `web/data/levelup.js` |

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (upgrade tiers and cursed items, 1.1.0)
+
+- **Upgrades have four tiers and there are six cursed items, as in the Lab's first plan.** Reason: the owner asked for 1.1.0 to 1.3.4. The numbers are Skua's.
+- **Tiers add 2, 4 or 8% damage, or a tenth, a quarter or half of a crew level.** Reason: with 3, 6, 12% and up to a whole level the bot won 25 of 40 runs. It won 68 of 160 with no tiers or cursed items (43%), and wins 75 of 160 (47%) with these numbers and the cursed items, which can be chance.
+- **The Last Plank gives back 30% of the hull and costs 30, not half for 25.** Reason: with it from the start the bot won 46 of 80 runs, against 35 of 80 without it. None of the other five raised its wins (23 to 33 of 80).
+- **Cursed items come only on level-up cards, one in ten, never from a chest.** Reason: a chest gives its prize at once, and a cursed item must be a choice.
+
 ## 2026-12-25 (the fort's storm, and what comes next, 0.9.6)
 
 - **Fort Barnacle's storm comes after 7:30, not 7:00.** Reason: the owner said yes to 30 more seconds there too.

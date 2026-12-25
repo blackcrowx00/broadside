@@ -35,7 +35,7 @@ test('RAR-4 a weapon\'s tiers add up on all its damage, and an evolution keeps t
   applyUpgrade(s, { kind: 'weaponLevel', id: 'deckCannons', level: 2, tier: 3 }); applyUpgrade(s, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 1 });
   assert.equal(s.weapons[0].level, 3); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * (1 + (R.damagePct[3] + R.damagePct[1]) / 100));
   assert.equal(gun(s, 'deckCannons').shots, gun(plain, 'deckCannons').shots, 'nothing but damage');
-  recomputeStats(s); recomputeStats(s); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * 1.15, 'counted once however often');
+  recomputeStats(s); recomputeStats(s); near(gun(s, 'deckCannons').damage, gun(plain, 'deckCannons').damage * (1 + (R.damagePct[3] + R.damagePct[1]) / 100), 'counted once however often');
   // The evolution, through a real chest.
   const e = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] }), p = run({ leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] });
   e.weapons[0].fine = 10;
@@ -45,9 +45,9 @@ test('RAR-4 a weapon\'s tiers add up on all its damage, and an evolution keeps t
 
 test('RAR-5 RAR-7 a crew tier gives part of a level more, no level; Lucky Doubloon has none', () => {
   const s = run(); applyUpgrade(s, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 2 });
-  assert.equal(s.crew[0].level, 1); near(s.stats.damageMult, 1 + DATA.crew.masterGunner.damagePct * 1.5 / 100);
+  assert.equal(s.crew[0].level, 1); near(s.stats.damageMult, 1 + DATA.crew.masterGunner.damagePct * (1 + R.crewShare[2]) / 100);
   s.ship.hull = 10; const before = s.ship.maxHull; applyUpgrade(s, { kind: 'newCrew', id: 'shipsCook', level: 1, tier: 3 });
-  near(s.ship.maxHull, before + 40); near(s.ship.hull, 50, 'and it repairs as much');
+  near(s.ship.maxHull, before + 30); near(s.ship.hull, 40, 'and it repairs as much');
   const l = at(run({ leg: 3 }), 100); for (let k = 0; k < 200; k++) assert.equal(withTier(l, { kind: 'newCrew', id: 'luckyDoubloon', level: 1 }, l.rng.rarity, true).tier, undefined);
 });
 
@@ -64,8 +64,8 @@ test('RAR-6 the Shipwright charges by tier, and a locked offer keeps its tier', 
 test('RAR-8 CURSE-2 every tier has its word, and a card says what its tier adds', () => {
   assert.deepEqual([undefined, 1, 2, 3].map(tier => tierText(DATA, { kind: 'newWeapon', id: 'mortar', tier })), ['Rope', 'Brass', 'Silver', 'Gold']);
   assert.equal(tierText(DATA, { kind: 'patchHull' }), ''); assert.equal(tierText(DATA, { kind: 'cursed', id: 'lastPlank' }), 'Cursed');
-  assert.match(cardText(DATA, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 2 }).body, /\+3 damage, \+6% damage/);
-  assert.match(cardText(DATA, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 1 }).body, /12\.5% damage/);
+  assert.match(cardText(DATA, { kind: 'weaponLevel', id: 'deckCannons', level: 3, tier: 2 }).body, /\+3 damage, \+4% damage/);
+  assert.match(cardText(DATA, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 1 }).body, /11% damage/);
   for (const id of Object.keys(C.items)) { const t = cardText(DATA, { kind: 'cursed', id }); assert.match(t.body, /^.+\. But .+\.$/, id); assert.ok(!/undefined|NaN/.test(t.body)); }
 });
 
@@ -106,9 +106,9 @@ test('CURSE-7 the Siren\'s Lantern: gems and coins from anywhere, packs do nothi
   }
 });
 
-test('CURSE-8 the Last Plank: back with half the hull, once, safe for two seconds, and never spent in a whirlpool', () => {
+test('CURSE-8 the Last Plank: back with part of the hull, once, safe for two seconds, and never spent in a whirlpool', () => {
   const s = run({ curses: ['lastPlank'] }); s.ship.hull = 0; step(s, { mx: 0, my: 0 });
-  assert.equal(s.mode, 'sea'); near(s.ship.hull, s.ship.maxHull / 2); hitShip(s, 50, 0, 0); near(s.ship.hull, s.ship.maxHull / 2, 'safe');
+  assert.equal(s.mode, 'sea'); near(s.ship.hull, s.ship.maxHull * C.items.lastPlank.lastPlank); hitShip(s, 50, 0, 0); near(s.ship.hull, s.ship.maxHull * C.items.lastPlank.lastPlank, 'safe');
   s.tick = s.safeUntil + 1; s.ship.hull = 0; step(s, { mx: 0, my: 0 }); assert.deepEqual([s.mode, s.ending], ['over', 'sunk'], 'only once');
   const w = run({ curses: ['lastPlank'], whirlSec: 1, waves: true }); for (let k = 0; k < 20 * HZ && !w.arena; k++) { if (w.whirl && w.whirl.open) { w.ship.x = w.whirl.x; w.ship.y = w.whirl.y; } step(w, { mx: 0, my: 0 }); }
   assert.ok(w.arena, 'in the arena'); w.ship.hull = 0; step(w, { mx: 0, my: 0 }); assert.equal(w.plankUsed, false);

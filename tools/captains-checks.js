@@ -1,4 +1,4 @@
-// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules).
+// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules), and the Storm level dial (DIAL rules).
 // `npm run check:browser` runs them with the games; on their own: node tools/captains-checks.js [--shots <folder>]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -48,6 +48,13 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await look('port', 'the port with a bottle'); await page.tap('#bottlebtn'); await sleep(LOCK); await look('bottle', 'the bottle');
     await page.tap('#bottleitems .keep'); await sleep(200); s = await saved();
     ok(s.bottle.found.includes('deckCannons') && await page.evaluate(() => window.__game.flow.mode === 'port' && document.getElementById('bottlebtn').hidden), `KEEP-1 one thing stowed, saved at once, and the bottle is gone${at}`);
+    // The Storm level dial (DIAL-2, DIAL-4): not there before a win, then up and down by taps, saved, and in the run.
+    await start({ ...SAVE, skipper: 'pip', bottle: undefined }); ok(await page.$eval('#stormbtn', b => b.hidden), `DIAL-4 no dial before the first win${at}`);
+    await start({ ...SAVE, bossWins: 2, stormWon: 3, storm: 2 }); await look('title', 'the title with the dial');
+    ok(await page.evaluate(() => { const a = document.getElementById('rankbtn').getBoundingClientRect(); return [...document.querySelectorAll('.sounds button')].every(b => { const r = b.getBoundingClientRect(); return r.right <= a.left + 1 || r.bottom <= a.top + 1 || r.top >= a.bottom - 1; }); }), `the Sound switch is clear of the rank${at}`);
+    await page.tap('#stormbtn'); await sleep(200); await page.tap('#stormmore'); await page.tap('#stormmore'); await look('storm', 'the Storm level screen');
+    ok(await page.$eval('#stormmore', b => b.disabled) && (await saved()).storm === 4, `DIAL-2 up to the highest open level, and saved${at}`);
+    await page.tap('#stormless'); await page.tap('#stormback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); ok(await page.evaluate(() => window.__game.sim.stormLevel === 3), `DIAL-1 the run is at the level chosen${at}`);
     ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);
     await context.close();
   }

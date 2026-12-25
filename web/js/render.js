@@ -23,6 +23,7 @@ import * as PICKUPS from '../art/sprites/pickups.js';
 import * as EFFECTS from '../art/sprites/effects.js';
 import * as TILES from '../art/sprites/tiles.js';
 import * as ARMS from '../art/sprites/weapons.js';
+import { treasureAfloat } from '../engine/treasure.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
@@ -42,6 +43,7 @@ const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'she
 // The blast sprite drawn nearest the blast's radius.
 const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
 
+const TREASURE_GLOW = '#c79bff';
 export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
@@ -284,6 +286,11 @@ export function createRenderer(canvas, data) {
     drawPool(s.packs, () => PICKUPS.healthPack, x0, y0, x1, y1, 0.2);
     // Chests (FOE-5), afloat.
     drawPool(s.chests, () => PICKUPS.chest, x0, y0, x1, y1, 0.1);
+    if (treasureAfloat(s)) { // TREA-5: it glows
+      const t = s.treasure, X = Math.round(t.x), Y = Math.round(t.y), r = 14 + Math.round(2 * Math.sin(time * 3));
+      b.fillStyle = TREASURE_GLOW; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + time * 0.6; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y - 3 + Math.round(Math.sin(a) * r * 0.7) - 1, 2, 2); }
+      bank.draw(b, PICKUPS.cursedChest, PICKUPS.cursedChest.frames[bank.frameAt(PICKUPS.cursedChest, time)], X, Y);
+    }
     // Flotsam crates (HEAL-5), afloat and bobbing.
     drawPool(s.crates, () => PICKUPS.crate, x0, y0, x1, y1, 0.3);
 
@@ -487,7 +494,7 @@ export function createRenderer(canvas, data) {
     // The same arrow points to an open whirlpool (WHIRL-2), or else to the Bounty Captain.
     const bi2 = bountyIndex(s); // BNTY-6
     arrowAt = null;
-    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : null;
+    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : treasureAfloat(s) ? s.treasure : null; // TREA-5
     if (goal && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
       const k = dpr / scale; // game px per CSS px

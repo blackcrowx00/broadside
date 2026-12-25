@@ -357,6 +357,14 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **SHOP-7** At most `shop.buysPerPort` (4) upgrades can be bought at each port, rerolled offers included (the owner, 2026-12-22). After that every Buy and the reroll are off, and the screen says so. Repairs, the tavern and its Free Upgrade don't count.
 - **SHOP-6** Repair gives +`shop.repairHull` (10) hull for `shop.repairPrice` (5) gold, as many times as the player likes, never above max hull.
 
+### The Cursed Treasure (1.2.1)
+
+- **TREA-1** On every leg from `treasure.fromLeg` (2) on, one glowing violet chest comes up, once, between `fromSec` (40) and `jitterSec` (60) later, `distPx` (170) from the ship and clear of rocks (TERR-6). When, where and what it costs are drawn as the leg begins, and its gift when it is touched, all from its own random stream, **treasure** (DET-3).
+- **TREA-2** It stays for `staySec` (40), but never into a storm or the last fight. It doesn't drift, and nothing can hit it.
+- **TREA-3** Touching it (within `touchPx`, 22) stops play and shows a gift and its price: a Gold upgrade (RAR-1; Lucky Doubloon stays Rope, RAR-7) and one of two curses. Take both or leave both; nothing is forced. Either way the chest is gone. With no upgrade left to give, it just sinks.
+- **TREA-4** The curses, each as likely: it **bites**, for `hullShare` (35%) of the full hull, but never leaves less than `keepShare` (10%); or the ship is **hunted**: one of the leg's elites (WAVE-14) comes at once, carries no chest, and leaves after `huntSec` (90).
+- **TREA-5** A banner says when it comes up, the arrow points to it (after the buoy, a whirlpool and the Bounty Captain), and it glows. In a whirlpool's arena neither shows: it waits with the rest of the sea (WHIRL-9). Another banner tells of the hunt.
+
 ## 7. The tavern
 
 Gold only, odds shown, plays capped, nothing to buy, ever (hard rule 8).
@@ -432,7 +440,7 @@ A simple Liar's Dice, against two regulars.
 - **DICE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
 - **DICE-5** Leaving costs the player a die and then pays their share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts either. Casting off does the same.
 - **DICE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
-- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and leaving, whenever the round looks bad or when behind, never pays more than staying.
+- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and no simple rule for leaving (when the round looks bad, or when behind) pays more than staying.
 
 ### Three Kegs (1.2.0)
 
@@ -484,7 +492,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Eleven seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's, CURSE-1's and CHEST-6's; the eleventh, **elite**, is WAVE-14's.
+- **DET-3** Twelve seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's, CURSE-1's and CHEST-6's; the eleventh, **elite**, is WAVE-14's; the twelfth, **treasure**, is TREA-1's.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -1014,7 +1022,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
-- The Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build), mid-run saves, leaderboards.
@@ -1677,6 +1684,9 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `kegs.playsPerPort`, `kegs.pays` | 1, 2 | `web/data/tavern.js` |
 | `kegs.swaps`, `kegs.swapSec` | [7, 10], [0.5, 0.4] (the port after leg 1, after leg 2) | `web/data/tavern.js` |
 | `wager.playsPerPort`, `wager.maxStake`, `wager.hullShare`, `wager.pays` | 1, 30, 0.5, 2 | `web/data/tavern.js` |
+| `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
+| `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
+| `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.35, 0.1, 90 | `web/data/treasure.js` |
 | `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |
 | `tavern.playsPerPort` | 3 | `web/data/tavern.js` |
 | `tavern.minStake` | 5 | `web/data/tavern.js` |

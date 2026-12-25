@@ -2,7 +2,7 @@
 // Pure, so Node tests MOVE-1, MOVE-2, MOVE-6, MOVE-7 and MOVE-10.
 //
 // Modes: title, play, paused (the pause menu), levelUp (the level-up picker),
-// chest (a chest reveal), port (the port: Shipwright, Tavern, Cast Off), shop
+// chest (a chest reveal), treasure (the Cursed Treasure's choice), port (the port: Shipwright, Tavern, Cast Off), shop
 // (the Shipwright), tavern (the tavern's menu), tide (High Tide), wheel (the
 // Wheel), bones, kegs and wager (the other games), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
@@ -44,6 +44,8 @@ export function flowEvent(f, ev) {
     case 'picked': if (m === 'levelUp') set(f, 'play'); break;
     case 'chest': if (m === 'play') set(f, 'chest'); break; // CHEST-4, MOVE-10: no ticks in a reveal
     case 'chestClosed': if (m === 'chest') set(f, 'play'); break; // CHEST-3
+    case 'treasure': if (m === 'play') set(f, 'treasure'); break; // TREA-3, MOVE-10
+    case 'treasureDone': if (m === 'treasure') set(f, 'play'); break;
     case 'port': if (m === 'play') set(f, 'port'); break; // PORT-1, MOVE-10: no ticks in port
     case 'shop': if (m === 'port') set(f, 'shop'); break; // the Shipwright
     case 'shopBack': if (m === 'shop') set(f, 'port'); break;

@@ -122,7 +122,7 @@ canvas[hidden] { display: none !important; }
 @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 /* A wooden-framed parchment card, shared by the picker, the chest and the Shipwright. */
-#levelup .card, #wheelpick .card, #chest .prize, #shop .offer {
+#levelup .card, #wheelpick .card, #chest .prize, #treasure .prize, #shop .offer {
   --tag: var(--green-d);
   color: var(--ink); background: linear-gradient(var(--sail) 0 60%, var(--sand));
   border: 3px solid var(--wood-d); border-radius: 4px;
@@ -132,7 +132,7 @@ canvas[hidden] { display: none !important; }
 [data-kind="crew"] { --tag: var(--blue); }
 [data-kind="evolution"] { --tag: var(--violet); }
 [data-kind="supplies"] { --tag: var(--green-d); }
-#levelup .card i, #wheelpick .card i, #chest .prize i, #shop .offer i {
+#levelup .card i, #wheelpick .card i, #chest .prize i, #treasure .prize i, #shop .offer i {
   font-style: normal; font-weight: 800; color: var(--sail); background: var(--tag);
   padding: 0 7px; border: 2px solid var(--ink); border-radius: 2px; text-shadow: 0 1px 0 var(--ink);
 }
@@ -145,7 +145,13 @@ canvas[hidden] { display: none !important; }
 }
 .tier[hidden] { display: none; }
 .tier::before { content: ''; width: 10px; height: 10px; background: var(--tier, var(--wood-l)); clip-path: circle(50%); }
-#chest .prize, #shop .offer { position: relative; }
+#chest .prize, #treasure .prize, #shop .offer { position: relative; }
+#treasure .prize { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; width: 236px; min-height: 150px; padding: 10px; text-align: center; }
+#treasure .prize i { font-style: normal; }
+#treasure .prize .what { font-size: 14px; line-height: 1.3; }
+#treasure { gap: 8px; }
+#treasure .deal { flex-wrap: nowrap; }
+#treasurecurse { background: linear-gradient(#d9f0c4 0 60%, #b6d69a); }
 [data-tier="1"] { --tier: var(--blue); --tier-ink: var(--blue-d); }
 [data-tier="1"] .tier::before { clip-path: none; }
 [data-tier="2"] { --tier: var(--violet); --tier-ink: var(--violet-d); }
@@ -154,9 +160,9 @@ canvas[hidden] { display: none !important; }
 [data-tier="3"] .tier::before { width: 13px; height: 13px; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 70% 60%, 82% 96%, 50% 74%, 18% 96%, 30% 60%, 0 38%, 37% 36%); }
 [data-tier="cursed"] { --tier: var(--green-d); --tier-ink: var(--green-d); }
 [data-tier="cursed"] .tier::before { width: 12px; height: 12px; clip-path: polygon(0 0, 100% 0, 100% 60%, 75% 60%, 75% 100%, 60% 100%, 60% 75%, 40% 75%, 40% 100%, 25% 100%, 25% 60%, 0 60%); }
-#levelup .card[data-tier="1"], #wheelpick .card[data-tier="1"], #shop .offer[data-tier="1"], #chest .prize[data-tier="1"],
-#levelup .card[data-tier="2"], #wheelpick .card[data-tier="2"], #shop .offer[data-tier="2"], #chest .prize[data-tier="2"],
-#levelup .card[data-tier="3"], #wheelpick .card[data-tier="3"], #shop .offer[data-tier="3"], #chest .prize[data-tier="3"],
+#levelup .card[data-tier="1"], #wheelpick .card[data-tier="1"], #shop .offer[data-tier="1"], #chest .prize[data-tier="1"], #treasure .prize[data-tier="1"],
+#levelup .card[data-tier="2"], #wheelpick .card[data-tier="2"], #shop .offer[data-tier="2"], #chest .prize[data-tier="2"], #treasure .prize[data-tier="2"],
+#levelup .card[data-tier="3"], #wheelpick .card[data-tier="3"], #shop .offer[data-tier="3"], #chest .prize[data-tier="3"], #treasure .prize[data-tier="3"],
 #levelup .card[data-tier="cursed"] { border-color: var(--tier); }
 #levelup:not(.banishing) .card[data-tier="cursed"] { background: linear-gradient(#d9f0c4 0 60%, #b6d69a); }
 [data-kind="cursed"] { --tag: var(--green-d); }

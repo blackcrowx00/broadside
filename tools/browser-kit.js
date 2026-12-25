@@ -19,7 +19,7 @@ export const fastForward = (page, ticks) => page.evaluate(async n => {
   const { botInput } = await import('./engine/bot.js');
   const s = window.__game.sim;
   // botInput also picks a card whenever the level-up picker is open, and closes a chest reveal, so the run goes on.
-  for (let i = 0; i < n && (s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest'); i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
+  for (let i = 0; i < n && (s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'treasure'); i++) { step(s, botInput(s)); if (s.ev.n > 1500) s.ev.n = 0; }
   return s.legTick;
 }, ticks);
 

@@ -9,6 +9,7 @@
 // and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
 import { MOVE, bossIndex, offerInfo, wrapAngle } from './sim.js';
+import { treasureAfloat } from './treasure.js';
 import { bossRushing } from './fort.js';
 import { hullBase } from './hulls.js';
 import { whirlOpen } from './whirl.js';
@@ -34,7 +35,7 @@ export function botPick(s) {
 }
 
 // Bot tuning (how it sails, not game data).
-const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, songNearPx: 45, tornadoOffPx: 40, wavePush: 4, waveOffPx: 10 };
+const BOT = { buoyPull: 3, fortRangePx: 75, fortOffPx: 40, seeSec: 0.3, shotLook: 4, repairBelow: 0.6, cratePull: 1.5, treasureHull: 0.6, weedSeePx: 20, weedPush: 0.4, rockSeePx: 8, bombPush: 1.5, whirlHull: 0.5, whirlPull: 3, arenaRangePx: 62, songNearPx: 45, tornadoOffPx: 40, wavePush: 4, waveOffPx: 10 };
 
 // A seeded number in [0, 1) for the bot's own choices (never the game's streams).
 const botRand = (s, salt) => rand(makeRng(streamSeed((s.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0, 'bot')));
@@ -59,6 +60,7 @@ export function botInput(s) {
   const out = steer(s);
   if (s.mode === 'levelUp') Object.assign(out, botPick(s));
   else if (s.mode === 'chest') out.cmd = 'closeChest';
+  else if (s.mode === 'treasure') out.cmd = s.ship.hull > s.ship.maxHull * BOT.treasureHull ? 'treasureTake' : 'treasureLeave';
   return out;
 }
 
@@ -209,6 +211,7 @@ function steerFreely(s) {
     const dx = c.x[ci] - p.x, dy = c.y[ci] - p.y, d = Math.sqrt(cd) || 1;
     fx += (dx / d) * BOT.cratePull; fy += (dy / d) * BOT.cratePull;
   }
+  if (treasureAfloat(s) && p.hull > p.maxHull * BOT.treasureHull) { const dx = s.treasure.x - p.x, dy = s.treasure.y - p.y, d = Math.hypot(dx, dy) || 1; fx += dx / d * BOT.cratePull; fy += dy / d * BOT.cratePull; } // TREA-3
   let best = -1, bd = 160 * 160, pool = null;
   for (const pl of [s.chests, s.packs, s.gems, s.coins]) {
     for (let i = 0; i < pl.n; i++) {

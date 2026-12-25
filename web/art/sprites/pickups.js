@@ -274,6 +274,66 @@ export const healthPack = { w: 12, h: 12, anchor: [6,6], fps: 4, frames: [
   ],
 ] };
 
+// The Cursed Treasure (TREA-5): the same chest in violet.
+export const cursedChest = { w: 16, h: 12, anchor: [8,9], fps: 4, frames: [
+  [
+    '..OOOOOOOOOOOO..',
+    '.OllllllllllllO.',
+    'OlPPllPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPpuupPPpppO',
+    'OpppPPplPpPPpppO',
+    'OlPPllPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPppppPPpppO',
+    '.LApPPppppPPpAL.',
+    '..LLAAALLAAALL..',
+    '................',
+  ],
+  [
+    '..O.OOOOOOOOOO..',
+    '.OlEllllllllllO.',
+    'OlPEulPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPpuupPPpppO',
+    'OpppPPplPpPPpppO',
+    'OlPPllPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPppppPPpppO',
+    '.ALpPPppppPPpLA.',
+    '..AALLLAALLLAA..',
+    '................',
+  ],
+  [
+    '..OOOOO.OOOOOO..',
+    '.OlllllEllllllO.',
+    'OlPPllPEuPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPpuupPPpppO',
+    'OpppPPplPpPPpppO',
+    'OlPPllPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPppppPPpppO',
+    '.LApPPppppPPpAL.',
+    '..LLAAALLAAALL..',
+    '................',
+  ],
+  [
+    '..OOOOOOOOO.OO..',
+    '.OlllllllllEllO.',
+    'OlPPllPPPPlEuPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPpuupPPpppO',
+    'OpppPPplPpPPpppO',
+    'OlPPllPPPPllPPpO',
+    'OlPPllPPPPllPPpO',
+    'OpppPPppppPPpppO',
+    '.ALpPPppppPPpLA.',
+    '..AALLLAALLLAA..',
+    '................',
+  ],
+] };
+
 // Treasure chest (pass 3), 16 x 12: afloat and bobbing, a glint runs over the lid. The Sea Serpent drops it.
 export const chest = { w: 16, h: 12, anchor: [8,9], fps: 4, frames: [
   [

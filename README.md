@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.2.1: Cursed Treasure (2026-12-25)
+
+- **Cursed Treasure:** once on each leg from leg 2 on, a glowing violet chest comes up. Touch it and you see a gift, always a Gold upgrade, next to its price. Take both, or leave both.
+- **The price:** it bites a third of your full hull but never sinks you, or an elite hunts you for a minute and a half.
+
 ### 1.2.0: three more tavern games (2026-12-25)
 
 - **Bones:** you and two regulars hide three dice each and bid on how many of a number are on the table. Raise the bid, or call "Bones!" if you don't believe it. The screen shows the chances. The last one with dice wins the pot.

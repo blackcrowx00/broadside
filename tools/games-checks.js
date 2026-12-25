@@ -1,4 +1,4 @@
-// The browser checks for Bones, Three Kegs and the Bounty Wager (BONE, KEG and WAGE
+// The browser checks for Bones, Three Kegs and the Bounty Wager (DICE, KEG and WAGE
 // rules). `npm run check:browser` runs them with the rest; on their own:
 //   node tools/games-checks.js [--shots <folder>]
 import { chromium } from 'playwright';
@@ -71,6 +71,15 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     ok(await legend('bounty is here'), `WAGE-4 the elite's coming is announced${at}: ${await page.textContent('#legendtext')}`); if (shotsDir) await page.screenshot({ path: join(shotsDir, `games-wager-sea-${size.width}.png`) });
     await g(() => { const s = window.__game.sim, i = [...s.foes.uid].indexOf(s.wager.uid); s.ship.hull = s.ship.maxHull; s.foes.hp[i] = 0; });
     ok(await legend('Bet won'), `WAGE-4 and so is the win${at}`);
+    // The Cursed Treasure (TREA-3 to TREA-5): announced, then the choice by taps, both curses.
+    await page.goto(`${base}?seed=9&god=1&leg=2`); await page.waitForSelector('#title:not([hidden])'); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await g(() => { const s = window.__game.sim; s.treasure.at = s.legTick + 5; }); ok(await legend('glows'), `TREA-5 the treasure is announced${at}`);
+    for (const curse of ['hull', 'hunter']) {
+      await page.evaluate(c => { const s = window.__game.sim; Object.assign(s.treasure, { state: 'afloat', at: s.legTick, curse: c }); s.ship.x = s.treasure.x; s.ship.y = s.treasure.y; }, curse);
+      await page.waitForSelector('#treasure:not([hidden])'); await sleep(LOCK); await look('treasure', `the Cursed Treasure ${curse}`);
+      await page.tap(curse === 'hull' ? '#treasureleave' : '#treasuretake'); await page.waitForFunction(() => window.__game.flow.mode === 'play', null, { timeout: 5000 });
+    }
+    ok(await g(() => window.__game.sim.treasure.state === 'taken' && !!window.__game.sim.hunter) && await legend('hunted'), `TREA-4 taking it calls the hunter, and a banner says so${at}`);
     ok(!errors.length, `no errors on the games' screens${at} ${errors.join(' ')}`);
     await context.close();
   }

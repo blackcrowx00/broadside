@@ -28,6 +28,7 @@ import { wagerElite, wagerHull, wagerSunk, wagerEnd, mixWager } from './games.js
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
+import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } from './treasure.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -129,7 +130,7 @@ export function weaponKind(data, id) {
 }
 
 // The run is still being played: at sea, in the level-up picker, in a chest reveal or in port.
-export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'port';
+export const running = s => s.mode === 'sea' || s.mode === 'levelUp' || s.mode === 'chest' || s.mode === 'treasure' || s.mode === 'port';
 
 // Everything afloat, in pools sized once. A whirlpool's arena gets a second set (WHIRL-9).
 export const SEA_POOLS = ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs', 'chests', 'crates', 'kegs', 'bombs', 'shells', 'parrots', 'harpoons', 'boarders', 'flares'];
@@ -252,7 +253,7 @@ export function createRun(data, opts = {}) {
   refreshTerrain(s);
   planWhirl(s);
   s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
-  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s);
+  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -434,7 +435,7 @@ function closePicker(s) {
 }
 
 // After the last reveal or picker: back to sea, or into port if the leg has ended (STORM-6, PORT-1).
-function backToSea(s) {
+export function backToSea(s) {
   if (s.toPort) enterPort(s);
   else s.mode = 'sea';
 }
@@ -516,10 +517,10 @@ export function applyUpgrade(s, item) {
 
 // WAVE-1: a random point (sea stream) on the edge of the reference view
 // grown by spawn.ringMarginPx, around the ship (DET-6).
-export function ringPoint(s) {
+export function ringPoint(s, rng = s.rng.sea) {
   const d = s.data;
   const hw = d.view.refW / 2 + d.spawn.ringMarginPx, hh = d.view.refH / 2 + d.spawn.ringMarginPx;
-  let t = rand(s.rng.sea) * 4 * (hw + hh);
+  let t = rand(rng) * 4 * (hw + hh);
   let x, y;
   if (t < 2 * hw) { x = -hw + t; y = -hh; }
   else if ((t -= 2 * hw) < 2 * hh) { x = hw; y = -hh + t; }
@@ -1513,7 +1514,7 @@ function removeSunk(s) {
     if (f.mv[i] === MOVE.thief && f.aux[i] > 0) dropGem(s, x, y, f.aux[i]); // FOE-19: what it stole, back in one gem
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
-    if (def.elite) dropChest(s, x, y); // FOE-5
+    if (def.elite && !isHunter(s, f.uid[i])) dropChest(s, x, y); // FOE-5, TREA-4
     // CREW-5: a sink that drops its loot repairs; a hull already at 0 this tick stays sunk (RUN-6).
     if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
     s.ship.sunk++;
@@ -1752,6 +1753,7 @@ function castOff(s) {
   s.mode = 'sea';
   planWhirl(s);
   planWild(s);
+  planTreasure(s);
 }
 
 function portCommand(s, cmd, arg) {
@@ -1861,6 +1863,7 @@ export function command(s, cmd, arg) {
   }
   if (TAVERN_COMMANDS.includes(cmd)) return s.mode === 'port' ? tavernCommand(s, cmd, arg) : { error: 'not in port' };
   if (['castOff', 'buy', 'lock', 'shopReroll', 'repair'].includes(cmd)) return portCommand(s, cmd, arg);
+  if (cmd === 'treasureTake' || cmd === 'treasureLeave') return treasureCommand(s, cmd);
   if (!['pick', 'reroll', 'skip', 'banish'].includes(cmd)) return { error: 'unknown command' };
   if (s.mode !== 'levelUp' || !s.picker) return { error: 'no picker open' };
   const cards = s.picker.cards, lu = s.data.levelUp;
@@ -1948,6 +1951,7 @@ export function step(s, input) {
   if (s.reveals.length) s.mode = 'chest';
   else if (s.pendingLevels > 0) openPicker(s);
   else if (s.toPort) enterPort(s);
+  else if (sea) updateTreasure(s); // TREA-1 to TREA-4
 }
 
 // A short fingerprint of the whole run state, for "same seed, same run" tests.
@@ -1982,7 +1986,7 @@ export function fingerprint(s) {
   mixWhirl(s, mix); mixWager(s, mix);
   if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
-  mixWild(s, mix);
+  mixWild(s, mix); mixTreasure(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (captains to choose, and keepsakes, 1.3.0)
+
+- **The captains' names are stand-ins until the owner gives them family names.** Reason: only the owner knows who should be who. The names are in one place, `web/data/captains.js`.
+- **Captains open by deeds, not doubloons.** Reason: doubloons already buy ships, upgrades, fittings and hauls.
+- **One keepsake at a time, at level 1.** Reason: it should flavour a start, not make it.
+
 ## 2026-12-25 (Cursed Treasure, 1.2.1)
 
 - **The gift and its price are both shown before the choice.** Reason: like the cursed items, it must be the player's own choice and never a trap.

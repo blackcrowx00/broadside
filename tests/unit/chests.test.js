@@ -42,8 +42,8 @@ test('FOE-5 (chest part) a sunk elite also drops a chest where it sank; other fo
   sink(s, 'raider', 200, 0);
   assert.equal(s.chests.n, 0, 'a raider drops no chest');
   const gems = s.gems.n;
-  sink(s, DATA.waves.leg1.elite, 200, 40);
-  assert.ok(DATA.foes[DATA.waves.leg1.elite].elite);
+  sink(s, 'seaSerpent', 200, 40);
+  assert.ok(DATA.waves.leg1.elites.includes('seaSerpent') && DATA.foes.seaSerpent.elite);
   assert.equal(s.chests.n, 1, 'the elite drops a chest');
   assert.equal(s.gems.n, gems + 1, 'and its gem');
   assert.ok(Math.hypot(s.chests.x[0] - 200, s.chests.y[0] - 40) < 1, 'where it sank');

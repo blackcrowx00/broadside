@@ -338,3 +338,14 @@ test('HEAL-1 a health pack is picked up like a gem and repairs healthPack.hull, 
   ticks(t, 60 * HZ);
   assert.equal(t.packs.n, 1, 'still there a minute later');
 });
+
+test('FOE-25 the giant elites keep their small cousins\' tricks: a charge, a shut shell, eight Little Jellies; each drops a chest', () => {
+  for (const [big, small] of [['greatWhite', 'whale'], ['oldSnapper', 'turtle'], ['queenJelly', 'moonJelly']]) {
+    assert.equal(F[big].move, F[small].move); assert.ok(F[big].elite && F[big].hp > 200);
+    const s = run(); noGuns(s); spawnFoe(s, big, 200, 0); s.foes.hp[0] = 0; step(s, { mx: 0, my: 0 });
+    assert.equal(s.chests.n, 1, big); assert.equal(s.foes.n, big === 'queenJelly' ? F.queenJelly.splitCount : 0, big);
+  }
+  const s = run(d => { d.xp.first = 1e9; }, { god: true }); noGuns(s); spawnFoe(s, 'greatWhite', 300, 0); let top = 0, x = s.foes.x[0]; // near enough to charge after chargeEverySec
+  for (let k = 0; k < 8 * HZ; k++) { step(s, { mx: 0, my: 0 }); top = Math.max(top, Math.abs(s.foes.x[0] - x)); x = s.foes.x[0]; }
+  assert.ok(near(top, F.greatWhite.speedPxPerSec * F.greatWhite.chargeSpeedMult * DT, 0.05), `fastest step ${top}`);
+});

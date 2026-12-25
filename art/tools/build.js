@@ -165,11 +165,35 @@ function edged(ship) {
     (sea(r[x - 1]) || sea(r[x + 1]) || sea(g[y - 1]?.[x]) || sea(g[y + 1]?.[x])) ? '9' : c))));
   return ship;
 }
+// FOE-25: a giant of a small sprite, its edges rounded as it doubles (the "Scale2x" rule), so its pixels stay the size of all the others.
+function double(rows) {
+  const at = (x, y) => (rows[y] && rows[y][x]) || '.', out = [];
+  for (let y = 0; y < rows.length; y++) {
+    let a = '', b = '';
+    for (let x = 0; x < rows[0].length; x++) {
+      const p = at(x, y), u = at(x, y - 1), d = at(x, y + 1), l = at(x - 1, y), r = at(x + 1, y), ok = u !== d && l !== r;
+      a += (ok && l === u ? l : p) + (ok && u === r ? r : p); b += (ok && l === d ? l : p) + (ok && d === r ? r : p);
+    }
+    out.push(a, b);
+  }
+  return out;
+}
+const CROWN = ['.O...O...O.', 'OYO.OYO.OYO', 'OYYOYFYOYYO', 'OYYYYYYYYYO', 'OyyRyyyRyyO', 'OOOOOOOOOOO'];
+function crowned(rows) { // on the top middle of the bell
+  const g = rows.map(r => [...r]), top = rows.findIndex(r => /[^.]/.test(r)), mid = Math.round((rows[top + 3].search(/[^.]/) + rows[top + 3].length - 1 - [...rows[top + 3]].reverse().findIndex(c => c !== '.')) / 2);
+  CROWN.forEach((r, y) => [...r].forEach((c, x) => { const Y = top - 2 + y, X = mid - 5 + x; if (c !== '.' && g[Y] && g[Y][X] !== undefined) g[Y][X] = c; }));
+  return g.map(r => r.join(''));
+}
+
 writeFile('enemies.js', 'Enemies. They face right; draw them mirrored to face left.', [
   ['rowboat', { w: 24, h: 24, anchor: [12, 18], fps: 6, frames: E.rowboat() }, 'Rowboat raiders, 24 x 24: oars dig, pull, lift.'],
   ['fireShip', { w: 32, h: 32, anchor: [16, 24], fps: 8, frames: E.fireship() }, 'Fire ship, 32 x 32: the flames flicker.'],
   ['ghostShip', { w: 32, h: 32, anchor: [16, 27], fps: 5, frames: E.ghostship() }, 'Ghost ship, 32 x 32: it glows and fades.'],
   ['serpent', { w: 32, h: 32, anchor: [16, 23], fps: 6, frames: E.serpent() }, 'Sea serpent, 32 x 32: the coils roll toward the head.'],
+  ['greatWhite', { w: 32, h: 32, anchor: [16, 24], fps: 5, frames: E.shark().map(double) }, 'Great White (elite), 32 x 32: the shark, twice the size (FOE-25).'],
+  ['oldSnapper', { w: 52, h: 36, anchor: [24, 28], fps: 4, frames: C.snapper(false).map(double) }, 'Old Snapper (elite), 52 x 36: a giant Snapper Turtle (FOE-25).'],
+  ['oldSnapperShut', { w: 52, h: 36, anchor: [24, 28], fps: 3, frames: C.snapper(true).map(double) }, 'Old Snapper with its shell shut, same size and anchor.'],
+  ['queenJelly', { w: 36, h: 40, anchor: [18, 26], fps: 4, frames: C.jelly(true).map(f => crowned(double(f))) }, 'Queen Jelly (elite), 36 x 40: a giant Moon Jelly with a gold crown (FOE-25).'],
   ['shark', { w: 16, h: 16, anchor: [8, 12], fps: 5, frames: E.shark() }, 'Shark fin, 16 x 16: small and quick.'],
   ['pirateSloop', edged(buildShip(CLASSES.sloop, { dirs: 8, look: PIRATE_LOOK, pattern: 'emblem', parts: false })), 'Enemy pirate sloop, 36 x 36: black sails, a tarred hull, red trim and a skull mark. 8 directions (E, SE, ... clockwise) x 3 frames; not mirrored.'],
   ['bountyShip', edged(buildShip(CLASSES.brigantine, { dirs: 8, look: BOUNTY_LOOK, pattern: 'emblem', parts: false })), 'The Bounty Captain\'s ship, 44 x 44 (BNTY-2): a brigantine with blood-red sails, a skull mark and gold trim. 8 directions x 3 frames; not mirrored.'],

@@ -40,6 +40,10 @@ export const foes = {
   turtle:     { name: 'Snapper Turtle', hp: 36, speedPxPerSec: 30, touchDamage: 10, radiusPx: 9, coverRadiusPx: 11, gem: 'medium', coinChance: 0.30, coinValue: 2, firstLeg: 2, move: 'shell', openSec: 3, shutSec: 2, shutDamageMult: 0.5, sprite: 'snapper', shutSprite: 'snapperShut' },
   crabNest:   { name: 'Crab Nest', hp: 90, speedPxPerSec: 0, touchDamage: 0, radiusPx: 12, coverRadiusPx: 14, gem: 'large', coinChance: 1, coinValue: 8, firstLeg: 2, move: 'nest', everySec: 60, nearPx: 210, farPx: 450, broods: 'crab', broodSec: 4, broodRangePx: 260, sprite: 'crabNest' },
   seaSerpent: { name: 'Sea Serpent', hp: 300, speedPxPerSec: 45, touchDamage: 12, radiusPx: 14, coverRadiusPx: 16, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1, move: 'chase', elite: true, sprite: 'serpent' },
+  // FOE-25: the other elites, each a giant of a foe the player knows, with that foe's trick.
+  greatWhite: { name: 'Great White', hp: 260, speedPxPerSec: 40, touchDamage: 14, radiusPx: 12, coverRadiusPx: 14, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 1, move: 'charge', chargeEverySec: 5, chargeRangePx: 160, chargeSpeedMult: 3, chargeSec: 1, elite: true, sprite: 'greatWhite' },
+  oldSnapper: { name: 'Old Snapper', hp: 280, speedPxPerSec: 36, touchDamage: 14, radiusPx: 17, coverRadiusPx: 20, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 2, move: 'shell', openSec: 4, shutSec: 2, shutDamageMult: 0.5, elite: true, sprite: 'oldSnapper', shutSprite: 'oldSnapperShut' },
+  queenJelly: { name: 'Queen Jelly', hp: 300, speedPxPerSec: 34, touchDamage: 12, radiusPx: 14, coverRadiusPx: 17, gem: 'large', coinChance: 1, coinValue: 10, firstLeg: 2, move: 'chase', splitsInto: 'littleJelly', splitCount: 8, splitPx: 18, elite: true, sprite: 'queenJelly' },
 };
 
 export const healthPack = {

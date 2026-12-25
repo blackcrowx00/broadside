@@ -126,7 +126,7 @@ test('data: web/data matches the RULES.md "Starting values" for every simple key
   assert.ok(checked >= 60, `checked ${checked} keys`);
   // The foe table (section 4), every number in it.
   const foes = tableUnder('| Foe | HP |');
-  const names = { 'Rowboat Raider': 'raider', Shark: 'shark', 'Fire Ship': 'fireShip', 'Sea Horse': 'seaHorse', Crab: 'crab', Tuna: 'tuna', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', 'Ghost Ship': 'ghostShip', 'Thieving Gull': 'gull', 'Moon Jelly': 'moonJelly', 'Little Jelly': 'littleJelly', 'War Drummer': 'drummer', 'Bomb Barge': 'barge', 'Snapper Turtle': 'turtle', 'Crab Nest': 'crabNest', Whale: 'whale', 'Sea Serpent': 'seaSerpent' };
+  const names = { 'Great White': 'greatWhite', 'Old Snapper': 'oldSnapper', 'Queen Jelly': 'queenJelly', 'Rowboat Raider': 'raider', Shark: 'shark', 'Fire Ship': 'fireShip', 'Sea Horse': 'seaHorse', Crab: 'crab', Tuna: 'tuna', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', 'Ghost Ship': 'ghostShip', 'Thieving Gull': 'gull', 'Moon Jelly': 'moonJelly', 'Little Jelly': 'littleJelly', 'War Drummer': 'drummer', 'Bomb Barge': 'barge', 'Snapper Turtle': 'turtle', 'Crab Nest': 'crabNest', Whale: 'whale', 'Sea Serpent': 'seaSerpent' };
   const seen = [];
   for (const [name, hp, speed, touch, r, cover, gem, coin, first] of foes) {
     const plain = name.replace(/ \(.*/, ''), num = x => Number(/^\d+/.exec(x)[0]);
@@ -238,7 +238,7 @@ test('WAVE-9 data check: no leg\'s own table, elite, swarm or tuna brings a foe 
   for (let leg = 1; leg <= DATA.run.legs; leg++) {
     const W = DATA.waves[`leg${leg}`];
     for (const m of W.mixPerMin) for (const k of Object.keys(m)) assert.ok(DATA.foes[k].firstLeg <= leg, `${k} on leg ${leg}`);
-    assert.ok(DATA.foes[W.elite].firstLeg <= leg, `leg ${leg}'s elite`);
+    for (const id of W.elites) assert.ok(DATA.foes[id].firstLeg <= leg, `leg ${leg}'s elite ${id}`);
     if (W.swarm) assert.ok(DATA.foes[W.swarm.foe].firstLeg <= leg, `leg ${leg}'s swarm`);
   }
   assert.equal(DATA.foes.tuna.firstLeg, 1);
@@ -250,7 +250,7 @@ test('WAVE-10 data check: every leg has a complete table (a rate and weights add
     assert.equal(W.ratePerMin.length, minutes);
     assert.equal(W.mixPerMin.length, minutes);
     for (const m of W.mixPerMin) assert.equal(Object.values(m).reduce((a, b) => a + b, 0), 100, `leg ${leg}`);
-    assert.ok(DATA.foes[W.elite].elite);
+    assert.ok(W.elites.length > 1 && W.elites.every(id => DATA.foes[id].elite)); // WAVE-14
   }
   const md = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8');
   const ids = { Raider: 'raider', Shark: 'shark', 'Sea Horse': 'seaHorse', Crab: 'crab', 'Fire Ship': 'fireShip', Squid: 'squid', Mermaid: 'mermaid', 'Pirate Sloop': 'sloop', Whale: 'whale', 'Moon Jelly': 'moonJelly', 'Ghost Ship': 'ghostShip', 'War Drummer': 'drummer', 'Bomb Barge': 'barge', 'Snapper Turtle': 'turtle' };

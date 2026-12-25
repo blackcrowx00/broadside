@@ -233,7 +233,7 @@ export function createRun(data, opts = {}) {
     // Chests opened and waiting to be shown, the one on screen first (CHEST-3, CHEST-4),
     // and the recipes the ship has held both halves of (EVO-7).
     reveals: [], chestsOpened: 0, known: [],
-    budget: 0, nextElite: 0, pendingElites: 0,
+    budget: 0, nextElite: 0, pendingElites: 0, elitesMet: [],
     flareCount: 0, // Signal Flares fired this run (GUN-17: the spiral goes on)
     crateCount: 0, // flotsam crates that have appeared this run (HEAL-2)
     coverage: 0, cols, rows,
@@ -608,6 +608,13 @@ function nestIsland(s, def, ti) {
   return best;
 }
 
+// WAVE-14: which elite comes: one of the leg's not met yet this run, each as likely; once all are met, any.
+function nextEliteOf(s, table) {
+  const fresh = table.elites.filter(id => !s.elitesMet.includes(id)), from = fresh.length ? fresh : table.elites;
+  const id = from[Math.floor(rand(s.rng.elite) * from.length)];
+  if (fresh.length) s.elitesMet.push(id);
+  return id;
+}
 function spawnOnRing(s, type) {
   const [x, y] = ringPoint(s);
   return spawnFoe(s, type, x, y);
@@ -644,7 +651,7 @@ function spawner(s) {
   const at = table.elitesAtSec || [];
   while (s.phase === 'waves' && s.nextElite < at.length && s.legTick >= Math.round(at[s.nextElite] * hz)) { s.pendingElites++; s.nextElite++; }
   if (s.phase === 'waves' && s.pendingElites > 0 && !inLull(s)) {
-    for (; s.pendingElites > 0; s.pendingElites--) spawnOnRing(s, table.elite);
+    for (; s.pendingElites > 0; s.pendingElites--) spawnOnRing(s, nextEliteOf(s, table));
   }
   // WAVE-13: the leg's swarm, at each of its times, lull or not; never in the boss phase.
   const w = table.swarm;
@@ -1964,7 +1971,7 @@ export function fingerprint(s) {
   for (const w of s.weapons) { mix(w.from ? -1 : w.level); mix(w.fine || 0); }
   for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) { mix(c.level); mix(c.fine || 0); }
-  mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
+  mix(s.rng.elite.s); mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
   mixWhirl(s, mix);

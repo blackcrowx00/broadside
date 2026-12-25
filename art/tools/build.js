@@ -245,6 +245,7 @@ writeFile('pickups.js', 'Pickups.', [
   ['doubloon', { w: 12, h: 12, anchor: [6, 6], fps: 8, frames: I.doubloon() }, 'Doubloon: it spins.'],
   ['cannonball', { w: 8, h: 8, anchor: [4, 4], fps: 1, frames: I.cannonball() }, 'Cannonball.'],
   ['healthPack', { w: 12, h: 12, anchor: [6, 6], fps: 4, frames: I.healthPack() }, 'Health pack: a heart in a bubble (the tuna drops it).'],
+  ['cursedChest', { w: 16, h: 12, anchor: [8, 9], fps: 4, frames: A3.chest().map(f => f.map(r => r.replace(/[ydYwWh]/g, c => ({ y: 'P', d: 'p', Y: 'l', w: 'p', W: 'P', h: 'l' })[c]))) }, 'The Cursed Treasure (TREA-5): the same chest in violet.'],
   ['chest', { w: 16, h: 12, anchor: [8, 9], fps: 4, frames: A3.chest() }, 'Treasure chest (pass 3), 16 x 12: afloat and bobbing, a glint runs over the lid. The Sea Serpent drops it.'],
   ['crate', { w: 16, h: 14, anchor: [8, 9], fps: 3, frames: FL.crate() }, 'Flotsam crate (HEAL-2 to HEAL-7), 16 x 14: a pale crate of ship\'s stores with a cross brace and a strand of weed; it bobs (rest, up, rest, low) in moving foam.'],
 ]);

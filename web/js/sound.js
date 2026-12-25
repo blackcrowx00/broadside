@@ -9,11 +9,11 @@ const NAMES = Object.fromEntries(Object.entries(EV).map(([name, n]) => [n, name]
 export function tuneFor(mode, before, sim, cave) {
   if (mode === 'rotate') mode = before || 'title';
   if (mode === 'over' || mode === 'caveOver' || mode === 'quitting') return ''; // SND-8: the last notes are the win or the loss
-  if (['play', 'paused', 'levelUp', 'chest'].includes(mode)) return sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
+  if (['play', 'paused', 'levelUp', 'chest', 'treasure'].includes(mode)) return sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
   if (['cave', 'caveAsk', 'caveDeal', 'cavePaused'].includes(mode)) return cave && cave.foes.some(f => f.awake && cave.data.cave.foes[f.kind].boss) ? 'boss' : 'cave';
   return 'harbour';
 }
-export const isQuiet = mode => ['paused', 'cavePaused', 'levelUp', 'chest', 'caveAsk', 'caveDeal', 'rotate'].includes(mode); // SND-6
+export const isQuiet = mode => ['paused', 'cavePaused', 'levelUp', 'chest', 'treasure', 'caveAsk', 'caveDeal', 'rotate'].includes(mode); // SND-6
 
 // SND-5: may this sound start now? `last` holds when each one last did, `playing` how many are going.
 export function mayPlay(sound, last, playing, name, now) {

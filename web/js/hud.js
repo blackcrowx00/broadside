@@ -58,6 +58,12 @@ export function wildNotice(s) {
   return null;
 }
 
+// TREA-5: the banner for the Cursed Treasure, and for the end of its hunt, or null.
+export function treasureNotice(s) {
+  if (s.treasure && s.treasure.state === 'afloat') return { key: `treasure${s.leg}`, title: 'Something glows on the water', text: 'A cursed treasure. Follow the arrow to see what it holds and what it costs.' };
+  return s.hunter ? { key: `hunter${s.leg}`, title: 'You are hunted!', text: `Sink it, or keep away for ${s.data.treasure.huntSec} seconds.` } : null;
+}
+
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):
 // w × h is the drawn screen, (cx, cy) the screen centre (default its middle),
 // (bx, by) the buoy on screen, safe = [left, right, top, bottom] safe-area insets,

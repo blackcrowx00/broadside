@@ -40,6 +40,7 @@ export function runStall(data, { seed = 1000, untouched = false } = {}) {
     const input = flee(s);
     if (s.mode === 'levelUp') input.cmd = 'skip'; // no other upgrades
     else if (s.mode === 'chest') input.cmd = 'closeChest';
+    else if (s.mode === 'treasure') input.cmd = 'treasureLeave';
     step(s, input);
     if (untouched) s.stats.hitMult = 0; // a level-up works the stats out again
     s.ev.n = 0;

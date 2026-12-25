@@ -46,7 +46,7 @@ import { createClock, advance } from './loop.js';
 import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice, treasureNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
@@ -206,6 +206,27 @@ $('banish').addEventListener('click', () => {
   banishing = !banishing && sim.banishes > 0;
   renderPicker();
 });
+
+// --- The Cursed Treasure (TREA rules): the gift and its price side by side ---
+function renderTreasure() {
+  const t = sim.treasure, d = DATA.treasure, g = $('treasuregift'), c = $('treasurecurse'), words = cardText(DATA, t.item), hunt = t.curse === 'hunter';
+  g.querySelector('b').textContent = words.title; g.querySelector('i').textContent = words.tag; g.querySelector('.what').textContent = words.body;
+  setIcon(g.querySelector('canvas'), iconFor(t.item)); g.dataset.kind = kindOf(t.item); setTier(g, t.item, tierText(DATA, t.item));
+  c.querySelector('b').textContent = hunt ? 'You are hunted' : 'It bites'; setIcon(c.querySelector('canvas'), hunt ? 'wanted' : 'storm');
+  c.querySelector('.what').textContent = hunt ? `A big foe comes for you at once and stays ${d.huntSec} seconds. It carries no chest.` : `You lose ${Math.round(100 * d.hullShare)}% of your full hull. It can’t sink you.`;
+}
+function treasureDone() { flowEvent(flow, 'treasureDone'); input.reset(); clock.acc = 0; }
+for (const [id, cmd] of [['treasuretake', 'treasureTake'], ['treasureleave', 'treasureLeave']]) $(id).addEventListener('click', () => { if (flow.mode !== 'treasure' || !lockAllows(lock, nowSec())) return; if (command(sim, cmd).ok) treasureDone(); });
+
+// The Cursed Treasure's banners (TREA-5).
+let treasureSaid = '';
+function treasureBanner() {
+  const n = sim.mode === 'over' || sim.mode === 'port' || sim.arena || sim.phase !== 'waves' ? null : treasureNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || key === treasureSaid) return;
+  treasureSaid = key; noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.remove('boss'); setIcon($('legendicon'), 'chestOpen');
+}
 
 // --- The Storm Front and Fort Barnacle banners (play goes on under them) ---
 // noticeLeft is the banner's play time left; it shows only during play, so a
@@ -474,7 +495,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
@@ -554,13 +575,14 @@ function frame(now) {
   if (flow.mode === 'quitting') { command(sim, 'quit'); endOfRun(); }
   else if (sim.mode === 'over' && flow.mode === 'play') endOfRun(); // RUN-5, RUN-6
   else if (sim.mode === 'chest' && flow.mode === 'play') { flowEvent(flow, 'chest'); input.reset(); renderChest(); }
+  else if (sim.mode === 'treasure' && flow.mode === 'play') { flowEvent(flow, 'treasure'); input.reset(); lockOpen(lock, nowSec()); renderTreasure(); }
   else if (sim.mode === 'levelUp' && flow.mode === 'play') { flowEvent(flow, 'levelUp'); input.reset(); renderPicker(); }
   else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); noticeLeft = 0; }
   // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
   bountyBanner();
-  wildBanner(); plankBanner(); wagerBanner();
+  wildBanner(); plankBanner(); wagerBanner(); treasureBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).
@@ -569,6 +591,7 @@ function frame(now) {
     if (flow.mode === 'chest' && (opts.auto || shown >= (sim.reveals[0].items ? DATA.chest.manyRevealSec : DATA.chest.revealSec) - 1e-9)) closeChest();
   }
   // The autopilot picks for itself and uses the port (the same seeded rules as `npm run simulate`).
+  if (opts.auto && flow.mode === 'treasure') { command(sim, 'treasureLeave'); treasureDone(); }
   if (opts.auto && flow.mode === 'levelUp' && sim.mode === 'levelUp') { const b = botPick(sim); command(sim, b.cmd, b.arg); afterPicker(); }
   if (opts.auto && flow.mode === 'port' && sim.mode === 'port') botInPort();
   tavernUI.frame(dt);

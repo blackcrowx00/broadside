@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
-const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450, KEY = 'broadside.save';
+const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450, KEY = 'broadside.save';
 const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SAVE = { version: 3, doubloons: 150, captainXp: 900, hulls: ['sloop'], hull: 'sloop', bossWins: 0, deeds: { sunk: 1200, legs: 3, whirls: 1, gold: 800, level: 19 }, bottle: { found: ['mortar', 'sailmaker', 'parrot'], paid: { sailmaker: 120 }, on: 'sailmaker' } };
@@ -46,6 +46,15 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     ok(await page.evaluate(() => { const g = window.__game.sim; return g.weapons.map(w => w.id).join() === 'deckCannons,parrot,mortar'; }), `CAPN-4 KEEP-4 the run has the captain's weapon and the keepsake${at}`);
     await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.toPort = true; }); await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK);
     await look('port', 'the port with a bottle'); await page.tap('#bottlebtn'); await sleep(LOCK); await look('bottle', 'the bottle');
+    // KEEP-1: a full ship, a union among its weapons: the title and Not now stay in place while the items scroll, also when the save fails.
+    const deck = await page.evaluate(() => { const g = window.__game.sim, d = g.data, was = [g.weapons, g.crew], guns = Object.keys(d.weapons).filter(id => d.weapons[id].kind && !['mortar', 'parrot'].includes(id)), crew = Object.keys(d.crew).filter(id => typeof d.crew[id] === 'object' && id !== 'sailmaker'); window.__was = was;
+      g.weapons = guns.slice(0, 6).map((id, k) => ({ id, level: 1, ...(k ? {} : { from: guns[0], also: guns[6] }) })); g.crew = crew.slice(0, 6).map(id => ({ id, level: 1 })); return g.weapons.length + g.crew.length; });
+    const open = async () => { await page.tap('#bottleback'); await sleep(LOCK); await page.tap('#bottlebtn'); await sleep(LOCK); };
+    const steady = () => page.evaluate(() => { const o = []; for (const q of ['#bottle h2', '#bottlemsg', '#bottleback']) { const e = document.querySelector(q); if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) o.push(`${q} ${Math.round(r.top)} to ${Math.round(r.bottom)}`); } const l = document.getElementById('bottleitems'); if (l.clientHeight < 60) o.push(`items only ${l.clientHeight} high`); return o; });
+    await open(); let off = await steady(); ok(deck === 12 && await page.locator('#bottleitems .keep').count() === 13 && !off.length, `KEEP-1 a full ship leaves the title and Not now in place${at} ${off.join('; ')}`); await look('bottle', 'the bottle of a full ship');
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; }); await page.tap('#bottleitems .keep'); await sleep(LOCK);
+    off = await steady(); ok(/Couldn't save/.test(await page.textContent('#bottlemsg')) && !off.length, `KEEP-1 so does a failed save${at} ${off.join('; ')}`); await look('bottle', 'the bottle after a failed save');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; const g = window.__game.sim; [g.weapons, g.crew] = window.__was; }); await open();
     await page.tap('#bottleitems .keep'); await sleep(200); s = await saved();
     ok(s.bottle.found.includes('deckCannons') && await page.evaluate(() => window.__game.flow.mode === 'port' && document.getElementById('bottlebtn').hidden), `KEEP-1 one thing stowed, saved at once, and the bottle is gone${at}`);
     ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);

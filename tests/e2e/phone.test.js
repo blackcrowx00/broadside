@@ -115,7 +115,7 @@ for (const phone of PHONES.slice(0, 2)) {
     await page.waitForSelector('#port:not([hidden])');
     await page.tap('#tavern');
     await page.waitForSelector('#tavernmenu:not([hidden])');
-    await page.tap('#tavgames button:last-child');
+    await page.tap('#tavgames .game:nth-child(2)'); // the Wheel
     await page.waitForSelector('#wheel:not([hidden])');
     const rows = await page.$$eval('#wheelodds li', lis => lis.map(li => {
       const [a, b] = [li.querySelector('.swatch'), li.querySelector('b')].map(e => e.getBoundingClientRect());

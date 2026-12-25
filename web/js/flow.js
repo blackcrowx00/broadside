@@ -64,6 +64,8 @@ export function flowEvent(f, ev) {
     case 'shipsBack': if (m === 'ships') set(f, f.shipsFrom); break;
     case 'fittings': if (m === 'ships') set(f, 'fittings'); break; // FIT-3: so never during a run
     case 'hauls': if (m === 'ships') set(f, 'hauls'); break; // HAUL-1
+    case 'storm': if (m === 'title') set(f, 'storm'); break; // DIAL-4: never during a run
+    case 'stormBack': if (m === 'storm') set(f, 'title'); break;
     case 'captains': if (m === 'ships') set(f, 'captains'); break; // CAPN-2: never during a run
     case 'captainsBack': if (m === 'captains') set(f, 'ships'); break;
     case 'bottle': if (m === 'port') set(f, 'bottle'); break; // KEEP-1

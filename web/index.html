@@ -38,6 +38,7 @@
     <button data-yard>Shipyard</button>
   </div>
   <div class="row"><button id="rankbtn"><span id="titlerank"></span><span class="bar xp"><span id="titlexp"></span></span></button>
+  <button id="stormbtn" hidden></button>
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
   <p class="small" id="titleline">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
   <p id="testnote" hidden></p>
@@ -168,6 +169,15 @@
     <button id="shipsno">Not now</button>
     <button id="shipsyes" class="big"></button>
   </div>
+</section>
+
+<section id="storm" class="screen" hidden>
+  <h2 id="stormq">Storm level</h2>
+  <div class="row"><button id="stormless" aria-label="Lower the Storm level">−</button><b id="stormnum" aria-live="polite"></b><button id="stormmore" aria-label="Raise the Storm level">+</button></div>
+  <p id="stormpay"></p>
+  <ol id="stormsteps"></ol>
+  <p id="stormmsg" aria-live="polite"></p>
+  <button id="stormback" class="big">Done</button>
 </section>
 
 <section id="captains" class="screen" hidden>

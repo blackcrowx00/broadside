@@ -7,7 +7,7 @@ import { createRun, command, fingerprint, results } from '../../web/engine/sim.j
 import { addDeeds, captainsView, pickedCaptain, stowable, keepsakesView, keepsakeOn, newCaptains, buyKeepsake, toggleKeepsake, cleanBottle, boardExtras } from '../../web/engine/captains.js';
 import { loadSave, changeCaptains, bankRun, progressCode, useProgress } from '../../web/js/save.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
-import { captainGives, captainCosts, deedWords } from '../../web/js/captains.js';
+import { captainGives, captainCosts, deedWords, captainWords } from '../../web/js/captains.js';
 
 const L = DATA.captains.list, IDS = Object.keys(L), PRICE = DATA.captains.keepsake.price;
 const store = (start = {}) => { const m = new Map([[DATA.save.key, JSON.stringify({ version: DATA.save.version, ...start })]]); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
@@ -39,7 +39,7 @@ test('CAPN-3 deeds add up over finished runs, the level is the best one, old win
   for (const id of IDS.slice(1)) { const { key, count } = L[id].deed; assert.ok(!captainsView(DATA, { deeds: { [key]: count - 1 } }).find(v => v.id === id).open); assert.ok(captainsView(DATA, { deeds: { [key]: count } }).find(v => v.id === id).open); }
   assert.deepEqual(newCaptains(DATA, {}, { bossWins: 1 }), ['ironbeard']); assert.deepEqual(captainsView(DATA, { deeds: 'x' }).filter(v => v.open).map(v => v.id), ['pip']);
   const st = store({ deeds: { sunk: 999 } }), s = run(); s.ship.sunk = 1; command(s, 'quit');
-  assert.equal(finishRun(s, st, DATA, { bank: false }).save.deeds.sunk, 999); const f = finishRun(s, st, DATA); assert.equal(f.save.deeds.sunk, 1000); assert.match(f.badge, /Captain Polly will sail with you/);
+  assert.equal(finishRun(s, st, DATA, { bank: false }).save.deeds.sunk, 999); const f = finishRun(s, st, DATA); assert.equal(f.save.deeds.sunk, 1000); assert.match(f.badge, /Captain Polly will sail with you now! See Ships/); assert.equal(captainWords(DATA, []), ''); assert.match(captainWords(DATA, ['polly', 'nell']), /^2 new captains will sail/);
   assert.ok(isTestRun({ captain: 'nell' }) && isTestRun({ keepsake: 'mortar' }));
 });
 

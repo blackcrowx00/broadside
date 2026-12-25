@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.3.1: Storm levels (2026-12-25)
+
+- **Storm levels:** once you've sunk Fort Barnacle, a Storm button on the title lets you make the next runs harder, up to level 10. Each level adds one change and keeps the ones before it.
+- **More doubloons:** each level pays more. Winning at your highest level opens the next.
+
 ### 1.3.0: captains to choose, and keepsakes (2026-12-25)
 
 - **Seven captains:** choose who sails, on the Ships screen under Captains. Captain Pip sails as before. The other six each give something and cost something, and they open as you do deeds, like sinking foes or beating whirlpool bosses.

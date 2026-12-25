@@ -1040,10 +1040,30 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 | Captain Jo | 3 rerolls | guns load 2% slower | level 25 in one run |
 | Captain Ironbeard | 25 hull | 10% speed | a win |
 
+## The Storm level dial (1.3.1)
+
+- **DIAL-1** A run can be sailed at a Storm level from 0 to 10. Level 0 is the usual run. Each level adds one step from `tempest.steps` and keeps the ones before it, by changing the run's own copy of the numbers. The level can't change during a run. "Foes" are all that come in the waves, big ones too. The Bounty Captain also gets level 6's extra hull but, like the bosses, keeps its speed. Shots fly as fast as ever.
+- **DIAL-2** The first win opens level 1, and a win at the highest open level opens the next. The save's `stormWon` is the highest level won at, and `storm` the level chosen; one that isn't open can't be chosen. A test run opens nothing.
+- **DIAL-3** Each level pays `tempest.doubloonPct` (15%) more doubloons, on top of the win's part (META-1), rounded down. The Bounty Captain's reward (BNTY-5) stays as it is. Captain XP is the same at every level.
+- **DIAL-4** The dial opens from the title, once it has a level to offer, and shows what every step does. A replay needs the level, and the results name it.
+
+| Level | What it adds |
+|---|---|
+| 1 | The Shipwright charges 20% more |
+| 2 | One reroll fewer |
+| 3 | Whirlpool bosses have 15% more hull |
+| 4 | Foes are 5% faster |
+| 5 | Fort Barnacle has 20% more hull |
+| 6 | Foes have 5% more hull |
+| 7 | One more big foe on every leg |
+| 8 | Everything hits 5% harder |
+| 9 | 10% more foes come |
+| 10 | Everything hits another 10% harder |
+
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
-- The Storm level dial, the Captain's Log, ship mastery.
+- The Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build), mid-run saves, leaderboards.
 
@@ -1708,6 +1728,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
 | `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
 | `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.35, 0.1, 90 | `web/data/treasure.js` |
+| `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |
 | `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |
 | `tavern.playsPerPort` | 3 | `web/data/tavern.js` |

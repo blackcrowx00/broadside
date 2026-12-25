@@ -1,6 +1,6 @@
 // The save on the phone (META-6, META-7), with a version number, in localStorage:
 //   { version: 3, doubloons, captainXp (once any is earned, CPT-1), ranks: { upgradeId: rank }, hulls: [hullId], hull: hullId,
-//     bossWins: runs won (only once there is one, HULL-14),
+//     bossWins: runs won (only once there is one, HULL-14), stormWon: the highest Storm level won at, storm: the one chosen (DIAL-2),
 //     hullLevels: { hullId: [doubloons paid for each level] } (only once a level is bought, SHIP-6),
 //     guns: [first, second] (only once one is chosen, META-11),
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
@@ -19,6 +19,7 @@
 
 import { cleanRanks, cleanPaid, buyRank, cleanGuns, chooseGun } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
+import { cleanStorm, pickStorm } from '../engine/tempest.js';
 import { cleanDeeds, addDeeds, pickCaptain, cleanBottle, stow, buyKeepsake, toggleKeepsake } from '../engine/captains.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
@@ -117,6 +118,7 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   save.doubloons += doubloons;
   if (xp > 0) save.captainXp = cleanXp(cleanXp(save.captainXp) + xp); // CPT-1, with the doubloons in one write
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
+  if (win && run && run.storm > cleanStorm(data, save.stormWon)) save.stormWon = run.storm; // DIAL-2
   if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
   if (run) save.deeds = addDeeds(save.deeds, run); // CAPN-3
   return { save, saved: writeSave(storage, data, save) };
@@ -194,9 +196,9 @@ export function changeFittings(storage, data, cmd, id) {
   return { ...r, save: r.bank };
 }
 
-// CAPN-2, KEEP-1, KEEP-3, KEEP-4: one change to who sails or what is in the bottle: 'pick' a captain, or 'stow', 'buy' or 'take' a keepsake.
+// CAPN-2, KEEP-1, KEEP-3, KEEP-4, DIAL-2: one change to the runs to come: 'pick' a captain, set the 'storm' level, or 'stow', 'buy' or 'take' a keepsake.
 export function changeCaptains(storage, data, cmd, id) {
-  const before = loadSave(storage, data), r = { pick: pickCaptain, stow, buy: buyKeepsake, take: toggleKeepsake }[cmd](data, before, id);
+  const before = loadSave(storage, data), r = { storm: pickStorm, pick: pickCaptain, stow, buy: buyKeepsake, take: toggleKeepsake }[cmd](data, before, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };

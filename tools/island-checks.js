@@ -42,7 +42,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   // A held Enter opens a place and stops there.
   for (const [id, screen, back] of [['voyage', 'voyage', 'voyageback'], ['cave', 'caveStart', 'caveback']]) {
     await stand(id);
-    for (let k = 0; k < 8; k++) { await page.keyboard.down('Enter'); await sleep(40); }
+    for (let k = 0; k < 24; k++) { await page.keyboard.down('Enter'); await sleep(40); } // past the walk in (ISLE-7)
     await page.keyboard.up('Enter');
     ok(await mode() === screen, `${id}: a held Enter opens it and no more`);
     await page.tap(`#${back}`); await home();
@@ -110,7 +110,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `museum-${w}.png`) });
     await page.tap('#museumback'); await page.waitForSelector('#isleback:not([hidden])');
     if (!shut) {
-      await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.cave.at.map(v => v * 16); }); await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Climb down'); await sleep(450);
+      await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.cave.at.map(v => v * 16); }); await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Go inside'); await sleep(450);
       await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); await page.tap('[data-from="day"]');
       ok(/same cave/.test(await page.textContent('#cavedaynote')) && await page.locator('#cavefrom button').count() === 6, `${w} x ${h}: today's cave can be picked`);
       const c = await fits('cavestart'); ok(!c.length, `${w} x ${h}: the start screen fits ${c.join(', ')}`);

@@ -6,6 +6,7 @@ import { startingWeapons, armShip, levelOf } from '../engine/hulls.js';
 import { buyInYard, changeGun, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
+import { meter, buyProgress } from './progress.js';
 import { setIcon, iconFor } from './icons.js';
 import { coins, effectWords, buyWords, costWords, yardMessage, gunMessage } from './shipyard.js';
 
@@ -71,7 +72,7 @@ export function createShipyardUI({ data, storage, flow, getSave, setSave }) {
       [...c.pips.children].forEach((p, i) => p.classList.toggle('on', i < v.rank));
       c.now.textContent = `Now: ${effectWords(data, v.id, v.rank)}`;
       c.next.textContent = v.why === 'max' ? '' : `Next: ${effectWords(data, v.id, v.rank + 1)}`;
-      c.cost.textContent = costWords(v);
+      meter(c.cost, buyProgress(data, save, v, v.cost), costWords(v)); // PROG-3
       c.buy.textContent = buyWords(v);
       c.buy.disabled = !v.canBuy;
       c.buy.setAttribute('aria-label', v.canBuy ? `Buy ${v.name} rank ${v.rank + 1} for ${coins(v.cost)}` : `${v.name}: ${buyWords(v)}`);

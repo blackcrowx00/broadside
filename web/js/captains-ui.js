@@ -5,6 +5,7 @@ import { command } from '../engine/sim.js';
 import { changeCaptains, loadSave } from './save.js';
 import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
+import { meter } from './progress.js';
 import { setIcon } from './icons.js';
 import { coins } from './shipyard.js';
 import { captainGives, captainCosts, deedWords } from './captains.js';
@@ -33,7 +34,7 @@ export function createCaptainsUI({ data, storage, flow, getSave, setSave, getSim
       const c = cards[k];
       c.card.classList.toggle('on', v.on); c.card.classList.toggle('shut', !v.open);
       c.deed.textContent = v.open ? '' : deedWords(v);
-      c.btn.textContent = v.on ? 'Sailing' : v.open ? 'Choose' : `${v.done.toLocaleString('en')} of ${v.deed.count.toLocaleString('en')}`;
+      meter(c.btn, v.open ? null : { share: v.done / v.deed.count, words: `${v.done.toLocaleString('en')} of ${v.deed.count.toLocaleString('en')}` }, v.on ? 'Sailing' : 'Choose'); // PROG-4
       c.btn.disabled = v.on || !v.open;
       c.btn.setAttribute('aria-label', `${v.name}: ${c.btn.textContent}`);
     });

@@ -710,11 +710,20 @@ All drawing only: the simulation never reads them and the body radius never chan
 Looks only, never power (the owner, 2026-12-23).
 
 - **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to `badges.fullMinutes` (240, about 15 to 20 runs). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.12 was not kept.
-- **BDG-2** At `badges.flagMinutes` (100) the ship earns its mast flag, and at the full bar its sail pattern: one of each for every ship, `badges.ships`.
-- **BDG-3** An earned flag or pattern goes on any ship, like paint, and is free. The Ships screen shows them all under the paint; one not earned yet says how many minutes are left, and a tap says in which ship. It can't be put on.
+- **BDG-2** At its own `badges.flagMinutes` (from 10 for the Junkyard Raft to 100 for the Flying Dutchman) the ship earns its mast flag, and at the full bar its sail pattern: one of each for every ship, `badges.ships`.
+- **BDG-3** An earned flag or pattern goes on any ship, like paint, and is free. The Ships screen shows them all under the paint; one not earned yet shows its bar (PROG-1), and a tap says how many minutes are left and in which ship. It can't be put on.
 - **BDG-4** The mast flag flies from the masthead toward the stern, in its own colours, in place of the drawn pennant. A sail pattern is woven in the trim colour on every sail; the LOOK-1 stripes and emblem still show over it.
 - **BDG-5** The save's `paint` holds `flag` and `pattern` only while one is on; an unknown one is dropped.
 - **BDG-6** Each owned ship's card shows its bar. The results say how far the run brought the badge, or what it just earned.
+
+### Progress bars (1.4.4)
+
+The owner's wish of 2026-12-25: a bar on everything still to earn, with the numbers in it.
+
+- **PROG-1** Every flag and sail pattern not earned yet shows a bar with the minutes sailed and needed, like "7/20"; the line under them says that these are minutes. A captain's prize shows the captain's level and its own, like "Lv 4/13", and its bar fills with XP.
+- **PROG-2** Every owned ship's card shows the way to its flag, and once that is earned, the way to its sail pattern.
+- **PROG-3** A ship, Shipyard rank or Fitting whose level isn't reached shows the XP earned and needed. One that costs more than you have shows the doubloons banked and needed. Once you can pay, its price shows alone.
+- **PROG-4** A captain who doesn't sail with you yet shows how much of the deed is done.
 
 ### Salvage Hauls (1.1.1)
 
@@ -1827,7 +1836,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
 | `badges.haulCost` | 60 | `web/data/badges.js` |
 | `badges.haulPick` | 120 | `web/data/badges.js` |
-| `badges.flagMinutes`, `badges.fullMinutes` | 100, 240 | `web/data/badges.js` |
+| `badges.flagMinutes` | 10, 20, 30, 40, 50, 60, 70, 85, 100, in the order the ships open (the owner, 2026-12-25; it was 100 for all) | `web/data/badges.js` |
+| `badges.fullMinutes` | 240 | `web/data/badges.js` |
 | `captain.xpPerMinute` | 10 | `web/data/captain.js` |
 | `captain.xpPerLeg` | 50 | `web/data/captain.js` |
 | `captain.xpPerWhirl` | 50 | `web/data/captain.js` |

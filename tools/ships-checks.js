@@ -275,10 +275,10 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   { // BDG rules: the bars, the looks and what a tap on one not earned yet says.
     const { context, page } = await open('', { version: 3, captainXp: 8830, doubloons: 90, sailed: { sloop: 240 * 60, galleon: 43 * 60 }, hulls: ['sloop', 'galleon'], hull: 'galleon' });
     await page.tap('#title [data-ships]'); await page.waitForSelector('#ships:not([hidden])'); await sleep(LOCK);
-    ok(await page.$eval('.hullcard:has([data-hull="galleon"]) .badge', e => e.getAttribute('aria-label')) === 'Badge: 43 of 240 minutes sailed', 'BDG-6 the card shows the bar');
+    ok(await page.$eval('.hullcard:has([data-hull="galleon"]) .badge', e => `${e.textContent} ${e.style.getPropertyValue('--p')}`) === 'Flag 43/85 min 51%', 'BDG-6 the card shows the bar');
     const tap = async id => { await page.$eval(`[data-paint="${id}"]`, e => e.scrollIntoView({ block: 'nearest' })); await page.tap(`[data-paint="${id}"]`); await sleep(LOCK); };
     await tap('flag:crown');
-    ok((await page.textContent('#shipsmsg')).includes('sail the Galleon 57 more minutes'), 'BDG-3 a flag not earned yet says how to get it');
+    ok((await page.textContent('#shipsmsg')).includes('sail the Galleon 42 more minutes'), 'BDG-3 a flag not earned yet says how to get it');
     await tap('flag:skull'); await tap('pattern:slashes');
     const paint = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint, KEY);
     ok(paint.flag === 'skull' && paint.pattern === 'slashes', 'BDG-3 earned ones go on and are saved');

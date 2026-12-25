@@ -661,8 +661,8 @@ The owner's idea, 2026-12-22. Once a leg a whirlpool opens. Sail in and you figh
 
 - **WHIRL-9** Falling in stops the sea: the leg timer (an exception to RUN-3), foes, shots and loot out there wait exactly as they were. The ship and one boss are alone in a round arena (`arena.radiusPx`, 130) with the storm all round it, which holds the ship in and does no harm. There are no waves. Minions come only from a boss's own attack.
 - **WHIRL-10** The boss is drawn from the bosses whose `firstLeg` allows this leg and that the captain has opened (`lockedBosses`; a boss with a `feature` opens at a captain level, CPT-4), never one already met this run while another is left. There are eight: the Kraken, the Ghost Admiral, Davy Jones, the Giant Squid, the Leviathan, the Skeleton Ship, the Giant Mermaid and Poseidon.
-- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights or a little more; Poseidon, the hardest on purpose, only about a third. (Fort Barnacle has 24000.)
-- **WHIRL-12** The arena lasts `whirl.fightSec` (75) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner said yes to 75, to be looked at again after playing. Without a limit, a weak ship could be stuck there for ever.)
+- **WHIRL-11** Boss hit points are `whirl.bossHp` by leg (1000, 2400, 3800) times the boss's own `hpMult`, final numbers that `leg.hpMult` (RUN-4) doesn't touch. Set with bot runs so the bot wins about half its fights or a little more; Poseidon, the hardest on purpose, only about a third. With the longer clock of 0.9.5 it wins about 8 in 10 of all fights (2026-12-25). (Fort Barnacle has 24000.)
+- **WHIRL-12** The arena lasts `whirl.fightSec` (105) play seconds at most (pickers and reveals don't count), with the time left on screen. When it runs out, the fight is lost. (The owner, 2026-12-25; it was 75. Without a limit, a weak ship could be stuck there for ever.)
 - **WHIRL-13** Weapons and crew work as usual, except that the Storm Parrot's gem gathering (EVO-8) waits like the sea, and nothing repairs the hull in the arena, so a whirlpool is not a free repair stop. Minions drop nothing, so a lost fight really gives nothing.
 
 #### Winning, losing and going back
@@ -888,7 +888,7 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 For the owner's own testing (asked for on 2026-12-23).
 
 - **TEST-1** Tapping the version number on the title opens the Playtest screen. It can't be opened during a run.
-- **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 75 seconds).
+- **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 105 seconds).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port). Every badge is full (BDG-3).
 - **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
 - **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
@@ -1031,7 +1031,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `whirl.shipPullPxPerSec` | 30 | `web/data/whirl.js` |
 | `whirl.mouthPx` | 18 | `web/data/whirl.js` |
 | `whirl.bossHp` | [1000, 2400, 3800] | `web/data/whirl.js` |
-| `whirl.fightSec` | 75 | `web/data/whirl.js` |
+| `whirl.fightSec` | 105 (was 75) | `web/data/whirl.js` |
 | `whirl.bossGems` | 5 | `web/data/whirl.js` |
 | `whirl.bossGold` | 30 | `web/data/whirl.js` |
 | `whirl.bossChests` | 1 | `web/data/whirl.js` |

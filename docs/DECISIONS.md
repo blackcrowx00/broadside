@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (more time for the bosses, 0.9.5)
+
+- **A whirlpool fight lasts 105 seconds at most, not 75.** Reason: the owner: "need another 30 seconds". In 160 bot runs with each clock the bot won 341 of 414 fights (82%) instead of 277 of 411 (67%), and 22 ran out of time instead of 94. Poseidon stays the hardest (3 of 11). Boss health stays as it was, because more time to win is what was asked for.
+- **Fort Barnacle is unchanged.** It has no time limit; its squall still comes after 7 minutes (BOSS-6). The gamepad is now 0.9.6.
+
 ## 2026-12-25 (the caves at level 5, 0.9.4)
 
 - **The caves open at captain level 5, not 10.** Reason: the owner's call. The Schooner still opens there too, and the Fittings stay at level 10. The gamepad is now 0.9.5.

@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 0.9.5: more time for the bosses (2026-12-25)
+
+- **Whirlpool boss fights last up to 105 seconds,** 30 more than before. Fort Barnacle still has no time limit.
+
 ### 0.9.4: the caves from level 5 (2026-12-25)
 
 - **The caves open at captain level 5** instead of 10. The sign on the island says so.
@@ -190,7 +194,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 ### 0.4.2: the whirlpool (2026-12-22)
 - Once on every leg a **whirlpool** opens for 30 seconds and swallows the loot and small enemies near it. An arrow points to it.
 - Sail in to fight the **Kraken** alone. Red water shows where it will strike. Sink its arms, then hit its head.
-- Win within 75 seconds and you get everything the whirlpool swallowed, plus big gems, gold and a treasure chest. Lose and you are thrown back out with the hull you had, and nothing else.
+- Win within 105 seconds (75 before 0.9.5) and you get everything the whirlpool swallowed, plus big gems, gold and a treasure chest. Lose and you are thrown back out with the hull you had, and nothing else.
 
 ### 0.4.1: drums, bombs, shells and nests (2026-12-22)
 - War Drummer (legs 2 and 3): foes near its drum are faster until you sink it.

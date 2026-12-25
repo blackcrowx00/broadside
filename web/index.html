@@ -311,6 +311,42 @@
   <p class="small">Pick one (or keys 1 to 3). If you leave, the cards wait here. If you cast off without picking, you get the first card.</p>
 </section>
 
+<section id="bones" class="screen tav" hidden>
+  <header><button id="bonesback" data-tavback>Back</button><h2>Bones</h2><button id="bonesleave" data-tavleave>Leave</button></header>
+  <p id="bonestext"></p>
+  <div id="bonesstart" class="gamebox">
+    <p class="help">You and two regulars each hide three dice and put in the same stake. Take turns saying how many dice of one number are on the table, all hidden dice counted, for example “three 4s”. Each bid must be higher: more dice, or as many of a higher number. If you don’t believe the last bid, call “Bones!” and all dice are shown. Whoever was wrong loses a die. The last one with dice wins all three stakes.</p>
+    <p class="help">Someone who goes by the chances on screen wins a little more than a third of the games. You can leave between bids with your share of the pot.</p>
+    <div class="row stake" id="bonesstake"></div>
+  </div>
+  <div id="bonesplay" class="gamebox" hidden>
+    <div id="bonesseats"></div>
+    <p id="bonessay" aria-live="polite"></p>
+    <div id="bonesturn" class="gamebox">
+      <div class="row pick"><button id="bonesless" aria-label="One die fewer">−</button><b id="bonescount"></b><button id="bonesmore" aria-label="One die more">+</button><button id="bonesdown" aria-label="A lower number">−</button><b id="bonesface"></b><button id="bonesup" aria-label="A higher number">+</button></div>
+      <div class="row"><button id="bonesbid" class="guess"><b></b><span></span></button><button id="bonescall" class="guess"><b>Call “Bones!”</b><span></span></button></div>
+    </div>
+    <button id="bonesnext" class="big" hidden>Go on</button>
+  </div>
+  <p id="bonesover" class="note" aria-live="polite" hidden></p>
+</section>
+
+<section id="kegs" class="screen tav" hidden>
+  <header><button id="kegsback" data-tavback>Back</button><h2>Three Kegs</h2><button id="kegsleave" data-tavleave>Leave</button></header>
+  <p id="kegstext"></p>
+  <p id="kegssay" class="help" aria-live="polite"></p>
+  <div id="kegsrow"></div>
+  <div id="kegsstart" class="gamebox"><div class="row stake" id="kegsstake"></div></div>
+</section>
+
+<section id="wager" class="screen tav" hidden>
+  <header><button data-tavback>Back</button><h2>Bounty Wager</h2><button data-tavleave>Leave</button></header>
+  <p id="wagertext"></p>
+  <p id="wagersay" class="help"></p>
+  <div class="row stake" id="wagerstake"></div>
+  <p id="wagerover" class="note" aria-live="polite" hidden></p>
+</section>
+
 <section id="rotate" class="screen" hidden>
   <div class="phone" aria-hidden="true"></div>
   <h2>Turn your phone sideways</h2>

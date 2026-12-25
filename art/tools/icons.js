@@ -389,6 +389,25 @@ export const highTide = () => icon('highTide', [ // two cards, the front one wit
   '................',
 ]);
 
+export const dice = () => icon('dice', [ // Bones: two dice
+  '................',
+  '..DDDDDDDD......',
+  '..DOEEEEOE......',
+  '..DEEEEEEE......',
+  '..DEEOOEEE......',
+  '..DEEOOEEE......',
+  '..DEEEEEEE......',
+  '..DOEEEEDDDDDDD.',
+  '..EEEEEEDEEEEEE.',
+  '.......EDEOEEOE.',
+  '........DEEEEEE.',
+  '........DEEOOEE.',
+  '........DEEEEEE.',
+  '........DEOEEOE.',
+  '........EEEEEEE.',
+  '................',
+]);
+
 export const windWheel = () => icon('windWheel', [ // the Wheel of the Four Winds, with its pointer
   '....uuYYYYy.....',
   '.....uYYYy......',
@@ -621,6 +640,7 @@ export const ICONS = [
   ['tavern', tavern, 'The Tavern button'],
   ['castOff', castOff, 'The Cast Off button: a ship\'s wheel'],
   ['highTide', highTide, 'High Tide: two cards'],
+  ['dice', dice, 'Bones: dice'],
   ['windWheel', windWheel, 'The Wheel of the Four Winds'],
   ['fairWind', fairWind, 'Wheel slice Fair Wind: a full sail'],
   ['freeUpgrade', freeUpgrade, 'Wheel slice Free Upgrade: an arrow up'],

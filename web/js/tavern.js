@@ -53,6 +53,7 @@ export function whyClosed(data, info, id) {
   switch (info.reason) {
     case 'plays': return 'No plays left at this port.';
     case 'spins': return data.wheel.spinsPerPort === 1 ? 'One spin a port, already used.' : 'No spins left at this port.';
+    case 'once': return id === 'wager' ? 'One bet a port, already placed.' : 'One game a port, already played.';
     case 'gold': return `Needs ${info.needGold} gold: the ${id === 'wheel' ? 'fee' : 'lowest stake'} is ${info.min}, and a stake can be at most ${most}.`;
     case 'busy': return 'Finish the play you started first.';
     case 'closed': return 'Not open here.';

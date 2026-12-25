@@ -40,6 +40,7 @@ import { createFittingsUI } from './fittings-ui.js';
 import { createHaulsUI } from './hauls-ui.js';
 import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
+import { wagerNotice } from './games-ui.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
 import { createClock, advance } from './loop.js';
 import { endMoment, wantsCalm } from './motion.js';
@@ -255,6 +256,17 @@ function plankBanner() {
   setIcon($('legendicon'), 'carpenter');
 }
 
+// The Bounty Wager's banners (WAGE-4).
+let wagerSaid = '';
+function wagerBanner() {
+  const n = sim.mode === 'over' || sim.mode === 'port' ? null : wagerNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || key === wagerSaid) return;
+  wagerSaid = key; noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.remove('boss');
+  setIcon($('legendicon'), 'wanted');
+}
+
 // The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg).
 const wildSaid = new Set();
 function wildBanner() {
@@ -462,7 +474,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
@@ -548,7 +560,7 @@ function frame(now) {
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
   whirlBanner();
   bountyBanner();
-  wildBanner(); plankBanner();
+  wildBanner(); plankBanner(); wagerBanner();
   if (noticeLeft > 0 && flow.mode === 'play') noticeLeft -= dt;
   syncNotice();
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).

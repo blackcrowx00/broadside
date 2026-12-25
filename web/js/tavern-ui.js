@@ -8,12 +8,13 @@ import { flowEvent } from './flow.js';
 import { createLock, lockOpen, lockAllows, cardText, tierText } from './picker.js';
 import { setIcon, iconFor, kindOf, setTier } from './icons.js';
 import { unit, sideText, cashText, potText, tideTable, tideHelp, tideResult, whyClosed, chanceWords, prizeText, wheelResult, spinTurn } from './tavern.js';
+import { createGamesUI, gameOverWords } from './games-ui.js';
 import { drawWheel, sliceColor, lookOf } from './wheel.js';
 
-export const TAVERN_MODES = ['tavern', 'tide', 'wheel', 'wheelPick'];
-const BLURB = { highTide: 'Guess higher or lower, and cash out when you like.', wheel: 'One spin, five slices.' };
-const ICON = { highTide: 'highTide', wheel: 'windWheel' };
-const SCREEN = { highTide: 'tide', wheel: 'wheel' };
+export const TAVERN_MODES = ['tavern', 'tide', 'wheel', 'wheelPick', 'bones', 'kegs', 'wager'];
+const BLURB = { highTide: 'Guess higher or lower.', wheel: 'One spin, five slices.', bones: 'Bluff with hidden dice.', kegs: 'Follow the coin. Pays double.', wager: 'Beat the next elite.' };
+const ICON = { highTide: 'highTide', wheel: 'windWheel', bones: 'dice', kegs: 'powderKegs', wager: 'wanted' };
+const SCREEN = { highTide: 'tide', wheel: 'wheel', bones: 'bones', kegs: 'kegs', wager: 'wager' };
 
 export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, hear = () => {} }) {
   const $ = id => document.getElementById(id);
@@ -30,6 +31,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
     const n = playsLeft(getSim());
     return `${gold} gold · ${n} of ${data.tavern.playsPerPort} plays left at this port${data.tavern.familyMode ? ' · fun chips only' : ''}`;
   };
+  const games = createGamesUI({ data, getSim, flow, focusFirst, lock, nowSec, hear, goldLine });
   // main.js's showScreen shows, renders and focuses the new screen on the next frame.
   const go = (ev, before) => { const was = flow.mode; if (flowEvent(flow, ev) !== was) { if (before) before(); lockOpen(lock, nowSec()); } };
 
@@ -47,7 +49,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
       if (cardsWait(id)) { go('wheelCards'); return; }
       if (!gameInfo(getSim(), id).open) return;
       note = '';
-      go(SCREEN[id], () => { played = false; spin = null; resting = 0; stake = data.tavern.minStake; });
+      go(SCREEN[id], () => { played = false; spin = null; resting = 0; games.enter(); stake = data.tavern.minStake; });
     });
     $('tavgames').append(b);
     return { id, b };
@@ -181,6 +183,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
   }
   // Called every frame: the spin's clock counts only while the wheel is on screen.
   function frame(dt) {
+    games.frame(dt);
     if (!spinning() || flow.mode !== 'wheel') return;
     spin.t += dt;
     if (spin.t >= data.wheel.spinSec) endSpin(); else paintWheel();
@@ -221,10 +224,11 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
 
   // --- Getting about: Leave is one tap from every tavern screen (TAV-10) ---
   function leave() {
-    const s = getSim(), was = tideView(s);
+    const s = getSim(), was = tideView(s), game = s.tavern && (s.tavern.bones || s.tavern.kegs);
     if (spinning()) note = `${data.wheel.name}: ${wheelResult(data, s.tavern.last, '')}`;
     if (command(s, 'tavernLeave').error) return;
     if (was) note = `High Tide: cashed out ${s.tavern.last.paid} ${unit(data)}.`;
+    if (game) note = gameOverWords(data, s.tavern.last);
     spin = null;
     flowEvent(flow, 'tavernLeave');
   }
@@ -241,6 +245,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
     else if (mode === 'tide') renderTide();
     else if (mode === 'wheel') renderWheel();
     else if (mode === 'wheelPick') renderPick();
+    else games.render(mode);
   }
   return {
     render, frame, pick,

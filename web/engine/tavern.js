@@ -5,23 +5,26 @@
 // and gold moves only through take() and pay(), never as gold earned at sea (TAV-9).
 import { randInt } from './rng.js';
 import { drawItems, upgradePool, applyUpgrade } from './sim.js';
+import { GAME_COMMANDS, settleGames } from './games.js'; // Bones, Three Kegs and the Bounty Wager
 
 // The player's commands, all sent through sim.js's command():
 //   highTideStake (arg: whole gold), highTideGuess ('higher' | 'lower'),
 //   highTideCashOut, wheelSpin, wheelPick (card 0 up), tavernLeave.
-export const TAVERN_COMMANDS = ['highTideStake', 'highTideGuess', 'highTideCashOut', 'wheelSpin', 'wheelPick', 'tavernLeave'];
+export const TAVERN_COMMANDS = ['highTideStake', 'highTideGuess', 'highTideCashOut', 'wheelSpin', 'wheelPick', 'tavernLeave',
+  // Bones, Three Kegs, the Bounty Wager (games.js): stakes in whole gold; bonesBid takes { count, face }, kegsPick a keg 0 to 2.
+  'bonesStake', 'bonesBid', 'bonesCall', 'bonesNext', 'bonesWalk', 'kegsStake', 'kegsPick', 'wagerStake'];
 
 // One port's tavern (TAV-3). `high`: the High Tide play going on. `picker`: a
 // Free Upgrade waiting for its pick (WHL-3). `last`: the last result, for the screens.
-export const newTavern = () => ({ plays: 0, spins: 0, high: null, picker: null, last: null });
+export const newTavern = () => ({ plays: 0, spins: 0, played: {}, bones: null, kegs: null, high: null, picker: null, last: null });
 
 // --- Gold (TAV-9, TAV-11) ----------------------------------------------------
 
-function take(s, n) {
+export function take(s, n) {
   if (s.data.tavern.familyMode) return; // TAV-11: fun chips; gold never changes
   s.ship.gold -= n; s.tavernNet -= n;
 }
-function pay(s, n) {
+export function pay(s, n) {
   if (s.data.tavern.familyMode) return;
   s.ship.gold += n; s.tavernNet += n;
 }
@@ -37,11 +40,12 @@ export const playsLeft = s => Math.max(0, s.data.tavern.playsPerPort - (s.tavern
 export function gameInfo(s, id) {
   const d = s.data, t = s.tavern, wheel = id === 'wheel';
   const min = wheel ? Math.max(d.wheel.fee, d.tavern.minStake) : d.tavern.minStake;
-  const max = maxStake(s);
+  const max = d[id] && d[id].maxStake ? Math.min(d[id].maxStake, maxStake(s)) : maxStake(s); // WAGE-1
   const reason = !t || !d.tavern.games.includes(id) ? 'closed'
-    : t.high || t.picker ? 'busy'
+    : t.high || t.picker || t.bones || t.kegs ? 'busy'
       : playsLeft(s) <= 0 ? 'plays'
         : wheel && t.spins >= d.wheel.spinsPerPort ? 'spins'
+          : d[id].playsPerPort && (t.played[id] || 0) >= d[id].playsPerPort ? 'once' // KEG-1, WAGE-1
           : min > max ? 'gold' : null;
   return { open: !reason, reason, min, max, needGold: Math.ceil(Math.round(min / d.tavern.maxStakeShare * 1e4) / 1e4) };
 }
@@ -175,7 +179,7 @@ function wheelPick(s, k) {
 // Leave cashes out an unfinished High Tide play (exactly HT-6's Cash Out). A Free
 // Upgrade not picked yet waits in the tavern until Cast Off.
 function tavernLeave(s) {
-  return s.tavern.high ? tideCashOut(s) : { ok: true };
+  return s.tavern.high ? tideCashOut(s) : settleGames(s);
 }
 
 // Cast Off, or the run's end: cash out High Tide, and give the first Free Upgrade
@@ -183,6 +187,7 @@ function tavernLeave(s) {
 export function settleTavern(s) {
   if (!s.tavern) return;
   if (s.tavern.high) tideCashOut(s);
+  settleGames(s);
   if (s.tavern.picker) wheelPick(s, 0);
 }
 
@@ -195,5 +200,6 @@ export function tavernCommand(s, cmd, arg) {
     case 'wheelPick': return wheelPick(s, arg);
     case 'tavernLeave': return tavernLeave(s);
   }
+  if (GAME_COMMANDS[cmd]) return GAME_COMMANDS[cmd](s, arg);
   return { error: 'unknown command' };
 }

@@ -2,7 +2,7 @@
 // shown, plays capped. Skua owns these numbers (docs/RULES.md, section 7 and
 // "Starting values"); the odds on screen and the results both come from here (TAV-5).
 export const tavern = {
-  games: ['highTide', 'wheel'], // TAV-12
+  games: ['highTide', 'wheel', 'bones', 'kegs', 'wager'], // TAV-12
   playsPerPort: 3,              // TAV-3
   minStake: 5,                  // TAV-4
   maxStakeShare: 0.2,           // TAV-4
@@ -11,6 +11,29 @@ export const tavern = {
   botPlays: 1000000,            // TAV-13
   botToleranceSE: 4,            // TAV-13
   familyMode: false,            // TAV-11 (owner agreed)
+};
+
+// Bones (BONE rules): the player and two regulars. `trust`: how much a regular
+// prefers raising to calling; `bluffPct`: how often its raise is any raise at all.
+export const bones = {
+  name: 'Bones',
+  dice: 3, faces: 6,
+  regulars: [{ name: 'Salty Meg', trust: 1, bluffPct: 5 }, { name: 'Barnacle Ben', trust: 1, bluffPct: 5 }],
+};
+
+export const kegs = {
+  name: 'Three Kegs',
+  playsPerPort: 1,        // KEG-1
+  pays: 2,                // KEG-3
+  swaps: [7, 10],         // KEG-2: how many swaps, at the port after leg 1 and leg 2
+  swapSec: [0.5, 0.4],    // KEG-2: how long each swap takes
+};
+
+export const wager = {
+  name: 'Bounty Wager',
+  playsPerPort: 1, maxStake: 30, // WAGE-1
+  hullShare: 0.5,                // WAGE-2
+  pays: 2,                       // WAGE-3
 };
 
 export const highTide = {

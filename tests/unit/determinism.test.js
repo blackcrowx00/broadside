@@ -89,11 +89,11 @@ test('DET-2 the fingerprint sees the evolutions\' own state: gather and ram cloc
   sees(flare, 'star', () => { flare.flares.star[0] += 1; });
 });
 
-test('DET-3 WHIRL-19 BOSS-20 HULL-9 BNTY-1 WILD-1 GUN-18 RAR-2 ten streams (sea, loot, tavern, whirl, boss, start, bounty, wild, crit, rarity) seeded from the run seed and the stream name', () => {
+test('DET-3 WHIRL-19 BOSS-20 HULL-9 BNTY-1 WILD-1 GUN-18 RAR-2 WAVE-14 eleven streams (sea, loot, tavern, whirl, boss, start, bounty, wild, crit, rarity, elite) seeded from the run seed and the stream name', () => {
   const s = run(null, { seed: 7 });
-  assert.deepEqual(Object.keys(s.rng).sort(), ['boss', 'bounty', 'crit', 'loot', 'rarity', 'sea', 'start', 'tavern', 'whirl', 'wild']);
-  const seeds = ['sea', 'loot', 'tavern', 'whirl', 'boss', 'start', 'bounty', 'wild', 'crit', 'rarity'].map(n => streamSeed(7, n));
-  assert.equal(new Set(seeds).size, 10, 'each stream has its own seed');
+  assert.deepEqual(Object.keys(s.rng).sort(), ['boss', 'bounty', 'crit', 'elite', 'loot', 'rarity', 'sea', 'start', 'tavern', 'whirl', 'wild']);
+  const seeds = ['sea', 'loot', 'tavern', 'whirl', 'boss', 'start', 'bounty', 'wild', 'crit', 'rarity', 'elite'].map(n => streamSeed(7, n));
+  assert.equal(new Set(seeds).size, 11, 'each stream has its own seed');
   assert.notEqual(streamSeed(7, 'sea'), streamSeed(8, 'sea'), 'the run seed changes the stream');
   assert.equal(s.rng.sea.s, streamSeed(7, 'sea'));
   assert.equal(s.rng.loot.s, streamSeed(7, 'loot'));

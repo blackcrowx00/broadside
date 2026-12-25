@@ -338,3 +338,28 @@ test('HEAL-1 a health pack is picked up like a gem and repairs healthPack.hull, 
   ticks(t, 60 * HZ);
   assert.equal(t.packs.n, 1, 'still there a minute later');
 });
+
+test('FOE-25 the giant elites keep their small cousins\' tricks: a charge, a shut shell, eight Little Jellies; each drops a chest', () => {
+  for (const [big, small] of [['greatWhite', 'whale'], ['oldSnapper', 'turtle'], ['queenJelly', 'moonJelly']]) {
+    assert.equal(F[big].move, F[small].move); assert.ok(F[big].elite && F[big].hp > 200);
+    const s = run(); noGuns(s); spawnFoe(s, big, 200, 0); s.foes.hp[0] = 0; step(s, { mx: 0, my: 0 });
+    assert.equal(s.chests.n, 1, big); assert.equal(s.foes.n, big === 'queenJelly' ? F.queenJelly.splitCount : 0, big);
+  }
+  const s = run(d => { d.xp.first = 1e9; }, { god: true }); noGuns(s); spawnFoe(s, 'greatWhite', 300, 0); let top = 0, x = s.foes.x[0]; // near enough to charge after chargeEverySec
+  for (let k = 0; k < 8 * HZ; k++) { step(s, { mx: 0, my: 0 }); top = Math.max(top, Math.abs(s.foes.x[0] - x)); x = s.foes.x[0]; }
+  assert.ok(near(top, F.greatWhite.speedPxPerSec * F.greatWhite.chargeSpeedMult * DT, 0.05), `fastest step ${top}`);
+});
+
+test('FOE-25 FOE-23 Old Snapper swims 4 s and shuts for 2, taking half the damage while shut', () => {
+  const s = run(d => { d.foes.oldSnapper.hp = 1e6; }, { god: true }); noGuns(s); spawnFoe(s, 'oldSnapper', 900, 0); const f = s.foes, shut = [];
+  for (let k = 0; k < 12 * HZ; k++) { const x = f.x[0]; step(s, { mx: 0, my: 0 }); shut.push(f.act[0] ? 1 : 0); if (k > 5 && shut[k] && shut[k - 1]) assert.ok(Math.abs(f.x[0] - x) < 1e-6, 'it sits still'); }
+  const runs = shut.join('').match(/0+|1+/g).map(r => Math.round(r.length / HZ * 10) / 10); assert.deepEqual(runs.slice(0, 3).map(Math.round), [4, 2, 4]);
+  const hit = act => { const q = run(null, { god: true }); noGuns(q); spawnFoe(q, 'oldSnapper', 100, 0); q.foes.act[0] = act; q.foes.timer[0] = act ? F.oldSnapper.openSec + 0.5 : 0; const hp = q.foes.hp[0]; Object.assign(q.shells, { n: 1 }); for (const [k, v] of Object.entries({ tx: 100, ty: 0, age: 0, flight: 0.001, dmg: 40, blast: 30, src: q.guns[0].code })) q.shells[k][0] = v; step(q, { mx: 0, my: 0 }); return hp - q.foes.hp[0]; };
+  assert.deepEqual([hit(0), hit(1)], [40, 20]);
+});
+
+test('FOE-25 FOE-20 the Queen Jelly leaves its eight evenly round the place it sank', () => {
+  const s = run(); noGuns(s); spawnFoe(s, 'queenJelly', 200, 0); s.foes.hp[0] = 0; step(s, { mx: 0, my: 0 }); const f = s.foes;
+  const at = Array.from({ length: f.n }, (_, i) => { assert.equal(s.types[f.type[i]], 'littleJelly'); return Math.round(Math.atan2(f.y[i], f.x[i] - 200) * 180 / Math.PI + 360) % 360; }).sort((a, b) => a - b);
+  assert.deepEqual(at.map(a => Math.round(a / 45) % 8).sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
+});

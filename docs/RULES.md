@@ -206,6 +206,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-22** Bomb Barge lobs bombs: it holds `foes.barge.holdRangePx` (140) from the ship. Every `foes.barge.bombSec` (4), once the ship is within `foes.barge.bombRangePx` (190), it lobs one at where the ship is at that moment. It lands `foes.barge.bombFlightSec` (1.6) later, over rocks and islands, and does `foes.barge.bombDamage` (16) if the ship's hull reaches within `foes.barge.bombBlastPx` (22) of that point. It is a hit (CREW-7) and hurts no foe. A red ring shows the exact reach on the water from the moment it is lobbed. A bomb already in the air still lands if its barge sinks. At most `limits.bombs` (40) are in the air at once.
 - **FOE-23** Snapper Turtle shuts its shell: it chases (FOE-2) for `foes.turtle.openSec` (3), then sits still with its shell shut for `foes.turtle.shutSec` (2), and so on. While shut, everything the ship does to it does × `foes.turtle.shutDamageMult` (0.5) damage. Touching it hurts either way.
 - **FOE-24** Crab Nest: at each whole multiple of `foes.crabNest.everySec` (60) on the leg timer from leg 2 on, a nest appears in the middle of the island nearest the ship that is `foes.crabNest.nearPx` (210) to `foes.crabNest.farPx` (450) away and has no nest yet; with no such island, none comes. It ignores the caps like tuna (CAP-5, FOE-15) and draws nothing from the sea stream. It never moves, isn't dragged by a hook, and touches nobody. While the ship is within `foes.crabNest.broodRangePx` (260), a Crab comes out every `foes.crabNest.broodSec` (4) on the shore nearest the ship, under the caps (a capped one is skipped). Further than `foe.recycleDistPx` from the ship it is gone, with no drops. Sunk, its loot lies on the shore nearest the ship (TERR-8). The ship's own shots reach it, as they fly over islands (TERR-4).
+- **FOE-25** The other elites are giants of foes the player knows, with their tricks and their own numbers. The Great White charges as a Whale does (FOE-13). Old Snapper shuts its shell as a Snapper Turtle does (FOE-23). The Queen Jelly splits into `foes.queenJelly.splitCount` (8) Little Jellies (FOE-20). Each drops an elite's chest (FOE-5).
 - **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. A pack picked up at full hull is used up and gives nothing. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
 
 Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near the ship now and then; sail over it for a health pack):
@@ -239,6 +240,9 @@ Foes in v1 (`web/data/enemies.js`). Gem XP is in XP-1 (small 1, medium 5, large 
 | Bomb Barge | 60 | 24 | 10 | 10 | 13 | medium | 50%, 3 gold | 3 |
 | Snapper Turtle | 36 | 30 | 10 | 9 | 11 | medium | 30%, 2 gold | 2 |
 | Crab Nest (stays put) | 90 | 0 | 0 | 12 | 14 | large | 100%, 8 gold | 2 |
+| Great White (elite) | 420 | 46 | 20 | 12 | 14 | large | 100%, 10 gold, plus a chest | 1 |
+| Old Snapper (elite) | 420 | 42 | 18 | 17 | 20 | large | 100%, 10 gold, plus a chest | 2 |
+| Queen Jelly (elite) | 440 | 42 | 18 | 14 | 17 | large, then it splits | 100%, 10 gold, plus a chest | 2 |
 | Sea Serpent (elite) | 300 | 45 | 12 | 14 | 16 | large | 100%, 10 gold, plus a chest | 1 |
 | Fort Barnacle (boss) | 24000 | 20 | 25 | 30 | 32 | none | none | last (BOSS-1) |
 
@@ -256,6 +260,7 @@ Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn s
 - **WAVE-6** Elites spawn at the leg times in `waves.leg1.elitesAtSec` (130 and 190), one at each time, on the spawn ring.
 - **WAVE-7** The data switch `wave.lullsEnabled` (true) turns surges and lulls on or off together, so Petrel can compare.
 - **WAVE-8** Replaced by WAVE-10 on 2026-12-22 (0.2.4). It let legs 2 and 3 reuse leg 1's table with newcomer weights added (`waves.newcomers`, now gone). The ID stays here and is never reused.
+- **WAVE-14** Each leg has a list of elites (`waves.leg1.elites` to `leg3`): the Sea Serpent and the Great White, and from leg 2 also Old Snapper and the Queen Jelly. Each time one is due, it is one of the leg's that hasn't come yet this run, each as likely; once all have, any of them. The draw comes from its own random stream, **elite** (DET-3).
 - **WAVE-9** A foe type never spawns before its `firstLeg` (a data check covers every leg's own table, elite and swarm, and FOE-15).
 
 WAVE-10 to WAVE-13 (each leg's own table, its elites and its swarm) are in section 10, "Legs 2 and 3", with those legs' tables.
@@ -454,7 +459,7 @@ Shipyard v1 (`web/data/meta.js`):
 
 - **DET-1** The simulation moves in fixed ticks of 1 ÷ `sim.tickHz` (60) seconds, and each tick reads exactly one input (MOVE-8).
 - **DET-2** The same run seed and the same input log give an identical state fingerprint after every tick (a test checks at least 5 seeds through a whole bot run).
-- **DET-3** Ten seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's and CURSE-1's.
+- **DET-3** Eleven seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's, CURSE-1's and CHEST-6's; the eleventh, **elite**, is WAVE-14's.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
 - **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
@@ -472,7 +477,7 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
 
 - **WAVE-10** Every leg has its own complete wave table, `waves.leg1`, `waves.leg2` and `waves.leg3`. This replaces WAVE-8: when it is built, legs 2 and 3 stop reusing leg 1's table and `waves.newcomers` is removed (with its row, and the newcomers part of the WAVE-9 data check, which then reads each leg's own table). WAVE-1 to WAVE-7, the caps, tuna and crates work as before.
 - **WAVE-11** The multipliers apply once each. The rate in a table is **before** `leg.rateMult`: foes per second in a surge = table rate × `leg.rateMult` (1.6 on leg 2, 1.7 on leg 3), as in WAVE-3. Hit points in the foe table are before `leg.hpMult` (RUN-4), swarms and elites included. Swarm counts and elite counts are never multiplied. The two multipliers kept their 0.2.0 values until balance pass 2 (2026-12-22).
-- **WAVE-12** Elites on legs 2 and 3 follow WAVE-5 and WAVE-6 with their own times, `waves.leg2.elitesAtSec` (120, 200) and `waves.leg3.elitesAtSec` (70, 200). The elite is the Sea Serpent on every leg.
+- **WAVE-12** Elites on legs 2 and 3 follow WAVE-5 and WAVE-6 with their own times, `waves.leg2.elitesAtSec` (120, 200) and `waves.leg3.elitesAtSec` (70, 200). Which elite it is: WAVE-14.
 - **WAVE-13** Swarms: legs 2 and 3 each have one kind of swarm, `waves.leg2.swarm` and `waves.leg3.swarm`. At each of its `atSec` times, `count` foes of its type appear together:
   - One ring point is drawn (WAVE-1, sea stream); the swarm's centre is that point moved `swarm.outPx` (40) directly away from the ship. Member k (from 0) sits `gapPx` × √k from the centre at an angle of k × 137.5°. Nothing else is drawn.
   - Each member is checked against the caps like a normal spawn (CAP-1 with the foes alive at that moment, CAP-3 with this tick's coverage); a capped one is skipped, not saved (CAP-4).
@@ -983,7 +988,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## Deferred (not in v1)
 
-- Elites other than the Sea Serpent.
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
@@ -1517,7 +1521,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `chest.driftPxPerSec` | 160 (0.4.9; was 140, and 0 before balance pass 2) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
-| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.ghostShip`, `foes.gull`, `foes.moonJelly`, `foes.littleJelly`, `foes.drummer`, `foes.barge`, `foes.turtle`, `foes.crabNest`, `foes.seaSerpent` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, both jellies, Sea Serpent), "fade" (Ghost Ship), "thief" (Gull), "shell" (Turtle), "nest" (Crab Nest), and "keepDistance" also for the Drummer and Barge, "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
+| `foes.raider`, `foes.shark`, `foes.fireShip`, `foes.seaHorse`, `foes.crab`, `foes.tuna`, `foes.squid`, `foes.mermaid`, `foes.sloop`, `foes.whale`, `foes.ghostShip`, `foes.gull`, `foes.moonJelly`, `foes.littleJelly`, `foes.drummer`, `foes.barge`, `foes.turtle`, `foes.crabNest`, `foes.seaSerpent`, `foes.greatWhite`, `foes.oldSnapper`, `foes.queenJelly` | hp, speedPxPerSec (not used by the squid, FOE-10), touchDamage, radiusPx, coverRadiusPx, gem, coinChance, coinValue, firstLeg: as in the foe table, section 4; move: "chase" (Raider, Shark, Fire Ship, Crab, both jellies, Sea Serpent), "fade" (Ghost Ship), "thief" (Gull), "shell" (Turtle), "nest" (Crab Nest), and "keepDistance" also for the Drummer and Barge, "wobble" (Sea Horse), "jet" (Squid), "dive" (Mermaid), "keepDistance" (Sloop), "charge" (Whale), "swimPast" (Tuna) | `web/data/enemies.js` |
 | `foes.seaHorse.wobblePx`, `foes.seaHorse.wobbleHz` | 10, 1 | `web/data/enemies.js` |
 | `foes.squid.jetSec`, `foes.squid.jetSpeedPxPerSec` | 0.5, 110 | `web/data/enemies.js` |
 | `foes.squid.driftSec`, `foes.squid.driftSpeedPxPerSec` | 1.0, 15 | `web/data/enemies.js` |
@@ -1526,6 +1530,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foes.gull.everySec`, `foes.gull.seekPx`, `foes.gull.carryMax`, `foes.gull.huntSec`, `foes.gull.shyPx`, `foes.gull.escapePx` | 40, 220, 6, 12, 50, 280 | `web/data/enemies.js` |
 | `foes.drummer.holdRangePx`, `foes.drummer.auraPx`, `foes.drummer.hasteMult` | 95, 90, 1.2 | `web/data/enemies.js` |
 | `foes.barge.holdRangePx`, `foes.barge.bombSec`, `foes.barge.bombRangePx`, `foes.barge.bombFlightSec`, `foes.barge.bombBlastPx`, `foes.barge.bombDamage` | 140, 4, 190, 1.6, 22, 16 | `web/data/enemies.js` |
+| `foes.greatWhite.chargeEverySec`, `foes.greatWhite.chargeRangePx`, `foes.greatWhite.chargeSpeedMult`, `foes.greatWhite.chargeSec` | 5, 160, 3, 1 | `web/data/enemies.js` |
+| `foes.oldSnapper.openSec`, `foes.oldSnapper.shutSec`, `foes.oldSnapper.shutDamageMult` | 4, 2, 0.5 | `web/data/enemies.js` |
+| `foes.queenJelly.splitsInto` | "littleJelly" | `web/data/enemies.js` |
+| `foes.queenJelly.splitCount`, `foes.queenJelly.splitPx` | 8, 18 | `web/data/enemies.js` |
 | `foes.turtle.openSec`, `foes.turtle.shutSec`, `foes.turtle.shutDamageMult` | 3, 2, 0.5 | `web/data/enemies.js` |
 | `foes.crabNest.everySec`, `foes.crabNest.nearPx`, `foes.crabNest.farPx`, `foes.crabNest.broodSec`, `foes.crabNest.broodRangePx` | 60, 210, 450, 4, 260 | `web/data/enemies.js` |
 | `foes.crabNest.broods` | "crab" | `web/data/enemies.js` |
@@ -1588,12 +1596,12 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `waves.leg2.ratePerMin` | [1.5, 2.2, 3.0, 3.8, 4.5] | `web/data/waves.js` |
 | `waves.leg2.mixPerMin` | as in the leg 2 table | `web/data/waves.js` |
 | `waves.leg2.elitesAtSec` | [120, 200] | `web/data/waves.js` |
-| `waves.leg2.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg2.elites` | ["seaSerpent", "greatWhite", "oldSnapper", "queenJelly"] | `web/data/waves.js` |
 | `waves.leg2.swarm` | foe shark, count 12, gapPx 9, atSec [75, 135, 195, 255] | `web/data/waves.js` |
 | `waves.leg3.ratePerMin` | [1.7, 2.4, 3.2, 4.0, 4.7] | `web/data/waves.js` |
 | `waves.leg3.mixPerMin` | as in the leg 3 table | `web/data/waves.js` |
 | `waves.leg3.elitesAtSec` | [70, 200] | `web/data/waves.js` |
-| `waves.leg3.elite` | "seaSerpent" | `web/data/waves.js` |
+| `waves.leg3.elites` | ["seaSerpent", "greatWhite", "oldSnapper", "queenJelly"] | `web/data/waves.js` |
 | `waves.leg3.swarm` | foe fireShip, count 8, gapPx 14, atSec [90, 150, 210] | `web/data/waves.js` |
 | `swarm.outPx` | 40 | `web/data/waves.js` |
 | `wave.lullsEnabled` | true | `web/data/waves.js` |

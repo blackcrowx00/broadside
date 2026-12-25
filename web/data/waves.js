@@ -10,7 +10,7 @@ export const waves = {
       { raider: 34, shark: 20, seaHorse: 10, crab: 10, fireShip: 20, moonJelly: 6 },
     ],
     elitesAtSec: [130, 190],
-    elite: 'seaSerpent',
+    elites: ['seaSerpent', 'greatWhite'], // WAVE-14
   },
   // Leg 2, the night sea: creatures from below (WAVE-10). Rates are before leg.rateMult (WAVE-11).
   leg2: {
@@ -23,7 +23,7 @@ export const waves = {
       { raider: 9, shark: 14, seaHorse: 16, crab: 9, squid: 15, mermaid: 13, sloop: 4, moonJelly: 5, ghostShip: 7, turtle: 6, drummer: 2 },
     ],
     elitesAtSec: [120, 200],
-    elite: 'seaSerpent',
+    elites: ['seaSerpent', 'greatWhite', 'oldSnapper', 'queenJelly'], // WAVE-14
     swarm: { foe: 'shark', count: 12, gapPx: 9, atSec: [75, 135, 195, 255] }, // the shark shoal (WAVE-13)
   },
   // Leg 3, the dusk squall: the pirates' home water.
@@ -37,7 +37,7 @@ export const waves = {
       { raider: 15, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 1, ghostShip: 3, drummer: 3, barge: 5 },
     ],
     elitesAtSec: [70, 200],
-    elite: 'seaSerpent',
+    elites: ['seaSerpent', 'greatWhite', 'oldSnapper', 'queenJelly'], // WAVE-14
     swarm: { foe: 'fireShip', count: 8, gapPx: 14, atSec: [90, 150, 210] }, // the fire fleet (WAVE-13)
   },
 };

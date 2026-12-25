@@ -700,6 +700,7 @@ test('saves: a bought, picked and painted ship survives a reload, also offline, 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 400, doubloons: 200, ranks: { hullPlanks: 1 } })); });
   await page.reload(); // now the service worker controls the page
+  await page.waitForSelector('#news:not([hidden])'); await sleep(450); await page.tap('#newslater'); // CAVE-20: level 3 and never in the caves, so their card comes once
   await page.waitForSelector('#title:not([hidden])');
   await context.setOffline(true);
   await page.reload();

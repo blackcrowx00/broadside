@@ -279,8 +279,9 @@ export function browserStorage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
 
-// CAVE-20: has this phone shown the card that says the caves are open? `mark` says that it does now. With no storage: yes, or it would come every time.
+// CAVE-20: has this phone shown the card that says the caves are open? `mark` says that it does now, and the answer is whether that was kept. Storage that can't be read: yes, so it never comes.
 const CARD_KEY = 'broadside.cavesCard';
 export function cavesCard(storage, mark = false) {
-  try { if (mark) storage.setItem(CARD_KEY, '1'); return !!storage.getItem(CARD_KEY); } catch { return true; }
+  try { if (mark) storage.setItem(CARD_KEY, '1'); } catch { return false; } // full, or shut for writing
+  try { return !!storage.getItem(CARD_KEY); } catch { return true; }
 }

@@ -15,11 +15,12 @@ export function createIsland(data) {
     block[t] = c === '=' || (shore[t] === 15 && !FULL.includes(c)) ? 0 : 1;
     for (const p of Object.values(I.places)) if (p.solid) { const [a, b, pw, ph] = p.solid; if (x + 0.5 > a && x + 0.5 < a + pw && y + 0.5 > b && y + 0.5 < b + ph) block[t] = 1; }
   }
-  return { data, tick: 0, map: { w, h, px, block }, shore, kind, me: { x: I.start[0] * px, y: I.start[1] * px, r: data.foot.radiusPx, face: Math.PI / 2, moving: false } };
+  return { data, tick: 0, map: { w, h, px, block }, shore, kind, me: { x: I.start[0] * px, y: I.start[1] * px, r: data.foot.radiusPx, face: Math.PI / 2, moving: false }, enter: null, inside: '' };
 }
 
 // ISLE-2: one tick of walking, as in the cave.
 export function islandStep(s, { mx = 0, my = 0 }) {
+  if (s.enter) return walkIn(s);
   const m = s.me, d = Math.hypot(mx, my), v = s.data.foot.speedPxPerSec / s.data.sim.tickHz / Math.max(1, d);
   s.tick++;
   m.moving = d > 0;
@@ -27,6 +28,35 @@ export function islandStep(s, { mx = 0, my = 0 }) {
   m.face = Math.atan2(my, mx);
   moveBody(s.map, m, mx * v, my * v, true);
   return s;
+}
+
+// ISLE-7: the pirate walks to the door and through it; then `inside` names the place. False where there is no door.
+export function islandEnter(s, id) {
+  const p = s.data.island.places[id];
+  if (s.enter || !p.door) return false;
+  s.enter = { id, t: 0, x: s.me.x, y: s.me.y };
+  return true;
+}
+function walkIn(s) {
+  const E = s.enter, p = s.data.island.places[E.id], px = s.map.px, k = Math.min(1, ++E.t / (s.data.island.enterSec * s.data.sim.tickHz)), m = s.me;
+  const go = (from, to, u) => from + (to - from) * Math.max(0, Math.min(1, u));
+  s.tick++; m.moving = true; m.face = -Math.PI / 2;
+  m.x = go(E.x, p.door * px, k * 2); m.y = go(E.y, p.base * px - 7, k * 1.5 - 0.5); // to the front of it, then in
+  if (k === 1) { s.inside = E.id; s.enter = null; m.moving = false; }
+  return s;
+}
+// Out again: before the door, looking at the beach.
+export function islandLeave(s) {
+  const id = s.inside || (s.enter && s.enter.id); s.enter = null; s.inside = '';
+  if (!id) return s;
+  const p = s.data.island.places[id]; [s.me.x, s.me.y] = [p.door * s.map.px, p.at[1] * s.map.px]; s.me.face = Math.PI / 2; s.me.moving = false;
+  return s;
+}
+// ISLE-6: how far each door is open, 0 to 1, moved on by dt seconds: open while the pirate is near it or in it.
+export function islandDoors(s, open, dt, shut = () => false) {
+  const near = s.enter ? s.enter.id : s.inside || islandNear(s), step = dt / s.data.island.doorSec;
+  for (const [id, p] of Object.entries(s.data.island.places)) if (p.door) open[id] = Math.max(0, Math.min(1, (open[id] || 0) + (id === near && !shut(id) ? step : -step)));
+  return open;
 }
 
 // ISLE-3: the place whose button shows, or null.

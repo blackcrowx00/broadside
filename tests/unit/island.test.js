@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createIsland, islandStep, islandNear } from '../../web/engine/island.js';
+import { createIsland, islandStep, islandNear, islandEnter, islandLeave, islandDoors } from '../../web/engine/island.js';
 import { steps, tileAt, blocked, downhill } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { legToPrepare } from '../../web/js/seas.js';
@@ -43,6 +43,61 @@ test('ISLE-2 the pirate walks on the beach and the pier, and never into the sea 
   }
   const w = createIsland(DATA); for (let n = 0; n < 30; n++) islandStep(w, { mx: 1, my: 0 });
   assert.ok(Math.abs(w.me.x - I.start[0] * px - DATA.foot.speedPxPerSec / 2) < 1e-6);
+});
+
+// Every spot the pirate's middle can reach from the start, a pixel at a time.
+function reach(data) {
+  const s = createIsland(data), r = s.me.r, W = s.map.w * px, H = s.map.h * px, seen = new Uint8Array(W * H), free = (x, y) => ![[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => blocked(s.map, x + a, y + b));
+  const todo = [Math.round(s.me.y) * W + Math.round(s.me.x)]; seen[todo[0]] = 1;
+  while (todo.length) { const at = todo.pop(), x = at % W, y = (at - x) / W; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const k = b * W + a; if (!seen[k] && free(a, b)) { seen[k] = 1; todo.push(k); } } }
+  return { seen, W, map: s.map };
+}
+// The spots reached that lie on a filled pixel of a building's picture, drawn as island-ui.js draws it.
+function standsOn(data, { seen, W }) {
+  const on = [];
+  for (const [id, p] of Object.entries(data.island.places)) if (p.sprite) {
+    const spr = FOOT[p.sprite], left = Math.round((p.solid[0] + p.solid[2] / 2) * px) - spr.anchor[0], top = Math.round(p.base * px) - 4 - spr.anchor[1];
+    spr.frames[0].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.' && seen[(top + y) * W + left + x]) on.push(id); }));
+  }
+  return on;
+}
+test('ISLE-2 nobody can stand on a building: walls, sides and roof, from anywhere the pirate can get to', () => {
+  assert.deepEqual([...new Set(standsOn(DATA, reach(DATA)))], []);
+  // The check itself: a building cut back to a strip along its front, or thinner than its picture, is caught.
+  for (const [id, p] of Object.entries(I.places)) if (p.sprite) for (const solid of [[p.solid[0], p.base - 1, p.solid[2], 1], [p.solid[0] + p.solid[2] / 3, p.solid[1], p.solid[2] / 3, p.solid[3]]]) {
+    const cut = structuredClone(DATA); cut.island.places[id].solid = solid;
+    assert.ok(standsOn(cut, reach(cut)).includes(id), `${id} with ${solid} is caught`);
+  }
+});
+
+test('ISLE-2 the pirate can get to all the open sand and the pier: no part of the island is closed off', () => {
+  const { seen, W, map } = reach(DATA), shut = [];
+  for (let t = 0; t < map.block.length; t++) if (!map.block[t] && !seen[(Math.floor(t / map.w) * px + px / 2) * W + (t % map.w) * px + px / 2]) shut.push([t % map.w, Math.floor(t / map.w)]);
+  assert.deepEqual(shut, []);
+});
+
+test('ISLE-6 a door opens as the pirate comes near and shuts behind them, and every way in says "Go inside"', () => {
+  const s = createIsland(DATA), open = {}, wait = sec => { for (let t = 0; t < sec; t += 1 / 60) islandDoors(s, open, 1 / 60); };
+  wait(1); assert.ok(Object.values(open).every(v => v === 0), 'all shut at the start');
+  for (const [id, p] of Object.entries(I.places)) {
+    if (!p.door) { assert.ok(['sail', 'voyage'].includes(id)); continue; }
+    assert.equal(p.button, 'Go inside'); assert.ok(id === 'cave' || FOOT[p.sprite].frames.length === 3, 'shut, half open, open');
+    [s.me.x, s.me.y] = p.at.map(v => v * px); wait(I.doorSec / 2); assert.ok(open[id] > 0.3 && open[id] < 0.8, 'on its way'); wait(I.doorSec);
+    assert.equal(open[id], 1); for (const o in open) if (o !== id) assert.equal(open[o], 0, `${o} is shut again`);
+  }
+  const shut = {}; [s.me.x, s.me.y] = I.places.cave.at.map(v => v * px); islandDoors(s, shut, 1, id => id === 'cave'); assert.equal(shut.cave, 0, 'not while it is shut');
+});
+
+test('ISLE-7 "Go inside" walks the pirate to the door and in, and coming back they stand before it', () => {
+  for (const [id, p] of Object.entries(I.places)) for (const dx of [-0.8, 0, 0.8]) {
+    const s = createIsland(DATA); s.me.x = (p.at[0] + dx) * px; s.me.y = p.at[1] * px;
+    if (!p.door) { assert.equal(islandEnter(s, id), false); assert.equal(s.enter, null); continue; }
+    assert.ok(islandEnter(s, id)); assert.equal(islandEnter(s, id), false, 'once');
+    let n = 0; while (!s.inside && n++ < 5 * HZ) { islandStep(s, { mx: 1, my: 1 }); if (s.me.y < p.base * px) assert.ok(Math.abs(s.me.x - p.door * px) < 3, 'through the door, not the wall'); }
+    assert.equal(s.inside, id); assert.ok(Math.abs(n / HZ - I.enterSec) < 0.05);
+    islandLeave(s); assert.equal(s.inside, ''); assert.equal(islandNear(s), id); assert.ok(!blocked(s.map, s.me.x, s.me.y)); assert.equal(s.me.face, Math.PI / 2);
+    islandEnter(s, id); islandStep(s, {}); islandLeave(s); assert.equal(s.enter, null, 'broken off, as when the phone is turned'); assert.ok(!blocked(s.map, s.me.x, s.me.y));
+  }
 });
 
 test('ISLE-3 every place can be walked to in a few seconds, shows its own button there, and none shows at the start', () => {

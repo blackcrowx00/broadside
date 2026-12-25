@@ -963,10 +963,12 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 The owner's idea of 2026-12-22: start the game on an island as a little pirate, choose a ship and gear there, then launch.
 
 - **ISLE-1** "Go ashore" on the title opens the island; "Title" goes back. It can't be opened during a run. "Set sail", "Ships" and "Shipyard" on the title still work at once, for anyone in a hurry.
-- **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. Nothing here can hurt.
+- **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. A building stops them before its front wall, its sides and its roof, so nobody walks over one. Nothing here can hurt.
 - **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The museum shows the relics (CAVE-36). The places are in `island.places`, each with a sign.
 - **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
-- **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood. A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
+- **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood, or before its door (ISLE-7). A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
+- **ISLE-6** Doors: the boat shed, the hut and the museum have doors that open as the pirate comes near (in `island.doorSec`) and shut behind them. The button of every place with a way in, the cave too, says "Go inside".
+- **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
 
 ## Full screen and moving progress (0.8.1)
 
@@ -1833,6 +1835,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `captain.costStep` | 30 | `web/data/captain.js` |
 | `foot.viewWPx`, `foot.viewHPx`, `foot.tilePx` | 300, 138, 16 | `web/data/cave.js` |
 | `foot.speedPxPerSec`, `foot.radiusPx`, `foot.reachPx` | 72, 5, 15 | `web/data/cave.js` |
+| `island.doorSec` | 0.25 | `web/data/island.js` |
+| `island.enterSec` | 0.45 | `web/data/island.js` |
 | `island.start`, `island.ship` | in tiles: as in the file | `web/data/island.js` |
 | `island.map`, `island.places` | as in the file | `web/data/island.js` |
 | `cave.levels`, `cave.bandLevels`, `cave.foeGapTiles`, `cave.wakeTiles` | 25, 5, 7, 8 | `web/data/cave.js` |

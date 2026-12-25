@@ -576,17 +576,26 @@ const box = (g, x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x
 function roof(g, x0, x1, y0, y1, slope, [dark, mid, light]) {
   for (let y = y0; y < y1; y++) { const k = Math.round((y1 - 1 - y) * slope); for (let x = x0 + k; x < x1 - k; x++) g[y][x] = (y - y0) % 4 === 3 ? dark : (x + ((y - y0) >> 2) * 3) % 6 === 0 ? dark : (y - y0) % 4 === 0 ? light : mid; }
 }
-export const yardHut = () => {
+// A doorway with its door shut, half open and open (ISLE-6): one leaf that swings in to the left, and a lamp inside.
+function leaf(g, x0, y0, x1, y1, k, draw) {
+  if (!k) { draw(); return; }
+  box(g, x0, y0, x1, y1, 'O'); box(g, x0, y1 - 3, x1, y1, 'd');
+  const w = k === 1 ? Math.ceil((x1 - x0) / 2) : 2;
+  if (k === 2) { g[y0 + 4][x1 - 4] = 'Y'; g[y0 + 5][x1 - 4] = 'f'; g[y0 + 5][x1 - 5] = 'y'; g[y0 + 5][x1 - 3] = 'y'; }
+  planks(g, x0, y0, x0 + w, y1, ['d', 'w', 'W'], 5);
+}
+const DOORS = [0, 1, 2];
+export const yardHut = () => DOORS.map(k => {
   const g = grid(54, 50);
   planks(g, 5, 22, 49, 48, ['w', 'W', 'h']); box(g, 5, 22, 7, 48, 'w'); box(g, 47, 22, 49, 48, 'd');
   roof(g, 1, 53, 4, 23, 0.5, ['r', 'R', 'q']);
   box(g, 1, 22, 53, 24, 'd');
-  box(g, 21, 30, 33, 48, 'd'); planks(g, 22, 31, 32, 48, ['d', 'w', 'W'], 5); g[40][30] = 'Y'; g[41][30] = 'y'; // the door
+  box(g, 21, 30, 33, 48, 'd'); leaf(g, 22, 31, 32, 48, k, () => { planks(g, 22, 31, 32, 48, ['d', 'w', 'W'], 5); g[40][30] = 'Y'; g[41][30] = 'y'; });
   for (const x of [10, 38]) { box(g, x, 30, x + 8, 38, 'd'); box(g, x + 1, 31, x + 7, 37, 'F'); box(g, x + 1, 31, x + 7, 32, 'E'); box(g, x + 3, 31, x + 4, 37, 'd'); box(g, x + 1, 34, x + 7, 35, 'd'); }
   paste(g, outline(pad(G('.NNNNN..\n.nMMMn.N\n..nMMnn.\n...MM...\n..nMMn..\n.NNNNNN.'), 10, 8, 1, 1)), 22, 11); // an anvil on the gable
-  return [rows(outline(g))];
-};
-export const boatShed = () => {
+  return rows(outline(g));
+});
+export const boatShed = () => DOORS.map(k => {
   const g = grid(54, 46);
   roof(g, 1, 53, 4, 19, 0.4, ['l', 'P', 'p']);
   recolor(g, {});
@@ -606,8 +615,13 @@ export const boatShed = () => {
     ...wwwwwwwwwwww...`);
   paste(g, boat, 7, 31); paste(g, boat, 29, 31);
   box(g, 6, 41, 24, 43, 'w'); box(g, 29, 41, 47, 43, 'w');
-  return [rows(outline(g))];
-};
+  // Two barn doors: one leaf before each boat, that slides behind the posts.
+  for (const x of [6, 28]) { const w = k === 0 ? 19 : k === 1 ? 9 : 0, x1 = x + w; if (!w) continue;
+    for (let j = x; j < x1; j++) for (let y = 20; y < 44; y++) g[y][j] = (j - x) % 4 === 3 ? 'w' : 'W';
+    box(g, x, 20, x1, 22, 'h'); box(g, x, 31, x1, 33, 'h'); box(g, x, 42, x1, 44, 'w'); box(g, x1 - 1, 20, x1, 44, 'd');
+    if (!k) { box(g, x + 15, 35, x + 17, 38, 'y'); g[35][x + 15] = 'Y'; } }
+  return rows(outline(g));
+});
 export const caveMouth = () => {
   const m = mask(54, 48); ellipse(m, 27, 32, 26, 22); ellipse(m, 16, 22, 12, 12); ellipse(m, 36, 18, 13, 14); rect(m, 0, 46, 54, 48, false);
   const g = shade(m, ['m', 'M', 'n', 'N'], { rim: 3, base: 2 });
@@ -640,16 +654,16 @@ export const barrel = () => [rows(outline(pad(G(`
   wWWWWWWWww
   .wwwwwwww.`), 14, 14, 2, 2)))];
 // The museum on the start island (CAVE-36): a stone front with two pillars and a gold crab over the door.
-export const museum = () => {
+export const museum = () => DOORS.map(k => {
   const g = grid(44, 40);
   for (let y = 0; y < 11; y++) box(g, 21 - y * 2, 2 + y, 23 + y * 2, 3 + y, y < 2 ? 'E' : 'S'); // the gable
   box(g, 1, 13, 43, 16, 's'); box(g, 1, 15, 43, 16, 'c');
-  box(g, 4, 16, 40, 36, 's'); box(g, 17, 20, 27, 36, 'O'); box(g, 18, 21, 26, 36, 'd'); box(g, 18, 21, 26, 23, 'o');
+  box(g, 4, 16, 40, 36, 's'); box(g, 17, 20, 27, 36, 'O'); leaf(g, 18, 21, 26, 36, k, () => { planks(g, 18, 21, 26, 36, ['d', 'w', 'W'], 5); box(g, 21, 21, 23, 36, 'd'); g[29][20] = 'Y'; g[29][23] = 'Y'; });
   for (const x of [6, 12, 29, 35]) { box(g, x, 16, x + 4, 36, 'S'); box(g, x, 16, x + 1, 36, 'E'); box(g, x + 3, 16, x + 4, 36, 'c'); box(g, x - 1, 16, x + 5, 18, 'E'); box(g, x - 1, 34, x + 5, 36, 's'); }
   box(g, 2, 36, 42, 38, 's'); box(g, 1, 38, 43, 39, 'c');
   paste(g, G('Y....Y\nYy..Yy\n.YYYY.\nYYYYYY\n.y..y.'), 19, 7);
-  return [rows(outline(g))];
-};
+  return rows(outline(g));
+});
 // Puzzle rooms (CAVE-39): the barred door, a stone to push, its plate, and levers with a sign each.
 export const vaultDoor = () => { const g = grid(16, 16, 'O');
   for (const x of [1, 5, 9, 13]) { box(g, x, 0, x + 2, 16, 'n'); box(g, x, 0, x + 1, 16, 'N'); }

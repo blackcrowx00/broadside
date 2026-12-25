@@ -478,6 +478,7 @@ createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, g
 // The cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, hear: sound.cave, getSave: () => save, setSave: s => { save = s; showBank(); } });
 let caveNews = false; // CAVE-20: this run opened the caves, and the card hasn't shown yet
+let cardTried = false; // once a visit at most
 const cardShown = mark => cavesCard(storage, mark);
 const cardDue = () => cavesOpen() && !save.cave && levelAt(DATA, xpNow()) < DATA.captain.cavesCardBelow && !cardShown();
 function paintNews() { const c = $('newspic'), f = caveMouth.frames[0]; if (c.width === f[0].length) return; c.width = f[0].length; c.height = f.length; c.getContext('2d').drawImage(createSpriteBank().get(f), 0, 0); }
@@ -562,7 +563,7 @@ function showScreen() {
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
-  if (flow.mode === 'title' && cardDue()) { cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } // CAVE-20
+  if (flow.mode === 'title' && !cardTried && cardDue()) { cardTried = true; if (cardShown(true)) { flowEvent(flow, 'news'); showScreen(); return; } } // CAVE-20: only if the phone will remember it
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }

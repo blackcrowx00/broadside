@@ -296,7 +296,7 @@ canvas[hidden] { display: none !important; }
 #shop .offer button.on { background: var(--gold-l); }
 #shop .offer button.lock { min-width: 56px; padding: 0 4px; font-size: 12px; }
 
-@media (max-height: 340px) { /* a small iPhone: the whole shop, with Back to port, on one screen */
+@media (max-height: 360px) { /* a small iPhone: the whole shop, with Back to port, on one screen */
   #shop { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
   .shophead { flex-direction: row; gap: 12px; }
   #shop h2 { margin-left: 0; font-size: 18px; text-shadow: 0 2px 0 var(--wood-d); }

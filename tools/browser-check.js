@@ -814,7 +814,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
 }
 
 // --- EVO-16: the shop with a final form named on all four offers: every button whole on the smallest phones ---
-if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }]) {
+if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 341 }]) {
   const { context, page } = await newPage(2, size);
   await page.goto(`${base}?god=1&seed=9`); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; }); await page.waitForSelector('#port:not([hidden])');

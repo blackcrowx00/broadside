@@ -679,7 +679,7 @@ Parts for the ship (the owner agreed on 2026-12-23): "Two slots on every ship. B
 All drawing only: the simulation never reads them and the body radius never changes.
 
 - **LOOK-1** The ship shows the parts already drawn (`parts` and `PART_ORDER`, `art/README.md`) as this run's upgrades stack, on every hull. Shipyard ranks don't count, and each run starts plain:
-  - **More guns** (`cannons`) once weapon levels add up to `look.gunsAtWeaponLevels` (10); an evolved weapon counts as 8.
+  - **More guns** (`cannons`) once weapon levels add up to `look.gunsAtWeaponLevels` (10); an evolved weapon counts as 8, and a union as 16.
   - **Armour** (`armour`) once Carpenter and Ship's Cook levels add up to `look.armourAtCrewLevels` (3).
   - **Figurehead** (`figurehead`) while the Iron Figurehead is aboard.
   - **Sail pattern:** `stripes` from Sailmaker level `look.stripesAtSailmaker` (1), `emblem` instead from level `look.emblemAtSailmaker` (3). Otherwise no pattern part (`plain` is not used). Bigger sails, one of the owner's examples, aren't drawn yet; the sail patterns stand in for them, and bigger sails are deferred.

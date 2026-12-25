@@ -11,7 +11,8 @@ export function planTreasure(s) {
   s.hunter = null;
   s.treasure = s.leg >= d.fromLeg && s.waves ? { state: 'waits', at: Math.round((d.fromSec + rand(s.rng.treasure) * d.jitterSec) * hzOf(s)), turn: rand(s.rng.treasure), curse: rand(s.rng.treasure) < 0.5 ? 'hunter' : 'hull', roll: rand(s.rng.treasure), x: 0, y: 0, item: null } : null;
 }
-export const treasureAfloat = s => !!s.treasure && s.treasure.state === 'afloat';
+// Whether it can be seen and reached: in a whirlpool's arena it waits with the rest of the sea (WHIRL-9).
+export const treasureAfloat = s => !!s.treasure && s.treasure.state === 'afloat' && !s.arena;
 
 export function updateTreasure(s) {
   const t = s.treasure, d = s.data.treasure, hz = hzOf(s), f = s.foes;

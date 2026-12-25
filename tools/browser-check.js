@@ -762,13 +762,13 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
   }
   // The chest screen for every evolution (EVO-5 to EVO-14): the longest words of all.
-  const recipes = await sim(page, () => window.__game.sim.data.evo.recipes);
+  const recipes = await sim(page, () => [...window.__game.sim.data.evo.recipes, ...window.__game.sim.data.evo.unions]); // UNI-3
   let evos = 0;
   for (const r of recipes) {
-    await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'evolution', from: x.weapon, crew: x.crew, becomes: x.becomes }); s.mode = 'chest'; }, r);
+    await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'evolution', from: x.weapon, crew: x.crew, with: x.with, becomes: x.becomes }); s.mode = 'chest'; }, r);
     await page.waitForSelector('#chest:not([hidden])');
     const f = await cardsFit('#chest .prize');
-    if (f.length === 1 && f[0] && await inside(page, 'chest') && (await page.textContent('#chesthead')) === 'Evolution!') evos++; else console.log(`     chest: ${r.becomes} ${JSON.stringify(f)}`);
+    if (f.length === 1 && f[0] && await inside(page, 'chest') && (await page.textContent('#chesthead')) === (r.with ? 'Union!' : 'Evolution!')) evos++; else console.log(`     chest: ${r.becomes} ${JSON.stringify(f)}`);
     if (r.becomes === 'boardingParty') await pic('evolution');
     await page.tap('#chestgo');
     await page.waitForFunction(() => window.__game.flow.mode === 'play');

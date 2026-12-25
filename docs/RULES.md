@@ -553,7 +553,7 @@ CREW-1 to CREW-4 apply (percentages add up across levels).
 
 ### Seven new evolutions
 
-EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this order. Each evolution has its base weapon's level-8 stats and rules, plus the change below; damage is × the damage multiplier. The Mortar has no evolution for now: it is already the strongest weapon.
+EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this order. Each evolution has its base weapon's level-8 stats and rules, plus the change below; damage is × the damage multiplier. The Mortar, the strongest weapon, got its evolution last (EVO-15, 1.1.2).
 
 - **EVO-8** Parrot Familiar + Lookout = **Storm Parrot**. Every `boltSec` (2), if a targetable foe is inside the reference view, lightning strikes the toughest one for `boltDamage` (70); otherwise the bolt stays ready. Every `gatherSec` (45) from when it evolves, every gem on the sea starts flying to the ship (as in STORM-2, gems only). Both clocks count play ticks; Powder Monkey doesn't change them. The bolt lands in the parrot step, after the parrots' own hits.
 - **EVO-9** Harpoon Line + Sailmaker = **Tide-Taker Line**. +`extraHooks` (1) hook, and when a drag ends in any way except a dive, a blast at the dragged foe's place does `whipDamage` (40) to every targetable foe within `whipPx` (28), the dragged one included. The blast lands in the harpoon step; if the dragged foe is sunk later in the tick, it lands in the next tick's harpoon step, where the foe sank. A foe sunk by the storm wall (STORM-5) or cleared at the leg's end (STORM-6) sets off no blast.
@@ -562,6 +562,16 @@ EVO-1 to EVO-4 and EVO-7 apply. New recipes go after the two old ones, in this o
 - **EVO-12** Boarding Crew + Ship's Cook = **Boarding Party**. +`extraBoarders` (2) boarders and no `aboardSec` limit: they go home only when no foe is in reach. Boarders out when it evolves come home at once.
 - **EVO-13** Grapeshot + Salvager = **Scrap Storm**. Each blast fires `cones` (3) full cones, evenly turned around the ship (every 120°), the first on the nearest foe.
 - **EVO-14** Signal Flares + Lucky Doubloon = **Starfall**. +`extraFlares` (1) flares, aimed: each comes down where one of the toughest targetable foes inside the reference view was when it fired, one per foe, toughest first; spares follow the spiral (only those move the spiral on). Each landing also does a blast of `starDamage` (25) within `patchPx`, before the first burn. Its patches burn for `evo.starfall.burnSec` (2) instead of the base weapon's `burnSec`.
+
+- **EVO-15** Mortar + Carpenter = **Earthshaker**. Each shell, once landed, leaps on `hopPx` (34) further along the way it came, in half the flight time, and blasts there once more for `hopShare` (half) of its damage.
+
+### Two weapons in one (1.1.2)
+
+- **UNI-1** A union is two weapons that become one. It is ready when both are at level `evo.unionLevel` (6) or higher and neither has evolved. It happens as an evolution does: in a chest, from leg `evo.minLeg` (2) on, in place of the chest's normal reward.
+- **UNI-2** Evolutions go first (EVO-4), unions after them in data order. The new weapon takes the first weapon's slot and the second one's slot is free again. It has no levels, and neither of the two is offered again. It keeps the larger of their two tier bonuses (RAR-4).
+- **UNI-3** The chest names both weapons and says a slot is free. Holding both marks the union as known (EVO-7).
+- **UNI-4** Mortar + Powder Kegs = **Volcano Mortar**. The Mortar's level-8 stats, and every shell leaves a powder keg where it lands: the Kegs' level-8 keg, with `kegShare` (all) of its damage.
+- **UNI-5** Parrot Familiar + Signal Flares = **Firebird**. The Parrot's level-8 stats, and every `trailSec` (0.8) each parrot leaves a burning patch where it is, with the Flares' level-8 burn and size, for `trailBurnSec` (2.5).
 
 ### Hull classes
 
@@ -973,7 +983,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## Deferred (not in v1)
 
-- A Mortar evolution, and two-weapon unions.
 - Elites other than the Sea Serpent.
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
 - The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
@@ -1469,7 +1478,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `weapons.*.weight` | 1 | `web/data/weapons.js` |
 | `evo.minLeg` | 2 | `web/data/weapons.js` |
 | `evo.weaponLevel` | 6 (balance pass 2, 2026-12-22; was 8) | `web/data/weapons.js` |
-| `evo.recipes` | [deckCannons + masterGunner = thunderBattery, powderKegs + powderMonkey = blackpowderWake, parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall] | `web/data/weapons.js` |
+| `evo.recipes` | [deckCannons + masterGunner = thunderBattery, powderKegs + powderMonkey = blackpowderWake, parrot + lookout = stormParrot, harpoonLine + sailmaker = tideTakerLine, chainShot + spyglass = mastBreaker, swivelGun + ironFigurehead = ramBattery, boardingCrew + shipsCook = boardingParty, grapeshot + salvager = scrapStorm, signalFlares + luckyDoubloon = starfall, mortar + carpenter = earthshaker] | `web/data/weapons.js` |
 | `evo.thunderBattery.extraShots` | 1 (balance pass 2, 2026-12-22; was 2) | `web/data/weapons.js` |
 | `evo.thunderBattery.ringEvery` | 4 | `web/data/weapons.js` |
 | `evo.thunderBattery.ringShots` | 10 (balance pass 2, 2026-12-22; was 12) | `web/data/weapons.js` |
@@ -1481,6 +1490,11 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `evo.ramBattery.ramDamage`, `evo.ramBattery.ramShots`, `evo.ramBattery.ramSpreadDeg`, `evo.ramBattery.ramEverySec` | 40, 8, 120, 0.5 | `web/data/weapons.js` |
 | `evo.boardingParty.extraBoarders` | 2 | `web/data/weapons.js` |
 | `evo.scrapStorm.cones` | 3 | `web/data/weapons.js` |
+| `evo.earthshaker.hopPx`, `evo.earthshaker.hopShare` | 34, 0.5 | `web/data/weapons.js` |
+| `evo.unionLevel` | 6 | `web/data/weapons.js` |
+| `evo.unions` | [mortar + powderKegs = volcanoMortar, parrot + signalFlares = firebird] | `web/data/weapons.js` |
+| `evo.volcanoMortar.kegShare` | 1 | `web/data/weapons.js` |
+| `evo.firebird.trailSec`, `evo.firebird.trailBurnSec` | 0.8, 2.5 | `web/data/weapons.js` |
 | `evo.starfall.extraFlares`, `evo.starfall.starDamage`, `evo.starfall.burnSec` | 1, 25, 2 (extra flares were 2 and star damage 35; `burnSec` is new in balance pass 2, 2026-12-22; it was the base weapon's 4 at level 8) | `web/data/weapons.js` |
 | `slots.crew` | 6 | `web/data/crew.js` |
 | `crew.maxLevel` | 5 | `web/data/crew.js` |

@@ -168,7 +168,10 @@ test('EVO-1 data check: the evo.recipes row in the Starting values table matches
   const row = rows.find(r => r.keys[0] === 'evo.recipes');
   const recipes = [...row.value.matchAll(/(\w+) \+ (\w+) = (\w+)/g)].map(([, weapon, crew, becomes]) => ({ weapon, crew, becomes }));
   assert.deepEqual(DATA.evo.recipes, recipes);
+  const unions = rows.find(r => r.keys[0] === 'evo.unions');
+  assert.deepEqual(DATA.evo.unions, [...unions.value.matchAll(/(\w+) \+ (\w+) = (\w+)/g)].map(([, weapon, other, becomes]) => ({ weapon, with: other, becomes }))); // UNI-1
   const listed = new Set(rows.flatMap(r => r.keys));
+  for (const { becomes } of DATA.evo.unions) for (const k of Object.keys(DATA.evo[becomes])) if (k !== 'name') assert.ok(listed.has(`evo.${becomes}.${k}`), `${becomes}.${k}`);
   for (const { weapon, crew, becomes } of recipes) {
     assert.ok(DATA.weapons[weapon].kind && DATA.crew[crew].name && DATA.evo[becomes].name, becomes);
     for (const k of Object.keys(DATA.evo[becomes])) if (k !== 'name') assert.ok(listed.has(`evo.${becomes}.${k}`), `${becomes}.${k}`);

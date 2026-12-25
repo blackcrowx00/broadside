@@ -1058,6 +1058,72 @@ export const starfall = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// Earthshaker (Mortar + Carpenter)
+export const earthshaker = { w: 16, h: 16, frames: [
+  [
+    '.........OO.....',
+    '........OmmO....',
+    '.......OmNnmO...',
+    '.......OonnMO...',
+    '....O...OmmOO...',
+    '...OuO...OOOuO..',
+    '..OuO.......OuO.',
+    '.OuFO..OO...OFuO',
+    '.OFO..OuuO...OO.',
+    '..O..OuFFuO.....',
+    '..OOOuFEEFuOOO..',
+    '.OhWWWuFFuWWWhO.',
+    '.OwWWWWooWWWWwO.',
+    '.OdwwwoowwwowdO.',
+    '..OddwwoowwwdO..',
+    '...OOOOOOOOOO...',
+  ],
+] };
+
+// Volcano Mortar (Mortar + Powder Kegs)
+export const volcanoMortar = { w: 16, h: 16, frames: [
+  [
+    '...OO...O...OO..',
+    '..OhhO.OuO.OhhO.',
+    '..OwwOOuFuOOwwO.',
+    '..OhhOOFEFOOhhO.',
+    '...OOOuFEFuOOO..',
+    '......OuFuO.....',
+    '.....OrRRRrO....',
+    '....OnrRRrMnO...',
+    '...OnNNrRMMmO...',
+    '..OnNNNrrMMMmO..',
+    '..OnNNnnMMMMmO..',
+    '.OnNNnnMMMMMmmO.',
+    '.OnNnnnMMMMmmmO.',
+    'OnnnnMMMMMmmmmmO',
+    '.OOOOOOOOOOOOOO.',
+    '................',
+  ],
+] };
+
+// Firebird (Parrot Familiar + Signal Flares)
+export const firebird = { w: 16, h: 16, frames: [
+  [
+    '.O...........O..',
+    'OuO.........OuO.',
+    'OFuO...OO...OFuO',
+    'OFFuO.OuuO.OuFFO',
+    'ORFFuOuFFuOuFFRO',
+    'OrRFFuFEoFuFFRrO',
+    '.OrRFFFFYyFFRrO.',
+    '..OrRFFFFYFRrO..',
+    '...OrRFFFFRrO...',
+    '....OrRFFRrO....',
+    '.....OuFFuO.....',
+    '....OuFuuFuO....',
+    '...OuFuOOuFuO...',
+    '...OFuO..OuFO...',
+    '...OuO....OuO...',
+    '....O......O....',
+  ],
+] };
+
 // Shipyard: Hull Planks
 export const hullPlanks = { w: 16, h: 16, frames: [
   [

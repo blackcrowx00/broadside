@@ -37,7 +37,7 @@ test('recipe bot: the plain bot\'s pick until level 5, then one seeded target fr
     assert.equal(JSON.stringify([t.rng, Object.keys(t)]), before, 'nothing drawn from the run or kept in it');
     seen.add(a.target.weapon);
   }
-  assert.deepEqual([...seen].sort(), ['grapeshot', 'parrot']);
+  assert.deepEqual([...seen].sort(), ['grapeshot', 'mortar', 'parrot']); // the Mortar has a recipe since 1.1.2 (EVO-15)
 });
 
 test('recipe bot: target weapon, then partner, then reroll while they last, then the plain pick; plain again once ready', () => {

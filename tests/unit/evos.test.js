@@ -11,7 +11,7 @@ import { run, ticks, foeIndex, countEvents, near, sailToPort, IDLE } from './hel
 
 const HZ = DATA.sim.tickHz, F = DATA.foes, E = DATA.evo, DEG = Math.PI / 180, BOSS = DATA.boss.id;
 const BIG = 1e6, T = sec => Math.round(sec * HZ);
-const NEW = E.recipes.slice(2), BASE = Object.fromEntries(E.recipes.map(r => [r.becomes, r.weapon]));
+const NEW = E.recipes.slice(2, 9), BASE = Object.fromEntries(E.recipes.map(r => [r.becomes, r.weapon]));
 const L8 = id => weaponStats(DATA, BASE[id], DATA.weapons.maxLevel);
 const still = d => { for (const k in d.foes) { d.foes[k].speedPxPerSec = 0; d.foes[k].hp = BIG; } d.foes.squid.jetSpeedPxPerSec = d.foes.squid.driftSpeedPxPerSec = 0; d.boss.speedPxPerSec = 0; d.xp.first = 1e9; };
 const calm = d => { still(d); d.crowd.strength = 0; };
@@ -62,7 +62,7 @@ test('EVO-4 with every recipe ready, chests evolve them one at a time in data or
   for (const r of [...E.recipes].reverse()) { maxed(s, r.weapon); applyUpgrade(s, { kind: 'newCrew', id: r.crew }); }
   const seen = [];
   for (let k = 0; k < E.recipes.length; k++) { openChest(s); seen.push(s.reveals[0].becomes); command(s, 'closeChest'); }
-  assert.deepEqual(seen, ['thunderBattery', 'blackpowderWake', 'stormParrot', 'tideTakerLine', 'mastBreaker', 'ramBattery', 'boardingParty', 'scrapStorm', 'starfall']);
+  assert.deepEqual(seen, ['thunderBattery', 'blackpowderWake', 'stormParrot', 'tideTakerLine', 'mastBreaker', 'ramBattery', 'boardingParty', 'scrapStorm', 'starfall', 'earthshaker']);
 });
 
 test('EVO-8 to EVO-14 (EVO-3) level-8 stats of the base weapon, plus only the evolution\'s own change; the Spyglass still counts (CREW-6)', () => {

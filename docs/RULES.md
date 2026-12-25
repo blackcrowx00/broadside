@@ -174,7 +174,7 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
 - **CHEST-6** An ordinary chest holds 1, 3 or 5 upgrades, by `chest.prizeWeights` (94, 5, 1 in 100). Each after the first is drawn from the pool as the last one left it (LVL-10) and applied at once, all from the rarity stream (DET-3). It stops early if the pool runs dry. An evolution always comes alone.
-- **CHEST-7** Three prizes are called a Big haul and five a Salvage Haul. They come up one after another and show side by side, for `chest.manyRevealSec` (9) seconds at most; one tap still ends the reveal (CHEST-3).
+- **CHEST-7** Three prizes are called a Big haul and five a Huge haul. They come up one after another and show side by side, for `chest.manyRevealSec` (9) seconds at most; one tap still ends the reveal (CHEST-3).
 - **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (160, faster than any ship can sail with every speed upgrade, ship level and fitting) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
 
 ## 4. Foes and waves

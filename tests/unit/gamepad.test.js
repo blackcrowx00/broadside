@@ -7,7 +7,7 @@ import { BTN, padSteer, dirOf, createPadState, padFrame, nextBox, nearestBox } f
 import { BACK } from '../../web/js/gamepad-ui.js';
 
 const C = DATA.gamepad, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-const gp = (x = 0, y = 0, on = [], more = {}) => ({ index: 0, connected: true, axes: [x, y, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: on.includes(b), value: on.includes(b) ? 1 : 0 })), ...more });
+const gp = (x = 0, y = 0, on = [], more = {}) => ({ index: 0, mapping: 'standard', connected: true, axes: [x, y, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: on.includes(b), value: on.includes(b) ? 1 : 0 })), ...more });
 const len = v => Math.hypot(v.mx, v.my);
 
 test('GPAD-1 the stick rests in its dead zone, grows to full and never past it; the cross is full, also aslant, and wins', () => {
@@ -24,6 +24,10 @@ test('GPAD-5 the first press only wakes it; then a press counts once; with none 
   const st = createPadState(), f = (...p) => padFrame(st, p, 'title', 1 / 60, C); assert.equal(f(), null); assert.equal(f(null, null), null); assert.equal(f(gp()), null, 'lying still it is not in use');
   assert.equal(f(gp(0, 0, [0])).pressed.size, 0); f(gp()); assert.ok(f(gp(0, 0, [0])).pressed.has(0)); const held = f(gp(0, 0, [0])); assert.ok(!held.pressed.has(0) && held.held.has(0));
   f(gp()); const other = f(gp(), gp(0, 0, [1], { index: 1 })); assert.equal(other.pressed.size, 0, 'another gamepad wakes the same way'); assert.equal(st.index, 1); assert.equal(f(gp(), gp(0, 0, [], { index: 1 })).used, false); assert.equal(f(gp(0, 0, [], { index: 1, connected: false })), null);
+});
+
+test('GPAD-1 a device without the standard layout never steers, and never hides a real gamepad', () => {
+  const odd = gp(-1, 0, [0], { mapping: '' }); assert.equal(padFrame(createPadState(), [odd], 'play', 0.01, C), null); assert.equal(padFrame(createPadState(), [odd, gp(1, 0, [], { index: 1 })], 'play', 0.01, C).vec.mx, 1);
 });
 
 test('GPAD-3 held, the stick moves once, waits, then goes on; a new screen waits until it is let go', () => {

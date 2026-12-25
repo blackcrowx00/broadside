@@ -5,9 +5,9 @@ For the owner: about 15 minutes, on a real iPhone. Nobody but you can do these. 
 1. **Version.** Open Broadside from the Home Screen. Does the title say v1.4.0? If not, close it and open it again.
 2. **Fits.** Turn the phone both ways round. Is anything cut off, or under the notch or the bar at the bottom?
 3. **Steering.** Set sail and turn hard right, starting near the right edge. Does the ship keep going?
-4. **Smooth.** Play to the end of leg 2. Is it still smooth when the screen is full? For a number, open the game in Safari with `?debug=1` after the address: it shows frames per second (60 is best, under 50 is worth telling).
+4. **Smooth.** Turn off Low Power Mode first (Settings, Battery), because it can slow the game down. Play to the end of leg 2. Is it still smooth when the screen is full? For a number, open the game in Safari with `?debug=1` after the address: it shows frames per second (60 is best, under 50 is worth telling). Safari has its own save, so your progress won't be there.
 5. **Sound.** Does the silent switch silence it? Does your own music go on under it? Does the sound come back after a call or another app?
 6. **Going on later.** Pause at sea, swipe the game away and open it again. Does Set sail offer to go on, in the same spot?
 7. **Offline.** Turn on Airplane Mode, close the game and open it again. Does it start?
 8. **Heat and battery.** After 15 minutes, is the phone hot, or did the battery drop more than about 5%?
-9. **Gamepad, if you have one.** Pair it in Settings, Bluetooth, then press a button on the title. Can you play a run without touching the screen? iPhones allow sound only after a touch, so tap the screen once first.
+9. **Gamepad, if you have one.** Pair it in Settings, Bluetooth, then press a button on the title. Can you play a run without touching the screen, and does the screen stay on for a few minutes? iPhones allow sound only after a touch, so tap the screen once first.

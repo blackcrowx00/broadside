@@ -105,14 +105,14 @@ Rules only; how the pad and prompts look is Heron's.
 
 ### Gamepad (1.4.0)
 
-A gamepad with the browser's standard layout, by Bluetooth or cable. The whole game can be played with it.
+A gamepad with the browser's standard layout, by Bluetooth or cable. The whole game can be played with it; only pasting a progress code needs a finger. Other layouts are left alone.
 
 - **GPAD-1** The left stick or the cross steers, at sea, on the island and in the cave. The stick rests below `gamepad.deadZone` (0.2) and gives full speed from `gamepad.full` (0.9), linear between. A thumb on the screen wins over the gamepad, and the gamepad over the keyboard.
 - **GPAD-2** Start pauses and goes on, at sea and in the cave.
-- **GPAD-3** On a screen, the stick or the cross moves from button to button, to the nearest one that way; held, it goes on after `gamepad.repeatFirstSec`, then every `gamepad.repeatSec`. Left and right move a slider. The lowest round button (A or ✕) presses, exactly as a tap does, so locks and confirm steps count. A stick still held when a screen opens does nothing until it is let go. The right stick scrolls.
+- **GPAD-3** On a screen, the stick or the cross moves from button to button, to the nearest one that way; held, it goes on after `gamepad.repeatFirstSec`, then every `gamepad.repeatSec`. Left and right move a slider. The lowest round button (A or ✕) presses, exactly as a tap does, so locks and confirm steps count. A stick still held when a screen opens does nothing until it is let go. The right stick scrolls. A tavern's Leave can cost the stake, so it is marked only when the player pushes to it, even if it is the only button (while the kegs swap).
 - **GPAD-4** The right round button (B or ○) goes back, or closes what is open. Where a choice must be made (a level-up, the Cursed Treasure, the port, the results) it does nothing.
-- **GPAD-5** The first press only wakes the gamepad. If the one in use goes away during a run or a trip, the game pauses.
-- **GPAD-6** While it is in use, the button it is on is marked and the pause menus say what its buttons do; a touch or a key takes that away.
+- **GPAD-5** The first press only wakes the gamepad. If the one in use goes away during a run or a trip, the game pauses; not when the player has gone back to touch.
+- **GPAD-6** While it is in use, the button it is on is marked and the pause menus say what its buttons do; a touch or a key takes that away. On a screen, the next press then only brings the mark back.
 - **GPAD-7** While it is in use at sea or in the cave, the game asks the phone to keep its screen on.
 - **GPAD-8** In the cave: the left round button (X or □) or the right trigger fires, held too; A or ✕ uses what is near; B or ○ drops a bomb; the top one (Y or △) eats. On the island A or ✕ opens a place and B or ○ goes to the title.
 

@@ -23,7 +23,7 @@ export const createPadState = () => ({ index: -1, held: new Set(), mode: '', dir
 // One frame. `pads` is the browser's list, `mode` the screen. Null with no gamepad, or
 // { vec, held, pressed, dir, scroll, used }: `pressed` and `dir` are what is new now.
 export function padFrame(st, pads, mode, dt, cfg) {
-  const all = [...(pads || [])].filter(p => p && p.connected !== false);
+  const all = [...(pads || [])].filter(p => p && p.connected !== false && p.mapping === 'standard'); // any other layout could steer by itself
   const busy = p => p.buttons.some((_, b) => down(p, b)) || Math.hypot(num(p.axes[0]), num(p.axes[1])) > cfg.deadZone;
   const gp = all.find(p => p.index === st.index && busy(p)) || all.find(busy) || all.find(p => p.index === st.index);
   if (!gp) { st.index = -1; st.held = new Set(); st.dir = ''; return null; }

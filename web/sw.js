@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.2.2';
+const VERSION = '1.3.0';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -28,6 +28,7 @@ const FILES = [
   'data/badges.js',
   'data/bounty.js',
   'data/captain.js',
+  'data/captains.js',
   'data/cave.js',
   'data/crew.js',
   'data/enemies.js',
@@ -61,6 +62,7 @@ const FILES = [
   'engine/bot.js',
   'engine/bounty.js',
   'engine/captain.js',
+  'engine/captains.js',
   'engine/cave.js',
   'engine/cavebot.js',
   'engine/cavegen.js',
@@ -95,6 +97,8 @@ const FILES = [
   'engine/whirl.js',
   'index.html',
   'js/badges.js',
+  'js/captains-ui.js',
+  'js/captains.js',
   'js/cave-render.js',
   'js/cave-ui.js',
   'js/cave.js',

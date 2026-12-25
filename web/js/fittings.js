@@ -3,17 +3,20 @@
 import { coins } from './shipyard.js';
 
 const partOf = (data, id) => data.fittings.parts[id];
-const words = o => Object.entries(o).map(([k, v]) => {
+export const effectWords = o => Object.entries(o).map(([k, v]) => {
   const n = Math.abs(v), more = v > 0 ? 'more' : 'less';
   if (k === 'bowDamage') return `Foes that hit your bow take ${n} damage`;
   if (k === 'weedProof') return 'Seaweed can\'t slow you';
   if (k === 'speedPct') return `Sails ${n}% ${v > 0 ? 'faster' : 'slower'}`;
   if (k === 'maxHull') return `${n} ${more} hull`;
+  if (k === 'damagePct') return `${n}% ${more} damage`;
+  if (k === 'goldPct') return `${n}% ${more} gold`;
+  if (k === 'rerolls') return `${n} ${more} rerolls`;
   if (k === 'cooldownCutPct') return `Guns load ${n}% ${v > 0 ? 'faster' : 'slower'}`;
   throw new Error(`no words for ${k}`);
 }).join(', ');
-export const givesWords = (data, id) => words(partOf(data, id).gives);
-export const costsWords = (data, id) => words(partOf(data, id).costs);
+export const givesWords = (data, id) => effectWords(partOf(data, id).gives);
+export const costsWords = (data, id) => effectWords(partOf(data, id).costs);
 
 // `v` is one entry of fittingsView. The button says why when it is off.
 export const fitButton = v => (v.locked ? `Opens at level ${v.opens}` : !v.owned ? (v.canBuy ? `Buy for ${v.price}` : `Need ${v.short} more`) : v.on ? 'Take off' : v.full ? 'Slots full' : 'Fit it');

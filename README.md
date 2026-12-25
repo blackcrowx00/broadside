@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.3.0: captains to choose, and keepsakes (2026-12-25)
+
+- **Seven captains:** choose who sails, on the Ships screen under Captains. Captain Pip sails as before. The other six each give something and cost something, and they open as you do deeds, like sinking foes or beating whirlpool bosses.
+- **Keepsakes:** once a run, in port, stow one weapon or crew member in a bottle. Buy it for doubloons after the run, and then you may start each run with one of them aboard.
+
 ### 1.2.2: a new Ship's Cat (2026-12-25)
 
 - **Ship's Cat:** now a black and ginger tortoiseshell with green eyes, drawn from the family cat. It still gives +8% XP.

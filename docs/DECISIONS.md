@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (captains to choose, and keepsakes, 1.3.0)
+
+- **The captains' names are stand-ins until the owner gives them family names.** Reason: only the owner knows who should be who. The names are in one place, `web/data/captains.js`.
+- **Captains open by deeds, not doubloons.** Reason: doubloons already buy ships, upgrades, fittings and hauls.
+- **The drawbacks are small, and Ironbeard gives 25 hull for 10% speed, not 40 for 8%.** Reason: with 40 the bot won 53 of 80 runs, against 28 to 33 for the other captains with a drawback. Now it wins 45 to 64 of 120 runs with each captain, and 54 with Captain Pip.
+- **One keepsake at a time, at level 1.** Reason: it should flavour a start, not make it.
+
 ## 2026-12-25 (the Ship's Cat, 1.2.2)
 
 - **The Ship's Cat is the owner's cat: a tortoiseshell with a black coat, a gold blaze and green eyes.** Reason: the owner asked, with a photo. Only the picture changes; the photo is not in the repo.

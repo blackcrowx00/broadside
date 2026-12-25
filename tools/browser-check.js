@@ -26,6 +26,7 @@ import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
 import { checkGames } from './games-checks.js';
+import { checkCaptains } from './captains-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';
 import { checkFull } from './full-checks.js';
@@ -313,7 +314,7 @@ if (part('run')) {
   ok(await page.isVisible('#port'), 'reaching the buoy goes to port');
   const pt = await sim(page, () => window.__game.sim.tick);
   const pb = await buttonsOf(page, 'port');
-  ok(pb.length === 3 && pb.every(b => b.w >= 44 && b.h >= 44) && pb.some(b => /Shipwright/.test(b.text)) && pb.some(b => /Cast Off/.test(b.text)), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
+  ok(pb.map(b => b.text.trim()).join() === 'Shipwright,Tavern,Bottle,Cast Off' && pb.every(b => b.w >= 44 && b.h >= 44), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
   ok(pb.some(b => /Tavern/.test(b.text) && !b.disabled), 'the Tavern is open');
   const portLook = await seaLook(page);
   ok(portLook.palette === 'sunny', `RUN-11 in port after leg 1 the sea is still sunny (${portLook.water})`);
@@ -668,7 +669,7 @@ if (part('seas')) for (const leg of [1, 2, 3]) {
 // --- Each new weapon ---------------------------------------------------------
 if (part('weapons')) await checkWeapons({ browser, base, ok, shotsDir });
 if (part('ships')) await checkShips({ browser, base, ok, shotsDir });
-if (part('games')) await checkGames({ browser, base, ok, shotsDir });
+if (part('games')) { await checkGames({ browser, base, ok, shotsDir }); await checkCaptains({ browser, base, ok, shotsDir }); }
 if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 if (part('cave')) await checkCave({ browser, base, ok, shotsDir });

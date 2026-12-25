@@ -1,0 +1,73 @@
+// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules).
+// `npm run check:browser` runs them with the games; on their own: node tools/captains-checks.js [--shots <folder>]
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { startServer } from './serve.js';
+import { newPage } from './browser-kit.js';
+
+const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450, KEY = 'broadside.save';
+const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SAVE = { version: 3, doubloons: 150, captainXp: 900, hulls: ['sloop'], hull: 'sloop', bossWins: 0, deeds: { sunk: 1200, legs: 3, whirls: 1, gold: 800, level: 19 }, bottle: { found: ['mortar', 'sailmaker', 'parrot'], paid: { sailmaker: 120 }, on: 'sailmaker' } };
+
+export async function checkCaptains({ browser, base, ok, shotsDir }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  for (const size of SIZES) {
+    const { context, page } = await newPage(browser, 2, size), at = ` at ${size.width} × ${size.height}`, errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    if (size.width > 800) await page.addInitScript(css => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }); }, SAFE);
+    const start = async save => { await page.goto(`${base}?seed=9`); await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [KEY, save]); await page.reload(); await page.waitForSelector('#title:not([hidden])'); await sleep(LOCK); };
+    const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    // Each piece whole on screen once scrolled to, no words cut off, and every button at least 44 px.
+    const look = async (id, name) => {
+      const bad = await page.evaluate(i => {
+        const el = document.getElementById(i), out = [], cs = getComputedStyle(document.documentElement), side = parseFloat(cs.getPropertyValue('--safe-l')) || 0, name = x => (x.textContent || x.id).trim().slice(0, 24);
+        for (const x of el.querySelectorAll('button, h2, p, .part, .entry')) {
+          if (!x.offsetParent) continue; x.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const r = x.getBoundingClientRect(); if (r.left < side - 1 || r.right > innerWidth - side + 1 || r.top < -1 || r.bottom > innerHeight + 1) out.push(`off: ${name(x)}`);
+          if (x.tagName === 'BUTTON' && (r.height < 43.9 || r.width < 43.9)) out.push(`small: ${name(x)}`);
+          if (x.scrollWidth > x.clientWidth + 1 || (x.scrollHeight > x.clientHeight + 1 && x.tagName !== 'H2')) out.push(`cut: ${name(x)}`);
+        }
+        for (const x of el.querySelectorAll('.row, [id$=page], [id$=tabs]')) { x.scrollLeft = 0; x.scrollTop = 0; } el.scrollTop = 0;
+        return out;
+      }, id);
+      ok(!bad.length, `${name} fits${at}${bad.length ? `: ${bad.join('; ')}` : ''}`);
+      if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-${name.replaceAll(' ', '-')}-${size.width}.png`) });
+    };
+
+    await start(SAVE); await page.tap('#title [data-ships]'); await sleep(LOCK); await page.tap('#shipscaptains'); await sleep(LOCK);
+    await look('captains', 'the Captains screen');
+    ok(await page.$eval('#captaincards .part:nth-child(3) .buy', b => b.disabled && b.textContent === '3 of 5'), `CAPN-3 a closed captain shows the count${at}`);
+    await page.tap('#captaincards .part:nth-child(2) .buy'); await sleep(LOCK); ok((await saved()).skipper === 'polly', `CAPN-2 a tap chooses and saves${at}`);
+    await page.tap('#keepcards .keep:nth-child(1)'); await sleep(LOCK); let s = await saved(); ok(s.doubloons === 30 && s.bottle.on === 'mortar', `KEEP-3 a tap buys a keepsake, which comes along${at}`);
+    ok(await page.$eval('#keepcards .keep:nth-child(3)', b => b.disabled && /Need 90 more/.test(b.textContent)), `KEEP-3 one too dear says what is missing${at}`);
+    await page.tap('#captainsback'); await sleep(200); await page.tap('#shipsback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    ok(await page.evaluate(() => { const g = window.__game.sim; return g.weapons.map(w => w.id).join() === 'deckCannons,parrot,mortar'; }), `CAPN-4 KEEP-4 the run has the captain's weapon and the keepsake${at}`);
+    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.toPort = true; }); await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK);
+    await look('port', 'the port with a bottle'); await page.tap('#bottlebtn'); await sleep(LOCK); await look('bottle', 'the bottle');
+    // KEEP-1: a full ship, a union among its weapons: the title and Not now stay in place while the items scroll, also when the save fails.
+    const deck = await page.evaluate(() => { const g = window.__game.sim, d = g.data, was = [g.weapons, g.crew], guns = Object.keys(d.weapons).filter(id => d.weapons[id].kind && !['mortar', 'parrot'].includes(id)), crew = Object.keys(d.crew).filter(id => typeof d.crew[id] === 'object' && id !== 'sailmaker'); window.__was = was;
+      g.weapons = guns.slice(0, 6).map((id, k) => ({ id, level: 1, ...(k ? {} : { from: guns[0], also: guns[6] }) })); g.crew = crew.slice(0, 6).map(id => ({ id, level: 1 })); return g.weapons.length + g.crew.length; });
+    const open = async () => { await page.tap('#bottleback'); await sleep(LOCK); await page.tap('#bottlebtn'); await sleep(LOCK); };
+    const steady = () => page.evaluate(() => { const o = []; for (const q of ['#bottle h2', '#bottlemsg', '#bottleback']) { const e = document.querySelector(q); if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) o.push(`${q} ${Math.round(r.top)} to ${Math.round(r.bottom)}`); } const l = document.getElementById('bottleitems'); if (l.clientHeight < 60) o.push(`items only ${l.clientHeight} high`); return o; });
+    await open(); let off = await steady(); ok(deck === 12 && await page.locator('#bottleitems .keep').count() === 13 && !off.length, `KEEP-1 a full ship leaves the title and Not now in place${at} ${off.join('; ')}`); await look('bottle', 'the bottle of a full ship');
+    await page.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; }); await page.tap('#bottleitems .keep'); await sleep(LOCK);
+    off = await steady(); ok(/Couldn't save/.test(await page.textContent('#bottlemsg')) && !off.length, `KEEP-1 so does a failed save${at} ${off.join('; ')}`); await look('bottle', 'the bottle after a failed save');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; const g = window.__game.sim; [g.weapons, g.crew] = window.__was; }); await open();
+    await page.tap('#bottleitems .keep'); await sleep(200); s = await saved();
+    ok(s.bottle.found.includes('deckCannons') && await page.evaluate(() => window.__game.flow.mode === 'port' && document.getElementById('bottlebtn').hidden), `KEEP-1 one thing stowed, saved at once, and the bottle is gone${at}`);
+    ok(!errors.length, `no errors on the captains' screens${at} ${errors.join(' ')}`);
+    await context.close();
+  }
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  const i = process.argv.indexOf('--shots');
+  const server = await startServer(0), browser = await chromium.launch();
+  let bad = 0;
+  await checkCaptains({ browser, base: `http://localhost:${server.address().port}/`, shotsDir: i > 0 ? process.argv[i + 1] : null,
+    ok: (cond, what) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`); if (!cond) bad++; } });
+  await browser.close(); server.close();
+  process.exit(bad ? 1 : 0);
+}

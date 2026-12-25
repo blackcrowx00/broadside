@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, applyUpgrade, upgradePool, weaponStats, evolvedStats, spawnFoe, readyRecipe } from '../../web/engine/sim.js';
+import { createRun, step, applyUpgrade, upgradePool, weaponStats, evolvedStats, spawnFoe, readyRecipe, results, command } from '../../web/engine/sim.js';
+import { lookOf } from '../../web/js/looks.js';
 import { chestText, chestHead } from '../../web/js/chest.js';
 import { startWeapons } from '../../web/js/results.js';
 import { iconFor } from '../../web/js/icons.js';
@@ -61,4 +62,39 @@ test('UNI-5 Firebird: every parrot drops a burning patch each trailSec, burning 
 test('UNI-2 a test start with a union leaves out both its weapons', () => {
   assert.deepEqual(startWeapons('firebird,parrot,signalFlares:3,mortar', DATA), [{ id: 'firebird', from: 'parrot', also: 'signalFlares' }, { id: 'mortar', level: 1 }]);
   assert.deepEqual(startWeapons('powderKegs,volcanoMortar', DATA), [{ id: 'powderKegs', level: 1 }]);
+});
+
+// A foe held in place that nothing sinks, and what the run's one weapon does to the sea.
+const held = (s, x, y) => { const i = foe(s, x, y); return () => { s.foes.x[i] = x; s.foes.y[i] = y; }; };
+const fined = (w, o = {}) => run({ weapons: [w], ...o });
+
+test('EVO-15 an Earthshaker fires shells that leap: 34 px further in half the time, for half the damage', () => {
+  const s = fined({ id: 'earthshaker', from: 'mortar' }), g = s.guns[0], sh = s.shells, hold = held(s, 120, 0), seen = [];
+  for (let k = 0; k < 2 * HZ && seen.length < 2; k++) { hold(); step(s, STILL); const last = seen.at(-1); if (sh.n && (!last || last.tx !== sh.tx[0])) seen.push({ at: s.tick, tx: sh.tx[0], flight: sh.flight[0], dmg: sh.dmg[0], hop: sh.hop[0] }); }
+  const [a, b] = seen; assert.ok(b, 'it leaps'); assert.equal(a.hop, g.hopPx); assert.equal(a.flight, g.flightSec); assert.equal(a.dmg, g.damage);
+  assert.ok(Math.abs(b.tx - a.tx - 34) < 1e-6); assert.ok(Math.abs(b.flight - a.flight / 2) < 1e-9); assert.ok(Math.abs(b.dmg - a.dmg / 2) < 1e-9); assert.equal(b.hop, 0); assert.ok(Math.abs((b.at - a.at) / HZ - g.flightSec) < 2.5 / HZ);
+});
+
+test('UNI-4 RAR-4 HULL-7 a keg lies where its shell landed, and has the tier, the damage and the blast bonuses', () => {
+  const keg = (fine, o) => {
+    const s = fined({ id: 'volcanoMortar', from: 'mortar', also: 'powderKegs' }, o); s.weapons[0].fine = fine; applyUpgrade(s, { kind: 'newCrew', id: 'lookout' }); // works the stats out again
+    const hold = held(s, 120, 40); let to = null; for (let k = 0; k < 3 * HZ && !s.kegs.n; k++) { hold(); if (s.shells.n) to = [s.shells.tx[0], s.shells.ty[0]]; step(s, STILL); }
+    assert.deepEqual([s.kegs.x[0], s.kegs.y[0]], to); assert.ok(to[0] > 80); return { dmg: s.kegs.dmg[0], blast: s.kegs.blast[0] };
+  };
+  const K = weaponStats(DATA, 'powderKegs', 8), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} ${b}`), plain = keg(0); near(plain.dmg, K.damage); near(plain.blast, K.blastPx);
+  near(keg(8).dmg, K.damage * 1.08); near(keg(0, { crew: [{ id: 'masterGunner', level: 2 }] }).dmg, K.damage * 1.2); near(keg(0, { hull: 'bombKetch' }).blast, K.blastPx * 1.25);
+});
+
+test('UNI-5 RAR-4 the Firebird drops its patches every 0.8 s, they burn 2.5 s, with the bonuses, under its own name', () => {
+  const s = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' }), F = weaponStats(DATA, 'signalFlares', 8), fl = s.flares; s.weapons[0].fine = 8; applyUpgrade(s, { kind: 'newCrew', id: 'masterGunner' });
+  const drops = [], ends = new Set(); for (let k = 0; k < 4 * HZ; k++) { step(s, STILL); for (let i = 0; i < fl.n; i++) { if (!drops.includes(fl.fired[i])) drops.push(fl.fired[i]); ends.add(fl.out[i] - fl.land[i]); } }
+  assert.deepEqual(drops.slice(1).map((t, i) => t - drops[i]), drops.slice(1).map(() => Math.round(0.8 * HZ))); assert.ok(drops.length >= 4); assert.deepEqual([...ends], [Math.round(2.5 * HZ)]);
+  assert.ok(Math.abs(fl.dmg[0] - F.damage * 1.08 * 1.1) < 1e-6);
+  const q = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' }); step(q, STILL); q.guns[0].damage = 0; const i = foe(q, 0, 0); for (let k = 0; k < 2 * HZ; k++) { q.foes.x[i] = q.flares.x[0]; q.foes.y[i] = q.flares.y[0]; step(q, STILL); }
+  command(q, 'quit'); const r = results(q).damage.filter(x => x.total > 0); assert.deepEqual(r.map(x => x.id), ['firebird']); assert.ok(r[0].total >= F.damage);
+});
+
+test('LOOK-1 a union counts as the two weapons it was, 16 levels', () => {
+  const at = n => ({ ...DATA, look: { ...DATA.look, gunsAtWeaponLevels: n } }), s = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' });
+  assert.deepEqual(lookOf(at(16), s), ['cannons']); assert.deepEqual(lookOf(at(17), s), []); assert.deepEqual(lookOf(at(9), fined({ id: 'earthshaker', from: 'mortar' })), []);
 });

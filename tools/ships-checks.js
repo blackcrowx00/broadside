@@ -168,7 +168,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
       for (let k = 1; k <= 8; k++) await touch('touchMove', [{ x: b.x + 20, y: b.y + 60 - 12 * k }]);
       await touch('touchEnd', []); await sleep(200);
       ok(await page.evaluate(() => document.getElementById('ships').scrollTop) > 20, 'HULL-8 a short screen scrolls down with a finger on a card');
-      await page.focus('#shipsback');
+      await page.focus('#ships header button:nth-last-child(2)'); // one Tab before the cards' first stop but one
       const off = [];
       for (let k = 0; k < 9; k++) { await page.keyboard.press('Tab'); const o = await page.evaluate(() => { const c = document.activeElement.closest('.hullcard'); if (!c) return null; const r = c.getBoundingClientRect(), q = document.getElementById('hullcards').getBoundingClientRect(); return r.left < q.left - 1 || r.right > q.right + 1; }); off.push(o); }
       ok(off.filter(o => o === false).length >= 8 && !off.includes(true), `HULL-8 tabbing shows each card whole (${off.join()})`);
@@ -282,7 +282,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await tap('flag:skull'); await tap('pattern:slashes');
     const paint = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint, KEY);
     ok(paint.flag === 'skull' && paint.pattern === 'slashes', 'BDG-3 earned ones go on and are saved');
-    ok(await page.$$eval('.look', b => b.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.scrollWidth <= e.clientWidth; })), 'every look is at least 44 px and its words fit');
+    ok(await page.$$eval('#ships .look', b => b.length > 20 && b.every(e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.scrollWidth <= e.clientWidth; })), 'every look is at least 44 px and its words fit');
     await shot(page, 'badges');
     await tap('bow:serpent'); await tap('flag:admiral');
     ok((await page.textContent('#shipsmsg')).includes('Admiral flag') && (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint.bow, KEY)) === 'serpent', 'CPT-9 a captain level\'s prize goes on');

@@ -15,7 +15,7 @@ export const paletteOf = (data, leg) => data.leg.palette[Math.min(Math.max(leg |
 // title, the first leg of the next run; at sea, the one being sailed.
 export function legToPrepare(mode, leg, firstLeg) {
   if (mode === 'title' || mode === 'over' || mode === 'shipyard' || mode === 'ships' || mode === 'fittings' || mode === 'island' || mode.startsWith('cave')) return firstLeg;
-  if (mode === 'port' || mode === 'shop' || mode === 'tavern' || mode === 'tide' || mode === 'wheel' || mode === 'wheelPick') return leg + 1;
+  if (mode === 'port' || mode === 'shop' || mode === 'tavern' || mode === 'tide' || mode === 'wheel' || mode === 'wheelPick' || mode === 'bones' || mode === 'kegs' || mode === 'wager') return leg + 1;
   return leg;
 }
 

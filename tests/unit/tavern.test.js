@@ -86,7 +86,7 @@ test('TAV-4 a stake is whole gold from tavern.minStake to floor(gold × tavern.m
   assert.ok(command(poor, 'wheelSpin').error);
   const g = gameInfo(poor, 'wheel');
   assert.deepEqual([g.reason, g.needGold], ['gold', 75]);
-  assert.equal(whyClosed(DATA, g, 'wheel'), 'Needs 75 gold: the fee is 15, and a stake can be at most 20% of your gold.');
+  assert.equal(whyClosed(DATA, g, 'wheel'), 'Needs 75 gold: a stake is at most 20% of it.');
   assert.equal(gameInfo(rich(24), 'highTide').needGold, 25);
 });
 
@@ -205,8 +205,8 @@ test('TAV-10 PORT-4 Leave is one tap from every tavern screen, and leaving never
 test('TAV-10 no pressure: no countdown, streak or "one more go" words on the tavern\'s screens', () => {
   const read = f => readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8');
   const html = read('index.html'), screens = html.slice(html.indexOf('id="tavernmenu"'), html.indexOf('id="rotate"'));
-  for (const src of [screens, read('js/tavern.js'), read('js/tavern-ui.js')]) assert.ok(!/streak|one more|try again|play again|so close|nearly|almost|hurry|last chance|autoplay/i.test(src));
-  assert.equal((screens.match(/data-tavleave/g) || []).length, 4, 'Leave is on all four screens');
+  for (const src of [screens, read('js/tavern.js'), read('js/tavern-ui.js'), read('js/games-ui.js')]) assert.ok(!/streak|one more|try again|play again|so close|nearly|almost|hurry|last chance|autoplay/i.test(src));
+  assert.equal((screens.match(/data-tavleave/g) || []).length, 7, 'Leave is on all seven screens');
 });
 
 test('TAV-11 Family mode: fun chips, gold, hull and upgrades never change, and plays are still capped', () => {
@@ -226,8 +226,8 @@ test('TAV-11 Family mode: fun chips, gold, hull and upgrades never change, and p
   assert.equal(DATA.tavern.familyMode, false);
 });
 
-test('TAV-12 both games, High Tide and the Wheel, are open at every port', () => {
-  assert.deepEqual(T.games, ['highTide', 'wheel']);
+test('TAV-12 all five games are open at every port', () => {
+  assert.deepEqual(T.games, ['highTide', 'wheel', 'bones', 'kegs', 'wager']);
   const s = rich(500);
   for (let port = 1; port < DATA.run.legs; port++) {
     for (const g of T.games) assert.ok(gameInfo(s, g).open, `port ${port}: ${g}`);

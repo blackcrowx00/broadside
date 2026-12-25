@@ -372,7 +372,7 @@ Gold only, odds shown, plays capped, nothing to buy, ever (hard rule 8).
 - **TAV-9** Tavern results never change doubloons or Shipyard ranks. Any gold that comes from the tavern is tavern gold, never sea gold (GOLD-2), including a Gold Pouch or Patch gold won there.
 - **TAV-10** No pressure: no countdowns, streaks, "one more go" prompts or auto-replays, and Leave is one tap from every tavern screen.
 - **TAV-11** Family mode (`tavern.familyMode`, false): games use fun chips worth nothing, gold never changes, and plays are still capped.
-- **TAV-12** v1 has two games, High Tide and the Wheel of the Four Winds, and both are open at every port (`tavern.games`).
+- **TAV-12** There are five games, all open at every port (`tavern.games`): High Tide, the Wheel of the Four Winds, and since 1.2.0 Bones, Three Kegs and the Bounty Wager. The last two are games of skill, so TAV-8's limits don't cover them; Bones has its own check (DICE-7).
 - **TAV-13** TAV-8 is checked in two ways for each named strategy below.
   - **Exact:** the return is computed by listing every possible outcome. For High Tide that is all 30,240 deals of the 5 cards a play can use. HT-6's fair rounding pays the exact pot on average, so the listing gives the rounded-gold average exactly. For the Wheel, it is the slice weights.
   - **Bot:** a seeded run of `tavern.botPlays` (1,000,000) plays through the real engine must land within `tavern.botToleranceSE` (4) standard errors of the exact value. The standard error is computed exactly from that strategy's own spread of payouts. The run is seeded, so it gives the same result every time and is never flaky.
@@ -421,6 +421,31 @@ High Tide's gold-only return ranges from 1.00 (Safe-0, cash out at once) up to a
 | Patch | 15% | +20 hull, or 5 gold if the hull is full | 0, or 5 if full |
 | Free Upgrade | 10% | one card pick (WHL-3), or 5 gold if none left | 0, or 5 if none left |
 | Becalmed | 10% | nothing | 0 |
+
+### Bones (1.2.0)
+
+A simple Liar's Dice, against two regulars.
+
+- **DICE-1** The player and the two regulars (`bones.regulars`) each put in the same stake and hide `bones.dice` (3) dice. The player opens the first round.
+- **DICE-2** In turn, each says how many dice of one number are on the table, all dice counted, or calls. A bid must be higher than the last: more dice, or as many of a higher number. No number is wild.
+- **DICE-3** "Bones!" shows every die. If there are at least as many as the last bid said, the caller loses a die; if not, the bidder does. The loser opens the next round (the next seat, if that was their last die). A player out of dice has lost. The last one with dice wins the pot, three stakes.
+- **DICE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
+- **DICE-5** Leaving costs the player a die and then pays their share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts either. Casting off does the same.
+- **DICE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
+- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and leaving, whenever the round looks bad or when behind, never pays more than staying.
+
+### Three Kegs (1.2.0)
+
+- **KEG-1** `kegs.playsPerPort` (1) game a port. It counts as a play (TAV-3).
+- **KEG-2** The coin is shown under one of three kegs. Then two kegs at a time swap places, `kegs.swaps` times (7 at the first port, 10 at the second), each in `kegs.swapSec` (0.5 and 0.4) seconds. No keg can be tapped before they stand still, and there is no hurry after that.
+- **KEG-3** The keg with the coin pays `kegs.pays` (2) × the stake; another one pays nothing. The coin really goes where the swaps take it. A blind guess is right 1 time in 3, and the screen says so. Leaving before picking loses the stake, and the button says so.
+
+### The Bounty Wager (1.2.0)
+
+- **WAGE-1** One bet a port (`wager.playsPerPort`), of `tavern.minStake` to `wager.maxStake` (30) gold, within TAV-4. It counts as a play.
+- **WAGE-2** It is on the first elite of the next leg (WAVE-14). From when that elite comes until it sinks, the hull may never be under `wager.hullShare` (0.5) of the full hull. A whirlpool's arena doesn't count: the elite isn't there (WHIRL-9).
+- **WAGE-3** When the ship sinks it, `wager.pays` (2) × the stake is paid at once, as tavern gold (TAV-9). If the hull falls under the limit, the storm takes the elite, or the leg or run ends first, the stake is lost.
+- **WAGE-4** Banners at sea say when the elite comes, and whether the bet is won or lost.
 
 ## 8. Meta upgrades (between runs)
 
@@ -989,7 +1014,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
-- The tavern games Bones (simplified Liar's Dice), the Shell Game and the Bounty Wager, and the Cursed Treasure event at sea.
+- The Cursed Treasure event at sea.
 - Captains to choose, bounties and unlocks, the Storm level dial, keepsakes, the Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
 - Gamepad (later build), mid-run saves, leaderboards.
@@ -1647,7 +1672,12 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `shop.rerollsPerPort` | 1 (0.3.2; replaces `rerollStep`) | `web/data/shop.js` |
 | `shop.repairHull` | 10 | `web/data/shop.js` |
 | `shop.repairPrice` | 5 | `web/data/shop.js` |
-| `tavern.games` | ["highTide", "wheel"] | `web/data/tavern.js` |
+| `bones.dice`, `bones.faces` | 3, 6 | `web/data/tavern.js` |
+| `bones.regulars` | Salty Meg and Barnacle Ben, each `trust` 1 and `bluffPct` 5 | `web/data/tavern.js` |
+| `kegs.playsPerPort`, `kegs.pays` | 1, 2 | `web/data/tavern.js` |
+| `kegs.swaps`, `kegs.swapSec` | [7, 10], [0.5, 0.4] (the port after leg 1, after leg 2) | `web/data/tavern.js` |
+| `wager.playsPerPort`, `wager.maxStake`, `wager.hullShare`, `wager.pays` | 1, 30, 0.5, 2 | `web/data/tavern.js` |
+| `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |
 | `tavern.playsPerPort` | 3 | `web/data/tavern.js` |
 | `tavern.minStake` | 5 | `web/data/tavern.js` |
 | `tavern.maxStakeShare` | 0.2 | `web/data/tavern.js` |

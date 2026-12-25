@@ -288,11 +288,11 @@ canvas[hidden] { display: none !important; }
 .tav header [data-tavback] { grid-column: 1; justify-self: start; }
 .tav .note, #wheelmsg { font-weight: 800; color: var(--gold-l); }
 #tavernmenu .game {
-  display: flex; align-items: center; gap: 12px; width: 300px; max-width: 46%; min-height: 112px; padding: 10px 14px; text-align: left;
+  display: flex; align-items: center; gap: 12px; width: 200px; max-width: 32%; min-height: 96px; padding: 8px 10px; text-align: left;
 }
-#tavgames { align-self: stretch; margin: 6px 0; flex-wrap: nowrap; }
+#tavgames { align-self: stretch; margin: 2px 0; gap: 8px; }
 #tavernmenu .words { display: flex; flex-direction: column; gap: 4px; }
-#tavernmenu .words b { font-size: 18px; font-weight: 900; }
+#tavernmenu .words b { font-size: 16px; line-height: 1.1; font-weight: 900; }
 #tavernmenu .what { font-size: 13px; line-height: 1.3; font-weight: 600; }
 .screen#tavernmenu .game:disabled { opacity: 1; color: #4d4550; background: #b9b0a4; box-shadow: inset 0 -4px 0 #968c84, 0 3px 0 var(--ink); }
 #tavernmenu .game:disabled canvas { filter: grayscale(1); opacity: .6; }
@@ -325,6 +325,45 @@ canvas[hidden] { display: none !important; }
 #tideguess .guess b { font-size: 16px; font-weight: 900; }
 #tideguess .guess span { font-size: 14px; }
 
+/* Bones, Three Kegs and the Bounty Wager */
+.gamebox { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; }
+.gamebox[hidden], .row[hidden] { display: none; }
+.tav .help { max-width: 640px; font-size: 14px; line-height: 1.35; }
+#bonesseats { display: flex; gap: 10px; justify-content: center; }
+.seat { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 176px; min-height: 84px; padding: 6px; background: rgba(31, 18, 32, .55); border: 2px solid var(--wood-d); border-radius: 6px; }
+.seat.out { opacity: .5; }
+.seat .dice { display: flex; gap: 6px; min-height: 30px; }
+.seat .says { min-height: 18px; font-weight: 800; color: var(--gold-l); }
+.die { --p: radial-gradient(circle, var(--ink) 0 3px, transparent 3.5px); display: block; width: 30px; height: 30px; background-color: var(--sail); background-repeat: no-repeat; border: 2px solid var(--ink); border-radius: 5px; }
+.die.hit { outline: 3px solid var(--gold); }
+.die.hid { background-color: var(--wood); }
+.die.d1 { background-image: var(--p); }
+.die.d2 { background-image: var(--p), var(--p); background-position: -7px -7px, 7px 7px; }
+.die.d3 { background-image: var(--p), var(--p), var(--p); background-position: -7px -7px, 0 0, 7px 7px; }
+.die.d4 { background-image: var(--p), var(--p), var(--p), var(--p); background-position: -7px -7px, 7px 7px, -7px 7px, 7px -7px; }
+.die.d5 { background-image: var(--p), var(--p), var(--p), var(--p), var(--p); background-position: -7px -7px, 7px 7px, -7px 7px, 7px -7px, 0 0; }
+.die.d6 { background-image: var(--p), var(--p), var(--p), var(--p), var(--p), var(--p); background-position: -7px -8px, 7px 8px, -7px 8px, 7px -8px, -7px 0, 7px 0; }
+#bonessay { max-width: 620px; font-weight: 700; font-size: 14px; }
+.pick { align-items: center; gap: 8px; }
+.pick b { min-width: 96px; text-align: center; }
+.pick button { min-width: 48px; }
+#bones .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 250px; min-height: 52px; padding: 4px 8px; }
+#bones .guess span { font-size: 13px; }
+#kegsrow { position: relative; width: 356px; height: 150px; }
+.screen .keg { position: absolute; left: 0; top: 34px; width: 96px; height: 84px; padding: 0; display: grid; place-items: center; background: none; border: 0; box-shadow: none; }
+.screen .keg:disabled { opacity: 1; background: none; box-shadow: none; }
+.keg canvas { position: relative; }
+.keg.up canvas { transform: translateY(-34px); }
+.keg .coin { position: absolute; left: 36px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); border: 3px solid var(--ink); box-shadow: inset 2px 2px 0 var(--gold-l); visibility: hidden; }
+.keg.up.has .coin { visibility: visible; }
+
+@media (max-height: 340px) { /* the smallest iPhone: the games' words and dice shrink, the buttons don't */
+  #bones, #kegs, #wager { gap: 4px; } #bones .gamebox { gap: 5px; } #bonestext, #kegstext, #wagertext { font-size: 13px; }
+  .tav .help { font-size: 12px; line-height: 1.22; max-width: 540px; } .tav .stake { gap: 4px 10px; }
+  #bonesseats { gap: 6px; } .seat { width: 160px; min-height: 0; padding: 3px; gap: 2px; font-size: 13px; } .seat .dice { min-height: 26px; } .seat .die { width: 26px; height: 26px; } .seat .says { min-height: 15px; font-size: 12px; }
+  #bonessay { font-size: 12px; } #bones .guess { min-height: 44px; padding: 2px 8px; gap: 0; } #bones .guess span { font-size: 12px; line-height: 1.1; }
+  #kegsrow { flex: none; } #kegsrow:has(+ #kegsstart:not([hidden])) { display: none; } /* no kegs to follow yet */
+}
 #wheel .spinner { display: flex; align-items: center; justify-content: center; gap: 22px; }
 #wheelart { width: 270px; height: 270px; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 #wheel .side { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 252px; }
@@ -499,7 +538,8 @@ canvas[hidden] { display: none !important; }
 #playtest header button { justify-self: start; }
 #playtest .on { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
 #playtest #testgod, #playtest #testrich, #playtest #testopen { min-width: 170px; padding: 0 10px; } /* three in a row, on the smallest phone too */
-@media (max-height: 340px) { #playtest { gap: 4px; } #playtest p { font-size: 12px; line-height: 1.25; } #playtest .row { gap: 4px 8px; } }
+@media (max-height: 380px) { #tavernmenu .small { display: none; } #tavernmenu { gap: 4px; } }
+@media (max-height: 340px) { #tavernmenu .game { min-height: 84px; padding: 4px 8px; } #tavernmenu .what { font-size: 12px; line-height: 1.2; } #playtest { gap: 4px; } #playtest p { font-size: 12px; line-height: 1.25; } #playtest .row { gap: 4px 8px; } }
 #teststarts { align-items: center; }
 
 /* Captain levels (CPT rules): the rank on the title, the Voyage log and the results' lines. */

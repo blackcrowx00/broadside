@@ -4,7 +4,7 @@
 // Modes: title, play, paused (the pause menu), levelUp (the level-up picker),
 // chest (a chest reveal), port (the port: Shipwright, Tavern, Cast Off), shop
 // (the Shipwright), tavern (the tavern's menu), tide (High Tide), wheel (the
-// Wheel), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
+// Wheel), bones, kegs and wager (the other games), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings and hauls (from the Ships screen), playtest (the Playtest screen, from the title),
@@ -15,6 +15,7 @@ export function createFlow() {
   return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', moveFrom: 'title', home: 'title' };
 }
 
+const GAMES = ['bones', 'kegs', 'wager'];
 export const canTick = f => f.mode === 'play';
 
 function set(f, mode) {
@@ -48,11 +49,11 @@ export function flowEvent(f, ev) {
     case 'shopBack': if (m === 'shop') set(f, 'port'); break;
     case 'tavern': if (m === 'port') set(f, 'tavern'); break; // the tavern's menu
     case 'tavernCards': if (m === 'port') set(f, 'wheelPick'); break; // a Free Upgrade left waiting
-    case 'tide': case 'wheel': if (m === 'tavern') set(f, ev); break;
+    case 'tide': case 'wheel': case 'bones': case 'kegs': case 'wager': if (m === 'tavern') set(f, ev); break;
     case 'wheelCards': if (m === 'wheel' || m === 'tavern') set(f, 'wheelPick'); break; // WHL-3
     case 'wheelPicked': if (m === 'wheelPick') set(f, 'tavern'); break;
-    case 'tavernBack': if (m === 'tide' || m === 'wheel') set(f, 'tavern'); break;
-    case 'tavernLeave': if (m === 'tavern' || m === 'tide' || m === 'wheel' || m === 'wheelPick') set(f, 'port'); break; // TAV-10
+    case 'tavernBack': if (m === 'tide' || m === 'wheel' || GAMES.includes(m)) set(f, 'tavern'); break;
+    case 'tavernLeave': if (m === 'tavern' || m === 'tide' || m === 'wheel' || m === 'wheelPick' || GAMES.includes(m)) set(f, 'port'); break; // TAV-10
     case 'castOff': if (m === 'port' || m === 'shop') set(f, 'play'); break; // PORT-3
     case 'runOver': if (m !== 'rotate') set(f, 'over'); else f.before = 'over'; break;
     case 'shipyard': if (m === 'title' || m === 'over' || m === 'island') { f.yardFrom = m; set(f, 'shipyard'); } break; // META-3: between runs only

@@ -442,6 +442,28 @@ export const highTide = { w: 16, h: 16, frames: [
   ],
 ] };
 
+// Bones: dice
+export const dice = { w: 16, h: 16, frames: [
+  [
+    '..OOOOOOOO......',
+    '.ODDDDDDDDO.....',
+    '.ODOEEEEOEO.....',
+    '.ODEEEEEEEO.....',
+    '.ODEEOOEEEO.....',
+    '.ODEEOOEEEO.....',
+    '.ODEEEEEEEOOOOO.',
+    '.ODOEEEEDDDDDDDO',
+    '.OEEEEEEDEEEEEEO',
+    '..OOOOOEDEOEEOEO',
+    '.......ODEEEEEEO',
+    '.......ODEEOOEEO',
+    '.......ODEEEEEEO',
+    '.......ODEOEEOEO',
+    '.......OEEEEEEEO',
+    '........OOOOOOO.',
+  ],
+] };
+
 // The Wheel of the Four Winds
 export const windWheel = { w: 16, h: 16, frames: [
   [

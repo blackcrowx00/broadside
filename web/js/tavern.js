@@ -49,11 +49,11 @@ export function tideResult(data, last) {
 
 // Why a game is greyed out (TAV-4), or '' when it can be played.
 export function whyClosed(data, info, id) {
-  const most = `${percent(data.tavern.maxStakeShare, 1)} of your gold`;
   switch (info.reason) {
     case 'plays': return 'No plays left at this port.';
     case 'spins': return data.wheel.spinsPerPort === 1 ? 'One spin a port, already used.' : 'No spins left at this port.';
-    case 'gold': return `Needs ${info.needGold} gold: the ${id === 'wheel' ? 'fee' : 'lowest stake'} is ${info.min}, and a stake can be at most ${most}.`;
+    case 'once': return id === 'wager' ? 'One bet a port, already placed.' : 'One game a port, already played.';
+    case 'gold': return `Needs ${info.needGold} gold: a stake is at most ${percent(data.tavern.maxStakeShare, 1)} of it.`;
     case 'busy': return 'Finish the play you started first.';
     case 'closed': return 'Not open here.';
   }

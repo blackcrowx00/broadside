@@ -24,6 +24,7 @@
 // seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { withTier, tierOf, maybeCurse, curseIds } from './rarity.js';
+import { wagerElite, wagerHull, wagerSunk, wagerEnd, mixWager } from './games.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
@@ -200,7 +201,7 @@ export function createRun(data, opts = {}) {
     tavern: null, // this port's tavern: plays used, a High Tide play or a Free Upgrade waiting (tavern.js)
     result: null, ending: null, // 'win' | 'loss'; 'victory' | 'sunk' | 'quit' (RUN-5 to RUN-7)
     coinBonus: 0, // CREW-8: the part of a gold piece the Quartermaster is still owed
-    goldEarned: 0, tavernNet: 0, // GOLD-2, RUN-9: gold earned at sea; tavern gold is counted apart (tavern.js)
+    wager: null, goldEarned: 0, tavernNet: 0, // GOLD-2, RUN-9: gold earned at sea; tavern gold is counted apart (tavern.js)
     tick: 0, legTick: 0,
     portGold: Math.max(0, Number(opts.portGold) || 0), // TEST-3: every port opens with at least this much gold
     god: !!opts.god, waves: opts.waves !== false, stressTarget: opts.stressTarget | 0,
@@ -651,7 +652,7 @@ function spawner(s) {
   const at = table.elitesAtSec || [];
   while (s.phase === 'waves' && s.nextElite < at.length && s.legTick >= Math.round(at[s.nextElite] * hz)) { s.pendingElites++; s.nextElite++; }
   if (s.phase === 'waves' && s.pendingElites > 0 && !inLull(s)) {
-    for (; s.pendingElites > 0; s.pendingElites--) spawnOnRing(s, nextEliteOf(s, table));
+    for (; s.pendingElites > 0; s.pendingElites--) wagerElite(s, spawnOnRing(s, nextEliteOf(s, table))); // WAGE-2
   }
   // WAVE-13: the leg's swarm, at each of its times, lull or not; never in the boss phase.
   const w = table.swarm;
@@ -1492,7 +1493,9 @@ function split(s, def, x, y) {
 
 function removeSunk(s) {
   const f = s.foes, d = s.data;
+  wagerHull(s); // WAGE-2
   for (let i = f.n - 1; i >= 0; i--) {
+    if (f.gone[i] || f.hp[i] <= 0) wagerSunk(s, f.uid[i], !f.gone[i]); // WAGE-3
     if (f.gone[i] && f.mv[i] === MOVE.bounty) bountyOver(s, 'away');
     if (f.gone[i] === 2) { unhookFoe(s, i); emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }
@@ -1682,6 +1685,7 @@ function enterPort(s) {
     if (o && old.locked[k] && pool[cardKey(o)]) { offers[k] = sameTier(pool[cardKey(o)], o); locked[k] = true; }
   }
   s.shop = { offers, locked, rerolls: 0, buys: 0 };
+  wagerEnd(s); // WAGE-3: the elite got away
   s.tavern = newTavern(); // TAV-3: plays are counted per port
   fillOffers(s);
 }
@@ -1798,6 +1802,7 @@ function portCommand(s, cmd, arg) {
 // --- The run's end (RUN-5 to RUN-9, META-1) ----------------------------------
 
 function endRun(s, result, ending) {
+  wagerEnd(s);
   settleTavern(s); // a quit in port still cashes out High Tide
   s.mode = 'over';
   s.result = result;
@@ -1974,14 +1979,15 @@ export function fingerprint(s) {
   mix(s.rng.elite.s); mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
-  mixWhirl(s, mix);
+  mixWhirl(s, mix); mixWager(s, mix);
   if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
   mixWild(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;
-    for (const v of [t.plays, t.spins, s.tavernNet, t.high ? t.high.stake : -1, t.high ? t.high.num : -1, t.high ? t.high.at : -1, t.picker ? t.picker.cards.length : -1]) mix(v);
+    for (const v of [t.plays, t.spins, s.tavernNet, t.high ? t.high.stake : -1, t.high ? t.high.num : -1, t.high ? t.high.at : -1, t.picker ? t.picker.cards.length : -1, t.kegs ? t.kegs.end : -1]) mix(v);
+    if (t.bones) for (const v of [t.bones.stake, t.bones.bid ? t.bones.bid.count * 10 + t.bones.bid.face : 0, ...t.bones.dice.flat()]) mix(v);
   }
   return h.toString(16).padStart(8, '0');
 }

@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (three more tavern games, 1.2.0)
+
+- **Three Kegs and the Bounty Wager are games of skill, so the tavern's odds limits (TAV-8) don't cover them.** Reason: what they pay depends on how well you play. The screen says a blind guess at the kegs is right 1 time in 3. Bones keeps to the limits: a player who goes by the chances on screen gets 1.10 back for each gold.
+- **Leaving Bones costs a die and then gives back your share of the pot, and leaving the kegs while they move loses the stake.** Reason: a way out of a long game that never pays. When leaving was free, someone who left each bad round got back 1.23 for each gold (Jack), and someone who left when behind 1.33; now neither does better than staying (1.07).
+- **The Shell Game is called Three Kegs and uses the powder kegs.** Reason: they are in the game already and read well on a small screen.
+
 ## 2026-12-25 (more elite foes, 1.1.3)
 
 - **Three more elites, each a giant of a foe the player knows.** Reason: the trick is already learnt, so a new elite needs no explaining.

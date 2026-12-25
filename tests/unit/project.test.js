@@ -36,11 +36,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 1.1.3 in package.json, web/version.js and web/sw.js', () => {
+test('version: 1.2.0 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '1.1.3');
+  assert.equal(pkg.version, '1.2.0');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });
@@ -297,4 +297,9 @@ test('art: every foe has a sprite in web/art/sprites, using the foe-to-sprite id
   assert.equal(DATA.foes.sloop.sprite, 'pirateSloop', 'art/README.md: foes.sloop -> pirateSloop');
   const player = await import('../../web/art/sprites/player.js');
   assert.equal(player.sloop.dirs, 16);
+});
+
+test('no two rules share an ID', () => {
+  const ids = readFileSync(join(ROOT, 'docs', 'RULES.md'), 'utf8').split('\n').map(l => (/^\s*- \*\*([A-Z]+-\d+)\*\*/.exec(l) || [])[1]).filter(Boolean);
+  assert.ok(ids.length > 300); assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
 });

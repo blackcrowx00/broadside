@@ -25,6 +25,7 @@ import { startServer } from './serve.js';
 import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
+import { checkGames } from './games-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';
 import { checkFull } from './full-checks.js';
@@ -36,7 +37,7 @@ const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
 // process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
 //   npm run check:browser -- --only run,seas   (just those)
-const PARTS = ['run', 'ships', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'full', 'sound', 'motion', 'play', 'fps'];
+const PARTS = ['run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'full', 'sound', 'motion', 'play', 'fps'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
 if (!only) {
@@ -667,6 +668,7 @@ if (part('seas')) for (const leg of [1, 2, 3]) {
 // --- Each new weapon ---------------------------------------------------------
 if (part('weapons')) await checkWeapons({ browser, base, ok, shotsDir });
 if (part('ships')) await checkShips({ browser, base, ok, shotsDir });
+if (part('games')) await checkGames({ browser, base, ok, shotsDir });
 if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 if (part('cave')) await checkCave({ browser, base, ok, shotsDir });

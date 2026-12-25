@@ -7,7 +7,7 @@ import { isBadgeLook, firstLook, knownLook, looksOf } from './badges.js';
 // drawn (PART_ORDER in web/art/sprites/player.js). Shipyard ranks don't count.
 export function lookOf(data, s) {
   const L = data.look, crew = id => (s.crew.find(c => c.id === id) || { level: 0 }).level;
-  const guns = s.weapons.reduce((sum, w) => sum + (w.from ? data.weapons.maxLevel : w.level), 0); // an evolved weapon counts as the top level
+  const guns = s.weapons.reduce((sum, w) => sum + (w.from ? data.weapons.maxLevel * (w.also ? 2 : 1) : w.level), 0); // an evolved weapon counts as the top level
   const sails = crew('sailmaker'), out = [];
   if (sails >= L.emblemAtSailmaker) out.push('emblem');
   else if (sails >= L.stripesAtSailmaker) out.push('stripes');

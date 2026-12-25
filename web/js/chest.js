@@ -20,15 +20,15 @@ export function revealTick(clock, revealId, dtSec, showing) {
 // CHEST-4, CHEST-7: how long this reveal stays up by itself.
 export const revealFor = (data, r) => (r.items ? data.chest.manyRevealSec : data.chest.revealSec);
 // CHEST-7: what the screen calls a chest with this many prizes.
-export const chestHead = r => (r.kind === 'evolution' ? 'Evolution!' : r.items && r.items.length > 3 ? `Huge haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
+export const chestHead = r => (r.kind === 'evolution' ? (r.with ? 'Union!' : 'Evolution!') : r.items && r.items.length > 3 ? `Huge haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
 
 // The reveal's title, tag line and what it gives.
 export function chestText(data, reveal) {
   switch (reveal && reveal.kind) {
     case 'evolution': {
       const e = data.evo[reveal.becomes] || {};
-      const from = data.weapons[reveal.from], crew = data.crew[reveal.crew];
-      return { title: e.name || reveal.becomes, tag: 'Evolution!', body: `${from ? from.name : reveal.from} + ${crew ? crew.name : reveal.crew}: ${evoBlurb(e)}` };
+      const from = data.weapons[reveal.from], crew = reveal.with ? data.weapons[reveal.with] : data.crew[reveal.crew]; // UNI-3
+      return { title: e.name || reveal.becomes, tag: reveal.with ? 'Two weapons in one!' : 'Evolution!', body: `${from ? from.name : reveal.from} + ${crew ? crew.name : reveal.crew}: ${evoBlurb(e)}${reveal.with ? ' It frees a weapon slot.' : ''}` };
     }
     case 'upgrade': return cardText(data, reveal.item);
     case 'gold': return { title: 'Gold', tag: 'Treasure', body: `+${reveal.gold} gold` };
@@ -58,6 +58,9 @@ function evoBlurb(e) {
   if (e.extraBoarders) out.push(plus(e.extraBoarders, 'boarder'), 'and they fight on until no foe is in reach');
   if (e.cones) out.push(`every blast fires ${e.cones} ways at once`);
   if (e.extraFlares) out.push(plus(e.extraFlares, 'flare'), 'aimed at the toughest foes');
+  if (e.hopPx) out.push('every shell leaps on once more and blasts again');
+  if (e.kegShare) out.push('every shell leaves a powder keg where it lands');
+  if (e.trailSec) out.push('the parrots trail fire over the water');
   if (e.starDamage) out.push('and each lands with a blast');
   return out.length ? `${out.join(', ')}.` : 'a new weapon.';
 }

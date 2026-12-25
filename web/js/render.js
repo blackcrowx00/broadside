@@ -5,7 +5,7 @@
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
-import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats } from '../engine/sim.js';
+import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats, allRecipes } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
@@ -52,7 +52,7 @@ export function createRenderer(canvas, data) {
   const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
   // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
-  const chainR = id => { const e = data.evo.recipes.find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
+  const chainR = id => { const e = allRecipes(data).find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
   const SHOT = { swivel: () => ARMS.swivelBall, grapeshot: () => ARMS.grapePellet, chain: id => nearestR(CHAINS, chainR(id)) }; // the rest fire cannonballs
   const shotSprites = dmgIdsOf(data).map(id => { const pick = SHOT[weaponKind(data, id)]; return pick ? pick(id) : PICKUPS.cannonball; });
   const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind

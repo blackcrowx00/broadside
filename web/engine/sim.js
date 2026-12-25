@@ -33,7 +33,7 @@ import { cleanFitted, fittingBonus } from './fittings.js';
 import { refreshTerrain, weedMult, inWeed, solidAt, pushOut, goRound, clearAway } from './terrain.js';
 import { createGrid, buildGrid, queryCircle } from './grid.js';
 import { fireSwivel, fireGrapeshot, fireChains, slowFoe, ramFoe } from './arms.js'; // like tavern.js, these two use the functions below only when called
-import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt } from './gear.js';
+import { throwHooks, updateHarpoons, sendBoarders, updateBoarders, recallBoarders, shedFoe, unhookFoe, fireFlares, updateFlares, stormBolt, trailFire } from './gear.js';
 import { whirlHolds, planWhirl, updateWhirl, inWhirl, fallsIn, enterArena, holdIn, keepIn, updateArena, arenaResult, endFight, calmOver, leaveArena, closeWhirl, mixWhirl } from './whirl.js';
 import { inkMult, updateWarnings } from './attacks.js';
 import { admiralHarmless, admiralRushing } from './admiral.js';
@@ -117,10 +117,12 @@ const SPIKES = 'ironSpikes'; // HULL-10: the Turtle Ship's spikes deal damage of
 const BOW = 'ramBow'; // FIT-5: and the Ram Bow
 // Who dealt damage (RUN-9), by index: the weapons, the evolutions, then the spikes. Blast
 // events carry this index in `k` (`s.dmgIds`).
-export const dmgIdsOf = data => [...idsOf(data.weapons), ...data.evo.recipes.map(r => r.becomes), SPIKES, BOW];
+export const dmgIdsOf = data => [...idsOf(data.weapons), ...allRecipes(data).map(r => r.becomes), SPIKES, BOW];
+// Every way to a new weapon: a weapon and a crew member (EVO-1), or two weapons (`with`, UNI-1).
+export const allRecipes = data => [...data.evo.recipes, ...data.evo.unions];
 // A weapon's or evolution's kind (an evolution keeps its base weapon's kind, EVO-5).
 export function weaponKind(data, id) {
-  const r = data.evo.recipes.find(x => x.becomes === id);
+  const r = allRecipes(data).find(x => x.becomes === id);
   const w = data.weapons[r ? r.weapon : id];
   return w ? w.kind : null;
 }
@@ -149,7 +151,7 @@ export function seaPools(data) {
     crates: makePool(Math.max(1, data.flotsam.maxOnSea), [['x', F64], ['y', F64], ['born', I32]]),
     kegs: makePool(L.kegs, [['x', F64], ['y', F64], ['age', F64], ['arm', F64], ['fuse', F64], ['dmg', F64], ['blast', F64], ['r', F32], ['chain', F64], ['boom', U8], ['src', U8]]),
     bombs: makePool(L.bombs, [['sx', F64], ['sy', F64], ['x', F64], ['y', F64], ['age', F64], ['flight', F64], ['r', F64], ['dmg', F64]]), // FOE-22
-    shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['src', U8]]),
+    shells: makePool(L.shells, [['sx', F64], ['sy', F64], ['tx', F64], ['ty', F64], ['age', F64], ['flight', F64], ['dmg', F64], ['blast', F64], ['hop', F64], ['src', U8]]),
     parrots: makePool(L.parrots, [['x', F64], ['y', F64]]),
     // GUN-15 to GUN-17 (gear.js). `uid` and `at`: the foe a hook or boarder is on. Times are ticks (s.tick).
     harpoons: makePool(L.harpoons, [['uid', I32], ['at', I32], ['since', I32], ['end', I32], ['x', F64], ['y', F64], ['stop', F64], ['dmg', F64], ['whip', F64], ['whipR', F64], ['src', U8], ['nHit', U8], ['hits', I32, L.harpoonHitMemory]]),
@@ -176,7 +178,7 @@ export function createRun(data, opts = {}) {
   const typeIndex = Object.fromEntries(types.map((t, i) => [t, i]));
   const weaponIds = idsOf(data.weapons);
   const dmgIds = dmgIdsOf(data), rng = makeStreams(seed);
-  let startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
+  let startWeapons = opts.weapons && opts.weapons.length ? opts.weapons.map(w => (w.from ? { id: w.id, from: w.from, ...(w.also ? { also: w.also } : {}) } : { id: w.id, level: w.level })) : startingWeapons(data, opts.hull, opts.hullLevel);
   const surprise = data.hulls[knownHull(data, opts.hull)].randomWeapon;
   if (surprise && !startWeapons.length) startWeapons.push({ id: weaponIds[randInt(rng.start, weaponIds.length)], level: surprise }); // HULL-9
   const guns = cleanGuns(data, opts.ranks, opts.guns);
@@ -311,11 +313,13 @@ export function recomputeStats(s) {
     const g = old.get(w.id) || { id: w.id, timer: 0, timerB: 0, angle: 0, volleys: 0, ramWait: 0, gatherIn: -1 };
     if (w.from) Object.assign(g, evolvedStats(d, w.from, w.id));
     else Object.assign(g, weaponStats(d, w.id, w.level));
+    if (g.kegShare) g.keg = kegOf(d, w.also, g.kegShare); // UNI-4
+    if (g.trailSec) g.patch = weaponStats(d, w.also, d.weapons.maxLevel); // UNI-5
     if (w.fine) for (const k in g) if (/damage$/i.test(k) && typeof g[k] === 'number') g[k] *= 1 + w.fine / 100; // RAR-4
     if (g.gatherSec && g.gatherIn < 0) g.gatherIn = Math.round(g.gatherSec * d.sim.tickHz); // EVO-8: counted from when it evolves
     for (const k of REACH) if (g[k]) g[k] *= st.reachMult; // CREW-6
     if (g.blastPx) g.blastPx *= st.blastMult; // HULL-7: kegs and shells
-    g.level = w.level;
+    g.level = w.level; g.fine = w.fine || 0;
     g.kind = d.weapons[w.from || w.id].kind;
     g.code = s.dmgIds.indexOf(w.id); // RUN-9: whose damage it is
     return g;
@@ -335,29 +339,31 @@ export function evolvedStats(data, from, becomes) {
   if (e.radiusMult) { out.shotRadiusPx *= e.radiusMult; out.slowPct = e.slowPct; out.slowSec = e.holdSec; } // EVO-10
   if (e.extraBoarders) { out.boarders += e.extraBoarders; out.aboardSec = 0; out.stay = 1; } // EVO-12: no time limit
   if (e.extraFlares) { out.flares += e.extraFlares; out.aimed = 1; } // EVO-14
-  for (const k of ['chainPx', 'boltSec', 'boltDamage', 'gatherSec', 'whipDamage', 'whipPx', 'ramDamage', 'ramShots', 'ramSpreadDeg', 'ramEverySec', 'cones', 'starDamage', 'burnSec']) if (e[k]) out[k] = e[k];
+  for (const k of ['hopPx', 'hopShare', 'kegShare', 'trailSec', 'trailBurnSec', 'chainPx', 'boltSec', 'boltDamage', 'gatherSec', 'whipDamage', 'whipPx', 'ramDamage', 'ramShots', 'ramSpreadDeg', 'ramEverySec', 'cones', 'starDamage', 'burnSec']) if (e[k]) out[k] = e[k];
   return out;
 }
 
 // EVO-7: a recipe is known once the ship has held both halves, at any levels (it stays known).
 function markKnown(s) {
-  for (const r of s.data.evo.recipes) {
+  for (const r of allRecipes(s.data)) {
     if (s.known.includes(r.becomes)) continue;
-    if (s.weapons.some(w => w.id === r.weapon) && s.crew.some(c => c.id === r.crew)) s.known.push(r.becomes);
+    if (s.weapons.some(w => w.id === r.weapon) && (r.with ? s.weapons.some(w => w.id === r.with) : s.crew.some(c => c.id === r.crew))) s.known.push(r.becomes);
   }
 }
 
-// EVO-1, EVO-4: the first recipe in data order that is ready (weapon at evo.weaponLevel or higher, crew at any level).
+// EVO-1, EVO-4, UNI-1: the first recipe in data order that is ready (weapon at evo.weaponLevel or higher, crew at any level), then the first union.
 export function readyRecipe(s) {
-  const need = s.data.evo.weaponLevel;
-  return s.data.evo.recipes.find(r => s.weapons.some(w => w.id === r.weapon && !w.from && w.level >= need) && s.crew.some(c => c.id === r.crew)) || null;
+  const { weaponLevel: need, unionLevel, unions, recipes } = s.data.evo, at = (id, level) => s.weapons.some(w => w.id === id && !w.from && w.level >= level);
+  return recipes.find(r => at(r.weapon, need) && s.crew.some(c => c.id === r.crew)) || unions.find(r => at(r.weapon, unionLevel) && at(r.with, unionLevel)) || null; // UNI-2: unions last
 }
 
 // EVO-3: the evolved weapon takes its base weapon's slot and has no levels.
 function evolve(s, r) {
   const i = s.weapons.findIndex(w => w.id === r.weapon);
   const fine = s.weapons[i].fine;
-  s.weapons[i] = { id: r.becomes, from: r.weapon, ...(fine ? { fine } : {}) }; // RAR-4: it keeps its extra damage
+  const other = r.with ? s.weapons.find(w => w.id === r.with) : null, most = Math.max(fine || 0, (other && other.fine) || 0);
+  s.weapons[i] = { id: r.becomes, from: r.weapon, ...(other ? { also: r.with } : {}), ...(most ? { fine: most } : {}) }; // RAR-4: it keeps its extra damage
+  if (other) s.weapons.splice(s.weapons.indexOf(other), 1); // UNI-2: its slot is free again
   if (s.data.weapons[r.weapon].kind === 'boarders') recallBoarders(s); // EVO-12: those out come home at once
   recomputeStats(s);
 }
@@ -373,7 +379,7 @@ export function upgradePool(s) {
   const add = (ids, defs, owned, slots, maxLevel, newKind, levelKind) => {
     for (const id of ids) {
       if (s.banished.includes(id)) continue;
-      if (owned.some(o => o.from === id)) continue; // EVO-3: evolved, never offered again
+      if (owned.some(o => o.from === id || o.also === id)) continue; // EVO-3: evolved, never offered again
       const have = owned.find(o => o.id === id);
       if (have) { if (have.level < maxLevel) out.push({ item: { kind: levelKind, id, level: have.level + 1 }, weight: defs[id].weight * mult }); }
       else if (owned.length < slots) out.push({ item: { kind: newKind, id, level: 1 }, weight: defs[id].weight });
@@ -457,7 +463,7 @@ export function applyUpgrade(s, item) {
   switch (item && item.kind) {
     case 'newWeapon':
       if (!s.weaponIds.includes(id)) return { error: 'no such weapon' };
-      if (s.weapons.some(w => w.id === id || w.from === id)) return { error: 'already owned' };
+      if (s.weapons.some(w => w.id === id || w.from === id || w.also === id)) return { error: 'already owned' };
       if (s.weapons.length >= s.stats.weaponSlots) return { error: 'no free weapon slot' }; // GUN-2, HULL-11
       s.weapons.push({ id, level: 1 });
       better(s.weapons[s.weapons.length - 1], d.rarity.damagePct);
@@ -1223,7 +1229,7 @@ function lobShells(s, g, dt) {
   for (let k = 0; k < n && sh.n < sh.cap; k++) {
     const t = s.best[k], i = sh.n++;
     sh.sx[i] = p.x; sh.sy[i] = p.y; sh.tx[i] = f.x[t]; sh.ty[i] = f.y[t];
-    sh.age[i] = 0; sh.flight[i] = g.flightSec; sh.dmg[i] = g.damage * s.stats.damageMult; sh.blast[i] = g.blastPx; sh.src[i] = g.code;
+    sh.age[i] = 0; sh.flight[i] = g.flightSec; sh.dmg[i] = g.damage * s.stats.damageMult; sh.blast[i] = g.blastPx; sh.src[i] = g.code; sh.hop[i] = g.hopPx || 0;
     emit(s, EV.LOB, p.x, p.y, Math.atan2(f.y[t] - p.y, f.x[t] - p.x));
   }
   g.timer = cooldownOf(s, g);
@@ -1312,12 +1318,31 @@ function updateKegs(s) {
   for (let i = kg.n - 1; i >= 0; i--) if (kg.boom[i]) removeAt(kg, i);
 }
 
+// UNI-4: the Powder Kegs' level-8 keg, for the Volcano Mortar to leave where a shell lands.
+function kegOf(d, id, share) { const k = weaponStats(d, id, d.weapons.maxLevel); return { ...k, damage: k.damage * share }; }
+function leaveKeg(s, g, x, y) {
+  const kg = s.kegs, k = g.keg;
+  if (kg.n >= kg.cap) return;
+  const i = kg.n++;
+  kg.x[i] = x; kg.y[i] = y; kg.age[i] = 0; kg.arm[i] = k.armSec; kg.fuse[i] = k.fuseSec; kg.r[i] = k.radiusPx;
+  kg.dmg[i] = k.damage * s.stats.damageMult * (1 + (g.fine || 0) / 100); kg.blast[i] = k.blastPx * s.stats.blastMult; kg.chain[i] = 0; kg.boom[i] = 0; kg.src[i] = g.code;
+  emit(s, EV.KEG, x, y);
+}
 // GUN-8: a shell flies over everything and lands where it was aimed after its flight time.
 function updateShells(s) {
   const sh = s.shells, dt = 1 / tickHz(s);
   for (let i = sh.n - 1; i >= 0; i--) {
     sh.age[i] += dt;
-    if (sh.age[i] >= sh.flight[i] - EPS) { blast(s, sh.tx[i], sh.ty[i], sh.blast[i], sh.dmg[i], sh.src[i]); removeAt(sh, i); }
+    if (sh.age[i] < sh.flight[i] - EPS) continue;
+    const x = sh.tx[i], y = sh.ty[i], src = sh.src[i];
+    blast(s, x, y, sh.blast[i], sh.dmg[i], src);
+    const g = s.guns.find(q => q.code === src);
+    if (g && g.keg) leaveKeg(s, g, x, y); // UNI-4
+    if (g && sh.hop[i] > 0) { // EVO-15: one more, shorter leap along the way it came
+      const dx = x - sh.sx[i], dy = y - sh.sy[i], k = sh.hop[i] / (Math.hypot(dx, dy) || 1);
+      sh.sx[i] = x; sh.sy[i] = y; sh.tx[i] = x + dx * k; sh.ty[i] = y + dy * k;
+      sh.age[i] = 0; sh.flight[i] /= 2; sh.dmg[i] *= g.hopShare; sh.hop[i] = 0;
+    } else removeAt(sh, i);
   }
 }
 
@@ -1343,6 +1368,7 @@ function updateParrots(s) {
       }
     }
     if (g.boltSec) stormBolt(s, g); // EVO-8: after the parrots' own hits
+    if (g.trailSec) trailFire(s, g, pp, count); // UNI-5
   }
 }
 
@@ -1430,7 +1456,7 @@ function openChest(s) {
   const r = s.leg >= d.evo.minLeg ? readyRecipe(s) : null;
   if (r) {
     evolve(s, r);
-    s.reveals.push({ id, kind: 'evolution', from: r.weapon, crew: r.crew, becomes: r.becomes });
+    s.reveals.push({ id, kind: 'evolution', from: r.weapon, ...(r.with ? { with: r.with } : { crew: r.crew }), becomes: r.becomes });
     return;
   }
   const [item] = drawItems(s, 1, [], s.rng.loot, true);
@@ -1933,10 +1959,10 @@ export function fingerprint(s) {
   for (let i = 0; i < s.harpoons.n; i++) { mix(s.harpoons.uid[i]); mix(s.harpoons.end[i]); mix(s.harpoons.nHit[i]); mix(s.harpoons.whip[i]); }
   for (let i = 0; i < s.boarders.n; i++) { mix(s.boarders.uid[i]); mix(s.boarders.left[i]); mix(s.boarders.hitAt[i]); }
   for (let i = 0; i < s.flares.n; i++) { mix(s.flares.x[i]); mix(s.flares.y[i]); mix(s.flares.out[i]); mix(s.flares.star[i]); }
-  for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); }
+  for (let i = 0; i < s.shells.n; i++) { mix(s.shells.tx[i]); mix(s.shells.age[i]); mix(s.shells.hop[i]); }
   for (let i = 0; i < s.parrots.n; i++) { mix(s.parrots.x[i]); mix(s.parrots.y[i]); }
   for (const w of s.weapons) { mix(w.from ? -1 : w.level); mix(w.fine || 0); }
-  for (const g of s.guns) if (g.gatherSec || g.ramDamage) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
+  for (const g of s.guns) if (g.gatherSec || g.ramDamage || g.trailSec) { mix(g.timer); mix(g.gatherIn); mix(g.ramWait); }
   for (const c of s.crew) { mix(c.level); mix(c.fine || 0); }
   mix(s.rng.rarity.s); mix(s.curses.length); mix(s.plankUsed ? 1 : 0); for (const id of s.curses) mix(id.length);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);

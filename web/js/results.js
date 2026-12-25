@@ -1,7 +1,7 @@
 // The run's end on the browser side: bank the doubloons first (RUN-8), then
 // the words on the results screen (RUN-9). Pure apart from the storage passed in,
 // so Node tests it.
-import { results } from '../engine/sim.js';
+import { results, allRecipes } from '../engine/sim.js';
 import { runXp } from '../engine/captain.js';
 import { bankRun, loadSave } from './save.js';
 import { badgeWords } from './badges.js';
@@ -20,9 +20,9 @@ export function startWeapons(text, data, slots = data.slots.weapons) {
   for (const part of String(text || '').split(',')) {
     const [id, level] = part.trim().split(':');
     if (out.length >= slots) break;
-    const r = data.evo.recipes.find(x => x.becomes === id);
-    if (out.some(w => (w.from || w.id) === (r ? r.weapon : id))) continue;
-    if (r) { out.push({ id, from: r.weapon }); continue; }
+    const r = allRecipes(data).find(x => x.becomes === id), has = out.flatMap(w => [w.from || w.id, w.also]);
+    if (has.includes(r ? r.weapon : id) || (r && r.with && has.includes(r.with))) continue;
+    if (r) { out.push({ id, from: r.weapon, ...(r.with ? { also: r.with } : {}) }); continue; }
     if (!Object.hasOwn(data.weapons, id) || !data.weapons[id].kind) continue;
     out.push({ id, level: Math.min(data.weapons.maxLevel, Math.max(1, Math.floor(Number(level)) || 1)) });
   }

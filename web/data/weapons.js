@@ -99,6 +99,13 @@ export const evo = {
     { weapon: 'boardingCrew', crew: 'shipsCook', becomes: 'boardingParty' },
     { weapon: 'grapeshot', crew: 'salvager', becomes: 'scrapStorm' },
     { weapon: 'signalFlares', crew: 'luckyDoubloon', becomes: 'starfall' },
+    { weapon: 'mortar', crew: 'carpenter', becomes: 'earthshaker' },
+  ],
+  // UNI rules: two weapons, both at unionLevel, become one, which keeps the first one's kind and level-8 stats.
+  unionLevel: 6,
+  unions: [
+    { weapon: 'mortar', with: 'powderKegs', becomes: 'volcanoMortar' },
+    { weapon: 'parrot', with: 'signalFlares', becomes: 'firebird' },
   ],
   // EVO-5, EVO-6, EVO-8 to EVO-14. An evolved weapon keeps its base weapon's kind and level-8 stats.
   thunderBattery: { name: 'Thunder Battery', extraShots: 1, ringEvery: 4, ringShots: 10 },
@@ -110,4 +117,7 @@ export const evo = {
   boardingParty: { name: 'Boarding Party', extraBoarders: 2 },
   scrapStorm: { name: 'Scrap Storm', cones: 3 },
   starfall: { name: 'Starfall', extraFlares: 1, starDamage: 25, burnSec: 2 },
+  earthshaker: { name: 'Earthshaker', hopPx: 34, hopShare: 0.5 },      // EVO-15
+  volcanoMortar: { name: 'Volcano Mortar', kegShare: 1 },              // UNI-4
+  firebird: { name: 'Firebird', trailSec: 0.8, trailBurnSec: 2.5 },    // UNI-5
 };

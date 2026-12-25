@@ -232,6 +232,20 @@ export function updateFlares(s) {
   }
 }
 
+// UNI-5, Firebird: every trailSec each parrot (the last `count` in the pool) leaves a burning patch where it is.
+export function trailFire(s, g, pp, count) {
+  g.timer -= 1 / tickHz(s);
+  if (g.timer > EPS) return;
+  g.timer = g.trailSec;
+  const fl = s.flares, k = g.patch;
+  for (let j = pp.n - count; j < pp.n && fl.n < fl.cap; j++) {
+    const i = fl.n++;
+    fl.num[i] = s.tick + j; fl.sx[i] = fl.x[i] = pp.x[j]; fl.sy[i] = fl.y[i] = pp.y[j]; fl.star[i] = 0;
+    fl.fired[i] = s.tick; fl.land[i] = s.tick + 1; fl.out[i] = fl.land[i] + ticksOf(s, g.trailBurnSec);
+    fl.every[i] = ticksOf(s, k.burnTickSec); fl.r[i] = k.patchPx; fl.dmg[i] = k.damage * s.stats.damageMult * (1 + g.fine / 100); fl.src[i] = g.code;
+  }
+}
+
 // --- Storm Parrot (EVO-8) --------------------------------------------------------
 
 // In the parrot step, after the parrots' own hits: lightning on the toughest foe in the

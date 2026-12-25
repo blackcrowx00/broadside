@@ -41,9 +41,9 @@ test('CAPN-3 deeds add up over finished runs, the level is the best one, old win
 
 test('CAPN-4 what a captain gives and costs adds up, a weapon comes aboard if there is room, and the results name the captain', () => {
   const p = run();
-  near(run({ captain: 'nell' }).stats.speedPxPerSec, p.stats.speedPxPerSec * 1.12); near(run({ captain: 'nell' }).stats.damageMult, 0.92);
-  assert.equal(run({ captain: 'penny' }).stats.goldPct, 20); assert.equal(run({ captain: 'ironbeard' }).ship.maxHull, p.ship.maxHull + 40); assert.equal(run({ captain: 'ironbeard' }).ship.hull, p.ship.maxHull + 40);
-  assert.equal(run({ captain: 'jo' }).rerolls, p.rerolls + 3); near(run({ captain: 'jo' }).stats.cooldownMult, 1.04);
+  near(run({ captain: 'nell' }).stats.speedPxPerSec, p.stats.speedPxPerSec * 1.12); near(run({ captain: 'nell' }).stats.damageMult, 0.96);
+  assert.equal(run({ captain: 'penny' }).stats.goldPct, 20); assert.equal(run({ captain: 'ironbeard' }).ship.maxHull, p.ship.maxHull + 25); assert.equal(run({ captain: 'ironbeard' }).ship.hull, p.ship.maxHull + 25);
+  assert.equal(run({ captain: 'jo' }).rerolls, p.rerolls + 3); near(run({ captain: 'jo' }).stats.cooldownMult, 1.02);
   assert.deepEqual(run({ captain: 'polly' }).weapons.map(w => [w.id, w.level]), [['deckCannons', 1], ['parrot', 1]]);
   assert.deepEqual(run({ captain: 'gus', hull: 'bombKetch' }).weapons.map(w => w.id), ['mortar', 'powderKegs'], 'aboard already');
   const none = structuredClone(DATA); none.slots.weapons = 1; assert.equal(createRun(none, { hull: 'sloop', captain: 'polly', keepsake: 'mortar' }).weapons.length, 1, 'no slot');

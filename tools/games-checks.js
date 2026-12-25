@@ -1,4 +1,4 @@
-// The browser checks for Bones, Three Kegs and the Bounty Wager (BONE, KEG and WAGE
+// The browser checks for Bones, Three Kegs and the Bounty Wager (DICE, KEG and WAGE
 // rules). `npm run check:browser` runs them with the rest; on their own:
 //   node tools/games-checks.js [--shots <folder>]
 import { chromium } from 'playwright';

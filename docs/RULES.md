@@ -440,7 +440,7 @@ A simple Liar's Dice, against two regulars.
 - **DICE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
 - **DICE-5** Leaving costs the player a die and then pays their share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts either. Casting off does the same.
 - **DICE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
-- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and leaving, whenever the round looks bad or when behind, never pays more than staying.
+- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and no simple rule for leaving (when the round looks bad, or when behind) pays more than staying.
 
 ### Three Kegs (1.2.0)
 

@@ -173,7 +173,17 @@ async function walkTavern(page, look) {
     await sleep(LOCK);
     if (!deck.length) return;
     await page.tap('#tidemore');
+    // The first card is set before the stake, so the buttons are drawn for it: with a 1 or a 10 up, one of them is off (HT-3).
+    await page.evaluate(async first => {
+      const { randInt } = await import('./engine/rng.js'), s = window.__game.sim, top = s.data.highTide.topCard;
+      for (let seed = 1; ; seed++) {
+        const r = { s: seed }, deck = Array.from({ length: top }, (_, i) => i + 1);
+        for (let i = top - 1; i > 0; i--) { const j = randInt(r, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+        if (deck[0] === first) { s.rng.tavern.s = seed; return; }
+      }
+    }, deck[0]);
     await page.tap('#tideplace');
+    assert.equal(await page.evaluate(() => window.__game.sim.tavern.high.deck[0]), deck[0]);
     await page.evaluate(d => { const h = window.__game.sim.tavern.high; h.deck = [...d, ...h.deck.filter(v => !d.includes(v))]; }, deck);
     await sleep(LOCK);
   };

@@ -5,6 +5,7 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-25 (Storm levels, 1.3.1)
 
 - **It starts at 0 and nobody has to touch it.** Reason: it is for players who already win; the game itself doesn't get harder.
+- **The order goes from gentle to hard.** Reason: with the foes' hull and hits first, the bot won only 10 of 60 runs at level 2. Now it wins 46, 49, 31, 40 and 20 of 100 at levels 1, 3, 6, 8 and 10.
 - **Each level adds one change you can name.** Reason: a player should know why a run is harder.
 
 ## 2026-12-25 (captains to choose, and keepsakes, 1.3.0)

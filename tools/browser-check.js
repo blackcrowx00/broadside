@@ -510,8 +510,9 @@ if (part('run')) {
   ok(cardsIn.join() === '16,true,true,true', `META-9 the Shipyard's ${cardsIn[0]} cards swipe into view whole on an iPhone SE (${cardsIn.join()})`);
   ok(b.some(x => x.disabled && x.text === 'Max rank'), 'a rank over the max in the save counts as the max');
   ok(await page.evaluate(() => document.activeElement.classList.contains('buy')), 'the keyboard starts on a Buy button');
-  await page.keyboard.press('Enter');
-  ok((await saved()).doubloons === 250, 'taps in the first 0.4 s buy nothing');
+  // Opened again and tapped in one go, so that a busy computer can't let the 0.4 s run out first.
+  const early = await page.evaluate(() => { document.getElementById('yardback').click(); document.querySelector('#title [data-yard]').click(); const buy = document.querySelector('#yardcards .upgrade .buy'), open = !document.getElementById('shipyard').hidden && !buy.disabled; buy.click(); return open; });
+  ok(early && (await saved()).doubloons === 250, 'taps in the first 0.4 s buy nothing');
   await sleep(LOCK);
   await page.keyboard.press('Enter');
   ok((await saved()).doubloons === 210 && (await saved()).ranks.hullPlanks === 1, 'Enter buys Hull Planks and it is saved at once');

@@ -41,10 +41,10 @@ export function setTier(card, item, word) {
 }
 
 // Paint `name` into the canvas `c` (or clear it if there is no such icon).
-export function setIcon(c, name) {
+export function setIcon(c, name, sprite = ICONS[name]) {
   if (!c || c.dataset.shown === name) return;
   c.dataset.shown = name;
-  const spr = ICONS[name];
+  const spr = sprite;
   c.hidden = !spr;
   if (!spr) return;
   const scale = Number(c.dataset.scale || 2);
@@ -52,7 +52,7 @@ export function setIcon(c, name) {
   c.width = spr.w * k; c.height = spr.h * k;
   c.style.width = `${spr.w * scale}px`; c.style.height = `${spr.h * scale}px`;
   const g = c.getContext('2d');
-  const rows = spr.frames[0];
+  const rows = Array.isArray(spr.frames[0][0]) ? spr.frames[0][0] : spr.frames[0]; // a ship drawn in several directions: the first
   for (let y = 0; y < spr.h; y++) for (let x = 0; x < spr.w; x++) {
     const ch = rows[y][x];
     if (ch === '.') continue;

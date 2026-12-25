@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -41,6 +41,7 @@ const FILES = [
   'data/input.js',
   'data/island.js',
   'data/levelup.js',
+  'data/logbook.js',
   'data/looks.js',
   'data/meta.js',
   'data/rarity.js',
@@ -82,6 +83,7 @@ const FILES = [
   'engine/island.js',
   'engine/kraken.js',
   'engine/leviathan.js',
+  'engine/logbook.js',
   'engine/mermaid.js',
   'engine/poseidon.js',
   'engine/rarity.js',
@@ -117,6 +119,8 @@ const FILES = [
   'js/input.js',
   'js/island-ui.js',
   'js/keys.js',
+  'js/logbook-ui.js',
+  'js/logbook.js',
   'js/looks.js',
   'js/loop.js',
   'js/main.js',

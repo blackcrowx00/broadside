@@ -219,7 +219,7 @@ export function createRun(plain, opts = {}) {
     // The whirlpool (whirl.js): this leg's, the arena while the ship is in one, how each fight ended, the bosses met,
     // the tick until which nothing can hurt the ship (WHIRL-17), and the boss attacks showing on the water (attacks.js).
     whirl: null, arena: null, whirls: [], whirlsMet: [], safeUntil: 0, warns: [], inks: [], whirlSec: opts.whirlSec ?? null, lockedBosses: Object.keys(data.whirlBosses).filter(id => (opts.lockedBosses || []).includes(id)), whirlBoss: typeof opts.whirlBoss === 'string' && Object.hasOwn(data.whirlBosses, opts.whirlBoss) ? opts.whirlBoss : null,
-    types, defs, typeIndex,
+    types, defs, typeIndex, sunkBy: new Uint32Array(types.length),
     ship: {
       x: 0, y: 0, vx: 0, vy: 0, heading: 0, against: 0,
       hull: base.hull, maxHull: base.hull,
@@ -1526,7 +1526,7 @@ function removeSunk(s) {
     if (def.elite && !isHunter(s, f.uid[i])) dropChest(s, x, y); // FOE-5, TREA-4
     // CREW-5: a sink that drops its loot repairs; a hull already at 0 this tick stays sunk (RUN-6).
     if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
-    s.ship.sunk++;
+    s.ship.sunk++; s.sunkBy[f.type[i]]++; // LOG-2
     removeAt(f, i);
     if (def.splitsInto) split(s, def, x, y); // FOE-20: they join at the end of the pool, so this pass doesn't meet them
   }
@@ -1849,7 +1849,8 @@ export function results(s) {
   });
   return {
     ending: s.ending, win, leg: s.leg,
-    timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk,
+    timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk, sunkBy: Object.fromEntries(s.types.map((t, i) => [t, s.sunkBy[i]]).filter(([, n]) => n)), // LOG-2
+    aboard: [...new Set([...s.weapons.flatMap(w => [w.id, w.from, w.also]), ...s.crew.map(c => c.id), ...s.curses].filter(Boolean))], // LOG-3
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: stormPay(d, s.stormLevel, doubloonsFor(d, s.goldEarned, win)) + bountyWon(s), storm: s.stormLevel, bounty: bountyWon(s), // BNTY-5

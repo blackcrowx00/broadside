@@ -1,4 +1,4 @@
-// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules), and the Storm level dial (DIAL rules).
+// The browser checks for what is chosen between runs: the captains and the bottle (CAPN and KEEP rules), the Storm level dial (DIAL rules) and the Captain's Log (LOG rules).
 // `npm run check:browser` runs them with the games; on their own: node tools/captains-checks.js [--shots <folder>]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -64,6 +64,17 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await page.tap('#stormbtn'); await sleep(200); await page.tap('#stormmore'); await page.tap('#stormmore'); await look('storm', 'the Storm level screen');
     ok(await page.$eval('#stormmore', b => b.disabled) && (await saved()).storm === 4, `DIAL-2 up to the highest open level, and saved${at}`);
     await page.tap('#stormless'); await page.tap('#stormback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); ok(await page.evaluate(() => window.__game.sim.stormLevel === 3), `DIAL-1 the run is at the level chosen${at}`);
+    // The Captain's Log (LOG-6): every page, with nothing found and with everything, and a run written into it.
+    const full = await page.evaluate(() => { const d = window.__game.sim.data; return { foes: Object.fromEntries(window.__game.sim.types.map(t => [t, 1234])), have: [...Object.keys(d.weapons), ...Object.keys(d.crew), ...Object.keys(d.evo), ...Object.keys(d.curses.items)], ships: Object.fromEntries(Object.keys(d.hulls).map(h => [h, { runs: 123, leg: 3, whirls: 9, wins: 0, storm: 0 }])), best: Array.from({ length: 10 }, (_, k) => ({ win: 1, storm: 10, leg: 3, gold: 1234 - k, sec: 900, level: 33, sunk: 2345, hull: 'flyingDutchman', captain: 'ironbeard', day: '2026-12-25' })) }; });
+    for (const [log, what] of [[undefined, 'empty'], [full, 'full']]) {
+      await start({ ...SAVE, log }); await page.tap('#rankbtn'); await sleep(200); await look('voyage', 'the Voyage log'); await page.tap('#logbtn'); await sleep(200);
+      for (const p of await page.$$eval('#logtabs button', b => b.map(x => x.dataset.page))) {
+        await page.click(`#logtabs [data-page="${p}"]`); await look('log', `the ${what} log ${p}`);
+        ok(await page.$$eval('#logpage canvas', c => c.every(x => !x.hidden && x.width > 0)), `LOG-6 every ${p} entry has its picture${at}`);
+      }
+    }
+    await page.tap('#logback'); await sleep(200); await page.tap('#voyageback'); await sleep(200); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.evaluate(() => { window.__game.sim.ship.hull = 0; });
+    await page.waitForSelector('#over:not([hidden])', { timeout: 15000 }); const kept = (await saved()).log; ok(kept.ships.sloop.runs === 124 && kept.best.length === 10, `LOG-1 a finished run is in the log${at}`);
     // RUN-9: the most a run can say at once: a win, a full ship, new captains, a Storm level, a badge and a captain's level.
     await start({ ...SAVE, captainXp: 100, skipper: 'polly', deeds: { sunk: 1200, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 1, stormWon: 8, storm: 9, sailed: { sloop: 5990 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(async () => { const g = window.__game.sim, d = g.data, { recomputeStats } = await import('./engine/sim.js');

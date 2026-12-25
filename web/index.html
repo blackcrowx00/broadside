@@ -71,9 +71,15 @@
 </section>
 
 <section id="voyage" class="screen" hidden>
-  <header><button id="voyageback">Back</button><h2>Voyage log</h2><span></span></header>
+  <header><button id="voyageback">Back</button><h2>Voyage log</h2><button id="logbtn">Captain's Log</button></header>
   <div class="standing"><b id="voyagerank"></b><div class="bar xp"><div id="voyagebar"></div></div><span id="voyagenext"></span></div>
   <ol id="voyagelog" tabindex="0" aria-label="The 20 levels"></ol>
+</section>
+
+<section id="log" class="screen" hidden>
+  <header><button id="logback">Back</button><h2>Captain's Log</h2><span id="logcount"></span></header>
+  <div id="logtabs" role="group" aria-label="Pages"></div>
+  <div id="logpage" tabindex="0" aria-live="polite"></div>
 </section>
 
 <section id="playtest" class="screen" hidden>

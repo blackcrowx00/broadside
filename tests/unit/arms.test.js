@@ -16,15 +16,15 @@ const dive = (s, uid) => { s.foes.timer[foeIndex(s, uid)] = F.mermaid.diveEveryS
 const angles = s => Array.from({ length: s.shots.n }, (_, i) => Math.atan2(s.shots.vy[i], s.shots.vx[i]) / DEG).sort((a, b) => a - b);
 const THREE = ['swivelGun', 'grapeshot', 'chainShot'];
 
-test('GUN-2 GUN-12 GUN-13 GUN-14 the level tables: stats at levels 1 and 8, one step at a time', () => {
+test('GUN-2 GUN-12 GUN-13 GUN-14 the level tables: stats at levels 1 to 6, one step at a time', () => {
   const at = (id, L, ...keys) => { const g = weaponStats(DATA, id, L); return keys.map(k => Math.round(g[k] * 1e6) / 1e6); };
   const table = (id, keys, rows) => rows.forEach((want, k) => assert.deepEqual(at(id, k + 1, ...keys), want, `${id} level ${k + 1}`));
   table('swivelGun', ['damage', 'cooldownSec', 'shots', 'pierce'],
-    [[8, 0.3, 1, 1], [10, 0.3, 1, 1], [10, 0.255, 1, 1], [10, 0.255, 2, 1], [12, 0.255, 2, 1], [12, 0.255, 2, 2], [12, 0.21, 2, 2], [12, 0.21, 3, 2]]);
+    [[8, 0.3, 1, 1], [10, 0.3, 1, 1], [10, 0.3, 2, 1], [12, 0.255, 2, 1], [12, 0.255, 2, 2], [12, 0.21, 3, 2]]);
   table('grapeshot', ['damage', 'cooldownSec', 'rangePx', 'shots', 'pierce'],
-    [[5, 1.4, 75, 5, 1], [5, 1.4, 75, 6, 1], [7, 1.4, 75, 6, 1], [7, 1.4, 90, 6, 1], [7, 1.19, 90, 6, 1], [7, 1.19, 90, 8, 1], [9, 1.19, 90, 8, 1], [9, 1.19, 90, 8, 2]]);
+    [[5, 1.4, 75, 5, 1], [5, 1.4, 75, 6, 1], [7, 1.4, 75, 6, 1], [7, 1.19, 90, 6, 1], [7, 1.19, 90, 8, 1], [9, 1.19, 90, 8, 2]]);
   table('chainShot', ['damage', 'cooldownSec', 'shots', 'pierce'],
-    [[14, 2.6, 1, 5], [18, 2.6, 1, 5], [18, 2.6, 1, 7], [18, 2.21, 1, 7], [18, 2.21, 2, 7], [18, 2.21, 2, 9], [24, 2.21, 2, 9], [24, 2.21, 3, 9]]);
+    [[14, 2.6, 1, 5], [18, 2.6, 1, 5], [18, 2.21, 1, 7], [18, 2.21, 2, 7], [24, 2.21, 2, 9], [24, 2.21, 3, 9]]);
 });
 
 test('GUN-11 none of the three can target or hurt a diving mermaid, and each stays ready until she is up', () => {
@@ -109,7 +109,7 @@ test('GUN-11 damage × the multiplier at the moment of firing, credited to the w
 });
 
 test('GUN-11 the new weapons draw no random numbers', () => {
-  const s = run(still, { weapons: THREE.map(id => ({ id, level: 8 })) });
+  const s = run(still, { weapons: THREE.map(id => ({ id, level: 6 })) });
   for (let k = 0; k < 12; k++) spawnFoe(s, 'raider', 20 + 9 * k, (k % 5) * 12 - 24);
   const before = JSON.stringify(s.rng);
   ticks(s, 5 * HZ);
@@ -129,7 +129,7 @@ test('GUN-11 weapons fire in slot order', () => {
 });
 
 test('GUN-11 Cast Off clears what is still in play', () => {
-  const s = run(d => { still(d); d.storm.buoyDistPx = 30; }, { weapons: THREE.map(id => ({ id, level: 8 })), god: true });
+  const s = run(d => { still(d); d.storm.buoyDistPx = 30; }, { weapons: THREE.map(id => ({ id, level: 6 })), god: true });
   spawnFoe(s, 'whale', 60, 0);
   ticks(s, 2);
   assert.ok(s.shots.n > 0);
@@ -171,7 +171,7 @@ test('GUN-12 the Swivel Gun fires only when a foe is within rangePx and ± arcDe
 
 test('GUN-12 its balls fly side by side gapPx apart, centred on the ship, and one ball hits a foe once', () => {
   const G = W.swivelGun;
-  for (const [level, shots] of [[1, 1], [4, 2], [8, 3]]) {
+  for (const [level, shots] of [[1, 1], [3, 2], [6, 3]]) {
     const s = only('swivelGun', level);
     s.ship.heading = Math.PI / 2; // south: side by side is east to west
     spawnFoe(s, 'raider', 0, 100);
@@ -180,8 +180,8 @@ test('GUN-12 its balls fly side by side gapPx apart, centred on the ship, and on
     assert.equal(xs.length, shots);
     xs.forEach((x, k) => assert.ok(near(x, (k - (shots - 1) / 2) * G.gapPx, 1e-6), `level ${level}: ${xs}`));
   }
-  // Level 6 pierces 2: through the first foe, once, and into the next.
-  const s = only('swivelGun', 6, d => { still(d); d.weapons.swivelGun.gapPx = 0; });
+  // Level 5 pierces 2: through the first foe, once, and into the next.
+  const s = only('swivelGun', 5, d => { still(d); d.weapons.swivelGun.gapPx = 0; });
   const a = spawnFoe(s, 'whale', 50, 0), b = spawnFoe(s, 'raider', 90, 0), c = spawnFoe(s, 'raider', 110, 0);
   step(s, IDLE);
   hold(s);
@@ -219,7 +219,7 @@ test('GUN-13 Grapeshot fires shots pellets evenly over coneDeg, edge to edge, th
 });
 
 test('GUN-14 Chain Shot goes at the farthest foes in the reference view and range, one chain each, spare chains not fired', () => {
-  const s = only('chainShot', 8);
+  const s = only('chainShot', 6);
   assert.equal(s.guns[0].shots, 3);
   spawnFoe(s, 'raider', 150, 0);
   spawnFoe(s, 'raider', 0, 60);
@@ -246,7 +246,7 @@ test('GUN-14 a chain is a shot with a big radius that goes on through up to pier
   assert.deepEqual(line.map(u => lost(s, u)), line.map((_, k) => (k < G.pierce ? G.damage : 0)));
   assert.equal(s.shots.n, 0, 'gone after its last foe');
   // At level 8 it pierces 9 and still remembers them all.
-  assert.ok(weaponStats(DATA, 'chainShot', 8).pierce <= DATA.limits.shotHitMemory);
+  assert.ok(weaponStats(DATA, 'chainShot', 6).pierce <= DATA.limits.shotHitMemory);
 });
 
 test('GUN-14 a slowed foe\'s own movement (steering, sway, dash, charge) is × (1 − slowPct ÷ 100) for slowSec, from the next tick; its timers and gun are not slowed', () => {

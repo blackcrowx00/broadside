@@ -137,7 +137,7 @@ test('WILD-6 guns shoot them apart, with no drops and no credit; left alone they
   const { s, uid } = rockAt(50, 0, d => { d.weapons.deckCannons.rangePx = 130; }), sunk = s.ship.sunk;
   ticks(s, T(12)); assert.equal(foeIndex(s, uid), -1); assert.ok(s.legTick < T(R.riseSec + R.staySec)); assert.deepEqual([s.ship.sunk - sunk, s.gems.n, s.coins.n, s.ship.xp], [0, 0, 0, 0]);
   const b = rockAt(100, 0); ticks(b.s, T(R.staySec) - 2); assert.ok(foeIndex(b.s, b.uid) >= 0); ticks(b.s, 5); assert.equal(foeIndex(b.s, b.uid), -1);
-  const h = rockAt(60, 0, d => { d.hazards.spikyRock.hp = 1e6; }, { weapons: [{ id: 'harpoonLine', level: 8 }] }); ticks(h.s, T(6));
+  const h = rockAt(60, 0, d => { d.hazards.spikyRock.hp = 1e6; }, { weapons: [{ id: 'harpoonLine', level: 6 }] }); ticks(h.s, T(6));
   const i = foeIndex(h.s, h.uid); assert.deepEqual([h.s.foes.x[i], h.s.foes.y[i]], [60, 0]); assert.ok(h.s.foes.hp[i] < 1e6);
 });
 

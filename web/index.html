@@ -97,6 +97,7 @@
     <button id="continue" class="big">Continue</button>
     <button id="quit">Quit run</button>
   </div>
+  <ul id="armlist" aria-label="Your weapons"></ul>
   <p class="small" id="curselist"></p>
   <p class="small padhint">Gamepad: the stick or the cross moves, A or ✕ chooses, B or ○ goes back, Start pauses.</p>
   <div class="row sounds"><button data-snd="fx"></button><button data-snd="music"></button></div>
@@ -105,9 +106,9 @@
 <section id="levelup" class="screen" hidden>
   <h2>Level up!</h2>
   <div class="row cards">
-    <button class="card" data-card="0"><span class="key">1</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
-    <button class="card" data-card="1"><span class="key">2</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
-    <button class="card" data-card="2"><span class="key">3</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span></button>
+    <button class="card" data-card="0"><span class="key">1</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><span class="form"></span></button>
+    <button class="card" data-card="1"><span class="key">2</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><span class="form"></span></button>
+    <button class="card" data-card="2"><span class="key">3</span><canvas class="icon" data-scale="2" aria-hidden="true"></canvas><b></b><i></i><span class="what"></span><span class="form"></span></button>
   </div>
   <div class="row">
     <button id="reroll">Reroll</button>

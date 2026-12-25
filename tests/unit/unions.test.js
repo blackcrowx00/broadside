@@ -34,7 +34,7 @@ test('UNI-2 EVO-4 an evolution goes before a union', () => {
 });
 
 test('EVO-15 Mortar + Carpenter: each shell leaps on once and blasts again for half', () => {
-  const g = evolvedStats(DATA, 'mortar', 'earthshaker'), base = weaponStats(DATA, 'mortar', 8); assert.deepEqual([g.damage, g.shells, g.hopPx, g.hopShare], [base.damage, base.shells, 34, 0.5]);
+  const g = evolvedStats(DATA, 'mortar', 'earthshaker'), base = weaponStats(DATA, 'mortar', 6); assert.deepEqual([g.damage, g.shells, g.hopPx, g.hopShare], [base.damage, base.shells, 34, 0.5]);
   const s = run({ weapons: [{ id: 'mortar', level: 6 }], crew: [{ id: 'carpenter', level: 1 }] }); assert.equal(open(s).becomes, 'earthshaker');
   const q = run({ weapons: [{ id: 'earthshaker', from: 'mortar' }] }), sh = q.shells; q.guns[0].timer = 1e9; const near = foe(q, 100, 0), far = foe(q, 134, 0); q.foes.x[near] = 100; q.foes.x[far] = 134;
   Object.assign(sh, { n: 1 }); for (const [k, v] of Object.entries({ sx: 0, sy: 0, tx: 100, ty: 0, age: 0, flight: 0.2, dmg: 60, blast: 20, hop: 34, src: q.guns[0].code })) sh[k][0] = v;
@@ -44,14 +44,14 @@ test('EVO-15 Mortar + Carpenter: each shell leaps on once and blasts again for h
 });
 
 test('UNI-4 Volcano Mortar: the Mortar at level 8, and a level-8 keg where each shell lands', () => {
-  const s = run({ weapons: [{ id: 'volcanoMortar', from: 'mortar', also: 'powderKegs' }] }), g = s.guns[0], K = weaponStats(DATA, 'powderKegs', 8); assert.equal(g.kind, 'mortar'); assert.equal(g.shells, weaponStats(DATA, 'mortar', 8).shells);
+  const s = run({ weapons: [{ id: 'volcanoMortar', from: 'mortar', also: 'powderKegs' }] }), g = s.guns[0], K = weaponStats(DATA, 'powderKegs', 6); assert.equal(g.kind, 'mortar'); assert.equal(g.shells, weaponStats(DATA, 'mortar', 6).shells);
   foe(s, 120, 0); let kegs = 0; for (let k = 0; k < 3 * HZ && !kegs; k++) { step(s, STILL); kegs = s.kegs.n; }
   assert.ok(kegs > 0); assert.equal(s.kegs.dmg[0], K.damage); assert.ok(Math.abs(s.kegs.blast[0] - K.blastPx) < 1e-9); assert.equal(s.kegs.src[0], g.code);
   s.kegs.n = s.kegs.cap; for (let k = 0; k < 4 * HZ; k++) step(s, STILL); assert.ok(s.kegs.n <= s.kegs.cap, 'never past the limit');
 });
 
 test('UNI-5 Firebird: every parrot drops a burning patch each trailSec, burning as level-8 flares do', () => {
-  const s = run({ weapons: [{ id: 'firebird', from: 'parrot', also: 'signalFlares' }] }), F = weaponStats(DATA, 'signalFlares', 8), n = weaponStats(DATA, 'parrot', 8).count;
+  const s = run({ weapons: [{ id: 'firebird', from: 'parrot', also: 'signalFlares' }] }), F = weaponStats(DATA, 'signalFlares', 6), n = weaponStats(DATA, 'parrot', 6).count;
   step(s, STILL); assert.equal(s.flares.n, n); assert.deepEqual([s.flares.dmg[0], s.flares.r[0]], [F.damage, F.patchPx]);
   assert.ok(Math.abs(Math.hypot(s.flares.x[0], s.flares.y[0]) - s.guns[0].orbitPx) < 2);
   let most = 0; for (let k = 0; k < 10 * HZ; k++) { step(s, STILL); most = Math.max(most, s.flares.n); }
@@ -81,12 +81,12 @@ test('UNI-4 RAR-4 HULL-7 a keg lies where its shell landed, and has the tier, th
     const hold = held(s, 120, 40); let to = null; for (let k = 0; k < 3 * HZ && !s.kegs.n; k++) { hold(); if (s.shells.n) to = [s.shells.tx[0], s.shells.ty[0]]; step(s, STILL); }
     assert.deepEqual([s.kegs.x[0], s.kegs.y[0]], to); assert.ok(to[0] > 80); return { dmg: s.kegs.dmg[0], blast: s.kegs.blast[0] };
   };
-  const K = weaponStats(DATA, 'powderKegs', 8), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} ${b}`), plain = keg(0); near(plain.dmg, K.damage); near(plain.blast, K.blastPx);
+  const K = weaponStats(DATA, 'powderKegs', 6), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} ${b}`), plain = keg(0); near(plain.dmg, K.damage); near(plain.blast, K.blastPx);
   near(keg(8).dmg, K.damage * 1.08); near(keg(0, { crew: [{ id: 'masterGunner', level: 2 }] }).dmg, K.damage * 1.2); near(keg(0, { hull: 'bombKetch' }).blast, K.blastPx * 1.25);
 });
 
 test('UNI-5 RAR-4 the Firebird drops its patches every 0.8 s, they burn 2.5 s, with the bonuses, under its own name', () => {
-  const s = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' }), F = weaponStats(DATA, 'signalFlares', 8), fl = s.flares; s.weapons[0].fine = 8; applyUpgrade(s, { kind: 'newCrew', id: 'masterGunner' });
+  const s = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' }), F = weaponStats(DATA, 'signalFlares', 6), fl = s.flares; s.weapons[0].fine = 8; applyUpgrade(s, { kind: 'newCrew', id: 'masterGunner' });
   const drops = [], ends = new Set(); for (let k = 0; k < 4 * HZ; k++) { step(s, STILL); for (let i = 0; i < fl.n; i++) { if (!drops.includes(fl.fired[i])) drops.push(fl.fired[i]); ends.add(fl.out[i] - fl.land[i]); } }
   assert.deepEqual(drops.slice(1).map((t, i) => t - drops[i]), drops.slice(1).map(() => Math.round(0.8 * HZ))); assert.ok(drops.length >= 4); assert.deepEqual([...ends], [Math.round(2.5 * HZ)]);
   assert.ok(Math.abs(fl.dmg[0] - F.damage * 1.08 * 1.1) < 1e-6);
@@ -94,7 +94,7 @@ test('UNI-5 RAR-4 the Firebird drops its patches every 0.8 s, they burn 2.5 s, w
   command(q, 'quit'); const r = results(q).damage.filter(x => x.total > 0); assert.deepEqual(r.map(x => x.id), ['firebird']); assert.ok(r[0].total >= F.damage);
 });
 
-test('LOOK-1 a union counts as the two weapons it was, 16 levels', () => {
+test('LOOK-1 a union counts as the two weapons it was, 12 levels', () => {
   const at = n => ({ ...DATA, look: { ...DATA.look, gunsAtWeaponLevels: n } }), s = fined({ id: 'firebird', from: 'parrot', also: 'signalFlares' });
-  assert.deepEqual(lookOf(at(16), s), ['cannons']); assert.deepEqual(lookOf(at(17), s), []); assert.deepEqual(lookOf(at(9), fined({ id: 'earthshaker', from: 'mortar' })), []);
+  assert.deepEqual(lookOf(at(12), s), ['cannons']); assert.deepEqual(lookOf(at(13), s), []); assert.deepEqual(lookOf(at(7), fined({ id: 'earthshaker', from: 'mortar' })), []);
 });

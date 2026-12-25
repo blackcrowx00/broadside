@@ -168,6 +168,13 @@ canvas[hidden] { display: none !important; }
 [data-kind="cursed"] { --tag: var(--green-d); }
 #curselist { display: flex; flex-direction: column; gap: 2px; max-width: 640px; margin: 0; }
 #curselist:empty { display: none; }
+/* EVO-16, EVO-17: what a weapon becomes, on the cards and on the pause screen. */
+.form { font-size: 11px; line-height: 1.2; font-weight: 700; color: var(--wood); }
+.form:empty { display: none; }
+#armlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 4px 8px; width: 100%; max-width: 640px; }
+#armlist li { display: grid; grid-template-columns: auto 1fr auto; gap: 0 5px; align-items: center; align-content: start; text-align: left; font-size: 12px; line-height: 1.25; }
+#armlist b { font-weight: 900; } #armlist i { font-style: normal; font-weight: 800; }
+#armlist span { grid-column: 2 / -1; font-size: 11px; }
 
 /* The level-up picker (LVL rules). */
 #levelup { gap: 8px; }

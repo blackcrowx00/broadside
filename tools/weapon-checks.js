@@ -12,12 +12,12 @@ import { newPage } from './browser-kit.js';
 // level: a level that shows it well; leg: the sea it is checked on; sprites: the sizes
 // it must draw; far: how much farther off its crowd starts; extra: more foes, [type, x, y] from the ship; fresh: fire again once the crowd is there (the first volley may come before it); at(s): the moment to look at (runs in the page).
 const WEAPONS = {
-  swivelGun: { level: 8, leg: 1, far: 42, sprites: ['4x4'], at: s => { for (let i = 0; i < s.foes.n; i++) if (Math.hypot(s.foes.x[i] - s.ship.x, s.foes.y[i] - s.ship.y) < 32) return false; return s.shots.n >= 6; } },
+  swivelGun: { level: 6, leg: 1, far: 42, sprites: ['4x4'], at: s => { for (let i = 0; i < s.foes.n; i++) if (Math.hypot(s.foes.x[i] - s.ship.x, s.foes.y[i] - s.ship.y) < 32) return false; return s.shots.n >= 6; } },
   grapeshot: { level: 6, leg: 2, sprites: ['5x5'], at: s => { let far = false; for (let i = 0; i < s.shots.n; i++) far ||= Math.hypot(s.shots.x[i] - s.ship.x, s.shots.y[i] - s.ship.y) > 30; return s.shots.n >= 5 && far; } },
   chainShot: { level: 5, leg: 3, sprites: ['19x19', '7x9'], at: s => { let n = 0; for (let i = 0; i < s.foes.n; i++) if (s.foes.slowLeft[i] > 0) n++; return n >= 4 && s.shots.n > 0; } },
-  harpoonLine: { level: 8, leg: 2, fresh: true, sprites: ['17x17', '3x3'], extra: [['seaSerpent', 125, -50], ['seaSerpent', -118, 30], ['seaSerpent', -30, -76]], at: s => s.harpoons.n >= 3 && s.tick - s.harpoons.since[0] > 8 },
+  harpoonLine: { level: 6, leg: 2, fresh: true, sprites: ['17x17', '3x3'], extra: [['seaSerpent', 125, -50], ['seaSerpent', -118, 30], ['seaSerpent', -30, -76]], at: s => s.harpoons.n >= 3 && s.tick - s.harpoons.since[0] > 8 },
   boardingCrew: { level: 6, leg: 1, sprites: ['14x13'], at: s => { let on = false; for (let i = 0; i < s.boarders.n; i++) on ||= s.boarders.landed[i] > 0 && s.tick - s.boarders.landed[i] > 25; return s.boarders.n >= 4 && on; } },
-  signalFlares: { level: 8, leg: 3, sprites: ['9x9', '47x47'], at: s => { let n = 0; for (let i = 0; i < s.flares.n; i++) if (s.tick >= s.flares.land[i]) n++; return n >= 6 && s.flares.n > n && s.tick - s.flares.fired[s.flares.n - 1] > 12; } },
+  signalFlares: { level: 6, leg: 3, sprites: ['9x9', '47x47'], at: s => { let n = 0; for (let i = 0; i < s.flares.n; i++) if (s.tick >= s.flares.land[i]) n++; return n >= 6 && s.flares.n > n && s.tick - s.flares.fired[s.flares.n - 1] > 12; } },
   // The evolutions. `kinds`: at least this many different pictures of a size (two sprites share it).
   stormParrot: { evo: true, leg: 2, far: 45, sprites: ['21x60'], extra: [['seaSerpent', 150, 40]], at: s => s.tick > 100 && s.guns[0].timer > 1.86 && s.guns[0].timer < 1.95 },
   tideTakerLine: { evo: true, leg: 2, sprites: ['17x17', '3x3', '59x59'], extra: [['seaSerpent', 140, -30], ['seaSerpent', 135, 45], ['seaSerpent', -130, -40], ['seaSerpent', -60, 72]],

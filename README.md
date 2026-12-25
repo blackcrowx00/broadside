@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.5: six weapon levels, and final forms you can see (2026-12-25)
+
+- **Weapons top out at level 6, not 8.** A level 6 weapon is as strong as a level 8 one was, so the later levels each give two things.
+- **Cards tell you what a weapon can become.** Every weapon has a final form, and its card says what you still need, such as "Thunder Battery: needs Master Gunner". A new crew member's card says which final form they are for.
+- **The pause screen lists your weapons,** with their levels and final forms.
+
 ### 1.4.4: progress bars (2026-12-25)
 
 - **A bar on everything still to earn:** flags, sail patterns, captain's prizes, ships, Shipyard ranks, Fittings and captains, with the numbers in it.

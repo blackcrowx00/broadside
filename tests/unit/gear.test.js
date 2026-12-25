@@ -29,11 +29,11 @@ test('GUN-2 GUN-15 GUN-16 GUN-17 the level tables: stats at every level', () => 
     assert.deepEqual(keys.map(x => Math.round(g[x] * 1e6) / 1e6), want, `${id} level ${k + 1}`);
   });
   table('harpoonLine', ['damage', 'cooldownSec', 'hooks', 'pullPx', 'dragDamage'],
-    [[30, 3, 1, 70, 10], [40, 3, 1, 70, 10], [40, 3, 1, 90, 10], [40, 3, 2, 90, 10], [40, 2.55, 2, 90, 10], [40, 2.55, 2, 90, 18], [60, 2.55, 2, 90, 18], [60, 2.55, 3, 90, 18]]);
+    [[30, 3, 1, 70, 10], [40, 3, 1, 70, 10], [40, 3, 2, 70, 10], [40, 2.55, 2, 90, 10], [60, 2.55, 2, 90, 18], [60, 2.55, 3, 90, 18]]);
   table('boardingCrew', ['damage', 'cooldownSec', 'boarders', 'leapPx', 'aboardSec'],
-    [[5, 6, 2, 80, 4], [6, 6, 2, 80, 4], [6, 6, 3, 80, 4], [6, 6, 3, 100, 4], [6, 6, 3, 100, 6], [6, 6, 4, 100, 6], [8, 6, 4, 100, 6], [8, 4.8, 4, 100, 6]]);
+    [[5, 6, 2, 80, 4], [6, 6, 2, 80, 4], [6, 6, 3, 80, 4], [6, 6, 3, 100, 6], [6, 6, 4, 100, 6], [8, 4.8, 4, 100, 6]]);
   table('signalFlares', ['damage', 'cooldownSec', 'flares', 'patchPx', 'burnSec'],
-    [[5, 2, 1, 18, 3], [7, 2, 1, 18, 3], [7, 2, 2, 18, 3], [7, 2, 2, 22, 3], [7, 1.8, 2, 22, 3], [7, 1.8, 2, 22, 4], [10, 1.8, 2, 22, 4], [10, 1.8, 3, 22, 4]]);
+    [[5, 2, 1, 18, 3], [7, 2, 1, 18, 3], [7, 2, 2, 18, 3], [7, 1.8, 2, 22, 3], [10, 1.8, 2, 22, 4], [10, 1.8, 3, 22, 4]]);
 });
 
 test('GUN-11 no diving mermaid is targeted or hurt, crates never are, tuna and the boss are', () => {
@@ -58,7 +58,7 @@ test('GUN-11 no diving mermaid is targeted or hurt, crates never are, tuna and t
 });
 
 test('GUN-11 no random draws, in play and in what stays in play', () => {
-  const s = run(calm, { weapons: THREE.map(id => ({ id, level: 8 })) });
+  const s = run(calm, { weapons: THREE.map(id => ({ id, level: 6 })) });
   for (let k = 0; k < 30; k++) spawnFoe(s, 'raider', Math.cos(k) * (40 + 3 * k), Math.sin(k) * (40 + 3 * k));
   const before = JSON.stringify(s.rng);
   ticks(s, T(12));
@@ -117,7 +117,7 @@ test('GUN-11 order in a tick: shots, then harpoon lines, boarders and flares; a 
 });
 
 test('GUN-11 Cast Off clears hooks, boarders and flares; the port and a level-up picker stop them all (MOVE-10)', () => {
-  const s = run(d => { calm(d); d.storm.buoyDistPx = 30; d.foes.whale.touchDamage = 0; }, { weapons: THREE.map(id => ({ id, level: 8 })), god: true });
+  const s = run(d => { calm(d); d.storm.buoyDistPx = 30; d.foes.whale.touchDamage = 0; }, { weapons: THREE.map(id => ({ id, level: 6 })), god: true });
   for (let k = 0; k < 6; k++) spawnFoe(s, 'whale', 60 + 15 * k, 20);
   ticks(s, 3);
   assert.ok(s.harpoons.n && s.boarders.n && s.flares.n);
@@ -141,7 +141,7 @@ test('GUN-11 Cast Off clears hooks, boarders and flares; the port and a level-up
 // --- Harpoon Line ---------------------------------------------------------------
 
 test('GUN-15 a throw goes at the toughest targetable foes within rangePx (most hit points left, then nearer, then the lower id), one hook each; spare hooks aren\'t thrown', () => {
-  const s = only('harpoonLine', 8); // 3 hooks
+  const s = only('harpoonLine', 6); // 3 hooks
   const put = (x, y, hp) => { const u = spawnFoe(s, 'raider', x, y); s.foes.hp[at(s, u)] = hp; return u; };
   put(H.rangePx + 1, 0, 9000);         // out of range
   const c = put(0, 100, 500), a = put(-140, 0, 800), b2 = put(0, -100, 500), b1 = put(90, 0, 500), low = put(40, 0, 100);
@@ -152,7 +152,7 @@ test('GUN-15 a throw goes at the toughest targetable foes within rangePx (most h
   assert.ok(!hooked(s, low), 'the nearest foe of all is not tough enough');
   assert.equal(countEvents(s, EV.HARPOON), 3);
   // One foe: one hook, the spares stay aboard and the cooldown runs.
-  const t = only('harpoonLine', 8);
+  const t = only('harpoonLine', 6);
   const u = spawnFoe(t, 'raider', 60, 0);
   step(t, IDLE);
   assert.equal(countEvents(t, EV.HARPOON), 1);
@@ -494,7 +494,7 @@ test('GUN-16 two boarders never share a foe, even when both lose theirs at once'
 });
 
 test('GUN-16 the boss can be boarded, by one boarder; a tuna that swims off is left (FOE-14)', () => {
-  const s = only('boardingCrew', 8);
+  const s = only('boardingCrew', 6);
   const boss = spawnFoe(s, BOSS, 70, 0);
   step(s, IDLE);
   hold(s);
@@ -580,11 +580,11 @@ test('GUN-17 it lands after flightSec, burns at landing and every burnTickSec, a
   assert.equal(lost(s, edge), 6 * S.damage, 'patchPx reaches a foe\'s body');
   assert.equal(lost(s, off), 0);
   assert.deepEqual([s.flares.n, countEvents(s, EV.FLARE_OUT)], [0, 1]);
-  // Level 6: 4 s, 8 burns.
-  const t = only('signalFlares', 6);
+  // Level 5: 4 s, 8 burns.
+  const t = only('signalFlares', 5);
   const u = spawnFoe(t, 'raider', S.distPx[0], 0);
   step(t, IDLE); hold(t); ticks(t, 400);
-  assert.equal(lost(t, u), 8 * 7);
+  assert.equal(lost(t, u), 8 * 10);
 });
 
 test('GUN-17 patches overlap freely; a foe that comes in later burns from the next burn; a mermaid only while she is up', () => {
@@ -606,7 +606,7 @@ test('GUN-17 patches overlap freely; a foe that comes in later burns from the ne
 });
 
 test('GUN-15 GUN-16 GUN-17 the pools hold every hook, boarder and flare a ship can have out at the shortest cooldown', () => {
-  const L8 = id => weaponStats(DATA, id, 8), min = DATA.stats.minCooldownMult;
+  const L8 = id => weaponStats(DATA, id, 6), min = DATA.stats.minCooldownMult;
   const h = L8('harpoonLine'), b = L8('boardingCrew'), f = L8('signalFlares'), out = (n, life, cd) => n * Math.ceil(life / (cd * min));
   assert.ok(out(h.hooks, h.pullSec, h.cooldownSec) <= DATA.limits.harpoons);
   assert.ok(b.boarders <= DATA.limits.boarders);

@@ -24,12 +24,12 @@ test('CHEST-6 a chest holds 1, 3 or 5 upgrades by the weights, all applied, and 
   }
   const count = { 1: 0, 3: 0, 5: 0 }; for (let k = 0; k < 1500; k++) { const r = open(run(DATA, { seed: k })); count[r.items ? r.items.length : 1]++; }
   for (const n of [1, 3, 5]) assert.ok(Math.abs(count[n] / 1500 - DATA.chest.prizeWeights[n] / 100) < 0.04, JSON.stringify(count));
-  const e = open(run(only(5), { leg: 2, weapons: [{ id: 'deckCannons', level: 8 }], crew: [{ id: 'masterGunner', level: 1 }] })); assert.deepEqual([e.kind, e.items], ['evolution', undefined]);
+  const e = open(run(only(5), { leg: 2, weapons: [{ id: 'deckCannons', level: 6 }], crew: [{ id: 'masterGunner', level: 1 }] })); assert.deepEqual([e.kind, e.items], ['evolution', undefined]);
 });
 
 test('CHEST-6 LVL-10 each prize keeps the slot and level rules, and a dry pool ends it early', () => {
-  const d = only(5); d.slots.weapons = 1; d.slots.crew = 1; const s = run(d, { weapons: [{ id: 'deckCannons', level: 6 }], crew: [{ id: 'lookout', level: DATA.crew.maxLevel }] });
-  const r = open(s); assert.deepEqual(r.items.map(i => i.level), [7, 8]); assert.equal(upgradePool(s).length, 0);
+  const d = only(5); d.slots.weapons = 1; d.slots.crew = 1; const s = run(d, { weapons: [{ id: 'deckCannons', level: 4 }], crew: [{ id: 'lookout', level: DATA.crew.maxLevel }] });
+  const r = open(s); assert.deepEqual(r.items.map(i => i.level), [5, 6]); assert.equal(upgradePool(s).length, 0);
 });
 
 test('CHEST-6 DET-4 what else a seed gives does not depend on how many prizes there are', () => {

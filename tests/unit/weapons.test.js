@@ -24,17 +24,17 @@ function withWeapon(id, patch, level = 1) {
 
 test('GUN-2 at most slots.weapons weapons; each goes from level 1 to weapons.maxLevel with stats from its level table', () => {
   assert.equal(DATA.slots.weapons, 6);
-  assert.equal(W.maxLevel, 8);
+  assert.equal(W.maxLevel, 6); // the owner, 2026-12-25
   // Level tables (docs/RULES.md, section 3).
-  const L8 = id => weaponStats(DATA, id, 8);
-  assert.deepEqual([L8('deckCannons').shots, L8('deckCannons').damage, L8('deckCannons').pierce], [4, 16, 2]);
-  assert.ok(near(L8('deckCannons').cooldownSec, 0.9));
-  assert.deepEqual([L8('powderKegs').damage, L8('powderKegs').count, L8('powderKegs').blastPx], [40, 3, 34]);
-  assert.ok(near(L8('powderKegs').cooldownSec, 2.25));
-  assert.deepEqual([L8('parrot').damage, L8('parrot').count, L8('parrot').orbitPx, L8('parrot').orbitDegPerSec], [15, 3, 44, 240]);
-  assert.deepEqual([L8('mortar').damage, L8('mortar').shells, L8('mortar').blastPx], [50, 4, 34]);
-  assert.ok(near(L8('mortar').cooldownSec, 2.55));
-  assert.deepEqual(weaponStats(DATA, 'parrot', 3).orbitDegPerSec, 240);
+  const top = id => weaponStats(DATA, id, W.maxLevel);
+  assert.deepEqual([top('deckCannons').shots, top('deckCannons').damage, top('deckCannons').pierce], [4, 16, 2]);
+  assert.ok(near(top('deckCannons').cooldownSec, 0.9));
+  assert.deepEqual([top('powderKegs').damage, top('powderKegs').count, top('powderKegs').blastPx], [40, 3, 34]);
+  assert.ok(near(top('powderKegs').cooldownSec, 2.25));
+  assert.deepEqual([top('parrot').damage, top('parrot').count, top('parrot').orbitPx, top('parrot').orbitDegPerSec], [15, 3, 44, 240]);
+  assert.deepEqual([top('mortar').damage, top('mortar').shells, top('mortar').blastPx], [50, 4, 34]);
+  assert.ok(near(top('mortar').cooldownSec, 2.55));
+  assert.deepEqual(weaponStats(DATA, 'parrot', 4).orbitDegPerSec, 240);
   assert.deepEqual(weaponStats(DATA, 'mortar', 2).damage, 40);
   // Taking a level changes that weapon's stats at once.
   const s = run();

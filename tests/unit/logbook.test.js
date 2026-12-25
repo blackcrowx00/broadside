@@ -49,3 +49,9 @@ test('LOG-1 META-7 CODE-3 a damaged log loads as far as it can, and moves with t
   assert.equal(cleanLog(DATA, { best: [{ leg: 2, day: '<b>' }] }).best[0].day, '');
   const a = store(), b = store(); bankRun(a, DATA, 1, { run: R() }); assert.ok(!useProgress(b, DATA, progressCode(a, DATA)).error); assert.deepEqual(loadSave(b, DATA).log, loadSave(a, DATA).log);
 });
+
+test('LOG-1 LOG-5 odd counts count as nothing, a run with nothing aboard is fine, and each part of the order decides alone', () => {
+  assert.deepEqual(cleanLog(DATA, { foes: { a: 2.9, b: -1, c: 'x', d: Infinity, e: '3' } }).foes, { a: 2, e: 3 }); assert.deepEqual(addToLog(DATA, null, R({ aboard: undefined })).have, []); assert.deepEqual(addToLog(DATA, { have: ['a'] }, R({ aboard: ['b', 'a'] })).have, ['a', 'b']);
+  const base = { win: 0, storm: 1, leg: 2, gold: 50, sec: 100 }, first = (a, b) => { for (const best of [[a, b], [b, a]]) { const l = cleanLog(DATA, { best }).best; assert.deepEqual([l[0].leg, l[0].gold, l[0].sec, l[0].storm, l[0].win], [a.leg, a.gold, a.sec, a.storm, a.win]); } };
+  first({ ...base, win: 1, storm: 0 }, base); first({ ...base, storm: 2, leg: 1 }, base); first({ ...base, leg: 3, gold: 1 }, base); first({ ...base, gold: 60, sec: 900 }, base); first({ ...base, sec: 90 }, base);
+});

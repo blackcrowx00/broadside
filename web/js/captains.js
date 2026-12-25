@@ -10,3 +10,8 @@ export function deedWords({ deed }) {
   const n = deed.count.toLocaleString('en');
   return { sunk: `Sink ${n} foes in all`, legs: `Finish ${n} legs in all`, whirls: `Beat ${n} whirlpool bosses`, gold: `Earn ${n} gold at sea in all`, level: `Reach level ${n} in one run`, wins: 'Sink Fort Barnacle' }[deed.key];
 }
+// CAPN-3: who will sail with you after this run, in one short line for the results.
+export function captainWords(data, ids) {
+  const names = ids.map(id => data.captains.list[id].name);
+  return !names.length ? '' : names.length === 1 ? `${names[0]} will sail with you now! See Ships.` : `${names.length} new captains will sail with you now! See Ships.`;
+}

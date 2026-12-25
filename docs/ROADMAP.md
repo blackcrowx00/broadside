@@ -178,7 +178,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.1.3 | done: the Great White, Old Snapper and the Queen Jelly join the Sea Serpent, and each comes before one comes back (FOE-25, WAVE-14) | |
 | 1.2.0 | done: Bones (DICE rules), Three Kegs (KEG rules, the Shell Game) and the Bounty Wager, open at every port | |
 | 1.2.1 | done: the Cursed Treasure: from leg 2 on a violet chest offers a Gold upgrade and its price (TREA rules) | |
-| 1.3.0 | Captains to choose, unlocks and keepsakes | captain levels |
+| 1.3.0 | done: seven captains, five of them opened by deeds, and Message in a Bottle keepsakes (CAPN and KEEP rules) | captain levels |
 | 1.3.1 | The Storm level dial | |
 | 1.3.2 | The Captain's Log, ship mastery and leaderboards | |
 | 1.3.3 | Saving in the middle of a run (save export was done in 0.8.1) | |

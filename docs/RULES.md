@@ -1027,7 +1027,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **CAPN-4** What a captain gives and costs adds up with the crew's, the ship's and the fittings' bonuses (CREW-2). Three more rerolls means at the start of the run. A captain's weapon comes aboard at level 1 after the ship's own and the Armoury's, if a slot is free; one aboard already changes nothing.
 - **KEEP-1** Message in a Bottle: once a run, in port, one thing aboard can be stowed for later runs. The ship keeps it. It is saved at once, whatever becomes of the run. A test run has no bottle.
 - **KEEP-2** Any weapon (an evolved one as the weapon it was, a union as either of its two) or crew aboard that hasn't been stowed before.
-- **KEEP-3** A stowed keepsake can be bought on the Captains screen, once, for `captains.keepsake.price` (120) doubloons.
+- **KEEP-3** A stowed keepsake can be bought on the Captains screen, once, for `captains.keepsake.price` (120) doubloons. It is never lost from the save: one from a newer game waits, unseen, and a damaged price becomes the usual one.
 - **KEEP-4** One bought keepsake at a time can be taken along, or left at home. It starts every run aboard at `captains.keepsake.level` (1), after the captain's weapon, if a slot is free; one aboard already changes nothing. A replay needs the captain and the keepsake, and the results name them.
 
 | Captain | Gives | Costs | Opens by |

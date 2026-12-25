@@ -44,11 +44,13 @@ export function captainBonus(data, id) {
 // --- Keepsakes ---
 const kindOf = (data, id) => (typeof id !== 'string' ? null : Object.hasOwn(data.weapons, id) && data.weapons[id].kind ? 'weapon' : Object.hasOwn(data.crew, id) && typeof data.crew[id] === 'object' ? 'crew' : null);
 export const keepsakeKind = kindOf;
+// Nothing stowed or bought is ever lost (as with fittings, FIT-3): one this version doesn't know, from a newer game,
+// stays in the save but is never shown or put aboard, and a damaged price becomes the usual one.
 export function cleanBottle(data, v) {
   const b = plain(v), paid = {};
-  for (const [id, c] of Object.entries(plain(b.paid))) if (kindOf(data, id) && Number.isSafeInteger(c) && c >= 0) paid[id] = c;
-  const found = [...new Set([...(Array.isArray(b.found) ? b.found : []), ...Object.keys(paid)])].filter(id => kindOf(data, id));
-  return { found, paid, on: typeof b.on === 'string' && Object.hasOwn(paid, b.on) ? b.on : null };
+  for (const [id, c] of Object.entries(plain(b.paid))) paid[id] = !kindOf(data, id) || (Number.isSafeInteger(c) && c >= 0) ? c : data.captains.keepsake.price;
+  const found = [...new Set([...(Array.isArray(b.found) ? b.found : []), ...Object.keys(paid)])].filter(id => typeof id === 'string');
+  return { found, paid, on: kindOf(data, b.on) && Object.hasOwn(paid, b.on) ? b.on : null };
 }
 export const keepsakeOn = (data, bank) => cleanBottle(data, bank.bottle).on;
 // KEEP-2: what is aboard that can go in the bottle: weapons as their base weapon, and crew, not found before.
@@ -65,7 +67,7 @@ export function stow(data, bank, id) {
 // KEEP-3: buy a found one, once; it is taken along at once.
 export function buyKeepsake(data, bank, id) {
   const b = cleanBottle(data, bank.bottle), cost = data.captains.keepsake.price;
-  if (!b.found.includes(id)) return { error: 'unknown' };
+  if (!kindOf(data, id) || !b.found.includes(id)) return { error: 'unknown' };
   if (Object.hasOwn(b.paid, id)) return { error: 'owned' };
   if (bank.doubloons < cost) return { error: 'short', short: cost - bank.doubloons };
   return { bank: { ...bank, doubloons: bank.doubloons - cost, bottle: { ...b, paid: { ...b.paid, [id]: cost }, on: id } }, cost };
@@ -73,12 +75,12 @@ export function buyKeepsake(data, bank, id) {
 // KEEP-4: take an owned one along, or leave it at home.
 export function toggleKeepsake(data, bank, id) {
   const b = cleanBottle(data, bank.bottle);
-  if (!Object.hasOwn(b.paid, id)) return { error: 'notOwned' };
+  if (!kindOf(data, id) || !Object.hasOwn(b.paid, id)) return { error: 'notOwned' };
   return { bank: { ...bank, bottle: { ...b, on: b.on === id ? null : id } }, on: b.on !== id };
 }
 export const keepsakesView = (data, bank) => {
   const b = cleanBottle(data, bank.bottle), price = data.captains.keepsake.price;
-  return b.found.map(id => ({ id, kind: kindOf(data, id), name: (data.weapons[id] || data.crew[id]).name, price, owned: Object.hasOwn(b.paid, id), on: b.on === id, short: Math.max(0, price - bank.doubloons) }));
+  return b.found.filter(id => kindOf(data, id)).map(id => ({ id, kind: kindOf(data, id), name: (data.weapons[id] || data.crew[id]).name, price, owned: Object.hasOwn(b.paid, id), on: b.on === id, short: Math.max(0, price - bank.doubloons) }));
 };
 
 // CAPN-4, KEEP-4: put the captain's weapon and the keepsake aboard: { weapons, crew }. One aboard already, or with no slot free, changes nothing.

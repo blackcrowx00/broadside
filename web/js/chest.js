@@ -17,6 +17,9 @@ export function revealTick(clock, revealId, dtSec, showing) {
   return clock.shownSec;
 }
 
+// CHEST-7: what the screen calls a chest with this many prizes.
+export const chestHead = r => (r.kind === 'evolution' ? 'Evolution!' : r.items && r.items.length > 3 ? `Salvage Haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
+
 // The reveal's title, tag line and what it gives.
 export function chestText(data, reveal) {
   switch (reveal && reveal.kind) {

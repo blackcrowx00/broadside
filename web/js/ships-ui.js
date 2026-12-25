@@ -21,6 +21,17 @@ const PREVIEW_SCALE = 2, BIG_SCALE = 5 / 3, BIG_PX = 52; // CSS px per art px; s
 const { SAIL_DYES, TRIM_DYES } = HULL_ART;
 const ink = code => PALETTES.sunny.colors[LEGEND[code]];
 
+// A look's little picture: the flag or figurehead itself, or its pattern on a piece of sail in the paint now on.
+export function lookPicture(c, kind, id, paint) {
+  const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[paint.trim], col = code => ink(code);
+  const head = kind === 'bow' && HULL_ART.sloop.bows[id] && HULL_ART.sloop.bows[id][1].rows;
+  [c.width, c.height] = kind === 'bow' ? (head ? [head[0].length, head.length] : [12, 12]) : kind === 'flag' ? (flag ? [flag.w, flag.h] : [10, 9]) : [15, 8];
+  const g = c.getContext('2d'), dot = (x, y, code) => { g.fillStyle = col(code); g.fillRect(x, y, 1, 1); };
+  if (kind === 'bow') { (head || Array.from({ length: 12 }, (_, y) => (y === 6 ? '...oooooo...' : '.'.repeat(12)))).forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') dot(x, y, ch); })); return; }
+  if (kind === 'flag') { (flag ? flag.frames[0].map(r => [...r]) : ['OOOOOO....', 'OPPPPPOOO.', 'OPPPPPPPPO', 'OPPPPPOOO.', 'OOOOOO....'].map(r => [...r].map(ch => trim[ch] || ch))).forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') dot(x, y + (flag ? 0 : 2), ch); })); return; }
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 15; x++) dot(x, y, id === 'gold' ? goldCloth('S', x, y) : PATTERNS[id] && PATTERNS[id](x, y) ? trim.P || 'P' : sail.S || 'S');
+}
+
 // getSave/setSave: main.js's copy of the save, used by the title and by new runs.
 export function createShipsUI({ data, storage, flow, getSave, setSave }) {
   const $ = id => document.getElementById(id);
@@ -70,7 +81,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
   // BDG-3: the flags and patterns, those not earned yet with the minutes still to sail; CPT-9: the captain's
   // prizes in a row of their own, those not open yet with their level.
   const prize = (kind, id) => kind === 'bow' || lookOpensAt(data, kind, id) > 0;
-  const looks = ['bow', 'pattern', 'flag'].flatMap(kind => looksOf(data, getSave(), kind).map(({ id, name }) => {
+  const looks = ['bow', 'pattern', 'flag'].flatMap(kind => looksOf(data, getSave(), kind).filter(l => !l.salvage).map(({ id, name }) => {
     const btn = el('button', 'swatch look'), pic = el('canvas'), words = el('span', '', name);
     pic.setAttribute('aria-hidden', 'true');
     btn.dataset.paint = `${kind}:${id}`;
@@ -79,17 +90,6 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
     $(prize(kind, id) ? 'prizepaint' : kind === 'flag' ? 'flagpaint' : 'patternpaint').append(btn);
     return { kind, id, btn, pic, words };
   }));
-  // A look's little picture: the flag or figurehead itself, or its pattern on a piece of sail in the paint now on.
-  function lookPicture(c, kind, id, paint) {
-    const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[paint.trim], col = code => ink(code);
-    const head = kind === 'bow' && HULL_ART.sloop.bows[id] && HULL_ART.sloop.bows[id][1].rows;
-    [c.width, c.height] = kind === 'bow' ? (head ? [head[0].length, head.length] : [12, 12]) : kind === 'flag' ? (flag ? [flag.w, flag.h] : [10, 9]) : [15, 8];
-    const g = c.getContext('2d'), dot = (x, y, code) => { g.fillStyle = col(code); g.fillRect(x, y, 1, 1); };
-    if (kind === 'bow') { (head || Array.from({ length: 12 }, (_, y) => (y === 6 ? '...oooooo...' : '.'.repeat(12)))).forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') dot(x, y, ch); })); return; }
-    if (kind === 'flag') { (flag ? flag.frames[0].map(r => [...r]) : ['OOOOOO....', 'OPPPPPOOO.', 'OPPPPPPPPO', 'OPPPPPOOO.', 'OOOOOO....'].map(r => [...r].map(ch => trim[ch] || ch))).forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') dot(x, y + (flag ? 0 : 2), ch); })); return; }
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 15; x++) dot(x, y, id === 'gold' ? goldCloth('S', x, y) : PATTERNS[id] && PATTERNS[id](x, y) ? trim.P || 'P' : sail.S || 'S');
-  }
-
   function render() {
     const save = getSave();
     $('shipsbank').textContent = `${coins(save.doubloons)} to spend`;
@@ -124,7 +124,7 @@ export function createShipsUI({ data, storage, flow, getSave, setSave }) {
       s.btn.setAttribute('aria-pressed', String(on));
       s.btn.classList.toggle('on', on);
     }
-    for (const kind of ['bow', 'pattern', 'flag']) for (const l of looksOf(data, save, kind)) {
+    for (const kind of ['bow', 'pattern', 'flag']) for (const l of looksOf(data, save, kind).filter(x => !x.salvage)) {
       const s = looks.find(x => x.kind === kind && x.id === l.id), on = (save.paint[kind] || 'plain') === l.id;
       lookPicture(s.pic, kind, l.id, save.paint);
       s.btn.classList.toggle('on', on); s.btn.classList.toggle('locked', l.left > 0);

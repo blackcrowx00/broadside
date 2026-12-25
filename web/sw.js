@@ -101,6 +101,7 @@ const FILES = [
   'js/flow.js',
   'js/foot-view.js',
   'js/fullscreen.js',
+  'js/hauls-ui.js',
   'js/hud.js',
   'js/icons.js',
   'js/input.js',

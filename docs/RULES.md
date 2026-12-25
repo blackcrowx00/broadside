@@ -173,6 +173,8 @@ Crew in v1 (`web/data/crew.js`, 8 crew for 6 slots), effect per level:
 - **CHEST-2** A chest's normal reward is one upgrade drawn from the level-up pool (LVL-3, LVL-4, loot stream), applied at once. If the pool is empty it gives `chest.fallbackGold` (25) gold.
 - **CHEST-3** The reward is decided the moment the chest opens, before any reveal. The reveal can always be skipped with one tap.
 - **CHEST-4** Play stays paused until the reveal ends or is skipped.
+- **CHEST-6** An ordinary chest holds 1, 3 or 5 upgrades, by `chest.prizeWeights` (84, 13, 3 in 100). Each after the first is drawn from the pool as the last one left it (LVL-10) and applied at once, all from the rarity stream (DET-3). It stops early if the pool runs dry. An evolution always comes alone.
+- **CHEST-7** Three prizes are called a Big haul and five a Salvage Haul. They come up one after another and show side by side, for `chest.manyRevealSec` (9) seconds at most; one tap still ends the reveal (CHEST-3).
 - **CHEST-5** A chest on the sea drifts straight toward the ship at `chest.driftPxPerSec` (160, faster than any ship can sail with every speed upgrade, ship level and fitting) until CHEST-1 picks it up. At 0 it stays where it is. It drifts in every phase, on play ticks only.
 
 ## 4. Foes and waves
@@ -647,6 +649,15 @@ Looks only, never power (the owner, 2026-12-23).
 - **BDG-5** The save's `paint` holds `flag` and `pattern` only while one is on; an unknown one is dropped.
 - **BDG-6** Each owned ship's card shows its bar. The results say how far the run brought the badge, or what it just earned.
 
+### Salvage Hauls (1.1.1)
+
+Looks only, never power, and only for doubloons earned by playing: there is no real money in the game.
+
+- **HAUL-1** On its own screen, opened from the Ships screen, a Salvage Haul costs `badges.haulCost` (60) doubloons and brings up one of its nine looks (`badges.salvage`: four mast flags and five sail patterns). Every look the player doesn't have yet is as likely, and none comes twice. The screen says how many are left before the player pays, and asks first.
+- **HAUL-2** A look from a haul goes on any ship, like a badge's (BDG-3). The save's `salvage` lists them, and is there only once there is one. Playtest mode with unlimited money or everything open has them all.
+- **HAUL-3** Any one look can be chosen instead, for `badges.haulPick` (120) doubloons.
+- **HAUL-4** With all nine found, there is nothing left to buy.
+
 ### Seaweed, rocks and islands (0.3.3)
 
 The owner asked for all three (2026-12-22): seaweed "slows down everything that passes through it", and a rock "should just stop me and the enemy not hurt".
@@ -962,7 +973,6 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 ## Deferred (not in v1)
 
-- Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls.
 - A Mortar evolution, and two-weapon unions.
 - Elites other than the Sea Serpent.
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
@@ -1488,6 +1498,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `crew.shipsCat.xpPct` | 8 | `web/data/crew.js` |
 | `crew.*.weight` | 1 | `web/data/crew.js` |
 | `chest.fallbackGold` | 25 | `web/data/enemies.js` |
+| `chest.prizeWeights` | { 1: 84, 3: 13, 5: 3 } | `web/data/enemies.js` |
+| `chest.manyRevealSec` | 9 | `web/data/enemies.js` |
 | `chest.driftPxPerSec` | 160 (0.4.9; was 140, and 0 before balance pass 2) | `web/data/enemies.js` |
 | `foe.touchCooldownSec` | 0.5 | `web/data/enemies.js` |
 | `foe.recycleDistPx` | 600 | `web/data/enemies.js` |
@@ -1664,6 +1676,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `hulls.*.top.weapon` | brigantine: swivelGun; frigate: deckCannons; galleon: deckCannons | `web/data/hulls.js` |
 | `hullLevels.costs` | [60, 120, 180, 240, 300] | `web/data/hulls.js` |
 | `hullLevels.gives` | maxHull 10; speedPct 3; damagePct 5; maxHull 10 | `web/data/hulls.js` |
+| `badges.haulCost` | 60 | `web/data/badges.js` |
+| `badges.haulPick` | 120 | `web/data/badges.js` |
 | `badges.flagMinutes`, `badges.fullMinutes` | 100, 240 | `web/data/badges.js` |
 | `captain.xpPerMinute` | 10 | `web/data/captain.js` |
 | `captain.xpPerLeg` | 50 | `web/data/captain.js` |

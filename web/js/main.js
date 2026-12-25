@@ -27,7 +27,7 @@ import { bountyIndex, bountyLeft } from '../engine/bounty.js';
 import { fittedOn, cleanFitted } from '../engine/fittings.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
-import { chestText, createRevealClock, revealTick } from './chest.js';
+import { chestText, chestHead, createRevealClock, revealTick } from './chest.js';
 import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
 import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
@@ -37,6 +37,7 @@ import { createFlow, flowEvent } from './flow.js';
 import { createShipyardUI } from './shipyard-ui.js';
 import { createShipsUI } from './ships-ui.js';
 import { createFittingsUI } from './fittings-ui.js';
+import { createHaulsUI } from './hauls-ui.js';
 import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
@@ -107,7 +108,7 @@ const input = createInput(DATA.pad, {
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -119,12 +120,25 @@ function renderChest() {
   const r = sim.reveals[0];
   if (!r) return;
   const t = chestText(DATA, r);
-  $('chesthead').textContent = r.kind === 'evolution' ? 'Evolution!' : 'Treasure chest!';
+  $('chesthead').textContent = chestHead(r);
+  renderPrizes(r.items || []);
   $('chesttitle').textContent = t.title;
   $('chesttag').textContent = t.tag;
   $('chestwhat').textContent = t.body;
   setIcon($('chesticon'), iconFor(r)); // Heron's icons (art pass 3)
   $('chest').dataset.kind = kindOf(r); setTier($('chest').querySelector('.prize'), r.item, r.kind === 'upgrade' ? tierText(DATA, r.item) : '');
+}
+// CHEST-7: three or five prizes side by side, each coming up out of the chest after the last.
+function renderPrizes(items) {
+  $('chestmore').hidden = !items.length; $('chestmore').parentElement.classList.toggle('many', items.length > 0);
+  $('chest').querySelector('.prize:not(.small)').hidden = items.length > 0;
+  $('chestmore').replaceChildren(...items.map((item, k) => {
+    const el = document.createElement('div'), pic = document.createElement('canvas'), b = document.createElement('b'), i = document.createElement('i'), t = cardText(DATA, item), what = document.createElement('span');
+    el.className = 'prize small'; el.dataset.kind = kindOf(item); el.style.animationDelay = `${k * 0.12}s`;
+    pic.className = 'icon'; pic.dataset.scale = '2'; setIcon(pic, iconFor(item)); b.textContent = t.title; i.textContent = t.tag; what.textContent = t.body; what.className = 'what';
+    el.append(pic, b, i, what); setTier(el, item, tierText(DATA, item));
+    return el;
+  }));
 }
 // One tap ends the reveal (CHEST-3); the next chest's reveal or a waiting level-up follows.
 function closeChest() {
@@ -389,6 +403,7 @@ const shipyardUI = createShipyardUI({ data: DATA, storage, flow, getSave: () => 
 for (const btn of document.querySelectorAll('[data-yard]')) btn.addEventListener('click', () => shipyardUI.open());
 // The Ships screen (HULL and LOOK rules), from the title and the Shipyard, the same way.
 const shipsUI = createShipsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
+const haulsUI = createHaulsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 const fittingsUI = createFittingsUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 for (const btn of document.querySelectorAll('[data-ships]')) btn.addEventListener('click', () => shipsUI.open());
 
@@ -447,14 +462,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 let shownMode = null;
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
   if (shownMode === now) return;
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
@@ -465,6 +480,7 @@ function showScreen() {
   else if (flow.mode === 'ships') { shipsUI.render(); focusFirst('ships'); }
   else if (flow.mode === 'voyage') { voyageUI.show(); focusFirst('voyage'); }
   else if (flow.mode === 'museum') { museumUI.show(); focusFirst('museum'); }
+  else if (flow.mode === 'hauls') { haulsUI.render(); focusFirst('hauls'); }
   else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'full' || flow.mode === 'move') focusFirst(flow.mode);
@@ -510,7 +526,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'museum', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'shipyard', 'playtest', 'full', 'move', 'voyage', 'museum', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -538,7 +554,7 @@ function frame(now) {
   // CHEST-4: the reveal ends by itself after chest.revealSec on screen (the autopilot closes it at once).
   if (sim.mode === 'chest' && sim.reveals[0]) {
     const shown = revealTick(revealClock, sim.reveals[0].id, dt, flow.mode === 'chest');
-    if (flow.mode === 'chest' && (opts.auto || shown >= DATA.chest.revealSec - 1e-9)) closeChest();
+    if (flow.mode === 'chest' && (opts.auto || shown >= (sim.reveals[0].items ? DATA.chest.manyRevealSec : DATA.chest.revealSec) - 1e-9)) closeChest();
   }
   // The autopilot picks for itself and uses the port (the same seeded rules as `npm run simulate`).
   if (opts.auto && flow.mode === 'levelUp' && sim.mode === 'levelUp') { const b = botPick(sim); command(sim, b.cmd, b.arg); afterPicker(); }

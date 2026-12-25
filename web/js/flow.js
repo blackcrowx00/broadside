@@ -7,7 +7,7 @@
 // Wheel), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
-// from the title or the Shipyard, and back to `shipsFrom`), fittings (from the Ships screen), playtest (the Playtest screen, from the title),
+// from the title or the Shipyard, and back to `shipsFrom`), fittings and hauls (from the Ships screen), playtest (the Playtest screen, from the title),
 // voyage (the Voyage log, from the title), museum (the relics, from the island), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?), caveDeal (the trader or a shrine),
 // cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
@@ -60,6 +60,8 @@ export function flowEvent(f, ev) {
     case 'ships': if (m === 'title' || m === 'shipyard' || m === 'island') { f.shipsFrom = m; set(f, 'ships'); } break; // HULL-2: never during a run
     case 'shipsBack': if (m === 'ships') set(f, f.shipsFrom); break;
     case 'fittings': if (m === 'ships') set(f, 'fittings'); break; // FIT-3: so never during a run
+    case 'hauls': if (m === 'ships') set(f, 'hauls'); break; // HAUL-1
+    case 'haulsBack': if (m === 'hauls') set(f, 'ships'); break;
     case 'fittingsBack': if (m === 'fittings') set(f, 'ships'); break;
     case 'playtest': if (m === 'title') set(f, 'playtest'); break; // TEST-1: never during a run
     case 'playtestBack': if (m === 'playtest') set(f, 'title'); break;

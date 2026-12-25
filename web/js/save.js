@@ -6,6 +6,7 @@
 //     fittings: { paid: { partId: doubloons }, on: [partId] } (only once one is bought, FIT-8),
 //     cave: { best, treasures, relics, day, trip } (only once a trip has begun, CAVE-22, CAVE-23),
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
+//     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10), except a cave trip.
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
@@ -18,7 +19,7 @@ import { cleanRanks, cleanPaid, buyRank, cleanGuns, chooseGun } from '../engine/
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
-import { addSailed, isBadgeLook } from './badges.js';
+import { addSailed, isBadgeLook, buySalvage, salvageAll } from './badges.js';
 import { cleanCave, goldKept, doubloonsFor, betterDay } from '../engine/cavetrip.js';
 import { cleanXp, topXp } from '../engine/captain.js';
 import { toCode, fromCode } from './savecode.js';
@@ -158,6 +159,13 @@ export function buyInYard(storage, data, id) {
 
 // HULL-1, HULL-2, LOOK-3, META-7: one change on the Ships screen, written at once
 // like buyInYard: 'buy', 'pick' or 'level' a hull (SHIP-1), or paint the 'sail' or the 'trim'.
+// HAUL rules: one Salvage Haul, or the look you name. { save, look } or { save, error }.
+export function haul(storage, data, roll, want = '') {
+  const before = loadSave(storage, data), r = buySalvage(data, before, roll, want);
+  if (r.error) return { error: r.error, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { look: r.look, save: r.bank };
+}
 export function changeShips(storage, data, cmd, id) {
   const before = loadSave(storage, data);
   const r = cmd === 'buy' ? buyHull(data, before, id) : cmd === 'pick' ? pickHull(data, before, id) : cmd === 'level' ? buyLevel(data, before, id) : isBadgeLook(cmd) ? setBadgeLook(data, before, cmd, id) : setPaint(data, before, cmd, id);
@@ -212,6 +220,7 @@ export function playtestStorage(real, data) {
       const s = loadSave(real, data);
       if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
       if (rich || open) s.bossWins = Math.max(1, count(s.bossWins)); // HULL-14
+      if (rich || open) s.salvage = salvageAll(data); // HAUL-2
       if (rich || open) s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); // BDG-3: every look can be tried
       if (open) s.cave = { ...cleanCave(data, s.cave), best: data.cave.levels }; // CAVE-22: start anywhere
       if (open) s.captainXp = Math.max(cleanXp(s.captainXp), topXp(data));

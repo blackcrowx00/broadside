@@ -2,7 +2,7 @@
 // The numbers and names are in web/data/badges.js. The simulation never reads any of this.
 import { levelAt } from '../engine/captain.js';
 const KINDS = ['flag', 'pattern'], LIST = { flag: 'flags', pattern: 'patterns' };
-const names = (data, kind) => ({ ...data.badges[LIST[kind]], ...data.badges.prizes[kind] });
+const names = (data, kind) => ({ ...data.badges[LIST[kind]], ...data.badges.prizes[kind], ...data.badges.salvage[kind] });
 // CPT-9: the captain level that opens this look; 0 if none does.
 export const lookOpensAt = (data, kind, id) => data.captain.levels.findIndex(l => l.looks && l.looks.includes(`${kind}:${id}`)) + 1;
 const secOf = (save, hull) => { const n = Number(((save && save.sailed) || {})[hull]); return n > 0 && Number.isFinite(n) ? n : 0; };
@@ -22,9 +22,25 @@ export function looksOf(data, save, kind) {
   return Object.entries(names(data, kind)).map(([id, name]) => {
     const level = lookOpensAt(data, kind, id);
     if (level) return { kind, id, name, hull: null, level, on: on === id, left: Math.max(0, level - levelAt(data, save.captainXp)) };
+    if (isSalvage(data, kind, id)) return { kind, id, name, hull: null, salvage: true, on: on === id, left: salvaged(data, save).includes(`${kind}:${id}`) ? 0 : 1 }; // HAUL-2
     const hull = Object.keys(B.ships).find(h => B.ships[h][kind] === id) || null;
     return { kind, id, name, hull, on: on === id, left: hull ? Math.max(0, needs(data, kind) - minutesOf(data, save, hull)) : 0 };
   });
+}
+// HAUL rules: every look a Salvage Haul can hold, as 'kind:id', and those a save has (`salvage`, there once one is).
+export const isSalvage = (data, kind, id) => Object.hasOwn(data.badges.salvage[kind] || {}, id);
+export const salvageAll = data => Object.entries(data.badges.salvage).flatMap(([kind, l]) => Object.keys(l).map(id => `${kind}:${id}`));
+export const salvaged = (data, save) => { const got = save && Array.isArray(save.salvage) ? save.salvage : []; return salvageAll(data).filter(k => got.includes(k)); };
+// HAUL-1, HAUL-3: a haul gives one look you don't have, each as likely (`roll` in [0, 1)), or the one you name
+// for more. { bank, look } or { error }: 'full', 'unknown', 'same' or 'poor'.
+export function buySalvage(data, bank, roll, want = '') {
+  const got = salvaged(data, bank), left = salvageAll(data).filter(k => !got.includes(k)), cost = want ? data.badges.haulPick : data.badges.haulCost;
+  if (want && !salvageAll(data).includes(want)) return { error: 'unknown' };
+  if (want && !left.includes(want)) return { error: 'same' };
+  if (!left.length) return { error: 'full' };
+  if (bank.doubloons < cost) return { error: 'poor' };
+  const look = want || left[Math.min(left.length - 1, Math.floor(roll * left.length))];
+  return { look, bank: { ...bank, doubloons: bank.doubloons - cost, salvage: [...got, look] } };
 }
 export const isBadgeLook = kind => KINDS.includes(kind) || kind === 'bow';
 export const firstLook = (data, kind) => Object.keys(names(data, kind))[0];
@@ -38,4 +54,4 @@ export function badgeWords(data, before, after, hull) {
 }
 export const lookName = l => (l.kind === 'flag' ? `the ${l.name} flag` : l.kind === 'bow' ? (l.id === 'plain' ? 'a bare bow' : `the ${l.name} figurehead`) : `${l.name} sails`);
 export const lookTitle = l => `${lookName(l)[0].toUpperCase()}${lookName(l).slice(1)}`;
-export const lockedWords = (data, l) => l.level ? `${lookTitle(l)}: opens at captain level ${l.level}.` : `${lookTitle(l)}: sail the ${data.hulls[l.hull].name} ${l.left} more ${l.left === 1 ? 'minute' : 'minutes'}.`;
+export const lockedWords = (data, l) => l.salvage ? `${lookTitle(l)}: from a Salvage Haul.` : l.level ? `${lookTitle(l)}: opens at captain level ${l.level}.` : `${lookTitle(l)}: sail the ${data.hulls[l.hull].name} ${l.left} more ${l.left === 1 ? 'minute' : 'minutes'}.`;

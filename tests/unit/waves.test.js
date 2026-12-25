@@ -386,14 +386,14 @@ test('CAP-6 caps.enabled turns the caps off together', () => {
 });
 
 test('WAVE-14 each elite of a leg comes before one comes again, over the whole run, from its own stream', () => {
-  const firsts = new Set();
+  const firsts = new Set(), fifths = new Set();
   for (let seed = 1; seed <= 30; seed++) {
     const s = waveRun(d => { d.waves.leg2.elitesAtSec = [1, 2, 3, 4, 5]; d.caps.maxAlive = [0, 0, 0]; }, { leg: 2, seed }), before = JSON.stringify([s.rng.loot, s.rng.start]), came = [];
     for (let k = 1; k <= 5; k++) { const had = { ...s.count.byType }; toSec(s, k); came.push(...tableOf(2).elites.filter(id => (s.count.byType[id] || 0) > (had[id] || 0))); }
-    assert.equal(came.length, 5); assert.equal(new Set(came.slice(0, 4)).size, 4, came.join()); firsts.add(came[0]);
+    assert.equal(came.length, 5); assert.equal(new Set(came.slice(0, 4)).size, 4, came.join()); firsts.add(came[0]); fifths.add(came[4]);
     assert.equal(JSON.stringify([s.rng.loot, s.rng.start]), before);
   }
-  assert.equal(firsts.size, 4, 'any of them can be first');
+  assert.equal(firsts.size, 4, 'any of them can be first'); assert.equal(fifths.size, 4, 'once all have come, any of them again');
   // Its own stream: one draw for each elite, and with them or without the rest of the sea's draws are the same.
   const at = times => { const s = waveRun(d => { d.waves.leg2.elitesAtSec = times; d.caps.maxAlive = [0, 0, 0]; }, { leg: 2, seed: 3 }), start = s.rng.elite.s; toSec(s, 6); return { s, start }; };
   const one = at([1]), two = at([1, 2]), r = { s: one.start }; rand(r); assert.equal(one.s.rng.elite.s, r.s); rand(r); assert.equal(two.s.rng.elite.s, r.s);

@@ -725,3 +725,8 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 @media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } #bottle { gap: 6px; } #bottle h2 { font-size: 21px; } #bottle p { font-size: 13px; line-height: 1.25; } }
 @media (max-height: 310px) { #treasure { gap: 4px; } #treasure .prize { min-height: 140px; padding: 6px 10px; } #captains { gap: 1px; } #captaincards .part { padding: 2px 6px; } }
 @media (max-width: 620px) { #over .sum p { font-size: 11px; line-height: 1.2; } #over .row button { min-height: 44px; font-size: 15px; } }
+
+/* A gamepad is in use (GPAD-6): the button it is on stands out, and the pause menus say what its buttons do. */
+body.padon .screen :focus { outline: 3px solid #7ee8ff; outline-offset: 1px; box-shadow: 0 0 0 6px var(--ink); }
+.padhint { display: none; } body.padon .padhint { display: block; }
+@media (max-width: 620px) { #flagpaint .swatch { font-size: 10px; } }

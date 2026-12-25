@@ -9,6 +9,7 @@ import { keyVector, isPauseKey, KEY_DIRS } from './keys.js';
 export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, onKey }) {
   const pad = createPad(padCfg);
   const held = new Set();
+  let stick = null; // the gamepad's vector (GPAD-1), set once a frame by gamepad-ui.js
 
   addEventListener('pointerdown', e => {
     const onButton = e.target.closest && e.target.closest('button');
@@ -39,7 +40,8 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
   return {
     pad,
     // One steering vector per tick (MOVE-8): the pad wins while it's down.
-    read() { return pad.active ? padVector(pad) : keyVector(held); },
+    read() { return pad.active ? padVector(pad) : stick && (stick.mx || stick.my) ? stick : keyVector(held); },
+    stick(v) { stick = v; },
     // After a screen closes: forget held keys and any thumb, so the ship stops.
     reset() { held.clear(); if (pad.active) padUp(pad, pad.id); },
   };

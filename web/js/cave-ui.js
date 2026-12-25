@@ -16,7 +16,7 @@ const SAY_SEC = 2.6;
 
 export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, storage, getSave, setSave, hear = () => {} }) {
   const $ = id => document.getElementById(id), clock = createClock(data.sim.tickHz);
-  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, taps = 0, bomb = false, bite = false, sayLeft = 0, from = 1, test = false;
+  let s = null, gun = Object.keys(data.cave.guns)[0], view = null, draw = null, held = false, padFire = false, taps = 0, bomb = false, bite = false, sayLeft = 0, from = 1, test = false;
   const mine = () => cleanCave(data, getSave().cave), today = () => dayOf(new Date());
 
   for (const [id, g] of Object.entries(data.cave.guns)) {
@@ -144,7 +144,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   }
   function tick() {
     const auto = getOpts().auto, move = auto ? caveBot(s) : input.read();
-    caveStep(s, { ...move, fire: auto ? move.fire : held || taps > 0, bomb: auto ? move.bomb : bomb, eat: auto ? move.eat : bite });
+    caveStep(s, { ...move, fire: auto ? move.fire : held || padFire || taps > 0, bomb: auto ? move.bomb : bomb, eat: auto ? move.eat : bite });
     taps = 0; bomb = bite = false;
     return s.mode === 'walk';
   }
@@ -161,6 +161,8 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
       if (e.code === 'Enter' || e.code === 'KeyE') { if (!e.repeat) act(); return true; }
       return false;
     },
+    // GPAD-8: a gamepad's buttons, once a frame; null when it isn't for the cave.
+    pad(p) { padFire = !!p && p.fire; if (!p) return; if (p.bomb) bomb = true; if (p.eat) bite = true; if (p.use) act(); },
     // A new screen is showing.
     show(mode) {
       const walking = mode === 'cave';

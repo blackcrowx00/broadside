@@ -1,7 +1,7 @@
 // All game data in one object, so the engine gets every number from here.
 import { run, leg, storm, port } from './run.js';
 import { sim, view, spawn, crowd, limits, grid, fx } from './sim.js';
-import { pad } from './input.js';
+import { pad, gamepad } from './input.js';
 import { hud } from './hud.js';
 import { ship, stats } from './ship.js';
 import { hulls, hullLevels } from './hulls.js';
@@ -35,7 +35,7 @@ import { sound } from './sound.js';
 export const DATA = {
   run, leg, storm, port,
   sim, view, spawn, crowd, limits, grid, fx,
-  pad, hud,
+  pad, gamepad, hud,
   ship, stats, hulls, hullLevels, look, badges,
   xp, gems, coins, pickup,
   gun, weapons, evo, crew, levelUp, rarity, curses,

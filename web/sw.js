@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.3.4';
+const VERSION = '1.4.0';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -113,6 +113,8 @@ const FILES = [
   'js/flow.js',
   'js/foot-view.js',
   'js/fullscreen.js',
+  'js/gamepad-ui.js',
+  'js/gamepad.js',
   'js/games-ui.js',
   'js/hauls-ui.js',
   'js/hud.js',

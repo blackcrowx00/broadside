@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the gamepad, 1.4.0)
+
+- **It presses the same buttons a finger does, on every screen.** Reason: nothing has to be built twice, and locks and confirm steps can't be missed.
+- **A stick still held when a screen opens does nothing until it is let go.** Reason: a level-up opens while you steer, and the choice would jump.
+- **The Storm levels were measured again after the Squid got faster: 45 of 100 bot runs won without one, 46, 33, 34 and 24 at levels 1, 6, 8 and 10.** Reason: the numbers under 1.3.1 are from before that.
+
 ## 2026-12-25 (bigger sails, and a colour for the flag, 1.3.4)
 
 - **Bigger sails come at Sailmaker level 4, after the stripes (1) and the emblem (3).** Reason: each step of the Sailmaker now shows something, and level 5 is rare.

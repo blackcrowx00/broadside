@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { step, command, spawnFoe } from '../../web/engine/sim.js';
+import { step, command, spawnFoe, fingerprint } from '../../web/engine/sim.js';
 import { gameInfo, newTavern, tavernCommand } from '../../web/engine/tavern.js';
-import { bidChance, raises, bonesMove, bonesShare, wagerElite, wagerEnd } from '../../web/engine/games.js';
+import { bidChance, raises, bonesMove, bonesShare, wagerElite, wagerEnd, wagerHull } from '../../web/engine/games.js';
 import { bonesResult, bidWords, gameOverWords, wagerNotice } from '../../web/js/games-ui.js';
 import { inPort } from './tavern-kit.js';
 import { IDLE } from './helpers.js';
@@ -44,11 +44,11 @@ test('DICE-4 TAV-5 the chance shown is the real one, from the dice the player ca
   assert.equal(bidWords({ count: 1, face: 5 }), 'one 5'); assert.equal(bidWords({ count: 3, face: 4 }), 'three 4s');
 });
 
-test('DICE-5 leaving pays the share of the pot the player\'s dice are of all dice, in whole gold; Cast Off does the same', () => {
-  const even = table([[1, 2, 3], [1, 2, 3], [1, 2, 3]]); assert.equal(bonesShare(even), 10);
-  const up = table([[1, 2, 3], [1], [1, 2]]), gold = up.ship.gold; assert.equal(bonesShare(up), 15); assert.ok(command(up, 'tavernLeave').ok); assert.equal(up.ship.gold, gold + 15); assert.equal(up.tavern.bones, null);
+test('DICE-5 leaving costs a die and pays the share of the pot the player\'s dice are of all dice, in whole gold; Cast Off does the same', () => {
+  const even = table([[1, 2, 3], [1, 2, 3], [1, 2, 3]]); assert.equal(bonesShare(even), 7, 'a die for leaving: 2 of 8');
+  const up = table([[1, 2, 3], [1], [1, 2]]), gold = up.ship.gold; assert.equal(bonesShare(up), 12, '2 of 5'); assert.ok(command(up, 'tavernLeave').ok); assert.equal(up.ship.gold, gold + 12); assert.equal(up.tavern.bones, null);
   const down = table([[1], [1, 2], [1, 2]], { count: 2, face: 1, by: 2 }); command(down, 'bonesCall'); assert.equal(down.tavern.bones.show.loser, 0); assert.equal(bonesShare(down), 0, 'a die lost in the call no longer counts');
-  const off = table([[1, 2, 3], [1], [1, 2]]), had = off.ship.gold; command(off, 'castOff'); assert.equal(off.ship.gold, had + 15); assert.equal(off.tavernNet, 5);
+  const off = table([[1, 2, 3], [1], [1, 2]]), had = off.ship.gold; command(off, 'castOff'); assert.equal(off.ship.gold, had + 12); assert.equal(off.tavernNet, 2);
 });
 
 test('DICE-6 DICE-7 TAV-8 the regulars always end their turns, and someone who goes by the chances gets 1.00 to 1.15 of the stake back on average (seeded)', () => {
@@ -112,7 +112,7 @@ test('DICE-2 DICE-6 the raises come likeliest first, then more dice, then the hi
 test('DICE-3 DICE-5 what was said is told; a second call, a next with no call and leaving after someone else lost a die', () => {
   const s = table([[1, 2, 3], [4, 6, 1], [5]], { count: 3, face: 4, by: 2 }); assert.ok(command(s, 'bonesNext').error); assert.ok(command(port(), 'bonesNext').error);
   assert.ok(command(s, 'bonesCall').ok); assert.deepEqual(s.tavern.bones.said, [{ seat: 0, call: true }]); assert.ok(command(s, 'bonesCall').error, 'called already');
-  assert.equal(bonesShare(s), 15, 'three of the six dice left once Ben has lost one'); assert.ok(command(s, 'bonesNext').ok);
+  assert.equal(bonesShare(s), 12, 'Ben has lost one of the seven dice and leaving costs one: 2 of 5'); assert.ok(command(s, 'bonesNext').ok);
 });
 
 test('KEG-2 KEG-3 only the three kegs can be picked', () => {
@@ -123,4 +123,32 @@ test('WAGE-2 WAGE-3 a bet that is lost stays lost when another elite comes, and 
   const s = atSea(); s.wager.state = 'lost'; wagerElite(s, 99); assert.equal(s.wager.state, 'lost'); wagerElite({ wager: null }, 1);
   const z = port(); command(z, 'wagerStake', 10); wagerElite(z, 0); assert.deepEqual([z.wager.state, z.wager.uid], ['on', 0]);
   wagerEnd(z); assert.equal(z.wager.state, 'on', 'the leg before the bet\'s ends'); z.leg++; wagerEnd(z); assert.equal(z.wager.state, 'lost'); z.wager.state = 'won'; wagerEnd(z); assert.equal(z.wager.state, 'won');
+});
+
+test('DICE-5 DICE-7 TAV-8 leaving never pays: someone who goes by the chances and walks out of a bad round, or when behind, gets back less than the most the tavern allows (seeded)', () => {
+  const data = structuredClone(DATA), n = 12000; data.tavern.playsPerPort = 1e9;
+  const back = (mid, between) => {
+    const s = { data, tavern: newTavern(), ship: { gold: 1e9, hull: 1, maxHull: 1 }, tavernNet: 0, leg: 1, rng: { tavern: { s: 11 } } }; let paid = 0;
+    for (let k = 0; k < n; k++) {
+      tavernCommand(s, 'bonesStake', 10);
+      while (s.tavern.bones) {
+        const b = s.tavern.bones, own = b.dice[0], all = b.dice.flat().length;
+        if (b.show) { tavernCommand(s, between(b) ? 'bonesWalk' : 'bonesNext'); continue; }
+        const up = raises(own, all, b.bid), best = Math.max(up.length ? up[0].chance : 0, b.bid ? 1 - bidChance(own, all, b.bid) : 0);
+        if (best < mid) { tavernCommand(s, 'bonesWalk'); continue; }
+        const m = bonesMove(own, all, b.bid, 1); tavernCommand(s, m ? 'bonesBid' : 'bonesCall', m);
+      }
+      paid += s.tavern.last.paid;
+    }
+    return paid / n / 10;
+  };
+  const never = () => false, stay = back(0, never), after = (b, i) => b.dice[i].length - (b.show.loser === i ? 1 : 0), seen = {};
+  for (const mid of [0.5, 0.6, 0.7, 0.8]) seen[mid] = back(mid, never);
+  seen.behind = back(0, b => after(b, 0) < Math.max(after(b, 1), after(b, 2))); seen.ahead = back(0, b => after(b, 0) > Math.max(after(b, 1), after(b, 2))); seen.both = back(0.6, b => after(b, 0) < Math.max(after(b, 1), after(b, 2)));
+  for (const k in seen) assert.ok(seen[k] <= DATA.tavern.maxReturn && seen[k] <= stay + 0.02, `${k}: ${seen[k]}, staying ${stay}`);
+});
+
+test('WAGE-2 WHIRL-9 a fight in a whirlpool can\'t lose the bet: the elite isn\'t there; the bet is part of the fingerprint', () => {
+  const s = atSea(), sea = s.arena; s.arena = { x: 0, y: 0 }; s.ship.hull = s.ship.maxHull * 0.4; wagerHull(s); assert.equal(s.wager.state, 'on'); s.arena = sea; wagerHull(s); assert.equal(s.wager.state, 'lost');
+  const p = port(); command(p, 'wagerStake', 10); const h = fingerprint(p); p.wager.stake = 11; assert.notEqual(fingerprint(p), h); p.wager.stake = 10; assert.equal(fingerprint(p), h); p.wager.state = 'on'; assert.notEqual(fingerprint(p), h);
 });

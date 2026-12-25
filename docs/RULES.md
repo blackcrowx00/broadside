@@ -438,9 +438,9 @@ A simple Liar's Dice, against two regulars.
 - **DICE-2** In turn, each says how many dice of one number are on the table, all dice counted, or calls. A bid must be higher than the last: more dice, or as many of a higher number. No number is wild.
 - **DICE-3** "Bones!" shows every die. If there are at least as many as the last bid said, the caller loses a die; if not, the bidder does. The loser opens the next round (the next seat, if that was their last die). A player out of dice has lost. The last one with dice wins the pot, three stakes.
 - **DICE-4** Next to the last bid and to the player's own is the chance that it is true, worked out from the dice the player can see. Every die not seen shows a number 1 time in 6.
-- **DICE-5** Leaving pays the player's share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts. Casting off does the same.
+- **DICE-5** Leaving costs the player a die and then pays their share of the pot: their dice out of all the dice left, in whole gold, rounded down. A die just lost in a call no longer counts either. Casting off does the same.
 - **DICE-6** A regular goes by the same chances and never sees another's dice. It calls when the last bid is likelier false than `trust` (1) × the chance of its own best raise. `bluffPct` (5) of the time a raise is any lowest raise at all, not the likeliest.
-- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake.
+- **DICE-7** A player who goes by the chances the same way gets 1.10 of the stake back on average, inside TAV-8's limits (a seeded run of 30,000 games). A careless one gets back less than the stake, and leaving, whenever the round looks bad or when behind, never pays more than staying.
 
 ### Three Kegs (1.2.0)
 
@@ -451,7 +451,7 @@ A simple Liar's Dice, against two regulars.
 ### The Bounty Wager (1.2.0)
 
 - **WAGE-1** One bet a port (`wager.playsPerPort`), of `tavern.minStake` to `wager.maxStake` (30) gold, within TAV-4. It counts as a play.
-- **WAGE-2** It is on the first elite of the next leg (WAVE-14). From when that elite comes until it sinks, the hull may never be under `wager.hullShare` (0.5) of the full hull.
+- **WAGE-2** It is on the first elite of the next leg (WAVE-14). From when that elite comes until it sinks, the hull may never be under `wager.hullShare` (0.5) of the full hull. A whirlpool's arena doesn't count: the elite isn't there (WHIRL-9).
 - **WAGE-3** When the ship sinks it, `wager.pays` (2) × the stake is paid at once, as tavern gold (TAV-9). If the hull falls under the limit, the storm takes the elite, or the leg or run ends first, the stake is lost.
 - **WAGE-4** Banners at sea say when the elite comes, and whether the bet is won or lost.
 

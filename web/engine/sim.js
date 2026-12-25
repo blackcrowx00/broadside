@@ -24,7 +24,7 @@
 // seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
 import { withTier, tierOf, maybeCurse, curseIds } from './rarity.js';
-import { wagerElite, wagerHull, wagerSunk, wagerEnd } from './games.js';
+import { wagerElite, wagerHull, wagerSunk, wagerEnd, mixWager } from './games.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
@@ -1998,7 +1998,7 @@ export function fingerprint(s) {
   mix(s.stowed ? 1 : 0);
   for (const v of [s.rerolls, s.banishes, s.pendingLevels, s.picker ? s.picker.id : 0, s.chestsOpened, s.reveals.length, s.known.length]) mix(v);
   for (const v of [s.leg, s.legTick, s.ports, s.goldEarned, s.storm ? s.storm.wall : 0, s.storm ? s.storm.bx : 0, s.mode.length]) mix(v);
-  mixWhirl(s, mix);
+  mixWhirl(s, mix); mixWager(s, mix);
   if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
   mixWild(s, mix); mixTreasure(s, mix);

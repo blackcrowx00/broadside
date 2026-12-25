@@ -1033,12 +1033,12 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 | Captain | Gives | Costs | Opens by |
 |---|---|---|---|
 | Captain Pip | nothing | nothing | the start |
-| Captain Polly | the Parrot Familiar | 20 hull | 1,000 foes sunk |
-| Captain Nell | 12% speed | 8% damage | 5 legs finished |
-| Captain Gus | the Powder Kegs | 6% speed | 3 whirlpool bosses beaten |
-| Captain Penny | 20% more gold | 15 hull | 2,000 gold earned at sea |
-| Captain Jo | 3 rerolls | guns load 4% slower | level 25 in one run |
-| Captain Ironbeard | 40 hull | 8% speed | a win |
+| Captain Polly | the Parrot Familiar | 10 hull | 1,000 foes sunk |
+| Captain Nell | 12% speed | 4% damage | 5 legs finished |
+| Captain Gus | the Powder Kegs | 3% speed | 3 whirlpool bosses beaten |
+| Captain Penny | 20% more gold | 8 hull | 2,000 gold earned at sea |
+| Captain Jo | 3 rerolls | guns load 2% slower | level 25 in one run |
+| Captain Ironbeard | 25 hull | 10% speed | a win |
 
 ## Deferred (not in v1)
 

@@ -20,11 +20,7 @@ export function revealTick(clock, revealId, dtSec, showing) {
 // CHEST-4, CHEST-7: how long this reveal stays up by itself.
 export const revealFor = (data, r) => (r.items ? data.chest.manyRevealSec : data.chest.revealSec);
 // CHEST-7: what the screen calls a chest with this many prizes.
-<<<<<<< HEAD
-export const chestHead = r => (r.kind === 'evolution' ? (r.with ? 'Union!' : 'Evolution!') : r.items && r.items.length > 3 ? `Salvage Haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
-=======
-export const chestHead = r => (r.kind === 'evolution' ? 'Evolution!' : r.items && r.items.length > 3 ? `Huge haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
->>>>>>> agent/skua/chests
+export const chestHead = r => (r.kind === 'evolution' ? (r.with ? 'Union!' : 'Evolution!') : r.items && r.items.length > 3 ? `Huge haul! ${r.items.length} upgrades` : r.items ? `Big haul! ${r.items.length} upgrades` : 'Treasure chest!');
 
 // The reveal's title, tag line and what it gives.
 export function chestText(data, reveal) {

@@ -70,8 +70,8 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     // The ladder asks before it ends the trip.
     const toLadder = () => page.evaluate(() => { const c = window.__game.cave; c.foes.length = 0; c.me.x = (c.up % c.map.w + 0.5) * 16; c.me.y = (Math.floor(c.up / c.map.w) + 0.5) * 16; });
     await page.evaluate(() => { window.__game.cave.gold = 42; });
-    await toLadder(); await page.waitForSelector('#cavedo:not([hidden])');
-    ok(await page.textContent('#cavedo') === 'Leave the cave', 'at the ladder its button shows');
+    await toLadder(); // the button may still say "Take" for a frame, from the weapon before
+    ok(await page.waitForFunction(() => { const b = document.getElementById('cavedo'); return !b.hidden && b.textContent === 'Leave the cave'; }, null, { timeout: 5000 }).then(() => true, () => false), 'at the ladder its button shows');
     await page.tap('#cavedo'); await page.waitForSelector('#caveask:not([hidden])');
     ok((await page.textContent('#caveasktext')).includes('42 gold') && await page.isHidden('#cavefire'), 'it asks first');
     await page.tap('#cavestay'); await page.waitForSelector('#caveask', { state: 'hidden' });

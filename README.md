@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.1.1: bigger chests and Salvage Hauls (2026-12-25)
+
+- **Chests can hold more:** most still hold one prize, but now and then one holds three, and very rarely five.
+- **Salvage Haul:** on the Ships screen, spend 60 doubloons to haul up one of nine new flags and sail patterns, or 120 for the one you want. You never get the same one twice. They change looks only.
+
 ### 1.1.0: upgrade tiers and cursed items (2026-12-25)
 
 - **Upgrades come in four tiers:** Rope, Brass, Silver and Gold. The finer the tier, the more that one upgrade gives. Finer ones turn up later in a run, and chests always hold Brass or better.

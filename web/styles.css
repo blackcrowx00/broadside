@@ -741,7 +741,8 @@ body.padon .screen :focus { outline: 3px solid #7ee8ff; outline-offset: 1px; box
   display: inline-block; box-sizing: border-box; padding: 0 4px; border: 2px solid var(--ink); border-radius: 3px; line-height: 1.25; white-space: nowrap; text-align: center;
   background: linear-gradient(90deg, #8ed081 var(--p, 0%), var(--sail-s) var(--p, 0%));
 }
-button.meter:disabled { background: linear-gradient(90deg, #8ed081 var(--p, 0%), var(--sail-s) var(--p, 0%)); color: var(--ink); opacity: 1; }
+button.meter:disabled, .screen#captains button.meter:disabled { background: linear-gradient(90deg, #8ed081 var(--p, 0%), var(--sail-s) var(--p, 0%)); color: var(--ink); opacity: 1; }
 #yardcards .cost.meter, #partcards .cost.meter { align-self: stretch; }
 #hullcards .cost.meter, #hullcards .badge.meter { min-width: 92px; padding: 0 1px; font-size: 11px; font-weight: 800; color: var(--ink); }
 #paints .look .meter { align-self: stretch; flex: none; height: 14px; min-height: 0; margin: 0 1px; padding: 0; border-width: 1px; font-size: 10px; line-height: 12px; }
+@media (max-width: 620px) { #patternpaint .look .meter { margin: 0 -1px; font-size: 9px; letter-spacing: -.1px; } } /* "150/240" in the smallest box */

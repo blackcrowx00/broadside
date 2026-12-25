@@ -36,9 +36,18 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-${name.replaceAll(' ', '-')}-${size.width}x${size.height}.png`) });
     };
 
+    // PROG-1, PROG-2, PROG-3: no bar's words are wider than the bar, with three digits sailed on every ship.
+    await start({ ...SAVE, sailed: Object.fromEntries(['junkyardRaft', 'sloop', 'schooner', 'brigantine', 'bombKetch', 'turtleShip', 'frigate', 'galleon', 'flyingDutchman'].map(id => [id, 188 * 60])) }); await page.tap('#title [data-ships]'); await sleep(LOCK);
+    const bars = await page.$$eval('#ships .meter', m => m.filter(x => x.offsetParent).map(x => { const c = document.createRange(); c.selectNodeContents(x); return [x.textContent, c.getBoundingClientRect().width, x.clientWidth]; }));
+    const wide = bars.filter(b => b[1] > b[2] + 0.5); ok(bars.some(b => /^\d{3}\/240$/.test(b[0])) && !wide.length, `PROG-1 every bar on the Ships screen holds its words${at}${wide.length ? `: ${JSON.stringify(wide)}` : ''}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-bars-${size.width}x${size.height}.png`) });
+
     await start(SAVE); await page.tap('#title [data-ships]'); await sleep(LOCK); await page.tap('#shipscaptains'); await sleep(LOCK);
     await look('captains', 'the Captains screen');
     ok(await page.$eval('#captaincards .part:nth-child(3) .buy', b => b.disabled && b.textContent === '3 of 5'), `CAPN-3 a closed captain shows the count${at}`);
+    // PROG-4: the bar is drawn, part of the way, behind the words of a captain still to earn.
+    const drawn = await page.$$eval('#captaincards .buy.meter', b => b.map(x => [getComputedStyle(x).backgroundImage, parseFloat(x.style.getPropertyValue('--p'))]));
+    ok(drawn.length > 0 && drawn.every(d => d[0].includes('linear-gradient')) && drawn.some(d => d[1] > 0 && d[1] < 100 && d[0].includes(`${d[1]}%`)), `PROG-4 a closed captain's bar is drawn${at}: ${JSON.stringify(drawn[0])}`);
     await page.tap('#captaincards .part:nth-child(2) .buy'); await sleep(LOCK); ok((await saved()).skipper === 'polly', `CAPN-2 a tap chooses and saves${at}`);
     await page.tap('#keepcards .keep:nth-child(1)'); await sleep(LOCK); let s = await saved(); ok(s.doubloons === 30 && s.bottle.on === 'mortar', `KEEP-3 a tap buys a keepsake, which comes along${at}`);
     ok(await page.$eval('#keepcards .keep:nth-child(3)', b => b.disabled && /Need 90 more/.test(b.textContent)), `KEEP-3 one too dear says what is missing${at}`);

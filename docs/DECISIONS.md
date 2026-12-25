@@ -12,6 +12,7 @@ Newest first. Each entry: date, decision, reason.
 
 - **The gift and its price are both shown before the choice.** Reason: like the cursed items, it must be the player's own choice and never a trap.
 - **The hull it takes can never sink the ship, and the hunter carries no chest.** Reason: a choice that ends the run at once isn't fun, and a hunter with a chest would be a second gift.
+- **It bites for 35% of the hull, or hunts for 90 seconds.** Reason: with 20% and 60 seconds the bot won 82 of 160 runs, against 68 without the treasure; with these numbers it wins 75, as in 1.1.0.
 
 ## 2026-12-25 (three more tavern games, 1.2.0)
 

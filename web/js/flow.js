@@ -77,6 +77,8 @@ export function flowEvent(f, ev) {
     case 'voyage': if (m === 'title' || m === 'island') { f.home = m; set(f, 'voyage'); } break; // CPT-7
     case 'museum': if (m === 'island') set(f, 'museum'); break; // CAVE-36
     case 'museumBack': if (m === 'museum') set(f, 'island'); break;
+    case 'log': if (m === 'voyage') set(f, 'log'); break; // LOG-1
+    case 'logBack': if (m === 'log') set(f, 'voyage'); break;
     case 'voyageBack': if (m === 'voyage') set(f, f.home); break;
     case 'cave': if (m === 'title' || m === 'island') { f.home = m; set(f, 'caveStart'); } break; // CAVE-1: never during a run
     case 'caveBack': if (m === 'caveStart') set(f, f.home); break;

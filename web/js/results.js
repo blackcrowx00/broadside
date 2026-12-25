@@ -33,11 +33,11 @@ export function startWeapons(text, data, slots = data.slots.weapons) {
 
 // `bank: false` (a test run) leaves the save as it is. `saved` is false if the
 // phone couldn't keep the doubloons; `save` is always what the phone holds.
-export function finishRun(sim, storage, data, { bank = true } = {}) {
+export function finishRun(sim, storage, data, { bank = true, day = '' } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
   const before = loadSave(storage, data);
-  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r }) : { saved: true };
+  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r, day }) : { saved: true };
   return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? [badgeWords(data, before, b.save, r.hull), ...newCaptains(data, before, b.save).map(id => `${data.captains.list[id].name} will sail with you now! See Captains, on the Ships screen.`), stormOpen(data, b.save) > stormOpen(data, before) ? `Storm level ${stormOpen(data, b.save)} is open: harder seas, more doubloons.` : ''].filter(Boolean).join(' ') : '' }; // CAPN-3
 }
 

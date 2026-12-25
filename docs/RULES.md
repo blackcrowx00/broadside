@@ -457,7 +457,7 @@ A simple Liar's Dice, against two regulars.
 
 ## 8. Meta upgrades (between runs)
 
-- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind (a cave trip's are in CAVE-21 to CAVE-23), and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only. The deeds that open captains are counted too (CAPN-3), and one keepsake can be stowed (KEEP-1).
+- **META-2** Doubloons and captain XP (CPT-1) are the only things a run leaves behind (a cave trip's are in CAVE-21 to CAVE-23), and they can only be earned by playing. A won run is also counted (HULL-14), and the minutes sailed in each ship (BDG-1), for looks only. The deeds that open captains are counted too (CAPN-3), one keepsake can be stowed (KEEP-1), and the Captain's Log is kept (LOG-1).
 - **META-3** The Shipyard sells permanent ranks. The three of META-8 open at captain level 6 (CPT-4), those of META-10 at 4 to 12. Rank r of an upgrade costs its `costBase` + `costStep` × (r − 1), up to its `maxRanks`.
 - **META-4** There are no refunds (the owner, 2026-12-23: Refund All "should be removed entirely"). Ranks, ships, ship levels and fittings are bought for good.
 - **META-5** Shipyard ranks apply at the start of each run, through CREW-2.
@@ -1060,12 +1060,20 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 | 9 | Fort Barnacle has 20% more hull |
 | 10 | Everything hits another 15% harder |
 
+## The Captain's Log (1.3.2)
+
+- **LOG-1** The Captain's Log opens from the Voyage log and reads the save's `log`, which every finished run writes, won, lost or quit. It starts with 1.3.2, and a test run writes nothing. It moves with the progress (CODE-1).
+- **LOG-2** Foes: how many of each kind were sunk, bosses and the Bounty Captain too.
+- **LOG-3** Weapons, final forms (evolutions and unions), crew and cursed items count as found once a finished run had them aboard. What isn't found yet is a dark shape with no name. A final form's recipe shows once both its parts were found.
+- **LOG-4** Ship mastery: each ship has five stars (`logbook.stars`): reach leg 3, beat a whirlpool boss, sink Fort Barnacle, sail 240 minutes (the badge's, BDG-1), and win at Storm level 3. Stars are for show only.
+- **LOG-5** Best runs: this phone's `logbook.bestRuns` (10) best, a win before a loss, then the higher Storm level, the further leg, the more gold earned at sea, and the shorter time.
+- **LOG-6** Eight pages: Ships, Captains, Weapons, Final forms, Crew, Cursed, Foes and Best runs. Names, numbers and one line each; no story (the owner).
+
 ## Deferred (not in v1)
 
 - Bigger sails as an in-run look, a flag colour apart from the trim, sail patterns as paint.
-- The Captain's Log, ship mastery.
 - (Moved into section 10 on 2026-12-22: the other six weapons, four crew and seven evolutions, legs 2 and 3's own waves with swarms and their night and dusk looks, hull classes, looks and paint.)
-- Gamepad (later build), mid-run saves, leaderboards.
+- Gamepad (later build), mid-run saves. A leaderboard between phones would need the internet, so there is none (LOG-5 keeps this phone's best).
 
 ## Open items (for the owner)
 
@@ -1728,6 +1736,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `treasure.fromLeg`, `treasure.fromSec`, `treasure.jitterSec` | 2, 40, 60 | `web/data/treasure.js` |
 | `treasure.distPx`, `treasure.staySec`, `treasure.touchPx` | 170, 40, 22 | `web/data/treasure.js` |
 | `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.2, 0.1, 60 | `web/data/treasure.js` |
+| `logbook.bestRuns` | 10 | `web/data/logbook.js` |
 | `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |
 | `tavern.games` | ["highTide", "wheel", "bones", "kegs", "wager"] | `web/data/tavern.js` |

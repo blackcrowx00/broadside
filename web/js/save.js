@@ -7,6 +7,7 @@
 //     cave: { best, treasures, relics, day, trip } (only once a trip has begun, CAVE-22, CAVE-23),
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
 //     skipper: captainId (once one is chosen, CAPN-2), deeds: { sunk, legs, whirls, gold, level, wins } (once a run is banked, CAPN-3),
+//     log: the Captain's Log (once a run is banked, LOG-1; web/engine/logbook.js),
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -20,6 +21,7 @@
 import { cleanRanks, cleanPaid, buyRank, cleanGuns, chooseGun } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanStorm, pickStorm } from '../engine/tempest.js';
+import { cleanLog, addToLog } from '../engine/logbook.js';
 import { cleanDeeds, addDeeds, pickCaptain, cleanBottle, stow, buyKeepsake, toggleKeepsake } from '../engine/captains.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
@@ -45,9 +47,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, guns, cave, deeds, bottle, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, cave, deeds, bottle, log, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -112,7 +114,7 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = null, sec = 0, run = null } = {}) {
+export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = null, sec = 0, run = null, day = '' } = {}) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
   save.doubloons += doubloons;
@@ -120,7 +122,7 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
   if (win && run && run.storm > cleanStorm(data, save.stormWon)) save.stormWon = run.storm; // DIAL-2
   if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
-  if (run) save.deeds = addDeeds(save.deeds, run); // CAPN-3
+  if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); } // CAPN-3, LOG-1
   return { save, saved: writeSave(storage, data, save) };
 }
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;

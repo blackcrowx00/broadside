@@ -23,7 +23,7 @@ const ink = code => PALETTES.sunny.colors[LEGEND[code]];
 
 // A look's little picture: the flag or figurehead itself, or its pattern on a piece of sail in the paint now on.
 export function lookPicture(c, kind, id, paint) {
-  const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[paint.trim], col = code => ink(code);
+  const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[kind === 'flag' ? pennantOf(paint) : paint.trim], col = code => ink(code);
   const head = kind === 'bow' && HULL_ART.sloop.bows[id] && HULL_ART.sloop.bows[id][1].rows;
   [c.width, c.height] = kind === 'bow' ? (head ? [head[0].length, head.length] : [12, 12]) : kind === 'flag' ? (flag ? [flag.w, flag.h] : [10, 9]) : [15, 8];
   const g = c.getContext('2d'), dot = (x, y, code) => { g.fillStyle = col(code); g.fillRect(x, y, 1, 1); };

@@ -8,6 +8,8 @@ import { minutesOf, looksOf, badgeWords, lockedWords, addSailed, lookOpensAt } f
 import { setBadgeLook, cleanPaint, setPaint } from '../../web/js/looks.js';
 import { PATTERNS, TO_TRIM } from '../../web/js/patterns.js';
 import { dressShip, drawShip, paintKey } from '../../web/js/ship-sprites.js';
+import { TRIM_DYES } from '../../web/art/sprites/player.js';
+import { lookPicture } from '../../web/js/ships-ui.js';
 import { emptySave, loadSave, changeShips, bankRun, playtestStorage } from '../../web/js/save.js';
 import { finishRun } from '../../web/js/results.js';
 import { shipsMessage } from '../../web/js/ships.js';
@@ -171,4 +173,13 @@ test('CPT-9 golden sails: the whole cloth is gold with a sheen, in any sail colo
     }));
     assert.ok(gold > 1000, `${hull} ${gold}`);
   }
+});
+
+test("LOOK-5 the plain flag's picture has the flag's own color, a pattern's keeps the trim's, and a new flag color redraws the ship", () => {
+  const colors = (kind, id, paint) => { const used = new Set(), g = { set fillStyle(v) { used.add(v); }, fillRect() {} }; lookPicture({ getContext: () => g }, kind, id, paint); return [...used].sort().join(); };
+  const red = { sail: 'canvas', trim: 'red' }, violet = { sail: 'canvas', trim: 'violet' }, both = { ...red, pennant: 'violet' };
+  assert.notEqual(colors('flag', 'plain', red), colors('flag', 'plain', violet)); assert.equal(colors('flag', 'plain', both), colors('flag', 'plain', violet));
+  assert.notEqual(colors('pattern', 'slashes', red), colors('pattern', 'slashes', violet)); assert.equal(colors('pattern', 'slashes', both), colors('pattern', 'slashes', red));
+  assert.notEqual(paintKey('sloop', both), paintKey('sloop', red)); assert.notEqual(paintKey('sloop', both), paintKey('sloop', { ...red, pennant: 'gold' })); assert.notEqual(paintKey('sloop', { ...red, pennant: 'gold' }), paintKey('sloop', { ...red, flag: 'gold' }));
+  assert.equal(shipsMessage(DATA, 'pennant', 'violet', { save: { paint: both } }), 'Violet flag. Saved.'); assert.match(shipsMessage(DATA, 'pennant', 'violet', { save: { paint: { ...both, flag: 'crown' } } }), /Saved\. It shows when no mast flag is on\.$/);
 });

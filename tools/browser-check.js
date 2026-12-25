@@ -26,6 +26,7 @@ import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
 import { checkGames } from './games-checks.js';
+import { checkCaptains } from './captains-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';
 import { checkFull } from './full-checks.js';
@@ -668,7 +669,7 @@ if (part('seas')) for (const leg of [1, 2, 3]) {
 // --- Each new weapon ---------------------------------------------------------
 if (part('weapons')) await checkWeapons({ browser, base, ok, shotsDir });
 if (part('ships')) await checkShips({ browser, base, ok, shotsDir });
-if (part('games')) await checkGames({ browser, base, ok, shotsDir });
+if (part('games')) { await checkGames({ browser, base, ok, shotsDir }); await checkCaptains({ browser, base, ok, shotsDir }); }
 if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 if (part('cave')) await checkCave({ browser, base, ok, shotsDir });

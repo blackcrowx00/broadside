@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
-const SIZES = [{ width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
+const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
 const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -62,7 +62,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     await look('kegs', 'Three Kegs won'); await page.tap('#kegsback');
 
     // The Bounty Wager: placed in port, then its banners at sea.
-    await open(5); await look('wager', 'the Bounty Wager'); await page.tap('#wagerstake .big'); await sleep(LOCK); await look('wager', 'the Bounty Wager placed');
+    await open(5); await look('wager', 'the Bounty Wager'); await page.tap('#wagerstake .big'); await sleep(LOCK); await look('wager', 'the Bounty Wager placed'); ok(await g(() => !document.getElementById('wagerstake').offsetParent), `the stake is gone once the bet stands${at}`);
     await page.tap('#wager [data-tavleave]'); await sleep(LOCK); await page.tap('#castoff'); await sleep(200);
     await g(() => { const s = window.__game.sim; s.phase = 'waves'; s.pendingElites = 1; s.legTick = 61 * s.data.sim.tickHz; });
     const legend = async re => { try { await page.waitForFunction(r => new RegExp(r).test(document.getElementById('legendtitle').textContent), re, { timeout: 15000 }); return true; } catch { return false; } };

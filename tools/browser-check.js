@@ -731,7 +731,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   // Every card: words and an icon, and nothing sticking out of it.
   const cardsFit = sel => page.$$eval(sel, els => els.filter(e => e.offsetParent).map(e => {
     const r = e.getBoundingClientRect(), c = e.querySelector('canvas'), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    const good = [...e.querySelectorAll('b, i, .what, #chestwhat, canvas, button')].every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
+    const good = [...e.querySelectorAll('b, i, .what, .form, #chestwhat, canvas, button')].every(x => { const q = x.getBoundingClientRect(); return x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline' ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5 : false; });
     return good && e.querySelector('b').textContent.length > 3 && e.querySelector('.what, #chestwhat').textContent.length > 5 && px.some(v => v > 0);
   }));
   // RAR-8: the tier's word shows, in the card's corner, on none of its other words and off its picture.
@@ -813,10 +813,24 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   await context.close();
 }
 
+// --- EVO-16: the shop with a final form named on all four offers: every button whole on the smallest phones ---
+if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }]) {
+  const { context, page } = await newPage(2, size);
+  await page.goto(`${base}?god=1&seed=9`); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; }); await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(() => { const s = window.__game.sim, o = s.shop.offers[0], of = i => (o.item ? { ...o, item: i } : { ...o, ...i }); s.shop.offers = [{ kind: 'weaponLevel', id: 'deckCannons', level: 6, tier: 1 }, { kind: 'newWeapon', id: 'powderKegs', tier: 1 }, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 2 }, { kind: 'newWeapon', id: 'harpoonLine', tier: 0 }].map(of); });
+  await page.tap('#shipwright'); await page.waitForSelector('#shop:not([hidden])');
+  const r = await page.evaluate(() => ({ lines: [...document.querySelectorAll('#offers .form')].filter(e => e.offsetParent && e.textContent).length,
+    off: [...document.querySelectorAll('#shop h2, #shop p, #shop .form, #shop button')].filter(e => { const b = e.getBoundingClientRect(); return b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth || (e.tagName === 'BUTTON' && b.height < 43.9) || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent) }));
+  ok(r.lines === 4 && !r.off.length, `EVO-16 the shop fits with four final forms, Back to port and all, at ${size.width} × ${size.height}${r.off.length ? `: ${r.off.join('; ')}` : ''}`);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, `shop-forms-${size.width}.png`) });
+  await context.close();
+}
+
 // --- The results with a full ship: 6 weapons and 2 evolutions' rows, and the most there can be (6 that all evolved, 12 rows, and the Galleon's 7, 14 rows), on the smallest phone ---
 if (part('misc')) for (const want of [8, 12, 14]) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
-  await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:8,powderKegs:8,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:8,powderKegs:8,harpoonLine:8,chainShot:8,boardingCrew:8,signalFlares:8'}${want === 14 ? ',grapeshot:8&hull=galleon' : ''}`);
+  await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:6,powderKegs:6,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:6,powderKegs:6,harpoonLine:6,chainShot:6,boardingCrew:6,signalFlares:6'}${want === 14 ? ',grapeshot:6&hull=galleon' : ''}`);
   await page.click('[data-leg="1"]');
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
   await page.evaluate(async n => {

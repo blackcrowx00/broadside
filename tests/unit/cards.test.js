@@ -59,17 +59,19 @@ test('EVO-16 a card says what the weapon becomes and what is still missing, and 
   const say = (o, item) => cardForm(DATA, run(o), item), up = level => ({ kind: 'weaponLevel', id: 'deckCannons', level });
   assert.equal(say({}, up(5)), 'Thunder Battery: needs level 6 and Master Gunner');
   assert.equal(say(gunner, up(5)), 'Thunder Battery: needs level 6'); assert.equal(say({}, up(6)), 'Thunder Battery: needs Master Gunner');
-  assert.equal(say(gunner, up(6)), 'Thunder Battery: in a chest from leg 2'); assert.equal(say({ ...gunner, leg: 2 }, up(6)), 'Thunder Battery: in the next chest');
+  assert.equal(say(gunner, up(6)), 'Thunder Battery: in a chest from leg 2'); assert.equal(say({ ...gunner, leg: 2 }, up(6)), 'Thunder Battery: open a chest');
   assert.equal(say({}, { kind: 'newWeapon', id: 'mortar' }), 'Earthshaker: needs level 6 and Carpenter');
   assert.equal(say({}, { kind: 'newCrew', id: 'masterGunner' }), 'For Thunder Battery, with Deck Cannons');
   for (const id of idsOf(W)) assert.match(say({}, { kind: 'newWeapon', id }), /^[A-Z].*: needs level 6 and /, `${id} has a final form`);
   // Nothing on other cards, or once it can't come any more.
   for (const item of [{ kind: 'crewLevel', id: 'masterGunner', level: 2 }, { kind: 'patchHull' }, { kind: 'cursed', id: 'x' }, { kind: 'newCrew', id: 'shipsCat' }]) assert.equal(say({}, item), '');
   assert.equal(say({ banished: ['masterGunner'] }, up(5)), ''); assert.equal(say({ banished: ['deckCannons'] }, { kind: 'newCrew', id: 'masterGunner' }), '');
+  const full = idsOf(DATA.crew).filter(id => id !== 'masterGunner').slice(0, DATA.slots.crew).map(id => ({ id, level: 1 }));
+  assert.equal(full.length, DATA.slots.crew); assert.equal(say({ crew: full }, up(5)), '', 'no place left for them'); assert.match(say({ crew: full.slice(1) }, up(5)), /Master Gunner/);
   assert.equal(say({ weapons: [{ id: 'thunderBattery', from: 'deckCannons' }] }, { kind: 'newCrew', id: 'masterGunner' }), '');
 });
 
 test('EVO-17 the pause screen lists every weapon with its level and what it becomes', () => {
   const s = { leg: 2, crew: [{ id: 'carpenter', level: 1 }], banished: [], weapons: [{ id: 'mortar', level: 6 }, { id: 'scrapStorm', from: 'grapeshot', level: 6 }, { id: 'firebird', from: 'parrot', also: 'signalFlares' }] };
-  assert.deepEqual(weaponList(DATA, s).map(w => [w.name, w.level, w.line]), [['Mortar', '6/6', 'Earthshaker: in the next chest'], ['Scrap Storm', 'Final form', 'was Grapeshot'], ['Firebird', 'Final form', 'Parrot Familiar + Signal Flares']]);
+  assert.deepEqual(weaponList(DATA, s).map(w => [w.name, w.level, w.line]), [['Mortar', '6/6', 'Earthshaker: open a chest'], ['Scrap Storm', 'Final form', 'was Grapeshot'], ['Firebird', 'Final form', 'Parrot Familiar + Signal Flares']]);
 });

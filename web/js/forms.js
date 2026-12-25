@@ -6,10 +6,12 @@ const recipeFor = (data, id) => data.evo.recipes.find(r => r.weapon === id);
 export function formLine(data, run, id, level) {
   const r = recipeFor(data, id), E = data.evo;
   if (!r || run.banished.includes(id) || run.banished.includes(r.crew)) return '';
-  const needs = [];
+  const aboard = run.crew.some(c => c.id === r.crew), needs = [];
+  if (!aboard && run.crew.length >= data.slots.crew) return ''; // no place left for them
+
   if (level < E.weaponLevel) needs.push(`level ${E.weaponLevel}`);
-  if (!run.crew.some(c => c.id === r.crew)) needs.push(data.crew[r.crew].name);
-  const what = needs.length ? `needs ${needs.join(' and ')}` : run.leg < E.minLeg ? `in a chest from leg ${E.minLeg}` : 'in the next chest';
+  if (!aboard) needs.push(data.crew[r.crew].name);
+  const what = needs.length ? `needs ${needs.join(' and ')}` : run.leg < E.minLeg ? `in a chest from leg ${E.minLeg}` : 'open a chest';
   return `${E[r.becomes].name}: ${what}`;
 }
 // The line on a card: a weapon's own final form, or the one a new crew member is for.

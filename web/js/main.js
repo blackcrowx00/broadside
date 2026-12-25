@@ -342,6 +342,11 @@ function renderPort() {
   $('bottlebtn').hidden = sim.stowed || isTestRun(opts) || !stowable(DATA, sim, save).length; // KEEP-1: a test run keeps nothing
   $('tavernlabel').textContent = sim.tavern && sim.tavern.picker ? 'Tavern (pick waiting)' : 'Tavern';
 }
+// The final form's name and the rest of the line apart: a small phone's shop shows the name alone (EVO-16).
+function setForm(el, words) {
+  const [, name, rest] = words.match(/^([^:,]*)(.*)$/), more = document.createElement('span');
+  more.className = 'rest'; more.textContent = rest; el.replaceChildren(name, more); el.hidden = !words; el.classList.toggle('grows', rest.startsWith(':'));
+}
 function renderShop() {
   const p = sim.ship;
   const waiting = sim.tavern && sim.tavern.picker; // the Free Upgrade comes first
@@ -355,7 +360,7 @@ function renderShop() {
     const t = o ? cardText(DATA, o.item) : { title: 'Sold', tag: '', body: left && buys ? 'Reroll for a new offer.' : 'No more here at this port.' };
     el.querySelector('b').textContent = t.title;
     el.querySelector('i').textContent = t.tag;
-    el.querySelector('.what').textContent = t.body; el.querySelector('.form').textContent = o ? cardForm(DATA, sim, o.item) : '';
+    el.querySelector('.what').textContent = t.body; setForm(el.querySelector('.form'), o ? cardForm(DATA, sim, o.item) : '');
     setIcon(el.querySelector('canvas'), o ? iconFor(o.item) : '');
     el.dataset.kind = o ? kindOf(o.item) : ''; setTier(el, o && o.item, tierText(DATA, o && o.item));
     const buy = el.querySelector('.buy'), lock = el.querySelector('.lock');

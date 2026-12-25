@@ -1336,7 +1336,7 @@ function updateKegs(s) {
   for (let i = kg.n - 1; i >= 0; i--) if (kg.boom[i]) removeAt(kg, i);
 }
 
-// UNI-4: the Powder Kegs' level-8 keg, for the Volcano Mortar to leave where a shell lands.
+// UNI-4: the Powder Kegs' top-level keg, for the Volcano Mortar to leave where a shell lands.
 function kegOf(d, id, share) { const k = weaponStats(d, id, d.weapons.maxLevel); return { ...k, damage: k.damage * share }; }
 function leaveKeg(s, g, x, y) {
   const kg = s.kegs, k = g.keg;

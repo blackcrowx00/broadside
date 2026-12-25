@@ -51,7 +51,7 @@ test('EVO-1 EVO-2 EVO-3 EVO-7 EVO-8 EVO-9 EVO-10 EVO-11 EVO-12 EVO-13 EVO-14 eac
     assert.deepEqual(s.known, [r.becomes]);
     assert.ok(!upgradePool(s).some(p => [r.weapon, r.becomes].includes(p.item.id)), 'never offered again');
     // Not on leg 1.
-    const one = run(calm, { crew: [{ id: r.crew, level: 1 }], weapons: [{ id: r.weapon, level: 8 }] });
+    const one = run(calm, { crew: [{ id: r.crew, level: 1 }], weapons: [{ id: r.weapon, level: 6 }] });
     openChest(one);
     assert.equal(one.weapons[0].id, r.weapon);
   }

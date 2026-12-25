@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (more elite foes, 1.1.3)
+
+- **Three more elites, each a giant of a foe the player knows.** Reason: the trick is already learnt, so a new elite needs no explaining.
+- **An elite not met yet this run comes before one comes back.** Reason: with four of them and six visits a run, everyone sees them all.
+
 ## 2026-12-25 (a final form for the Mortar, and two unions, 1.1.2)
 
 - **A union needs both weapons at level 6 and frees a slot.** Reason: two weapons at the top level would come too late in a run to enjoy it.

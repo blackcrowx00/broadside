@@ -34,12 +34,14 @@ export function startWeapons(text, data, slots = data.slots.weapons) {
 
 // `bank: false` (a test run) leaves the save as it is. `saved` is false if the
 // phone couldn't keep the doubloons; `save` is always what the phone holds.
-export function finishRun(sim, storage, data, { bank = true, day = '' } = {}) {
+export function finishRun(sim, storage, data, { bank = true, day = '', id = '' } = {}) {
   if (sim.mode !== 'over') throw new Error('the run is not over');
   const r = results(sim);
   const before = loadSave(storage, data);
-  if (bank) dropKept(storage, data); // MID-4: first, so that it can never be banked twice
-  const b = bank ? bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r, day }) : { saved: true };
+  const pay = () => bankRun(storage, data, r.doubloons, { xp: runXp(data, r).xp, win: r.win, hull: r.hull, sec: r.timeAtSeaSec, run: r, day, id });
+  let b = bank ? pay() : { saved: true };
+  if (bank) { dropKept(storage, data, id); if (!b.saved) b = pay(); } // MID-4: it is over; the room it took may be what the save needed
+  if (b.already) return { results: { ...r, already: true }, save: b.save, banked: false, saved: true, badge: '' };
   return { results: r, save: bank && b.saved ? b.save : loadSave(storage, data), banked: bank, saved: b.saved, badge: bank && b.saved ? [badgeWords(data, before, b.save, r.hull), captainWords(data, newCaptains(data, before, b.save)), stormOpen(data, b.save) > stormOpen(data, before) ? `Storm level ${stormOpen(data, b.save)} is open!` : ''].filter(Boolean).join(' · ') : '' }; // CAPN-3
 }
 
@@ -54,7 +56,7 @@ export function resultText(data, r, save, banked = true, saved = true) {
     title,
     line: `${how} · ${fmtTime(r.timeAtSeaSec)} at sea · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
-    doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''}${r.bounty ? `, ${r.bounty} for the bounty` : ''} · ${!banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
+    doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''}${r.bounty ? `, ${r.bounty} for the bounty` : ''} · ${r.already ? 'banked before' : !banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
     seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}${r.hullLevel ? ` level ${r.hullLevel}` : ''}` : ''}${r.captain && r.captain !== Object.keys(data.captains.list)[0] ? ` · ${data.captains.list[r.captain].name}` : ''}${r.storm ? ` · Storm level ${r.storm}` : ''}${r.keepsake ? ` · keepsake: ${(data.weapons[r.keepsake] || data.crew[r.keepsake]).name}` : ''}${r.fittings.length ? ` · ${fittedNames(data, r.fittings)}` : ''}${r.guns.some(Boolean) ? ` · chosen: ${r.guns.filter(Boolean).map(id => data.weapons[id].name).join(' and ')}` : ''}`, // HULL-6, SHIP-7, FIT-3
     damage: r.damage.map(x => ({ name: x.name, total: round(x.total), perSec: x.perSec.toFixed(1) })),
   };

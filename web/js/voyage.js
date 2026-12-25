@@ -12,6 +12,7 @@ export const stateWords = r => ({ open: 'Open', next: r.built ? 'Next' : 'Next �
 // The results screen: what the run earned, and a line for the levels it gained. `banked` false: a test run; `saved` false: the phone couldn't keep it.
 export function xpText(data, r, before, banked = true, saved = true) {
   const { xp } = runXp(data, r);
+  if (r.already) return { line: `+${num(xp)} captain XP · banked before`, up: '' }; // MID-4
   if (!banked || !saved) return { line: `+${num(xp)} captain XP · ${banked ? 'not saved' : 'test run, not kept'}`, up: '' };
   const after = before + xp, up = gained(data, before, after), opens = up.filter(l => l.built).map(l => l.opens);
   return {

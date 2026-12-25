@@ -40,6 +40,7 @@ export const save = {
   freshFrom: 3, // CPT-8: a save older than this keeps its doubloons and paint, and starts again
   asideKey: 'broadside.save.before-levels', // where that older save is kept
   runKey: 'broadside.run', // MID-2: the run in progress, apart from the save
+  runsPaid: 12, // MID-4: how many of the last paid runs the save remembers, so that none is paid twice
   replacedKey: 'broadside.save.before-code', // CODE-4: what a pasted code took the place of (the last one)
   // What the ranks cost while games kept saves without a record of what was paid (every
   // release up to 0.2.6): [costBase, costStep]. A rank with no record was bought at these,

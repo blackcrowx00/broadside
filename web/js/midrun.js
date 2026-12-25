@@ -3,20 +3,21 @@
 import { results, running } from '../engine/sim.js';
 import { packRun, unpackRun } from '../engine/runsave.js';
 import { runXp } from '../engine/captain.js';
-import { bankRun, readKept, writeKept, dropKept } from './save.js';
+import { bankRun, loadSave, isPaid, readKept, writeKept, dropKept } from './save.js';
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
-// MID-2: write the run as it stands, with what it would bank if it ended here (MID-4). False if the phone couldn't.
-export function keepRun(storage, data, sim, { version, day = '' }) {
-  if (!running(sim)) return false;
-  return writeKept(storage, data, { version, day, end: { ...results(sim), ending: 'quit' }, run: packRun(sim) });
+// MID-2: write the run as it stands, with what it would bank if it ended here (MID-4). `id` is the run's own,
+// given when it set sail. False if the phone couldn't, or if the run is over or was paid already.
+export function keepRun(storage, data, sim, { id, version, day = '' }) {
+  if (!running(sim) || !id || isPaid(loadSave(storage, data), id)) return false;
+  try { return writeKept(storage, data, { id, version, day, end: { ...results(sim), ending: 'quit' }, run: packRun(sim) }); } catch { return false; }
 }
-// The kept run, or null: { end, day, fits }. One that can't be read is dropped. `fits`: the game hasn't been updated since (MID-5).
+// The kept run, or null: { id, end, day, fits }. One that can't be read, or was paid already, is dropped. `fits`: the game hasn't been updated since (MID-5).
 export function keptRun(storage, data, version) {
   const k = readKept(storage, data);
   if (k == null) return null;
-  if (!obj(k) || !obj(k.end) || !obj(k.run) || !Array.isArray(k.run.list) || !Number.isSafeInteger(k.end.doubloons) || k.end.doubloons < 0) { dropKept(storage, data); return null; }
-  return { end: k.end, day: typeof k.day === 'string' ? k.day : '', fits: k.version === version, run: k.run };
+  if (!obj(k) || typeof k.id !== 'string' || !k.id || isPaid(loadSave(storage, data), k.id) || !obj(k.end) || !obj(k.run) || !Array.isArray(k.run.list) || !Number.isSafeInteger(k.end.doubloons) || k.end.doubloons < 0) { dropKept(storage, data); return null; }
+  return { id: k.id, end: k.end, day: typeof k.day === 'string' ? k.day : '', fits: k.version === version, run: k.run };
 }
 // MID-3: the run itself, or null (and dropped) if it is damaged.
 export function takeUp(storage, data, version) {
@@ -27,15 +28,24 @@ export function takeUp(storage, data, version) {
   return null;
 }
 // MID-4: end the kept run as if it had been quit: banked once, then gone. { save, saved, doubloons } or null.
+// If the phone can't keep the pay (`saved` false), the run goes on waiting.
 export function endKept(storage, data, version) {
   const k = keptRun(storage, data, version);
   if (!k) return null;
-  dropKept(storage, data); // first, so that it can never be banked twice
-  try { return { ...bankRun(storage, data, k.end.doubloons, { xp: runXp(data, k.end).xp, hull: k.end.hull, sec: k.end.timeAtSeaSec, run: k.end, day: k.day }), doubloons: k.end.doubloons }; } catch { return null; }
+  const pay = () => { const b = bankRun(storage, data, k.end.doubloons, { xp: runXp(data, k.end).xp, hull: k.end.hull, sec: k.end.timeAtSeaSec, run: k.end, day: k.day, id: k.id }); return { save: b.saved ? b.save : loadSave(storage, data), saved: b.saved, doubloons: k.end.doubloons }; };
+  try {
+    let b = pay(); // the save remembers that it paid this run, so it can never be banked twice
+    if (b.saved) { dropKept(storage, data, k.id); return b; }
+    const text = readKept(storage, data);
+    dropKept(storage, data); b = pay(); // the room it took may be what the save needed
+    if (!b.saved) writeKept(storage, data, text);
+    return b;
+  } catch { dropKept(storage, data); return null; }
 }
 const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const keptWords = (data, e) => [`Leg ${e.leg}`, `level ${e.level}`, `${time(e.timeAtSeaSec)} at sea`, (data.hulls[e.hull] || {}).name, e.storm ? `Storm ${e.storm}` : ''].filter(Boolean).join(' · ');
-export const endedWords = n => `The game was updated, so your run in progress was ended. It banked ${n} doubloons.`;
+export const endedWords = (n, saved = true) => `The game was updated, so your run in progress ${saved ? `was ended. It banked ${n} doubloons.` : `can't go on. Its ${n} doubloons couldn't be banked: ${NO_ROOM} It is still waiting.`}`;
+export const NO_ROOM = 'this phone\'s storage is full or blocked.';
 // Where a run taken up again opens (MID-3), as the flow's events after 'start': the pause menu at sea, or the port,
 // with a game of the tavern that is still going, or its cards. The pickers and reveals open by themselves.
 export function opensAt(s) {

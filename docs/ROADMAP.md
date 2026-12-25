@@ -175,7 +175,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.1.0 | done: upgrade tiers (Rope, Brass, Silver, Gold) and six cursed items, one rule-bender at most (RAR and CURSE rules) | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
 | 1.1.1 | done: chests with 1, 3 or 5 prizes (CHEST-6, CHEST-7) and Salvage Hauls for flags and sail patterns (HAUL rules) | 1.1.0 |
 | 1.1.2 | done: Earthshaker, the Mortar's evolution (EVO-15), and two unions, Volcano Mortar and Firebird (UNI rules) | |
-| 1.1.3 | Elites other than the Sea Serpent | |
+| 1.1.3 | done: the Great White, Old Snapper and the Queen Jelly join the Sea Serpent, and each comes before one comes back (FOE-25, WAVE-14) | |
 | 1.2.0 | Tavern games: Bones, the Shell Game and the Bounty Wager | |
 | 1.2.1 | The Cursed Treasure event at sea | |
 | 1.3.0 | Captains to choose, unlocks and keepsakes | captain levels |

@@ -39,6 +39,6 @@ test('PROG-3 a ship, a rank and a Fitting show the way to their level, then to t
 
 test('PROG-1 to PROG-4 the bar sits behind its words, and goes when there is nothing to fill', () => {
   const set = new Set(), style = {}, e = { classList: { toggle: (c, on) => (on ? set.add(c) : set.delete(c)) }, style: { setProperty: (k, v) => { style[k] = v; } } };
-  meter(e, { share: 0.426, words: '3/7' }); assert.deepEqual([e.textContent, style['--p'], set.has('meter')], ['3/7', '43%', true]);
-  meter(e, null, 'Yours'); assert.deepEqual([e.textContent, set.has('meter')], ['Yours', false]);
+  meter(e, { share: 0.426, words: '3/7' }); assert.deepEqual([e.textContent, style['--p'], set.has('progbar')], ['3/7', '43%', true]);
+  meter(e, null, 'Yours'); assert.deepEqual([e.textContent, set.has('progbar')], ['Yours', false]);
 });

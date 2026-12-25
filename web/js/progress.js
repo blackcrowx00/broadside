@@ -28,7 +28,7 @@ export function badgeProgress(data, save, hull) {
 export const buyProgress = (data, save, v, price) => (v.locked || v.why === 'locked' ? toLevel(data, save, v.opens) : toPrice(save.doubloons, price));
 
 export function meter(el, p, words = '') {
-  el.classList.toggle('meter', !!p);
+  el.classList.toggle('progbar', !!p);
   el.textContent = p ? p.words : words;
   if (p) el.style.setProperty('--p', `${Math.round(100 * p.share)}%`);
 }

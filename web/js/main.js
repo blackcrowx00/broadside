@@ -33,7 +33,7 @@ import { pickedStorm, stormOpen } from '../engine/tempest.js';
 import { dayOf } from './cave.js';
 import { createStormUI } from './tempest-ui.js';
 import { createLogUI } from './logbook-ui.js';
-import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt } from './midrun.js';
+import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt, NO_ROOM } from './midrun.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
@@ -400,7 +400,7 @@ let coinLine = () => ''; // the results' doubloons line, with the bank as it is 
 function endOfRun() {
   atSea = false;
   const xpBefore = xpNow();
-  const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts), day: dayOf(new Date()) });
+  const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts), day: dayOf(new Date()), id: runId });
   save = s;
   const t = resultText(DATA, r, s, banked, saved);
   coinLine = () => resultText(DATA, r, save, banked, saved).doubloons;
@@ -488,27 +488,35 @@ function focusFirst(id) {
 
 // The run in progress on the phone (MID rules). A test run keeps nothing and sees nothing.
 function waiting() { return isTestRun(opts) ? null : keptRun(storage, DATA, VERSION); }
+let runId = ''; // MID-4: this run's own id, so that it is paid once
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 let atSea = false; // a run is on: from Set sail to its results
-function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { version: VERSION, day: dayOf(new Date()) }); }
+function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { id: runId, version: VERSION, day: dayOf(new Date()) }); }
 function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } return r; }
 $('keptgo').addEventListener('click', () => {
   if (flow.mode !== 'kept') return;
-  const s = takeUp(storage, DATA, VERSION);
-  begin(s || newRun(opts.leg));
+  const k = waiting(), s = takeUp(storage, DATA, VERSION);
+  begin(s || newRun(opts.leg), s ? k.id : newId());
   if (!s) return;
   for (const ev of opensAt(s)) flowEvent(flow, ev);
 });
-$('keptend').addEventListener('click', () => { if (flow.mode === 'kept') { endWaiting(); begin(newRun(opts.leg)); } });
+$('keptend').addEventListener('click', () => {
+  if (flow.mode !== 'kept') return;
+  const r = keptStuck ? null : endWaiting();
+  if (r && !r.saved) { keptStuck = true; $('keptpays').textContent = `Its ${r.doubloons} doubloons couldn't be banked: ${NO_ROOM} It is still waiting.`; $('keptend').textContent = 'Start anew without them'; return; }
+  begin(newRun(opts.leg));
+});
 $('keptback').addEventListener('click', () => flowEvent(flow, 'keptBack'));
 
+let keptStuck = false; // the pay couldn't be banked, and the player has been told
 function start(leg) {
   const k = waiting();
   if (!k) begin(newRun(leg));
-  else if (flowEvent(flow, 'kept') === 'kept') { $('keptline').textContent = keptWords(DATA, k.end); $('keptpays').textContent = `Ending it banks ${k.end.doubloons} doubloons, as if you had quit.`; }
+  else if (flowEvent(flow, 'kept') === 'kept') { keptStuck = false; $('keptgo').hidden = !k.fits; $('keptend').textContent = 'End it, start anew'; $('keptline').textContent = keptWords(DATA, k.end); $('keptpays').textContent = `Ending it banks ${k.end.doubloons} doubloons, as if you had quit.`; }
 }
-function begin(run) {
+function begin(run, id = newId()) {
   if (flow.mode !== 'play') {
-    sim = run; endedLine = ''; atSea = true;
+    sim = run; runId = id; endedLine = ''; atSea = true;
     noticeFor = ''; whirlSaid = bountySaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
@@ -665,7 +673,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // MID-5: a run kept by another version of the game can't go on: it is ended and banked.
-{ const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons); showBank(); } } }
+{ const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }
 
 // Bots and stress tests start sailing at once.
 if (opts.cave) caveUI.go();

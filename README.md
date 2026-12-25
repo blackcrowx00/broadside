@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.3.2: the Captain's Log (2026-12-25)
+
+- **The Captain's Log:** open it from the Voyage log. It shows every ship, captain, weapon, final form, crew member, cursed item and foe. What you haven't found yet is a dark shape.
+- **Ship mastery:** each ship has five stars to earn. They're for show only.
+- **Best runs:** the ten best runs on this phone.
+
 ### 1.3.1: Storm levels (2026-12-25)
 
 - **Storm levels:** once you've sunk Fort Barnacle, a Storm button on the title lets you make the next runs harder, up to level 10. Each level adds one change and keeps the ones before it.

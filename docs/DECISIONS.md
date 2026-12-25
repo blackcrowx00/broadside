@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the Captain's Log, 1.3.2)
+
+- **The log starts empty with this version.** Reason: the game didn't write down foes or finds before.
+- **Best runs are this phone's only.** Reason: a board shared between phones needs the internet and a server, and the game works without both.
+- **Mastery's stars give nothing but stars.** Reason: the owner wants looks and power kept apart, as with the Sailing badges.
+
 ## 2026-12-25 (Storm levels, 1.3.1)
 
 - **It starts at 0 and nobody has to touch it.** Reason: it is for players who already win; the game itself doesn't get harder.

@@ -94,6 +94,9 @@ export function flowEvent(f, ev) {
     case 'fullBack': if (m === 'full') set(f, 'title'); break;
     case 'move': if (m === 'title' || m === 'full') { f.moveFrom = m; set(f, 'move'); } break; // CODE-1: never during a run
     case 'moveBack': if (m === 'move') set(f, f.moveFrom); break;
+    case 'news': if (m === 'over' || m === 'title') { f.newsFrom = m; set(f, 'news'); } break; // CAVE-20
+    case 'newsBack': if (m === 'news') set(f, f.newsFrom); break;
+    case 'newsGo': if (m === 'news') set(f, 'island'); break;
     case 'title': set(f, 'title'); break;
   }
   return f.mode;

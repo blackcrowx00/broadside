@@ -8,6 +8,7 @@ import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
 import { pirateLook } from './foot-view.js';
+import { createHurt, barWide } from './hurt.js';
 import { MOTION, tumble, wantsCalm } from './motion.js';
 import { middle, WATER } from '../engine/walk.js';
 import { DOOR } from '../engine/cavepuzzle.js';
@@ -22,13 +23,14 @@ const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
 export function createCaveRenderer(view, data) {
   const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b, SIGNS = data.cave.puzzle.signs;
+  const foeBars = createHurt();
   let fx = [], time = 0, shake = 0, calm = false, dustAt = 0;
   const dice = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); }; // looks only
 
   function events(s) {
     for (const e of s.ev) {
       const add = (k, sec, more) => fx.push({ k, x: e.x, y: e.y, at: time, sec, ...more });
-      if (e.k === 'arrive') { fx = []; shake = 0; calm = wantsCalm(); }
+      if (e.k === 'arrive') { fx = []; shake = 0; foeBars.clear(); calm = wantsCalm(); }
       else if (e.k === 'swing') add('slash', 0.15, { face: e.face });
       else if (e.k === 'spark' || e.k === 'chip') add('hit', 0.2);
       else if (e.k === 'blast') add('blast', 0.28);
@@ -175,6 +177,14 @@ export function createCaveRenderer(view, data) {
     if (dark) for (const o of s.traps) { const now = trapNow(s, o), [x, y] = at(o.t); if (now !== 'down' && Math.hypot(x - me.x, y - me.y) < 120) put(FOOT.spikes, now === 'up' ? 2 : 1, x, y); }
     for (const o of s.balls) if (!o.mine) put(FOOT[o.look || 'bone'], Math.floor(time * 10) % 2, o.x, o.y);
     for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - (data.cave.foes[f.kind].boss ? 48 : 28); b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
+    // CAVE-43: a small health bar over a foe that a hit didn't finish. A boss has its own at the top.
+    for (const f of s.foes) {
+      const left = foeBars.share(f.id, f.hp);
+      if (left >= 1 || data.cave.foes[f.kind].boss) continue;
+      const w = barWide(f.r), x = Math.round(f.x - cx - w / 2), y = Math.round(f.y - cy) - FOOT[f.kind].frames[0].length - 2;
+      b.fillStyle = color('O'); b.fillRect(x - 1, y - 1, w + 2, 4); b.fillStyle = color('q'); b.fillRect(x, y, Math.max(1, Math.round(w * left)), 2);
+    }
+    foeBars.done();
     view.show();
   };
 }

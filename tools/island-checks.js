@@ -86,11 +86,11 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
       const s = window.__game.island, a = e.getBoundingClientRect(), n = document.querySelector('[data-sign="cave"]').getBoundingClientRect();
       return `${e.textContent}|${Math.abs((a.left + a.right) / 2 - (n.left + n.right) / 2) < 12 && a.top > n.top}`;
     });
-    ok(board === (shut ? 'Opens at level 5|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
+    ok(board === (shut ? 'Opens at level 3|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}${shut ? '-shut' : ''}.png`) });
     for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
-      await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 5' : window.__game.island.data.island.places[id].button); }, [id, shut]);
+      await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 3' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
         const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), c = document.querySelector('#isle .chip').getBoundingClientRect();
         for (const [n, r] of [['button', a], ['Title', b], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);
@@ -117,14 +117,31 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     }
     await context.close();
   }
-  // CAVE-20 in one visit: shut, the board and the Voyage log; then a run that reaches level 5, and it is open at home.
+  // CAVE-20: who gets the caves with the update has the card on the title, once; others never.
+  for (const [who, save, due] of [['level 3', { captainXp: 340 }, true], ['level 3 and been down', { captainXp: 340, cave: { best: 2 } }, false], ['level 2', { captainXp: 120 }, false], ['level 20', { captainXp: 8830 }, false]]) {
+    const { context, page } = await newPage(browser, 2, { width: 568, height: 320 }); await page.goto(base); await page.waitForFunction(() => window.__game);
+    await page.evaluate(s => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, ...s })), save); await page.reload(); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150);
+    const mode = () => page.evaluate(() => window.__game.flow.mode), first = await mode(); let after = ''; if (first === 'news') { await page.tap('#newslater'); await page.waitForSelector('#title:not([hidden])'); await page.reload(); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150); after = await mode(); }
+    ok(first === (due ? 'news' : 'title') && (!due || after === 'title') && !page.errors.length, `CAVE-20 ${who}: ${due ? 'the card shows on the title, once' : 'no card'} (${first} ${after})`); await context.close();
+  }
+
+  { // CAVE-20: a phone whose storage is full never gets the card on the title, so nobody is stuck on it
+    const { context, page } = await newPage(browser, 2, { width: 568, height: 320 }); await page.goto(base); await page.waitForFunction(() => window.__game);
+    await page.evaluate(() => localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: 340 })));
+    await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await page.reload(); await page.waitForFunction(() => window.__game); await page.waitForTimeout(150);
+    const mode = () => page.evaluate(() => window.__game.flow.mode), first = await mode(); await page.tap('#ashore'); await page.waitForTimeout(100); await page.tap('#isleback'); await page.waitForTimeout(150);
+    ok(first === 'title' && await mode() === 'title' && !page.errors.length, `CAVE-20 full storage: no card on the title, and none after the island (${first} ${await mode()})`); await context.close();
+  }
+
+  // CAVE-20 in one visit: shut, the board and the Voyage log; then a run that reaches level 3, and it is open at home.
   // The results of that run (RUN-9) fit too, with one or two levels gained, a badge, and a full ship's weapons.
   for (const [w, h] of [[568, 320], [667, 300], [734, 316], [667, 375]]) for (const two of [false, true]) {
     const { context, page } = await newPage(browser, 2, { width: w, height: h }), size = `${w} x ${h}, ${two ? 'two levels' : 'one level'}`;
     await page.goto(base); await page.waitForFunction(() => window.__game);
     await page.evaluate(async two => {
       const { costOf } = await import('./engine/captain.js'), { DATA } = await import('./data/index.js');
-      let xp = -1; for (let l = 1; l <= (two ? 4 : 5); l++) xp += costOf(DATA, l);
+      let xp = -1; for (let l = 1; l <= (two ? 2 : 3); l++) xp += costOf(DATA, l);
       localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: xp, hull: 'sloop', sailed: { sloop: 5990 } })); // the first badge is a moment away
     }, two);
     await page.reload(); await page.waitForFunction(() => window.__game);
@@ -132,17 +149,20 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     const stand = id => page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
     const words = t => page.waitForFunction(t => !document.getElementById('isledo').hidden && document.getElementById('isledo').textContent === t, t, { timeout: 5000 }).then(() => true, () => false);
     await stand('cave');
-    const shutNow = await words('Opens at level 5') && await page.isVisible('.islesign.board');
+    const shutNow = await words('Opens at level 3') && await page.isVisible('.islesign.board');
     await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode !== 'island');
     const led = await page.evaluate(() => window.__game.flow.mode);
-    ok(shutNow && led === 'voyage', `${size}: below level 5 the board hangs, and the button leads to the Voyage log (${led})`);
+    ok(shutNow && led === 'voyage', `${size}: below level 3 the board hangs, and the button leads to the Voyage log (${led})`);
     if (led !== 'voyage') { await context.close(); continue; }
     await page.tap('#voyageback'); await stand('sail'); await words('Set sail'); await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.tap('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
-    await page.evaluate(two => { const s = window.__game.sim; s.tick = s.data.sim.tickHz * 60 * (two ? 60 : 3); }, two);
-    await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])');
+    await page.evaluate(two => { const s = window.__game.sim; s.tick = s.data.sim.tickHz * 60 * (two ? 30 : 3); }, two);
+    await page.tap('#quit'); await page.waitForSelector('#news:not([hidden])');
+    ok(await page.evaluate(() => document.getElementById('over').hidden && [...document.querySelectorAll('#news button, #news .newscard')].every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })), `${size}: the card says that the caves are open, and fits`);
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/news-${w}.png` });
+    await page.tap('#newslater'); await page.waitForSelector('#over:not([hidden])');
     const up = await page.textContent('#overup'), badge = await page.isVisible('#overbadge');
-    ok(/^Level 5: .*the caves/.test(up) && /A flag/.test(up) === two && badge, `${size}: the results say so (${up})`);
+    ok(/^Level 3: .*the caves/.test(up) && /Sloop/.test(up) === two && badge, `${size}: the results say so (${up})`);
     for (const rows of [1, 9, 12]) {
       const out = await page.evaluate(rows => {
         const table = document.getElementById('overdmg'), body = table.querySelector('tbody'); while (body.children.length < rows) body.append(body.children[0].cloneNode(true));

@@ -5,6 +5,7 @@ export const captain = {
   xpPerLeg: 50,    // each leg finished
   xpPerWhirl: 50,  // each whirlpool boss sunk
   xpForWin: 200,   // Fort Barnacle sunk
+  cavesCardBelow: 5, // CAVE-20: who gets the caves' card on the title
   firstCost: 100,  // CPT-2: what level 2 costs
   costBase: 230,   // level 3
   costStep: 30,    // each level after that costs this much more
@@ -13,16 +14,16 @@ export const captain = {
   levels: [
     { rank: 'Castaway', opens: 'Junkyard Raft', hull: 'junkyardRaft' },
     { rank: 'Deckhand', opens: 'Sloop', hull: 'sloop' },
-    { rank: 'Powder Monkey', opens: 'Brigantine', hull: 'brigantine' },
+    { rank: 'Powder Monkey', opens: 'Brigantine and the caves', hull: 'brigantine', feature: 'caves' },
     { rank: 'Ordinary Seaman', opens: 'A flag and 2 Shipyard ranks', yard: ['ironPlating', 'caulking'], looks: ['flag:anchor'] },
-    { rank: 'Able Seaman', opens: 'Schooner and the caves', hull: 'schooner', feature: 'caves' },
+    { rank: 'Able Seaman', opens: 'Schooner', hull: 'schooner' },
     { rank: 'Gunner', opens: 'More Shipyard ranks', yard: ['blackSpots', 'seaBiscuits', 'seaChest'] },
     { rank: 'Boatswain', opens: 'Frigate', hull: 'frigate' },
     { rank: 'Quartermaster', opens: 'Bounty Captain, 3 Shipyard ranks', yard: ['dryPowder', 'seaStories', 'deepPockets'], feature: 'bounty' },
     { rank: 'Sailing Master', opens: 'Bomb Ketch', hull: 'bombKetch' },
-    { rank: 'Midshipman', opens: 'Fittings and 2 Shipyard ranks', yard: ['keenEye', 'heavyShot'], feature: 'fittings' },
+    { rank: 'Midshipman', opens: 'Wild seas, Fittings, 2 Shipyard ranks', yard: ['keenEye', 'heavyShot'], feature: ['fittings', 'wild'] },
     { rank: 'Lieutenant', opens: 'Turtle Ship', hull: 'turtleShip' },
-    { rank: 'Commander', opens: 'Wild seas and the Armoury', yard: ['armoury'], feature: 'wild' },
+    { rank: 'Commander', opens: 'The Armoury', yard: ['armoury'] },
     { rank: 'Captain', opens: 'A figurehead', looks: ['bow:mermaid', 'bow:serpent', 'bow:swan'] },
     { rank: 'Commodore', opens: 'Galleon', hull: 'galleon' },
     { rank: 'Rear Admiral', opens: 'Patterned sails', looks: ['pattern:stars', 'pattern:chevrons', 'pattern:lines'] },

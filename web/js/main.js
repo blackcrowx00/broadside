@@ -23,6 +23,9 @@
 //   ?cave=3       go straight into the cave, as a test trip, at this level (with ?gun=grape, ?seed, ?god and ?auto)
 //   ?debug=1      show frames per second and counts
 // A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild, ?fit, ?captain or ?keep is a test run: its doubloons are not banked.
+import { createSpriteBank } from './sprites.js';
+import { hpWords } from './hurt.js';
+import { caveMouth } from '../art/sprites/foot.js';
 import { DATA } from '../data/index.js';
 import { createRun, command, offerInfo, shopRerollsLeft, shopBuysLeft, shopAllLocked, bossIndex, bossAge } from '../engine/sim.js';
 import { bountyIndex, bountyLeft } from '../engine/bounty.js';
@@ -37,8 +40,8 @@ import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt, NO_R
 import { botInput, botPick, botPort } from '../engine/bot.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
-import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs } from './save.js';
-import { cleanXp, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs, cavesCard } from './save.js';
+import { cleanXp, levelAt, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
 import { finishRun, resultText, isTestRun, startWeapons } from './results.js';
@@ -411,6 +414,7 @@ function endOfRun() {
   $('overbadge').textContent = badge; $('overbadge').hidden = !badge; // BDG-6
   $('overcoins').textContent = t.doubloons;
   const x = xpText(DATA, r, xpBefore, banked, saved);
+  caveNews = x.up !== '' && !featureOpen(DATA, xpBefore, 'caves') && cavesOpen(); // CAVE-20
   $('overxp').textContent = x.line; $('overup').textContent = x.up; $('overup').hidden = !x.up;
   $('overseed').textContent = t.seed;
   const body = $('overdmg').querySelector('tbody');
@@ -473,6 +477,12 @@ createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, g
 
 // The cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, hear: sound.cave, getSave: () => save, setSave: s => { save = s; showBank(); } });
+let caveNews = false; // CAVE-20: this run opened the caves, and the card hasn't shown yet
+let cardTried = false; // once a visit at most
+const cardShown = mark => cavesCard(storage, mark);
+const cardDue = () => cavesOpen() && !save.cave && levelAt(DATA, xpNow()) < DATA.captain.cavesCardBelow && !cardShown();
+function paintNews() { const c = $('newspic'), f = caveMouth.frames[0]; if (c.width === f[0].length) return; c.width = f[0].length; c.height = f.length; c.getContext('2d').drawImage(createSpriteBank().get(f), 0, 0); }
+$('newsgo').addEventListener('click', () => flowEvent(flow, 'newsGo')); $('newslater').addEventListener('click', () => flowEvent(flow, 'newsBack'));
 const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
 // The start island (ISLE rules): each place opens the screen the title's buttons do.
 const museumUI = createMuseumUI({ data: DATA, flow, getSave: () => save }); // CAVE-36
@@ -540,7 +550,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { news: 'news', title: 'title', full: 'full', move: 'move', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
 function showScreen() {
@@ -548,11 +558,12 @@ function showScreen() {
   if (shownMode === now) return;
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
   if (flow.mode === 'paused') $('curselist').replaceChildren(...curseList(DATA, sim.curses).map(t => { const el = document.createElement('span'); el.textContent = t; return el; })); // CURSE-9
+  if (flow.mode === 'title' && !cardTried && cardDue()) { cardTried = true; if (cardShown(true)) { flowEvent(flow, 'news'); showScreen(); return; } } // CAVE-20: only if the phone will remember it
   if (flow.mode === 'port') { renderPort(); focusFirst('port'); }
   else if (flow.mode === 'shop') renderShop();
   else if (TAVERN_MODES.includes(flow.mode)) { tavernUI.render(flow.mode); focusFirst(screens[flow.mode]); }
@@ -569,13 +580,15 @@ function showScreen() {
   else if (flow.mode === 'fittings') { fittingsUI.render(); focusFirst('fittings'); }
   else if (flow.mode === 'playtest') focusFirst('playtest');
   else if (flow.mode === 'full' || flow.mode === 'move') focusFirst(flow.mode);
-  else if (now === 'over') { $('overcoins').textContent = coinLine(); focusFirst('over'); }
+  else if (now === 'news') { paintNews(); focusFirst('news'); }
+  else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
 }
 
 const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 function hud() {
   const p = sim.ship;
   $('hull').style.width = `${Math.max(0, 100 * p.hull / p.maxHull)}%`;
+  const hpNow = hpWords(p.hull, p.maxHull); if ($('hullno').textContent !== hpNow) $('hullno').textContent = hpNow; // HP-1
   $('xpbar').style.width = `${Math.min(100, 100 * p.xp / p.xpNext)}%`;
   $('level').textContent = `Lv ${p.level}`;
   $('clock').textContent = fmtTime(Math.floor(sim.legTick / HZ));

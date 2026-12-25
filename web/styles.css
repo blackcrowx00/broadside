@@ -730,3 +730,9 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 body.padon .screen :focus { outline: 3px solid #7ee8ff; outline-offset: 1px; box-shadow: 0 0 0 6px var(--ink); }
 .padhint { display: none; } body.padon .padhint { display: block; }
 @media (max-width: 620px) { #flagpaint .swatch { font-size: 10px; } }
+
+/* The caves are open (CAVE-20) */
+#news .newscard { display: flex; align-items: center; gap: 18px; max-width: 520px; padding: 14px 18px; background: var(--sail); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(31, 18, 32, .55); text-align: left; }
+#news canvas { flex: none; width: 108px; height: 96px; image-rendering: pixelated; }
+#news h2, #news p { margin: 0; color: var(--ink); text-shadow: none; }
+#hullno, #cavehpno { white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--sail); box-shadow: 0 2px 0 rgba(31, 18, 32, .55); }

@@ -185,6 +185,12 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.3.3 | done: a run stopped in the middle waits on the phone (MID rules) | |
 | 1.3.4 | done: bigger sails at Sailmaker level 4 and a flag colour of its own (LOOK-4, LOOK-5) | |
 | 1.4.0 | the gamepad is done (GPAD rules); the owner's iPhone checks are in `docs/IPHONE-CHECK.md` (was 0.9.6; the owner put it behind 1.1 to 1.3) | |
+| 1.4.1 | done: health in numbers, small health bars over hurt foes, the caves from level 3 with a card that says so, wild seas from level 10, and a faster Leviathan dive (FOE-26, HP-1, CAVE-43, CAVE-20, WILD-1, LEV-5) | the owner's list of 2026-12-25, 1.4.1 to 1.4.6 |
+| 1.4.2 | The island: nobody walks into a building, doors open when you come near, and the button says "Go inside" | |
+| 1.4.3 | Fort Barnacle's entrance: a real event instead of a sudden cut, you can sail from the first moment, and no free hits | |
+| 1.4.4 | Progress bars on every flag, sail pattern and upgrade still to earn; flags take from 10 up to 100 minutes, ship by ship, instead of 100 each | |
+| 1.4.5 | A living sea: rolling waves and moving water, and a few different seas | the owner picks from samples |
+| 1.4.6 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

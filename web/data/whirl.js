@@ -108,7 +108,7 @@ export const whirlBosses = {
     coils: 7, coilEveryPx: 20, cruisePx: 80, cruisePxPerSec: 44, // LEV-2
     lungeWarnSec: 1.2, lungePxPerSec: 200, // LEV-3
     thrashWarnSec: 1.3, thrashPx: 27, thrashDamage: 14, // LEV-4
-    coilSec: 2.4, coilPx: 58, coilInPx: 30, coilPxPerSec: 170, coilDamage: 18, // LEV-5
+    coilSec: 1.5, coilPx: 58, coilInPx: 30, coilPxPerSec: 240, coilDamage: 18, // LEV-5
   },
   skeletonShip: { // BONE rules
     name: 'The Skeleton Ship', firstLeg: 2, hpMult: 1.2,

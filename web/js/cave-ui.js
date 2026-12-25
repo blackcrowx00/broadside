@@ -1,5 +1,6 @@
 // The cave's screens and buttons (CAVE rules): choose a gun, walk, climb out, how it went.
 // The rules are in web/engine/cave.js and the words in cave.js.
+import { hpWords } from './hurt.js';
 import { leverNear, createCave, caveStep, caveNear, caveCommand, caveResults, bossOf, canEat } from '../engine/cave.js';
 import { caveBot } from '../engine/cavebot.js';
 import { flowEvent } from './flow.js';
@@ -127,7 +128,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
   function hud() {
     const m = s.me, near = flow.mode === 'cave' ? caveNear(s) : null, text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
     $('cavehp').style.width = `${Math.max(0, 100 * m.hp / m.maxHp)}%`;
-    text('cavehpno', `${Math.ceil(m.hp)}/${m.maxHp}`);
+    text('cavehpno', hpWords(m.hp, m.maxHp));
     text('cavelevel', levelWords(data, s));
     text('cavegold', `${s.gold}`);
     text('cavesword', armWords(s));

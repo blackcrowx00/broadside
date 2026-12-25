@@ -19,7 +19,7 @@
 
 <div id="hud" hidden>
   <div class="bars">
-    <div class="meter"><canvas data-icon="hudHull" data-scale="2" aria-hidden="true"></canvas><div class="bar hullbar"><div id="hull"></div></div></div>
+    <div class="meter"><canvas data-icon="hudHull" data-scale="2" aria-hidden="true"></canvas><div class="bar hullbar"><div id="hull"></div></div><span id="hullno" class="badge"></span></div>
     <div class="meter"><canvas data-icon="hudXp" data-scale="2" aria-hidden="true"></canvas><div class="bar xp"><div id="xpbar"></div></div><span id="level" class="badge"></span></div>
   </div>
   <div class="readout"><span class="chip leg"><span id="legno"></span></span><span class="chip"><canvas data-icon="hudClock" data-scale="2" aria-hidden="true"></canvas><span id="clock"></span></span><span class="chip"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="gold"></span></span><span class="chip"><canvas data-icon="hudSunk" data-scale="2" aria-hidden="true"></canvas><span id="sunk"></span></span></div>
@@ -144,6 +144,11 @@
   </div>
   <p class="small" id="overseed"></p>
   <div class="row"><button data-again class="big">Sail again</button><button data-yard>Shipyard</button></div>
+</section>
+
+<section id="news" class="screen" hidden>
+  <div class="newscard"><canvas id="newspic" aria-hidden="true"></canvas><div><h2>The caves are open!</h2><p>There are 25 levels under the island, with foes, traps and treasure. Go ashore and walk to the cave.</p></div></div>
+  <div class="row"><button id="newsgo" class="big">Go ashore</button><button id="newslater">Later</button></div>
 </section>
 
 <section id="shipyard" class="screen" hidden>

@@ -10,6 +10,19 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.1: health bars, and the caves from level 3 (2026-12-25)
+
+- **Your health in numbers**, like 180/200 HP, at sea and in the caves.
+- **A small health bar** over every foe that takes a hit and lives.
+- **The caves open at captain level 3.** A card tells you when.
+- **Rogue waves, tornadoes and spiky rocks come from captain level 10**, not 12.
+- **The Leviathan dives for a shorter time** and circles you faster.
+
+### 1.4.0: play with a gamepad (2026-12-25)
+
+- **Pair a gamepad and play without touching the screen.** The stick steers and moves between buttons, A or ✕ chooses, B or ○ goes back, and Start pauses. The pause menu lists the rest.
+- **The game notices by itself when you turn your phone.**
+
 ### 1.3.4: bigger sails, and a color for the flag (2026-12-25)
 
 - **Bigger sails:** at Sailmaker level 4 your ship carries bigger sails for the rest of the run.
@@ -82,7 +95,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.9.4: the caves from level 5 (2026-12-25)
 
-- **The caves open at captain level 5** instead of 10. The sign on the island says so.
+- **The caves opened at captain level 5** instead of 10 (level 3 since 1.4.1). The sign on the island says so.
 
 ### 0.9.3: the whole sea from the Home Screen (2026-12-24)
 
@@ -92,7 +105,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - **Sound and music,** with a switch each on the title and the pause screens.
 - **More movement:** ships leave a wake, bosses break up and sink, and you see your ship go down before the results. With "Reduce Motion" on in your phone's settings, nothing shakes.
-- **The caves opened at captain level 10** (level 5 since 0.9.4). Level 20 opens the Legend's flag, a gold skull and crown on black.
+- **The caves opened at captain level 10** (level 3 since 1.4.1). Level 20 opens the Legend's flag, a gold skull and crown on black.
 
 ### 0.8.1: full screen (2026-12-24)
 
@@ -102,7 +115,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.8.0: the caves in full (2026-12-23)
 
-- **The cave opens at captain level 5** (since 0.9.4). To try it sooner, tap the version number on the title and switch on "Everything open".
+- **The cave opens at captain level 3** (since 1.4.1). To try it sooner, tap the version number on the title and switch on "Everything open".
 - **What you bring up is saved:** 10 gold is a doubloon. If you are beaten or give up, you keep half.
 - **Start lower down.** Once you have reached level 6, 11, 16 or 21, a new trip can start there. You still begin with the Rusty Cutlass, with a few prizes in your bag, and a better sword waits near the ladder if one is due. The treasure pays less if you skip levels.
 - **Stop for now** on the pause screen keeps your trip. So does closing the game. You go on from the start of that level.
@@ -181,11 +194,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 0.5.3: tornadoes (2026-12-23)
 
-- **A tornado wanders over the water** once or twice a leg, from captain level 12. It spins your enemies round and hurts whatever touches its middle, you too. You can always sail out of it.
+- **A tornado wanders over the water** once or twice a leg, from captain level 10. It spins your enemies round and hurts whatever touches its middle, you too. You can always sail out of it.
 
 ### 0.5.2: wild seas (2026-12-23)
 
-- **Rogue waves.** From captain level 12 a great wave rolls across the sea a few times a leg. Its path shows red for three seconds. It takes almost half your hull, but it never sinks you, and it hits your enemies just as hard.
+- **Rogue waves.** From captain level 10 a great wave rolls across the sea a few times a leg. Its path shows red for three seconds. It takes almost half your hull, but it never sinks you, and it hits your enemies just as hard.
 - **Spiky rocks.** Violet spears that come up out of boiling water. They hurt you and your enemies alike, have a health bar, last 25 seconds and can be shot apart. The round grey rocks are as harmless as ever.
 - Want to see them sooner? Tap the version number on the title and switch on "Everything open".
 

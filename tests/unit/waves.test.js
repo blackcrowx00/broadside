@@ -394,5 +394,11 @@ test('WAVE-14 each elite of a leg comes before one comes again, over the whole r
     assert.equal(JSON.stringify([s.rng.loot, s.rng.start]), before);
   }
   assert.equal(firsts.size, 4, 'any of them can be first');
+  // Its own stream: one draw for each elite, and with them or without the rest of the sea's draws are the same.
+  const at = times => { const s = waveRun(d => { d.waves.leg2.elitesAtSec = times; d.caps.maxAlive = [0, 0, 0]; }, { leg: 2, seed: 3 }), start = s.rng.elite.s; toSec(s, 6); return { s, start }; };
+  const one = at([1]), two = at([1, 2]), r = { s: one.start }; rand(r); assert.equal(one.s.rng.elite.s, r.s); rand(r); assert.equal(two.s.rng.elite.s, r.s);
+  // And over the whole run: what leg 2 brought doesn't come again on leg 3 until all four have.
+  const s = waveRun(d => { d.waves.leg2.elitesAtSec = [1, 2]; d.waves.leg3.elitesAtSec = [1, 2]; d.caps.maxAlive = [0, 0, 0]; }, { leg: 2, seed: 5 }); toSec(s, 3); assert.equal(s.elitesMet.length, 2);
+  s.leg = 3; s.legTick = 0; s.nextElite = 0; toSec(s, 3); assert.equal(new Set(s.elitesMet).size, 4); for (const id of tableOf(3).elites) assert.equal(s.count.byType[id], 1, id);
   assert.deepEqual(tableOf(1).elites, ['seaSerpent', 'greatWhite']);
 });

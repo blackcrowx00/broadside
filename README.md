@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.1.3: more elite foes (2026-12-25)
+
+- **Three new elites:** the Great White, Old Snapper and the Queen Jelly join the Sea Serpent. They are tougher than the Serpent, and each is a giant of a foe you know, with its trick: the shark charges, the turtle shuts its shell, and the jelly bursts into eight little ones.
+- **You meet them all:** an elite you haven't seen in this run comes before one comes back. Each still drops a chest.
+
 ### 1.1.2: a final form for the Mortar, and two unions (2026-12-25)
 
 - **Earthshaker:** the Mortar has a final form at last. Bring the Mortar to its top level with a Carpenter aboard, then open a chest. Its shells hop on after they land.

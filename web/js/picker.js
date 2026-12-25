@@ -63,7 +63,7 @@ function curseWords(c) {
   put('damagePct', '% damage'); put('speedPct', '% speed'); put('goldPct', '% gold'); put('maxHull', ' max hull'); put('xpPct', '% XP');
   if (c.cooldownCutPct) good.push(`−${c.cooldownCutPct}% cooldowns`);
   if (c.hitCutPct) bad.push(`hits hurt ${-c.hitCutPct}% more`);
-  if (c.lastPlank) good.push(`once, you come back with ${c.lastPlank === 0.5 ? 'half' : `${Math.round(c.lastPlank * 100)}% of`} your hull`);
+  if (c.lastPlank) good.push(`once, you come back with ${Math.round(c.lastPlank * 100)}% of your hull`);
   if (c.lure) { good.push('gems and coins fly in from anywhere'); bad.push('health packs do nothing'); }
   if (c.noMend) bad.push('your hull stops mending by itself');
   return `${good.join(', ').replace(/^./, x => x.toUpperCase())}. But ${bad.join(', ')}.`;

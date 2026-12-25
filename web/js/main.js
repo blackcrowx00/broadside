@@ -276,7 +276,7 @@ let plankSaid = null;
 function plankBanner() {
   if (!sim.plankUsed || plankSaid === sim) return;
   plankSaid = sim; noticeLeft = DATA.hud.noticeSec;
-  $('legendtitle').textContent = 'The Last Plank holds!'; $('legendtext').textContent = 'You are back with half your hull. It works only once.';
+  $('legendtitle').textContent = 'The Last Plank holds!'; $('legendtext').textContent = `You are back with ${Math.round(sim.stats.lastPlank * 100)}% of your hull. It works only once.`;
   $('legend').classList.remove('boss');
   setIcon($('legendicon'), 'carpenter');
 }

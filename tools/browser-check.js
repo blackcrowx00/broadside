@@ -756,6 +756,16 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
     await clearPicker(page);
   }
   ok(good.cursed === 6, `CURSE-2 the six cursed cards show both sides and fit at ${size.width} × ${size.height}`); delete good.cursed;
+  // CURSE-9: the pause screen lists the cursed items aboard, with both sides; with none, nothing.
+  for (const ids of [[], ['sirensLantern', 'widowsPowder']]) {
+    await page.evaluate(x => { window.__game.sim.curses = x; }, ids);
+    await page.tap('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
+    const text = await page.textContent('#curselist'), names = await sim(page, () => window.__game.sim.curses.map(id => window.__game.sim.data.curses.items[id].name));
+    ok(names.length === ids.length && names.every(n => text.includes(n)) && (ids.length > 0 || text === '') && await inside(page, 'pause'), `CURSE-9 pause with ${ids.length} cursed items aboard lists them and fits at ${size.width} × ${size.height}`);
+    if (ids.length) await pic('pause-cursed');
+    await page.tap('#continue'); await page.waitForSelector('#pause', { state: 'hidden' });
+  }
+  await page.evaluate(() => { window.__game.sim.curses = []; });
   for (const item of items) {
     await page.evaluate(x => { const s = window.__game.sim; s.reveals.push({ id: ++s.chestsOpened, kind: 'upgrade', item: x }); s.mode = 'chest'; }, item);
     await page.waitForSelector('#chest:not([hidden])');

@@ -1663,7 +1663,7 @@ export function collectSea(s) {
 // shake the screen and blank the ship white on every tick to the end.
 function updateSquall(s) {
   const rate = squallRate(s.data, bossAge(s));
-  if (rate > 0 && !s.god) s.ship.hull -= rate / tickHz(s);
+  if (rate > 0 && !s.god && s.tick >= s.safeUntil) s.ship.hull -= rate / tickHz(s); // CURSE-8
 }
 
 // The boss's index in the foe pool, or -1.

@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, upgradePool } from '../../web/engine/sim.js';
-import { chestHead } from '../../web/js/chest.js';
+import { createRun, step, upgradePool, drawItems } from '../../web/engine/sim.js';
+import { chestHead, revealFor } from '../../web/js/chest.js';
 import { salvageAll, salvaged, buySalvage, looksOf, isBadgeLook } from '../../web/js/badges.js';
 import { haul, changeShips, emptySave, loadSave, bankDoubloons, migrateSave } from '../../web/js/save.js';
 import { setBadgeLook } from '../../web/js/looks.js';
@@ -35,12 +35,13 @@ test('CHEST-6 LVL-10 each prize keeps the slot and level rules, and a dry pool e
 test('CHEST-6 DET-4 what else a seed gives does not depend on how many prizes there are', () => {
   const a = run(only(1)), b = run(only(5)); open(a); open(b);
   for (const k of Object.keys(a.rng)) assert.equal(a.rng[k].s === b.rng[k].s, k !== 'rarity', k);
+  const c = run(); drawItems(c, 1, [], c.rng.loot, true); assert.equal(a.rng.loot.s, c.rng.loot.s, 'the loot stream gives the first prize, nothing else');
 });
 
 test('CHEST-7 the screen names a big haul, and gives more time to read it', () => {
   const r = n => ({ kind: 'upgrade', items: Array(n).fill({}) });
-  assert.deepEqual([chestHead({ kind: 'upgrade' }), chestHead(r(3)), chestHead(r(5)), chestHead({ kind: 'evolution' })], ['Treasure chest!', 'Big haul! 3 upgrades', 'Salvage Haul! 5 upgrades', 'Evolution!']);
-  assert.ok(DATA.chest.manyRevealSec > DATA.chest.revealSec);
+  assert.deepEqual([chestHead({ kind: 'upgrade' }), chestHead(r(3)), chestHead(r(5)), chestHead({ kind: 'evolution' })], ['Treasure chest!', 'Big haul! 3 upgrades', 'Huge haul! 5 upgrades', 'Evolution!']);
+  assert.ok(DATA.chest.manyRevealSec > DATA.chest.revealSec); assert.deepEqual([open(run(only(5))), open(run(only(3))), open(run(only(1)))].map(x => revealFor(DATA, x)), [DATA.chest.manyRevealSec, DATA.chest.manyRevealSec, DATA.chest.revealSec]);
 });
 
 test('HAUL-1 HAUL-4 a haul costs its doubloons and gives a new look each time, evenly, until all are found', () => {
@@ -66,4 +67,8 @@ test('HAUL-3 a chosen look costs more, and one you have is never sold again', ()
   assert.deepEqual([haul(st, DATA, 0, 'pattern:rain').error, haul(st, DATA, 0, 'pattern:gold').error], ['same', 'unknown']); assert.equal(loadSave(st, DATA).doubloons, 180);
   assert.match(askWords(DATA, 'haul'), /60 doubloons/); assert.match(askWords(DATA, 'flag:cat'), /the Cat flag for 120/); assert.match(askWords(DATA, 'sloop'), /can't be sold back/);
   assert.match(haulMessage(DATA, { error: 'poor' }), /Not enough/); const bad = phone(300), set = bad.setItem; bad.setItem = () => { throw new Error('full'); }; assert.equal(haul(bad, DATA, 0).error, 'notSaved'); bad.setItem = set; assert.equal(loadSave(bad, DATA).doubloons, 300);
+});
+
+test('HAUL-2 looks a newer game added stay in the save when an older one buys a haul', () => {
+  const r = buySalvage(DATA, { doubloons: 500, salvage: ['flag:fromTheFuture', 7] }, 0); assert.equal(r.bank.salvage.length, 2); assert.ok(r.bank.salvage.includes('flag:fromTheFuture') && r.bank.salvage.includes(r.look));
 });

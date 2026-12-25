@@ -1674,7 +1674,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `boss.shotRangePx` | 300 (farther than across the arena, BOSS-9) | `web/data/enemies.js` |
 | `boss.shotRadiusPx` | 3 | `web/data/enemies.js` |
 | `boss.shotDamage` | 12 (balance pass 1; was 8) | `web/data/enemies.js` |
-| `boss.omenSec` | 12 (the owner, 2026-12-25) | `web/data/enemies.js` |
+| `boss.omenSec` | 12 (Corvin's pick, 2026-12-25) | `web/data/enemies.js` |
 | `boss.riseRadiusPx` | 48 | `web/data/enemies.js` |
 | `boss.introSec` | 3 (0.4.3, like every row down to `spiralDamage`; the draft said 2) | `web/data/enemies.js` |
 | `boss.attackMaxDamage` | 30 | `web/data/enemies.js` |

@@ -45,7 +45,7 @@ export function holdOff(s) {
 // BOSS-26: the seconds until it comes, once the sea stirs; else -1.
 export function omenLeft(s) {
   const d = s.data, left = legSec(d, s.leg) - s.legTick / tickHz(s);
-  return s.leg === d.run.legs && s.phase === 'waves' && s.mode === 'sea' && !s.arena && left <= d.boss.omenSec ? Math.max(0, left) : -1;
+  return s.leg === d.run.legs && s.phase === 'waves' && s.mode !== 'over' && !s.arena && left <= d.boss.omenSec ? Math.max(0, left) : -1;
 }
 
 // BOSS-13: the most one attack and the fort's touch can take from this ship.

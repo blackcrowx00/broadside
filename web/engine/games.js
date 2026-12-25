@@ -98,8 +98,12 @@ function bonesNext(s) { // DICE-3: the loser gives up a die and opens the next r
   roll(s, b, b.dice[i].length ? i : nextSeat(b, i)); regulars(s, b);
   return { ok: true };
 }
-// DICE-5: walking away takes the player's share of the pot: its dice out of all the dice left, in whole gold.
-export function bonesShare(s) { const b = s.tavern.bones, lost = b.show ? b.show.loser : -1, mine = b.dice[0].length - (lost === 0 ? 1 : 0), all = diceLeft(b) - (b.show ? 1 : 0); return Math.floor(b.stake * b.dice.length * mine / all); }
+// DICE-5: walking away costs a die, then pays the player's share of the pot: its dice out of all the dice left, in
+// whole gold. For free it would pay to leave every bad round, and every game one is behind in.
+export function bonesShare(s) {
+  const b = s.tavern.bones, called = b.show ? 1 : 0, mine = b.dice[0].length - (called && b.show.loser === 0 ? 1 : 0) - 1;
+  return mine > 0 ? Math.floor(b.stake * b.dice.length * mine / (diceLeft(b) - called - 1)) : 0;
+}
 function bonesOver(s, paid, how) {
   const t = s.tavern; pay(s, paid);
   t.last = { game: 'bones', stake: t.bones.stake, paid, how }; t.bones = null;
@@ -136,12 +140,14 @@ function wagerStake(s, stake) {
   return { ok: true };
 }
 export function wagerElite(s, uid) { const w = s.wager; if (w && w.state === 'set' && uid >= 0) { w.state = 'on'; w.uid = uid; } } // WAGE-2: the leg's first elite
-export function wagerHull(s) { const w = s.wager; if (w && w.state === 'on' && s.ship.hull < s.ship.maxHull * s.data.wager.hullShare) w.state = 'lost'; }
+export function wagerHull(s) { const w = s.wager; if (w && w.state === 'on' && !s.arena && s.ship.hull < s.ship.maxHull * s.data.wager.hullShare) w.state = 'lost'; }
 export function wagerSunk(s, uid, byShip) { // WAGE-3: tavern gold, never sea gold (TAV-9)
   const w = s.wager; if (!w || w.state !== 'on' || w.uid !== uid) return;
   w.state = byShip ? 'won' : 'lost'; if (byShip) pay(s, w.stake * s.data.wager.pays);
 }
 export function wagerEnd(s) { const w = s.wager; if (w && (w.state === 'set' || w.state === 'on') && w.leg <= s.leg) w.state = 'lost'; }
+
+export const mixWager = (s, mix) => { const w = s.wager; mix(w ? w.stake : -1); if (w) { mix(w.leg); mix(['set', 'on', 'won', 'lost'].indexOf(w.state)); mix(w.uid); } };
 
 export const GAME_COMMANDS = { bonesStake, bonesBid, bonesCall, bonesNext, bonesWalk, kegsStake, kegsPick, wagerStake };
 // Leaving, casting off or the run's end: Bones pays the share, kegs not picked are lost (KEG-3).

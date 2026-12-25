@@ -45,16 +45,35 @@ test('ISLE-2 the pirate walks on the beach and the pier, and never into the sea 
   assert.ok(Math.abs(w.me.x - I.start[0] * px - DATA.foot.speedPxPerSec / 2) < 1e-6);
 });
 
-test('ISLE-2 nobody stands on a building: walls, sides and roof all stop the pirate, from every side', () => {
-  for (const [id, p] of Object.entries(I.places)) if (p.sprite) {
-    const spr = FOOT[p.sprite], mid = (p.solid[0] + p.solid[2] / 2) * px, base = p.base * px, half = spr.w / 2 - 6;
-    for (const [mx, my, x, y] of [[0, -1, mid, base + 30], [1, 0, mid - half - 22, base - 8], [-1, 0, mid + half + 22, base - 8]]) {
-      const s = createIsland(DATA); s.me.x = x; s.me.y = y; if (blocked(s.map, x, y)) continue; // another building stands there
-      for (let n = 0; n < 3 * HZ; n++) islandStep(s, { mx, my });
-      const on = Math.abs(s.me.x - mid) < half && s.me.y < base + 2 && s.me.y > base - spr.anchor[1] + 12;
-      assert.ok(!on, `${id} from ${[mx, my]}: stands at ${s.me.x.toFixed(0)}, ${s.me.y.toFixed(0)}`);
-    }
+// Every spot the pirate's middle can reach from the start, a pixel at a time.
+function reach(data) {
+  const s = createIsland(data), r = s.me.r, W = s.map.w * px, H = s.map.h * px, seen = new Uint8Array(W * H), free = (x, y) => ![[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => blocked(s.map, x + a, y + b));
+  const todo = [Math.round(s.me.y) * W + Math.round(s.me.x)]; seen[todo[0]] = 1;
+  while (todo.length) { const at = todo.pop(), x = at % W, y = (at - x) / W; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const k = b * W + a; if (!seen[k] && free(a, b)) { seen[k] = 1; todo.push(k); } } }
+  return { seen, W, map: s.map };
+}
+// The spots reached that lie on a filled pixel of a building's picture, drawn as island-ui.js draws it.
+function standsOn(data, { seen, W }) {
+  const on = [];
+  for (const [id, p] of Object.entries(data.island.places)) if (p.sprite) {
+    const spr = FOOT[p.sprite], left = Math.round((p.solid[0] + p.solid[2] / 2) * px) - spr.anchor[0], top = Math.round(p.base * px) - 4 - spr.anchor[1];
+    spr.frames[0].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.' && seen[(top + y) * W + left + x]) on.push(id); }));
   }
+  return on;
+}
+test('ISLE-2 nobody can stand on a building: walls, sides and roof, from anywhere the pirate can get to', () => {
+  assert.deepEqual([...new Set(standsOn(DATA, reach(DATA)))], []);
+  // The check itself: a building cut back to a strip along its front, or thinner than its picture, is caught.
+  for (const [id, p] of Object.entries(I.places)) if (p.sprite) for (const solid of [[p.solid[0], p.base - 1, p.solid[2], 1], [p.solid[0] + p.solid[2] / 3, p.solid[1], p.solid[2] / 3, p.solid[3]]]) {
+    const cut = structuredClone(DATA); cut.island.places[id].solid = solid;
+    assert.ok(standsOn(cut, reach(cut)).includes(id), `${id} with ${solid} is caught`);
+  }
+});
+
+test('ISLE-2 the pirate can get to all the open sand and the pier: no part of the island is closed off', () => {
+  const { seen, W, map } = reach(DATA), shut = [];
+  for (let t = 0; t < map.block.length; t++) if (!map.block[t] && !seen[(Math.floor(t / map.w) * px + px / 2) * W + (t % map.w) * px + px / 2]) shut.push([t % map.w, Math.floor(t / map.w)]);
+  assert.deepEqual(shut, []);
 });
 
 test('ISLE-6 a door opens as the pirate comes near and shuts behind them, and every way in says "Go inside"', () => {

@@ -10,7 +10,7 @@ const stakeOk = (s, id, stake) => {
   return Number.isInteger(stake) && stake >= g.min && stake <= g.max ? null : `the stake must be ${g.min} to ${g.max} gold`;
 };
 
-// --- Bones (BONE rules) ---------------------------------------------------------
+// --- Bones (DICE rules) ---------------------------------------------------------
 // t.bones: { stake, dice (seat 0 is the player), bid { count, face, by } or null, turn,
 // said (what happened since the player's last move), show (a call's result, until "next") }.
 

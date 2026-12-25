@@ -1,10 +1,10 @@
-// The tavern's newer games: Bones (BONE rules), Three Kegs (KEG) and the Bounty Wager (WAGE).
+// The tavern's newer games: Bones (DICE rules), Three Kegs (KEG) and the Bounty Wager (WAGE).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { step, command, spawnFoe } from '../../web/engine/sim.js';
 import { gameInfo, newTavern, tavernCommand } from '../../web/engine/tavern.js';
-import { bidChance, raises, bonesMove, bonesShare } from '../../web/engine/games.js';
+import { bidChance, raises, bonesMove, bonesShare, wagerElite, wagerEnd } from '../../web/engine/games.js';
 import { bonesResult, bidWords, gameOverWords, wagerNotice } from '../../web/js/games-ui.js';
 import { inPort } from './tavern-kit.js';
 import { IDLE } from './helpers.js';
@@ -89,4 +89,38 @@ test('WAGE-2 WAGE-3 it is lost once the hull is under half while the elite is th
   const storm = atSea(); storm.foes.gone[elite(storm)] = 2; step(storm, IDLE); assert.equal(storm.wager.state, 'lost');
   const early = port(500); command(early, 'wagerStake', 20); command(early, 'castOff'); early.ship.hull = 1; early.god = true; step(early, IDLE); assert.equal(early.wager.state, 'set', 'before it comes, the hull doesn\'t count'); assert.equal(wagerNotice(DATA, early), null); command(early, 'quit'); assert.equal(early.wager.state, 'lost');
   const other = atSea(); spawnFoe(other, 'seaSerpent', 300, 0); other.foes.hp[other.foes.n - 1] = 0; step(other, IDLE); assert.equal(other.wager.state, 'on', 'another elite doesn\'t count');
+});
+
+test('DICE-1 TAV-3 the dice lie in order, both ends of the stake are taken, and every game counts as a play', () => {
+  for (const stake of [DATA.tavern.minStake, gameInfo(port(), 'bones').max]) assert.ok(command(port(), 'bonesStake', stake).ok, `${stake}`);
+  for (let seed = 1; seed <= 10; seed++) { const s = port(500, seed); command(s, 'bonesStake', 10); for (const d of s.tavern.bones.dice) assert.deepEqual(d, [...d].sort((a, b) => a - b)); }
+  const s = port(); for (let k = 1; k <= 2; k++) { command(s, 'bonesStake', 10); assert.equal(s.tavern.played.bones, k); command(s, 'bonesWalk'); } assert.equal(s.tavern.plays, 2);
+  command(s, 'kegsStake', 10); assert.equal(s.tavern.plays, 3); command(s, 'kegsPick', 0); if (gameInfo(s, 'wager').open) { command(s, 'wagerStake', 10); assert.equal(s.tavern.plays, 4); }
+  const w = port(); command(w, 'wagerStake', 10); assert.equal(w.tavern.plays, 1); assert.deepEqual([w.wager.leg, w.wager.state], [w.leg + 1, 'set']);
+});
+
+test('DICE-2 DICE-6 the raises come likeliest first, then more dice, then the higher number; a regular calls by its trust', () => {
+  const all = raises([2, 2, 5], 5, { count: 1, face: 3 }); assert.equal(all.length, 6);
+  for (let k = 1; k < all.length; k++) { const a = all[k - 1], b = all[k]; assert.ok(a.chance > b.chance || (a.chance === b.chance && (a.count > b.count || (a.count === b.count && a.face > b.face))), `${JSON.stringify([a, b])}`); }
+  assert.deepEqual(all.slice(0, 2).map(r => [r.count, r.face]), [[2, 2], [1, 5]], 'both are certain: more dice first'); assert.equal(all[0].chance, 1);
+  assert.deepEqual(raises([1, 2], 2, null).map(r => r.face), [2, 1, 6, 5, 4, 3]); assert.equal(raises([1], 2, { count: 1, face: 6 }).length, 6, 'all the dice there are may be bid');
+  // One unseen die; the bid is likelier false (5/6) than the best raise (1) at trust 0.5, not at trust 1.
+  const bid = { count: 1, face: 6 }; assert.equal(bonesMove([2, 2], 3, bid, 0.5), null); assert.deepEqual(bonesMove([2, 2], 3, bid, 1), { count: 2, face: 2 });
+  assert.deepEqual(bonesMove([4, 4, 1], 3, null, 1), { count: 2, face: 4 }, 'it opens with what it holds most of');
+});
+
+test('DICE-3 DICE-5 what was said is told; a second call, a next with no call and leaving after someone else lost a die', () => {
+  const s = table([[1, 2, 3], [4, 6, 1], [5]], { count: 3, face: 4, by: 2 }); assert.ok(command(s, 'bonesNext').error); assert.ok(command(port(), 'bonesNext').error);
+  assert.ok(command(s, 'bonesCall').ok); assert.deepEqual(s.tavern.bones.said, [{ seat: 0, call: true }]); assert.ok(command(s, 'bonesCall').error, 'called already');
+  assert.equal(bonesShare(s), 15, 'three of the six dice left once Ben has lost one'); assert.ok(command(s, 'bonesNext').ok);
+});
+
+test('KEG-2 KEG-3 only the three kegs can be picked', () => {
+  const s = port(); command(s, 'kegsStake', 20); for (const k of [-1, 3, 0.5, null]) assert.ok(command(s, 'kegsPick', k).error, `${k}`); assert.ok(command(s, 'tavernLeave').ok); assert.deepEqual([s.tavern.last.pick, s.tavern.last.won, s.tavern.last.paid], [-1, false, 0]);
+});
+
+test('WAGE-2 WAGE-3 a bet that is lost stays lost when another elite comes, and one still open is lost as the leg ends', () => {
+  const s = atSea(); s.wager.state = 'lost'; wagerElite(s, 99); assert.equal(s.wager.state, 'lost'); wagerElite({ wager: null }, 1);
+  const z = port(); command(z, 'wagerStake', 10); wagerElite(z, 0); assert.deepEqual([z.wager.state, z.wager.uid], ['on', 0]);
+  wagerEnd(z); assert.equal(z.wager.state, 'on', 'the leg before the bet\'s ends'); z.leg++; wagerEnd(z); assert.equal(z.wager.state, 'lost'); z.wager.state = 'won'; wagerEnd(z); assert.equal(z.wager.state, 'won');
 });

@@ -15,7 +15,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-1** A run is `run.legs` (3) sea legs in order, with a port stop after every leg except the last.
 - **RUN-2** A new run starts with full hull, level 1, 0 XP, 0 gold (or the Sea Chest's, META-8), the starting weapon `run.startWeapon` (Deck Cannons) at level 1, no crew, the per-run stock of rerolls and banishes, and all Shipyard ranks applied.
 - **RUN-3** Each leg has a timer that counts play ticks only (not while paused, in a picker, in a chest reveal or in port). A leg's sea phase lasts `leg.durationSec` for the leg (210, 270, 270): 3:30 on leg 1 and 4:30 on legs 2 and 3 (the owner, 2026-12-23; leg 1 was 4:30).
-- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.1, 2.7) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
+- **RUN-4** Foe hit points are multiplied by `leg.hpMult` for the leg (1, 2.6, 3.2) and spawn rates by `leg.rateMult` (1, 1.6, 1.7). The boss uses its own hit points (BOSS-2).
 - **RUN-5** Sinking the boss wins the run. Play stops and the results screen shows "Victory".
 - **RUN-6** When hull drops to 0 or below, the run ends as a loss at once, wherever it is (storm, boss fight, anywhere).
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
@@ -1128,7 +1128,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `run.legs` | 3 | `web/data/run.js` |
 | `run.startWeapon` | "deckCannons" | `web/data/run.js` |
 | `leg.durationSec` | [210, 270, 270] (by leg) | `web/data/run.js` |
-| `leg.hpMult` | [1, 2.1, 2.7] (balance pass 2, 2026-12-22; was [1, 2.4, 3.0], from pass 1) | `web/data/run.js` |
+| `leg.hpMult` | [1, 2.6, 3.2] (Corvin's pick, 2026-12-25, to go with six weapon levels; was [1, 2.1, 2.7]) | `web/data/run.js` |
 | `leg.rateMult` | [1, 1.6, 1.7] (balance pass 2, 2026-12-22; was [1, 1.6, 1.8], from pass 1) | `web/data/run.js` |
 | `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
 | `storm.buoyDistPx` | 400 | `web/data/run.js` |

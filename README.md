@@ -13,6 +13,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 ### 1.4.5: six weapon levels, and final forms you can see (2026-12-25)
 
 - **Weapons top out at level 6, not 8.** A level 6 weapon is as strong as a level 8 one was, so the later levels each give two things.
+- **Foes on legs 2 and 3 are tougher,** because weapons reach full strength sooner. The game is about as hard as before.
 - **Cards tell you what a weapon can become.** Every weapon has a final form, and its card says what you still need, such as "Thunder Battery: needs Master Gunner". A new crew member's card says which final form they are for.
 - **The pause screen lists your weapons,** with their levels and final forms.
 

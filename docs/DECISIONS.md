@@ -5,6 +5,7 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-25 (the owner's list after 1.4.0)
 
 - **Weapons go to level 6, not 8, and level 6 is as strong as level 8 was.** Reason: the owner found 8 too high. The two lost steps are folded into the others, so final forms keep their strength, and a weapon is ready for its final form at its top level.
+- **Foes on legs 2 and 3 have more health (`leg.hpMult` 2.6 and 3.2, was 2.1 and 2.7).** Reason: with six levels weapons are at full strength sooner, and the bot won 120 of 160 runs instead of 90. With this it wins 89 (80 with the Sloop, 80 with the Brigantine).
 - **Cards and the pause screen name each weapon's final form and what is still missing.** Reason: all ten weapons had one, but the game hid it, and the owner thought only some did.
 - **The game isn't close to finished: 1.4.1 to 1.4.6 come before 1.5.0.** Reason: the owner's call, with a list of what to change.
 - **The caves open at captain level 3 (was 5), wild seas at 10 (was 12), and the Leviathan's dive takes 1.5 seconds (was 2.4).** Reason: the owner asked for "level two or three", "level 10" and a faster dive. Corvin read "the mines" as the caves, and chose 3 because the Sloop already comes at 2. The slowest ship still gets out of the dive's circle in time (LEV-6).

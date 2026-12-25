@@ -7,7 +7,7 @@ export const run = {
 
 export const leg = {
   durationSec: [210, 270, 270], // by leg (the owner, 2026-12-23: leg 1 is 3:30; was 270)
-  hpMult: [1, 2.1, 2.7],   // balance pass 2 (2026-12-22): was [1, 2.4, 3.0]
+  hpMult: [1, 2.6, 3.2],   // 1.4.5, with six weapon levels: was [1, 2.1, 2.7]
   rateMult: [1, 1.6, 1.7], // balance pass 2 (2026-12-22): was [1, 1.6, 1.8]
   palette: ['sunny', 'moonlit', 'dusk'], // each leg's colours, by name in web/art/palettes.js (RUN-11)
 };

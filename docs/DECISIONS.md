@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (the Ship's Cat, 1.2.2)
+
+- **The Ship's Cat is the owner's cat: a tortoiseshell with a black coat, a gold blaze and green eyes.** Reason: the owner asked, with a photo. Only the picture changes; the photo is not in the repo.
+
 ## 2026-12-25 (Cursed Treasure, 1.2.1)
 
 - **The gift and its price are both shown before the choice.** Reason: like the cursed items, it must be the player's own choice and never a trap.

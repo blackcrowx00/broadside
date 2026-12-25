@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.2.2: a new Ship's Cat (2026-12-25)
+
+- **Ship's Cat:** now a black and ginger tortoiseshell with green eyes, drawn from the family cat. It still gives +8% XP.
+
 ### 1.2.1: Cursed Treasure (2026-12-25)
 
 - **Cursed Treasure:** once on each leg from leg 2 on, a glowing violet chest comes up. Touch it and you see a gift, always a Gold upgrade, next to its price. Take both, or leave both.

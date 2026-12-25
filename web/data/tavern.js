@@ -13,7 +13,7 @@ export const tavern = {
   familyMode: false,            // TAV-11 (owner agreed)
 };
 
-// Bones (BONE rules): the player and two regulars. `trust`: how much a regular
+// Bones (DICE rules): the player and two regulars. `trust`: how much a regular
 // prefers raising to calling; `bluffPct`: how often its raise is any raise at all.
 export const bones = {
   name: 'Bones',

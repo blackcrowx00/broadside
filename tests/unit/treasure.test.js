@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, fingerprint } from '../../web/engine/sim.js';
+import { createRun, step, command, fingerprint, spawnFoe } from '../../web/engine/sim.js';
+import { treasureAfloat } from '../../web/engine/treasure.js';
 import { treasureNotice } from '../../web/js/hud.js';
 
 const T = DATA.treasure, HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
@@ -43,4 +44,26 @@ test('TREA-4 or a hunter: one of the leg\'s elites, for huntSec, with no chest',
 test('TREA-5 a banner tells when it comes; TREA-1 its draws leave the other streams alone', () => {
   const s = run(); assert.equal(treasureNotice(s), null); until(s, 'afloat'); assert.match(treasureNotice(s).title, /glows/);
   const a = run(), b = run(); for (const x of [a, b]) until(x, 'afloat'); assert.equal(fingerprint(a), fingerprint(b)); const loot = JSON.stringify(a.rng.loot), sea = JSON.stringify(a.rng.sea); a.treasure.curse = 'hunter'; a.ship.x = a.treasure.x; a.ship.y = a.treasure.y; step(a, STILL); command(a, 'treasureTake'); assert.equal(JSON.stringify(a.rng.loot), loot); assert.equal(JSON.stringify(a.rng.sea), sea);
+});
+
+test('TREA-1 it comes up in the drawn direction, distPx away wherever the ship is, and only an open one can be answered', () => {
+  let clear = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = run({ seed }); s.ship.x += 900; s.ship.y -= 700; assert.equal(treasureAfloat(s), false); assert.ok(until(s, 'afloat')); assert.equal(treasureAfloat(s), true); assert.equal(s.legTick, s.treasure.at);
+    const a = s.treasure.turn * 2 * Math.PI, off = Math.hypot(s.treasure.x - (s.ship.x + Math.cos(a) * T.distPx), s.treasure.y - (s.ship.y + Math.sin(a) * T.distPx)); if (off < 1e-6) clear++;
+    assert.ok(command(s, 'treasureTake').error); step(s, STILL); assert.equal(s.mode, 'sea', 'too far to touch');
+    s.ship.x = s.treasure.x + T.touchPx + 3; s.ship.y = s.treasure.y; step(s, STILL); assert.equal(s.mode, 'sea'); s.ship.x = s.treasure.x + T.touchPx - 1; step(s, STILL); assert.equal(s.mode, 'treasure');
+  }
+  assert.ok(clear >= 5, `${clear} of 10 needed no moving`); assert.equal(treasureAfloat(run({ leg: 1 })), false); assert.ok(command(run({ leg: 1 }), 'treasureTake').error);
+});
+
+test('TREA-2 its time is exactly staySec', () => {
+  const s = run(); until(s, 'afloat'); while (s.legTick < s.treasure.at + T.staySec * HZ - 1) { step(s, STILL); s.ev.n = 0; } assert.equal(s.treasure.state, 'afloat'); step(s, STILL); assert.equal(s.treasure.state, 'gone');
+});
+
+test('TREA-4 any of the leg\'s elites can hunt, no other foe changes: another elite still drops its chest, and one sunk early takes nothing along', () => {
+  const ids = DATA.waves.leg2.elites; ids.forEach((id, k) => { const s = open(run(), 'hunter'); s.treasure.roll = (k + 0.5) / ids.length; command(s, 'treasureTake'); assert.equal(s.types[s.foes.type[[...s.foes.uid.subarray(0, s.foes.n)].indexOf(s.hunter.uid)]], id); });
+  const s = open(run(), 'hunter'); command(s, 'treasureTake'); const i = () => [...s.foes.uid.subarray(0, s.foes.n)].indexOf(s.hunter.uid);
+  spawnFoe(s, 'seaSerpent', s.ship.x + 300, s.ship.y); s.foes.hp[s.foes.n - 1] = 0; step(s, STILL); assert.equal(s.chests.n, 1, 'not the hunter'); s.foes.hp[i()] = 0; step(s, STILL); assert.equal(s.chests.n, 1);
+  spawnFoe(s, 'crab', s.ship.x + 400, s.ship.y); const n = s.foes.n; s.legTick = s.hunter.until - 1; step(s, STILL); step(s, STILL); assert.equal(s.hunter, null); assert.equal(s.foes.n, n); assert.ok(!s.foes.gone.subarray(0, n).some(Boolean), 'nobody else leaves');
 });

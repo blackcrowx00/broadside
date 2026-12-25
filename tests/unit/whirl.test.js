@@ -429,3 +429,9 @@ test('WHIRL-14 every boss pays: a win\'s gold counts as earned at sea', () => {
     assert.ok(s.goldEarned - g >= W.bossGold, boss); assert.equal(s.chestsOpened, W.bossChests);
   }
 });
+
+test('WAGE-2 WHIRL-16 a bet on an elite goes on through a whirlpool fight, however low the hull falls in there', () => {
+  const s = opened(); assert.ok(spawnFoe(s, 'seaSerpent', s.ship.x + 400, s.ship.y) >= 0); const uid = s.foes.uid[s.foes.n - 1]; s.wager = { stake: 20, leg: s.leg, state: 'on', uid };
+  s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; step(s, IDLE); assert.ok(s.arena); s.ship.hull = s.ship.maxHull * 0.4; step(s, IDLE); assert.equal(s.wager.state, 'on'); winNow(s); backToSea(s);
+  s.ship.hull = s.ship.maxHull; step(s, IDLE); assert.equal(s.wager.state, 'on'); assert.ok([...s.foes.uid.subarray(0, s.foes.n)].includes(uid)); s.ship.hull = s.ship.maxHull * 0.4; step(s, IDLE); assert.equal(s.wager.state, 'lost');
+});

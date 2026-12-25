@@ -1,6 +1,6 @@
 {
   "name": "broadside",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "type": "module",
   "description": "Broadside (working title): a solo, sideways pirate survivors-style roguelike for phones. Offline web app in web/.",

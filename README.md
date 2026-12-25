@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.2: doors on the island (2026-12-25)
+
+- **Nobody walks through a building any more.** Walls, sides and roofs all stop the pirate.
+- **Doors open as you come near,** and shut behind you.
+- **The button says "Go inside",** and the pirate walks in through the door.
+
 ### 1.4.1: health bars, and the caves from level 3 (2026-12-25)
 
 - **Your health in numbers**, like 180/200 HP, at sea and in the caves.

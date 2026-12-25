@@ -26,11 +26,12 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   ok(now[0] > from[0] + 8 && JSON.stringify(await at()) === JSON.stringify(now), 'a thumb walks the pirate, and lifting it stops');
   const stand = async id => { await page.evaluate(id => { const s = window.__game.island, p = s.data.island.places[id]; [s.me.x, s.me.y] = p.at.map(v => v * 16); }, id); await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id); };
   for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback'], ['museum', 'museum', 'museumback']]) {
-    await stand(id); const was = await at();
+    await stand(id); const was = await page.evaluate(id => { const p = window.__game.island.data.island.places[id]; return [(p.door || p.at[0]) * 16, p.at[1] * 16]; }, id);
+    ok(await page.textContent('#isledo') === (id === 'voyage' ? 'Read the Voyage log' : 'Go inside'), `ISLE-6 ${id}: its button`);
     await page.tap('#isledo'); await page.waitForSelector(`#${screen}:not([hidden])`);
     ok(await page.isHidden('#isle') && await page.isHidden('#isledo'), `${id} opens its screen`);
     await page.tap(`#${back}`); await home();
-    ok(JSON.stringify(await at()) === JSON.stringify(was), `${id}: and back to the same spot`);
+    ok(JSON.stringify(await at()) === JSON.stringify(was), `${id}: and back before the same door`);
   }
   // With the walking thumb still down: once, and nothing on the screen it opens (tap.js).
   await stand('voyage');
@@ -164,7 +165,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `over-${w}x${h}-${two ? 2 : 1}-${rows}.png`) });
     }
     await page.tap('[data-again]'); await page.waitForSelector('#isleback:not([hidden])'); await stand('cave');
-    ok(await words('Climb down') && !await page.isVisible('.islesign.board'), `${size}: home again, the board is gone and the cave is open`);
+    ok(await words('Go inside') && !await page.isVisible('.islesign.board'), `${size}: home again, the board is gone and the cave is open`);
     ok(!page.errors.length, `${size}: no page errors ${page.errors.join(' | ')}`);
     await context.close();
   }

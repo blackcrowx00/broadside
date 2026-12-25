@@ -6,6 +6,6 @@ export const treasure = {
   distPx: 170,       // TREA-1: how far from the ship it comes up
   staySec: 40,       // TREA-2
   touchPx: 22,       // TREA-3
-  hullShare: 0.2, keepShare: 0.1, // TREA-4: the hull it costs, and what it always leaves
-  huntSec: 60,       // TREA-4
+  hullShare: 0.35, keepShare: 0.1, // TREA-4: the hull it costs, and what it always leaves
+  huntSec: 90,       // TREA-4
 };

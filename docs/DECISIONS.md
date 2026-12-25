@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-25 (Cursed Treasure, 1.2.1)
+
+- **The gift and its price are both shown before the choice.** Reason: like the cursed items, it must be the player's own choice and never a trap.
+- **The hull it takes can never sink the ship, and the hunter carries no chest.** Reason: a choice that ends the run at once isn't fun, and a hunter with a chest would be a second gift.
+
 ## 2026-12-25 (three more tavern games, 1.2.0)
 
 - **Three Kegs and the Bounty Wager are games of skill, so the tavern's odds limits (TAV-8) don't cover them.** Reason: what they pay depends on how well you play. The screen says a blind guess at the kegs is right 1 time in 3. Bones keeps to the limits: a player who goes by the chances on screen gets 1.10 back for each gold.

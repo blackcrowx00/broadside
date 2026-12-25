@@ -86,7 +86,7 @@ test('TAV-4 a stake is whole gold from tavern.minStake to floor(gold × tavern.m
   assert.ok(command(poor, 'wheelSpin').error);
   const g = gameInfo(poor, 'wheel');
   assert.deepEqual([g.reason, g.needGold], ['gold', 75]);
-  assert.equal(whyClosed(DATA, g, 'wheel'), 'Needs 75 gold: the fee is 15, and a stake can be at most 20% of your gold.');
+  assert.equal(whyClosed(DATA, g, 'wheel'), 'Needs 75 gold: a stake is at most 20% of it.');
   assert.equal(gameInfo(rich(24), 'highTide').needGold, 25);
 });
 

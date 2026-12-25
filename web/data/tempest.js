@@ -8,7 +8,7 @@ export const tempest = {
     { words: 'The Shipwright charges 20% more', mult: { 'shop.portPriceMult': 1.2 } },
     { words: 'One reroll fewer', add: { 'levelUp.rerolls': -1 } },
     { words: 'Whirlpool bosses have 15% more hull', mult: { 'whirl.bossHp': 1.15 } },
-    { words: 'Foes are 5% faster', mult: { 'foes.*.speedPxPerSec': 1.05 } },
+    { words: 'Foes are 5% faster', mult: { 'foes.*.speedPxPerSec': 1.05, 'foes.*.jetSpeedPxPerSec': 1.05, 'foes.*.driftSpeedPxPerSec': 1.05, 'foes.*.chargeSpeedPxPerSec': 1.05 } },
     { words: 'Fort Barnacle has 20% more hull', mult: { 'boss.hp': 1.2 } },
     { words: 'Foes have 5% more hull', mult: { 'leg.hpMult': 1.05 } },
     { words: 'One more big foe on every leg', eliteAtSec: 60 },

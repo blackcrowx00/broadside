@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
-import { createRun, command, fingerprint, results, hitShip, shopPrice } from '../../web/engine/sim.js';
+import { createRun, command, fingerprint, results, hitShip, hitByBoss, shopPrice } from '../../web/engine/sim.js';
 import { stormData, stormOpen, pickedStorm, topStorm, stormPay, pickStorm, cleanStorm } from '../../web/engine/tempest.js';
 import { changeCaptains, bankRun, loadSave } from '../../web/js/save.js';
+import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 
 const TOP = topStorm(DATA), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -45,4 +46,20 @@ test('DIAL-1 DIAL-2 leg 3 changes too, both ends of the dial can be chosen, and 
   const d = stormData(DATA, 7); for (const leg of [1, 2, 3]) assert.deepEqual(d.waves[`leg${leg}`].elitesAtSec, [...DATA.waves[`leg${leg}`].elitesAtSec, 60].sort((a, b) => a - b), `leg ${leg}`);
   const all = { bossWins: 1, stormWon: TOP }; for (const n of [0, TOP]) assert.equal(pickStorm(DATA, all, n).bank.storm, n); assert.equal(pickStorm(DATA, all, TOP + 1).error, 'unknown'); assert.equal(pickStorm(DATA, all, -1).error, 'unknown');
   for (const [v, n] of [[2.7, 2], ['x', 0], [-3, 0], [Infinity, 0], [undefined, 0], ['4', 4]]) assert.equal(cleanStorm(DATA, v), n, String(v)); assert.equal(stormOpen(DATA, { bossWins: 0.5 }), 0);
+});
+
+test('DIAL-1 every foe that moves is faster, also one that jets or charges; shots and the bosses are not', () => {
+  const d = stormData(DATA, 4); let n = 0;
+  for (const [id, f] of Object.entries(DATA.foes)) { if (!f || typeof f !== 'object') continue; for (const [k, v] of Object.entries(f)) { if (typeof v !== 'number' || !/speedPxPerSec$/i.test(k)) continue; near(d.foes[id][k], /^shot/.test(k) ? v : v * 1.05); if (v && !/^shot/.test(k)) n++; } }
+  assert.ok(n > 20 && DATA.foes.squid.jetSpeedPxPerSec > 0, `${n} speeds`); assert.deepEqual(d.boss, DATA.boss); assert.deepEqual(d.bounty, DATA.bounty);
+});
+
+test("DIAL-1 Fort Barnacle's own hits are harder too", () => { const hit = n => { const s = run(n); s.boss = { taken: 0 }; const h = s.ship.hull; hitByBoss(s, 10, 0, 0); return h - s.ship.hull; }; assert.ok(hit(0) > 0); near(hit(10), hit(0) * 1.15); });
+
+test("DIAL-3 the Bounty Captain's reward is not raised", () => {
+  const paid = n => { const s = run(n); s.goldEarned = 1000; s.bounty = { ...s.bounty, state: 'sunk' }; command(s, 'quit'); return results(s); }, a = paid(0), b = paid(10); assert.ok(a.bounty > 0); assert.equal(b.bounty, a.bounty); assert.equal(b.doubloons - b.bounty, stormPay(DATA, 10, a.doubloons - a.bounty));
+});
+
+test('DIAL-4 the dial opens from the title only', () => {
+  for (const mode of ['title', 'play', 'paused', 'port', 'over', 'ships', 'levelUp', 'island']) { const f = createFlow(); f.mode = mode; flowEvent(f, 'storm'); assert.equal(f.mode, mode === 'title' ? 'storm' : mode, mode); }
 });

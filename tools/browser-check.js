@@ -453,7 +453,7 @@ if (part('run')) {
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { window.__game.sim.leg = window.__game.sim.data.run.legs; });
   await toLegEnd(page);
-  await page.waitForSelector('#legend:not([hidden])');
+  await page.waitForFunction(() => window.__game.sim.phase === 'boss' && !document.getElementById('legend').hidden); // BOSS-26: its warning can flash by first
   ok((await page.textContent('#legendtitle')).includes('Fort Barnacle') && await sim(page, () => window.__game.sim.phase === 'boss' && !window.__game.sim.storm), 'leg 3 ends with Fort Barnacle, no storm');
   await sleep(300);
   ok(await page.isVisible('#bosshud'), 'the boss\'s hit points show in the HUD');

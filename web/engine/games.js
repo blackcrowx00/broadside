@@ -18,7 +18,7 @@ const seats = s => s.data.bones.regulars.length + 1;
 const diceLeft = b => b.dice.reduce((n, d) => n + d.length, 0);
 const higher = (a, b) => !b || a.count > b.count || (a.count === b.count && a.face > b.face);
 
-// BONE-4: the chance that a bid is true for someone who sees only `own`: every other die shows the face 1 time in 6.
+// DICE-4: the chance that a bid is true for someone who sees only `own`: every other die shows the face 1 time in 6.
 export function bidChance(own, total, bid, faces = 6) {
   const need = bid.count - own.filter(d => d === bid.face).length, n = total - own.length;
   if (need <= 0) return 1;
@@ -26,7 +26,7 @@ export function bidChance(own, total, bid, faces = 6) {
   for (let k = need; k <= n; k++) { let c = 1; for (let j = 0; j < k; j++) c = c * (n - j) / (j + 1); sum += c * (1 / faces) ** k * (1 - 1 / faces) ** (n - k); }
   return sum;
 }
-// The lowest raise on each face (BONE-2), likeliest first.
+// The lowest raise on each face (DICE-2), likeliest first.
 export function raises(own, total, bid, faces = 6) {
   const out = [];
   for (let face = 1; face <= faces; face++) {
@@ -54,7 +54,7 @@ function roll(s, b, first) {
 }
 function nextSeat(b, i) { do i = (i + 1) % b.dice.length; while (!b.dice[i].length); return i; }
 
-function call(s, b, by) { // BONE-3
+function call(s, b, by) { // DICE-3
   const bid = b.bid, real = b.dice.flat().filter(d => d === bid.face).length, loser = real >= bid.count ? by : bid.by;
   b.said.push({ seat: by, call: true });
   b.show = { bid, by, real, loser, dice: b.dice.map(x => [...x]) };
@@ -90,7 +90,7 @@ function bonesCall(s) {
   b.said = []; call(s, b, 0);
   return { ok: true };
 }
-function bonesNext(s) { // BONE-3: the loser gives up a die and opens the next round
+function bonesNext(s) { // DICE-3: the loser gives up a die and opens the next round
   const t = s.tavern, b = t.bones; if (!b || !b.show) return { error: 'the round is still on' };
   const i = b.show.loser; b.dice[i].pop();
   if (!b.dice[0].length) return bonesOver(s, 0, 'lost');
@@ -98,7 +98,7 @@ function bonesNext(s) { // BONE-3: the loser gives up a die and opens the next r
   roll(s, b, b.dice[i].length ? i : nextSeat(b, i)); regulars(s, b);
   return { ok: true };
 }
-// BONE-5: walking away takes the player's share of the pot: its dice out of all the dice left, in whole gold.
+// DICE-5: walking away takes the player's share of the pot: its dice out of all the dice left, in whole gold.
 export function bonesShare(s) { const b = s.tavern.bones, lost = b.show ? b.show.loser : -1, mine = b.dice[0].length - (lost === 0 ? 1 : 0), all = diceLeft(b) - (b.show ? 1 : 0); return Math.floor(b.stake * b.dice.length * mine / all); }
 function bonesOver(s, paid, how) {
   const t = s.tavern; pay(s, paid);

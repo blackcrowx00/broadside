@@ -13,20 +13,20 @@ const B = DATA.bones, K = DATA.kegs, W = DATA.wager;
 const port = (gold = 500, seed = 3) => { const s = inPort(null, { seed }); s.ship.gold = gold; return s; };
 const table = (dice, bid = null) => { const s = port(); assert.ok(command(s, 'bonesStake', 10).ok); Object.assign(s.tavern.bones, { dice, bid, turn: 0 }); return s; };
 
-test('BONE-1 the stake is taken, three seats get three dice each, the pot is all three stakes, and it counts as a play', () => {
+test('DICE-1 the stake is taken, three seats get three dice each, the pot is all three stakes, and it counts as a play', () => {
   const s = port(); assert.ok(command(s, 'bonesStake', 101).error); assert.ok(command(s, 'bonesStake', 4).error); assert.ok(command(s, 'bonesStake', 10).ok);
   assert.equal(s.ship.gold, 490); assert.equal(s.tavern.plays, 1); assert.deepEqual(s.tavern.bones.dice.map(d => d.length), [B.dice, B.dice, B.dice]);
   assert.ok(s.tavern.bones.dice.flat().every(d => d >= 1 && d <= B.faces)); assert.equal(gameInfo(s, 'highTide').reason, 'busy'); assert.equal(s.tavern.bones.turn, 0, 'the player opens');
 });
 
-test('BONE-2 a bid must be higher: more dice, or as many of a higher number; never more than the dice there are', () => {
+test('DICE-2 a bid must be higher: more dice, or as many of a higher number; never more than the dice there are', () => {
   const s = table([[1, 2, 3], [4, 4, 4], [5, 5, 5]], { count: 3, face: 4, by: 2 });
   for (const bad of [null, { count: 3, face: 4 }, { count: 3, face: 3 }, { count: 2, face: 6 }, { count: 10, face: 1 }, { count: 4, face: 7 }, { count: 4, face: 0 }, { count: 3.5, face: 5 }]) assert.ok(command(s, 'bonesBid', bad).error, JSON.stringify(bad));
   assert.ok(command(s, 'bonesBid', { count: 3, face: 5 }).ok);
   assert.ok(raises([1, 2, 3], 9, { count: 3, face: 4 }).every(r => r.count > 3 || r.face > 4)); assert.deepEqual(raises([6], 2, { count: 2, face: 6 }), [], 'nothing above two 6s with two dice');
 });
 
-test('BONE-3 a call shows every die; whoever was wrong loses one; out of dice is out; the last with dice wins the pot', () => {
+test('DICE-3 a call shows every die; whoever was wrong loses one; out of dice is out; the last with dice wins the pot', () => {
   const good = table([[1, 2, 3], [4, 4, 1], [5, 5, 4]], { count: 3, face: 4, by: 2 });
   assert.ok(command(good, 'bonesCall').ok); let x = good.tavern.bones.show; assert.deepEqual([x.real, x.loser, x.by], [3, 0, 0], 'the bid was good: the caller loses');
   assert.match(bonesResult(DATA, good.tavern.bones), /You called .*Barnacle Ben’s three 4s\. There are three, so the bid was good\. You lose a die/);
@@ -37,21 +37,21 @@ test('BONE-3 a call shows every die; whoever was wrong loses one; out of dice is
   assert.ok(command(port(), 'bonesCall').error);
 });
 
-test('BONE-4 TAV-5 the chance shown is the real one, from the dice the player can see', () => {
+test('DICE-4 TAV-5 the chance shown is the real one, from the dice the player can see', () => {
   assert.equal(bidChance([4, 4, 1], 9, { count: 2, face: 4 }), 1); assert.ok(Math.abs(bidChance([1], 2, { count: 1, face: 5 }) - 1 / 6) < 1e-12); assert.equal(bidChance([1, 2], 3, { count: 2, face: 5 }), 0);
   // Against every way the other dice can fall.
   for (const bid of [{ count: 2, face: 3 }, { count: 3, face: 3 }, { count: 4, face: 6 }]) { let hit = 0; for (let n = 0; n < 6 ** 4; n++) { let c = [3, 6].filter(d => d === bid.face).length; for (let k = 0, v = n; k < 4; k++, v = Math.floor(v / 6)) if (v % 6 + 1 === bid.face) c++; if (c >= bid.count) hit++; } assert.ok(Math.abs(hit / 6 ** 4 - bidChance([3, 6], 6, bid)) < 1e-12); }
   assert.equal(bidWords({ count: 1, face: 5 }), 'one 5'); assert.equal(bidWords({ count: 3, face: 4 }), 'three 4s');
 });
 
-test('BONE-5 leaving pays the share of the pot the player\'s dice are of all dice, in whole gold; Cast Off does the same', () => {
+test('DICE-5 leaving pays the share of the pot the player\'s dice are of all dice, in whole gold; Cast Off does the same', () => {
   const even = table([[1, 2, 3], [1, 2, 3], [1, 2, 3]]); assert.equal(bonesShare(even), 10);
   const up = table([[1, 2, 3], [1], [1, 2]]), gold = up.ship.gold; assert.equal(bonesShare(up), 15); assert.ok(command(up, 'tavernLeave').ok); assert.equal(up.ship.gold, gold + 15); assert.equal(up.tavern.bones, null);
   const down = table([[1], [1, 2], [1, 2]], { count: 2, face: 1, by: 2 }); command(down, 'bonesCall'); assert.equal(down.tavern.bones.show.loser, 0); assert.equal(bonesShare(down), 0, 'a die lost in the call no longer counts');
   const off = table([[1, 2, 3], [1], [1, 2]]), had = off.ship.gold; command(off, 'castOff'); assert.equal(off.ship.gold, had + 15); assert.equal(off.tavernNet, 5);
 });
 
-test('BONE-6 BONE-7 TAV-8 the regulars always end their turns, and someone who goes by the chances gets 1.00 to 1.15 of the stake back on average (seeded)', () => {
+test('DICE-6 DICE-7 TAV-8 the regulars always end their turns, and someone who goes by the chances gets 1.00 to 1.15 of the stake back on average (seeded)', () => {
   const data = structuredClone(DATA), n = 30000; data.tavern.playsPerPort = 1e9;
   const s = { data, tavern: newTavern(), ship: { gold: 1e9, hull: 1, maxHull: 1 }, tavernNet: 0, leg: 1, rng: { tavern: { s: 7 } } }; let paid = 0;
   for (let k = 0; k < n; k++) {

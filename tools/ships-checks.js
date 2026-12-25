@@ -293,7 +293,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok(await page.evaluate(() => window.__game.renderer.info.painted) === late0 && (await page.evaluate(() => window.__game.renderer.info.ship)).endsWith(':slashes:skull:serpent'), 'BDG-4 the flag and pattern sail along, and nothing is painted late');
     await shot(page, 'badges-sea');
     await page.evaluate(() => { window.__game.sim.ship.hull = 0; }); await page.waitForSelector('#over:not([hidden])');
-    ok(/^Galleon badge: 43 of 240/.test(await page.textContent('#overbadge')), 'BDG-6 the results say how far the badge is');
+    ok(/^Galleon: 43 of 85 minutes to its flag/.test(await page.textContent('#overbadge')), 'BDG-6 the results say how far the badge is');
     await shot(page, 'badges-over');
     errors(page, 'badges');
     await context.close();

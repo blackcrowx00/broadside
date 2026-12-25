@@ -471,10 +471,10 @@ canvas[hidden] { display: none !important; }
 #hullcards .special:empty { display: none; }
 #hullcards .special { color: var(--green-d); font-weight: 800; }
 #hullcards .under { justify-self: center; }
-#hullcards .pips { display: flex; gap: 3px; padding-top: 2px; }
+#hullcards .pips { display: flex; gap: 3px; }
 #hullcards .pip { width: 9px; height: 9px; border: 2px solid var(--ink); background: var(--sail-s); }
 #hullcards .pip.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-l); }
-#hullcards .badge { display: block; margin-top: 3px; }
+#hullcards .badge { display: block; margin-top: 1px; line-height: 1.1; } /* low, so the paint under the cards clears the home bar */
 #hullcards .cost { font-size: 12px; font-weight: 800; color: var(--green-d); }
 #hullcards .acts { grid-column: 1 / -1; align-self: end; justify-self: stretch; display: flex; gap: 6px; }
 #hullcards .buy, #hullcards .level { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 14px; border-width: 2px; }

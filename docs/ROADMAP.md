@@ -135,7 +135,7 @@ The owner ticked every idea on the Lab page "New ships, upgrades and foes" (`lab
 - [x] 0.5.0 Balance pass 3 and the small-screen fixes (branch `agent/skua/balance-050`): Frigate softer, the doubloon target raised; banners sit under the ship, "Shipwright" and "Evolution!" clear a 4-digit kill count on an iPhone SE, and the Ships screen scrolls so the bottom paint row is never under the home bar. Everything up to here was approved by the owner on 2026-12-23; the list below waits for their yes.
 
 ## After 0.5.0: a planned version for every other idea
-Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). The owner gave the go-ahead for 0.5.1 to 0.6.5, then for 0.7.0 and 0.7.1, for the cave to 25 levels (0.7.2), and then for 0.7.3 to 0.8.0, on 2026-12-23. 0.8.2 to 0.8.8 and then 0.9.0 were given the go-ahead on 2026-12-24. The owner asked for 0.9.1, 0.9.2 and the fix in 0.9.3 the same day, and for 0.9.4 on 2026-12-25. From 0.9.5 on it is a plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
+Asked for by the owner on 2026-12-23 ("for everything else, put a version out there so I can see the full list"). The owner gave the go-ahead for 0.5.1 to 0.6.5, then for 0.7.0 and 0.7.1, for the cave to 25 levels (0.7.2), and then for 0.7.3 to 0.8.0, on 2026-12-23. 0.8.2 to 0.8.8 and then 0.9.0 were given the go-ahead on 2026-12-24. The owner asked for 0.9.1, 0.9.2 and the fix in 0.9.3 the same day, and for 0.9.4 and 0.9.5 on 2026-12-25. From 0.9.6 on it is a plan, not a go-ahead: each one still starts only when the owner says so, and the order can change.
 
 | Version | What | Waits on |
 |---|---|---|
@@ -170,7 +170,8 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 0.9.2 | done: polish 2: animation (ANIM-1 to ANIM-9), and the Legend's flag at captain level 20 (CPT-9) | |
 | 0.9.3 | done: a fix the owner asked for: opened from the iPhone's Home Screen, the sea was drawn too tall and only its upper half showed (FULL-5) | |
 | 0.9.4 | done: the caves open at captain level 5, as the owner asked (CAVE-20) | |
-| 0.9.5 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |
+| 0.9.5 | done: 30 more seconds for the whirlpool bosses, 105 in all, as the owner asked (WHIRL-12) | |
+| 0.9.6 | Polish 3: gamepad and real-iPhone checks (Home Screen install was done in 0.8.1) | |
 | 1.0.0 | The finished game: last balance pass and its final name | |
 | 1.1.0 | Upgrade rarity tiers and Cursed items, with their one-rule-bender limit | everything from 1.1.0 on is an old idea from "Deferred" in `docs/RULES.md`; the owner may drop any |
 | 1.1.1 | Chests with 3 or 5 items, the Salvage Haul reveal and cosmetic hauls | 1.1.0 |

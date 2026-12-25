@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.3.3: your run is kept (2026-12-25)
+
+- **Your run is kept:** close the game in the middle of a run and it's still there. The title says a run is waiting, and Set sail asks if you want to go on with it. At sea it opens paused.
+- **Or end it:** ending it pays its doubloons, as quitting does.
+- **After a game update** a waiting run can't go on. It's ended and paid out by itself, and the title says so.
+
 ### 1.3.2: the Captain's Log (2026-12-25)
 
 - **The Captain's Log:** open it from the Voyage log. It shows every ship, captain, weapon, final form, crew member, cursed item and foe. What you haven't found yet is a dark shape.

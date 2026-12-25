@@ -8,7 +8,7 @@
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings, hauls and captains (from the Ships screen), bottle (from the port), playtest (the Playtest screen, from the title),
-// voyage (the Voyage log, from the title), museum (the relics, from the island), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?), caveDeal (the trader or a shrine),
+// kept (a run is waiting, MID-3), voyage (the Voyage log, from the title), museum (the relics, from the island), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?), caveDeal (the trader or a shrine),
 // cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
@@ -26,7 +26,9 @@ function set(f, mode) {
 export function flowEvent(f, ev) {
   const m = f.mode;
   switch (ev) {
-    case 'start': if (m === 'title' || m === 'over' || m === 'island') { if (m !== 'over') f.home = m; set(f, 'play'); } break;
+    case 'start': if (m === 'title' || m === 'over' || m === 'island' || m === 'kept') { if (m !== 'over' && m !== 'kept') f.home = m; set(f, 'play'); } break;
+    case 'kept': if (m === 'title' || m === 'island') { f.home = m; set(f, 'kept'); } break; // MID-3
+    case 'keptBack': if (m === 'kept') set(f, f.home); break;
     case 'island': if (m === 'title') set(f, 'island'); break; // ISLE-1: never during a run
     case 'home': if (m === 'over' || m === 'caveOver') set(f, f.home); break; // ISLE-5
     case 'pauseButton': if (m === 'play') set(f, 'paused'); else if (m === 'cave') set(f, 'cavePaused'); break; // MOVE-6

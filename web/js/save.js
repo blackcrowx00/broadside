@@ -11,7 +11,7 @@
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
-// Nothing else is kept between runs (META-2) and there is no mid-run save (RUN-10), except a cave trip.
+// Nothing else is kept between runs (META-2) except a cave trip, and the run in progress, which has a key of its own (save.runKey, MID-2; midrun.js).
 // Versions 0 and 1 had no hulls, paint or `paid`. Keys this game doesn't know are
 // kept, and so did the games before version 2: on a phone that still has one cached,
 // a version 2 save keeps its hulls and paint through it (tests/unit/save.test.js). This is the only file that touches storage (a
@@ -114,9 +114,11 @@ function writeSave(storage, data, save) {
 
 // RUN-8, META-1: add a finished run's doubloons and write the save.
 // { save, saved }: `saved` is false if the phone couldn't keep it.
-export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = null, sec = 0, run = null, day = '' } = {}) {
+export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = null, sec = 0, run = null, day = '', id = '' } = {}) {
   if (!Number.isInteger(doubloons) || doubloons < 0) throw new Error('doubloons come only from a finished run');
   const save = loadSave(storage, data);
+  if (isPaid(save, id)) return { save, saved: true, already: true }; // MID-4: paid before, from another window or its kept copy
+  if (id) save.runsPaid = [...paidRuns(save), id].slice(-data.save.runsPaid); // in the same write as its pay: both or neither
   save.doubloons += doubloons;
   if (xp > 0) save.captainXp = cleanXp(cleanXp(save.captainXp) + xp); // CPT-1, with the doubloons in one write
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
@@ -125,6 +127,8 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); } // CAPN-3, LOG-1
   return { save, saved: writeSave(storage, data, save) };
 }
+const paidRuns = save => (Array.isArray(save.runsPaid) ? save.runsPaid.filter(x => x && typeof x === 'string') : []);
+export const isPaid = (save, id) => !!id && paidRuns(save).includes(id);
 export const bankDoubloons = (storage, data, doubloons) => bankRun(storage, data, doubloons).save;
 
 // CAVE-22, CAVE-23: the trip as it stands at the start of a level, and how deep it has been.
@@ -223,6 +227,19 @@ export function useProgress(storage, data, text) {
   } catch { return { error: 'notSaved' }; }
   return writeSave(storage, data, r.save) ? r : { error: 'notSaved' };
 }
+
+// MID-2: the run in progress, under its own key, so it never moves with the progress (CODE-1). An empty text is none.
+export function readKept(storage, data) {
+  let text = null;
+  try { text = storage ? storage.getItem(data.save.runKey) : null; } catch { return null; }
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { return false; } // damaged
+}
+export function writeKept(storage, data, kept) {
+  try { const text = JSON.stringify(kept); storage.setItem(data.save.runKey, text); return storage.getItem(data.save.runKey) === text; } catch { return false; } // storage is off or full
+}
+// With an `id`, only that run goes: another one that is waiting stays.
+export function dropKept(storage, data, id = '') { const k = id ? readKept(storage, data) : null; if (k && k.id && k.id !== id) return; try { if (storage.getItem(data.save.runKey)) storage.setItem(data.save.runKey, ''); } catch { /* storage is off */ } }
 
 // TEST-4: the storage the game uses, which playtest mode can swap for a copy in memory. While the copy is
 // in use nothing at all is written to the phone, and it is gone when the mode is off or the game is closed.

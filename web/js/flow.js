@@ -94,7 +94,9 @@ export function flowEvent(f, ev) {
     case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
     case 'full': if (m === 'title') set(f, 'full'); break; // FULL-3
     case 'fullBack': if (m === 'full') set(f, 'title'); break;
-    case 'move': if (m === 'title' || m === 'full') { f.moveFrom = m; set(f, 'move'); } break; // CODE-1: never during a run
+    case 'account': if (m === 'title') set(f, 'account'); break; // ACCT-1
+    case 'accountBack': if (m === 'account') set(f, 'title'); break;
+    case 'move': if (m === 'title' || m === 'full' || m === 'account') { f.moveFrom = m; set(f, 'move'); } break; // CODE-1: never during a run
     case 'backups': if (m === 'move') set(f, 'backups'); break; // SAFE-3
     case 'backupsBack': if (m === 'backups') set(f, 'move'); break;
     case 'moveBack': if (m === 'move') set(f, f.moveFrom); break;

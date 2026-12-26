@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.8';
+const VERSION = '1.4.9';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -25,6 +25,8 @@ const FILES = [
   'art/sprites/sinking.js',
   'art/sprites/tiles.js',
   'art/sprites/weapons.js',
+  'cloud-config.js',
+  'data/account.js',
   'data/badges.js',
   'data/bounty.js',
   'data/captain.js',
@@ -103,6 +105,8 @@ const FILES = [
   'engine/walk.js',
   'engine/whirl.js',
   'index.html',
+  'js/account-ui.js',
+  'js/account.js',
   'js/backups.js',
   'js/badges.js',
   'js/captains-ui.js',
@@ -112,6 +116,7 @@ const FILES = [
   'js/cave-ui.js',
   'js/cave.js',
   'js/chest.js',
+  'js/cloud.js',
   'js/fittings-ui.js',
   'js/fittings.js',
   'js/flow.js',
@@ -201,7 +206,7 @@ self.addEventListener('activate', event => {
 // Cache first (the files are versioned by CACHE); the start page for any page visit.
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return; // accounts (ACCT rules) go straight to the internet
   event.respondWith((async () => {
     const cacheName = await held(req.mode === 'navigate') || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
     if (hit) return hit;

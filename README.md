@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.9: accounts (2026-12-26)
+
+- "Account" on the title: sign up with an email and a password, and your progress is backed up by itself.
+- Sign in on another phone, or in the Home Screen game, and it is there too. The game still works offline and without an account.
+- "Move progress" is now on the Account screen.
+
 ### 1.4.8: progress is safe in updates (2026-12-26)
 
 - An update waits until your run is over.
@@ -150,7 +156,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - **A "Full screen" button on the title.** On a computer or an Android phone it fills the screen at once. On an iPhone it shows how to add Broadside to your Home Screen, which is the only way there.
 - **A proper icon** for the Home Screen.
-- **Move progress:** the Home Screen game has a save of its own. Tap "Copy my code" in the browser, then paste it under "Move progress" in the Home Screen game.
+- **Move progress:** the Home Screen game has a save of its own. Tap "Copy my code" in the browser, then paste it under "Move progress" in the Home Screen game. Both are on the Account screen; with an account you don't need the code.
 
 ### 0.8.0: the caves in full (2026-12-23)
 

@@ -39,7 +39,7 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   }
   { // FULL-1: opened from the Home Screen
     const { context, page } = await open({ init: () => Object.defineProperty(navigator, 'standalone', { value: true }) });
-    ok(await page.isHidden('#fullbtn') && await page.isVisible('#movebtn'), 'the Home Screen game has no Full screen button, but can still move progress');
+    ok(await page.isHidden('#fullbtn') && await page.isVisible('#accountbtn'), 'the Home Screen game has no Full screen button, but can still move progress');
     await context.close();
   }
 
@@ -55,7 +55,7 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   const code = await a.evaluate(() => navigator.clipboard.readText());
   await a.tap('#moveback'); ok(await mode(a) === 'full', 'Back goes to the steps'); await a.tap('#fullback'); ok(await mode(a) === 'title', 'and then the title');
 
-  await b.tap('#movebtn'); await b.waitForSelector('#move:not([hidden])');
+  await b.tap('#accountbtn'); await b.tap('#movebtn'); await b.waitForSelector('#move:not([hidden])');
   ok(await b.isDisabled('#moveuse'), 'no code, nothing to use');
   await b.locator('#movecode').pressSequentially('Pip p w');
   ok(await b.inputValue('#movecode') === 'Pip p w' && /isn't a Broadside code/.test(await b.textContent('#movemsg')) && await b.isDisabled('#moveuse'), 'letters can be typed, and a wrong code says so');
@@ -65,7 +65,7 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   if (shotsDir) await b.screenshot({ path: join(shotsDir, 'move-progress.png') });
   await b.tap('#moveuse');
   ok(await b.textContent('#movemsg') === 'Done. Your progress is here.' && await b.isDisabled('#moveuse'), 'Use this code moves it');
-  await b.tap('#moveback');
+  await b.tap('#moveback'); await b.tap('#accountback');
   const there = () => b.evaluate(() => [window.__game.flow.mode, document.getElementById('bank').textContent, document.getElementById('titlerank').textContent.slice(0, 8), window.__game.save.hull].join());
   ok(await there() === 'title,1234 doubloons banked,Level 20,galleon', 'the title shows it at once');
   await b.reload(); await b.waitForFunction(() => window.__game);
@@ -74,20 +74,20 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
 
   // No clipboard: by hand.
   await b.evaluate(() => { navigator.clipboard.writeText = navigator.clipboard.readText = () => Promise.reject(new Error('no')); });
-  await b.tap('#movebtn'); await b.tap('#movecopy'); await b.waitForFunction(() => /^BROADSIDE1/.test(document.getElementById('movecode').value));
+  await b.tap('#accountbtn'); await b.tap('#movebtn'); await b.tap('#movecopy'); await b.waitForFunction(() => /^BROADSIDE1/.test(document.getElementById('movecode').value));
   ok(await b.evaluate(() => { const t = document.getElementById('movecode'); return document.activeElement === t && t.selectionEnd - t.selectionStart === t.value.length; }), 'without a clipboard the code is shown, picked out to copy by hand');
   await b.fill('#movecode', code); ok(await b.isEnabled('#moveuse'), 'and one put in by hand works too');
-  await b.tap('#moveback');
+  await b.tap('#moveback'); await b.tap('#accountback');
   // SAFE-3: what a code replaced is put back, and the other way round
   { const now = () => b.textContent('#backupshere'), was = await b.evaluate(() => localStorage.getItem('broadside.save'));
     await b.evaluate(() => localStorage.setItem('broadside.save.before-code', JSON.stringify({ version: 3, doubloons: 77, captainXp: 0 })));
-    await b.tap('#movebtn'); await b.tap('#movebackups'); const first = await now(), btn = b.locator('#backuplist button').first();
+    await b.tap('#accountbtn'); await b.tap('#movebtn'); await b.tap('#movebackups'); const first = await now(), btn = b.locator('#backuplist button').first();
     await btn.tap(); ok(await b.evaluate(() => localStorage.getItem('broadside.save')) === was && /Sure/.test(await btn.textContent()), 'SAFE-3 one tap only asks');
     await btn.tap(); const then = await now(); ok(then !== first && /Done/.test(await b.textContent('#backupsmsg')), `SAFE-3 a second puts it back (${first} ${then})`);
     await btn.tap(); await btn.tap(); ok(await now() === first, 'SAFE-3 and it can be undone');
-    await b.tap('#backupsback'); ok(await b.textContent('#movehere') === first, 'SAFE-3 "Move progress" says what is here now'); await b.tap('#moveback'); }
+    await b.tap('#backupsback'); ok(await b.textContent('#movehere') === first, 'SAFE-3 "Move progress" says what is here now'); await b.tap('#moveback'); await b.tap('#accountback'); }
   // CODE-5: playtest mode
-  await b.tap('#version'); await b.tap('#testrich'); await b.tap('#testback'); await b.tap('#movebtn');
+  await b.tap('#version'); await b.tap('#testrich'); await b.tap('#testback'); await b.tap('#accountbtn'); await b.tap('#movebtn');
   ok(await b.isDisabled('#movecopy') && await b.isDisabled('#movepaste') && await b.isDisabled('#movecode') && await b.isDisabled('#moveuse') && /Playtest mode is on/.test(await b.textContent('#movehere')), 'nothing moves while playtest mode is on');
   clean(a, 'the browser'); clean(b, 'the Home Screen game');
   await from.context.close(); await to.context.close();

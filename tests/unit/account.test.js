@@ -1,0 +1,104 @@
+// ACCT-1 to ACCT-7: accounts and the cloud save, with a pretend Firebase (cloud-kit.js) under the real cloud.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DATA } from '../../web/data/index.js';
+import * as cloud from '../../web/js/cloud.js';
+import { createAccount, decide, mark } from '../../web/js/account.js';
+import { entryProblem, accountLine, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
+import { loadSave, bankRun, earlierSaves, progressCode, backUp } from '../../web/js/save.js';
+import { createFlow, flowEvent } from '../../web/js/flow.js';
+import { fakeFirebase } from './cloud-kit.js';
+
+const KEY = DATA.save.key, E = 'a@b.co', P = 'secret123';
+const S = (doubloons, more = {}) => ({ version: 3, doubloons, captainXp: 900, ...more });
+function phone(fb, save, o = {}) {
+  const m = new Map(save ? [[KEY, JSON.stringify(save)]] : []), st = { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }, timers = [], got = [], flags = { off: false, take: true, now: 1e12 };
+  const make = () => createAccount({ data: DATA, storage: st, cloud, version: '1', today: () => '2026-12-26', isOff: () => flags.off, canTake: () => flags.take, onSave: s => got.push(s), onChange() {}, now: () => flags.now, wait: f => timers.push(f), ...o });
+  const p = { st, flags, got, timers, a: make(), reopen() { p.a = make(); }, coins: () => loadSave(st, DATA).doubloons, earn: n => bankRun(st, DATA, n), tick: async () => { for (const f of timers.splice(0)) f(); await p.a.sync(); } };
+  return p;
+}
+const run = async f => { const fb = fakeFirebase(), was = globalThis.fetch; globalThis.fetch = fb.fetch; try { await f(fb); } finally { globalThis.fetch = was; } };
+const there = (fb, k = 0) => { const d = [...fb.saves.values()][k]; const st = new Map(); st.getItem = q => st.get(q); return JSON.parse(Buffer.from(d.fields.code.stringValue.split('.')[1], 'base64').toString()).doubloons; };
+
+test('ACCT-1 what is typed is checked before anything is sent, and the way there is from the title only', () => {
+  assert.equal(entryProblem(DATA, 'x', P, false), ACCOUNT_WORDS.email); assert.match(entryProblem(DATA, E, '', false), /password/); assert.match(entryProblem(DATA, E, 'short', true), /at least 8/);
+  assert.equal(entryProblem(DATA, E, 'short', false), '', 'an old short one still signs in'); assert.equal(entryProblem(DATA, E, P, true), '');
+  const f = createFlow(); assert.equal(flowEvent(f, 'account'), 'account'); assert.equal(flowEvent(f, 'move'), 'move'); assert.equal(flowEvent(f, 'moveBack'), 'account'); assert.equal(flowEvent(f, 'accountBack'), 'title');
+  flowEvent(f, 'start'); assert.equal(flowEvent(f, 'account'), 'play');
+});
+test('ACCT-2 every answer the cloud can give has its words', async () => {
+  for (const [m, w] of [['EMAIL_EXISTS', 'taken'], ['WEAK_PASSWORD : Password should be at least 6 characters', 'weak'], ['INVALID_LOGIN_CREDENTIALS', 'wrong'], ['TOO_MANY_ATTEMPTS_TRY_LATER : x', 'wait'], ['TOKEN_EXPIRED', 'signedOut'], ['NEW_THING', 'server'], [undefined, 'server']]) assert.equal(cloud.authError(m), w);
+  const src = readFileSync(new URL('../../web/js/cloud.js', import.meta.url), 'utf8'), used = new Set([...src.matchAll(/[A-Z_]+: '(\w+)'/g)].map(m => m[1]).concat(['offline', 'changed', 'full', 'server']));
+  used.delete('changed'); for (const w of used) assert.ok(ACCOUNT_WORDS[w], w);
+  await run(async fb => { fb.down = true; const p = phone(fb, S(5)); assert.equal((await p.a.signUp(E, P)).error, 'offline'); assert.equal(p.a.view().state, 'out'); });
+});
+test('ACCT-3 signing up sends the progress; changes follow a moment later, together; no internet only delays them', async () => run(async fb => {
+  const p = phone(fb, S(50)); assert.deepEqual(await p.a.signUp(E, P), {}); assert.equal(there(fb), 50); assert.equal(p.a.view().state, 'ok');
+  p.a.changed(); assert.equal(p.timers.length, 0, 'nothing new, nothing sent');
+  p.earn(10); p.a.changed(); p.a.changed(); assert.equal(p.timers.length, 1); await p.tick(); assert.equal(there(fb), 60);
+  fb.down = true; p.earn(5); await p.a.sync(); assert.equal(p.a.view().state, 'offline'); assert.equal(p.coins(), 65); fb.down = false; await p.a.sync(); assert.equal(there(fb), 65);
+  p.reopen(); p.earn(1); await p.a.sync(); assert.equal(there(fb), 66, 'still signed in after closing the game'); assert.equal(p.a.view().email, E);
+  p.flags.now += 2 * 3600e3; fb.tokens.clear(); p.earn(1); await p.a.sync(); assert.equal(there(fb), 67, 'a new token when the old one is used up');
+}));
+test('ACCT-3 the password is never kept, and the account is in no code, backup or save', async () => run(async fb => {
+  const p = phone(fb, S(50)); await p.a.signUp(E, P); backUp(p.st, DATA, '9', ''); for (const [k, v] of p.st.m) { assert.ok(!v.includes(P)); if (k !== 'broadside.account') assert.ok(!v.includes(E) && !v.includes('re'), k); }
+  assert.ok(!Buffer.from(progressCode(p.st, DATA).split('.')[1], 'base64').toString().includes(E));
+}));
+test('ACCT-4 what to do', () => {
+  const d = (there, same, moved, movedThere, fresh) => decide({ there, same, moved, movedThere, fresh });
+  assert.equal(d(false, false, true, true, true), 'send'); assert.equal(d(true, true, true, true, false), 'same'); assert.equal(d(true, false, true, true, true), 'take'); assert.equal(d(true, false, false, true, false), 'take');
+  assert.equal(d(true, false, true, false, false), 'send'); assert.equal(d(true, false, true, true, false), 'ask');
+  assert.equal(mark({ a: 1, b: { c: 2, d: [1, 2] } }), mark({ b: { d: [1, 2], c: 2 }, a: 1 })); assert.notEqual(mark({ a: [1, 2] }), mark({ a: [2, 1] }));
+});
+test('ACCT-4 a new phone gets the progress; then each goes on from the other without a question', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); assert.equal(b.coins(), 50); assert.equal(b.a.view().state, 'took'); assert.equal(b.got.length, 1);
+  b.earn(7); await b.a.sync(); await a.a.sync(); assert.equal(a.coins(), 57); a.earn(3); await a.a.sync(); await b.a.sync(); assert.equal(b.coins(), 60); assert.equal(fb.saves.size, 1);
+}));
+for (const which of ['here', 'there']) test(`ACCT-4 two that differ: nothing is replaced until the player picks (${which}), and the other is kept`, async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.a.signUp(E, P); await b.a.signIn(E, P);
+  assert.equal(b.a.view().state, 'ask'); assert.equal(b.a.view().other.save.doubloons, 50); assert.equal(b.coins(), 900); assert.equal(there(fb), 50); assert.match(accountLine('ask'), /choose/);
+  b.a.changed(); await b.tick(); assert.equal(there(fb), 50); assert.equal(b.a.view().state, 'ask', 'it waits');
+  await b.a.choose(which); assert.equal(b.coins(), which === 'here' ? 900 : 50); assert.equal(there(fb), b.coins()); assert.notEqual(b.a.view().state, 'ask');
+  assert.equal(earlierSaves(b.st, DATA)[0].save.doubloons, which === 'here' ? 50 : 900);
+}));
+test('ACCT-4 the save in the account changed while the player was choosing: they are asked again, with the new one', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.a.signUp(E, P); await b.a.signIn(E, P); a.earn(5); await a.a.sync();
+  await b.a.choose('here'); assert.equal(there(fb), 55); assert.equal(b.a.view().state, 'ask'); assert.equal(b.a.view().other.save.doubloons, 55); await b.a.choose('here'); assert.equal(there(fb), 900);
+}));
+test('ACCT-4 two phones played apart are asked about, and one that sends first is never written over', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); a.earn(1); b.earn(2); await a.a.sync(); await b.a.sync(); assert.equal(b.a.view().state, 'ask'); assert.equal(there(fb), 51);
+  const c = phone(fb); await c.a.signIn(E, P); c.earn(4); const real = fb.handle; let once = true;
+  fb.handle = r => { if (r.method === 'PATCH' && once) { once = false; a.earn(100); const uid = [...fb.saves.keys()][0], d = fb.saves.get(uid); fb.saves.set(uid, { fields: { ...d.fields, code: { stringValue: progressCode(a.st, DATA) } }, updateTime: 'other' }); } return real(r); };
+  await c.a.sync(); assert.equal(c.a.view().state, 'ask'); assert.equal(there(fb), 151);
+}));
+test('ACCT-4 a save that arrived though its answer got lost is known as our own', async () => run(async fb => {
+  const p = phone(fb, S(50)); await p.a.signUp(E, P); p.earn(5); fb.lose = 1; await p.a.sync(); assert.equal(p.a.view().state, 'offline'); p.earn(5); await p.a.sync(); assert.equal(p.a.view().state, 'ok'); assert.equal(there(fb), 60);
+}));
+test('ACCT-4 an update of the game that reads the save differently asks nothing by itself', async () => run(async fb => {
+  const a = phone(fb, S(50, { odd: 1 })), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); a.earn(1); await a.a.sync(); await b.a.sync();
+  const later = { ...DATA, save: { ...DATA.save, version: 4 } }; const c = phone(fb, null, { data: later, storage: b.st }); await c.a.sync(); assert.equal(c.a.view().state, 'ok'); c.st = b.st; bankRun(b.st, later, 9); await c.a.sync(); assert.equal(c.a.view().state, 'ok'); assert.equal(there(fb), 60);
+  a.earn(1); await a.a.sync(); assert.equal(a.a.view().state, 'newer', 'and an older game leaves a newer save alone'); assert.equal(there(fb), 60);
+}));
+test('ACCT-5 in a cave nothing is taken until it is over; a test run or playtest mode sends and takes nothing', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); a.earn(5); await a.a.sync();
+  b.flags.take = false; await b.a.sync(); assert.equal(b.a.view().state, 'later'); assert.equal(b.coins(), 50); b.flags.take = true; b.a.changed(); await b.tick(); assert.equal(b.coins(), 55);
+  const n = fb.log.length; b.flags.off = true; b.earn(1); b.a.changed(); await b.a.sync(); assert.equal(fb.log.length, n); assert.equal(b.timers.length, 0);
+}));
+test('ACCT-5 storage that is full changes nothing in the account', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); const set = b.st.setItem; b.st.setItem = (k, v) => { if (k === KEY) throw new Error('full'); set(k, v); }; await b.a.signIn(E, P); assert.equal(b.a.view().state, 'phoneFull'); assert.equal(there(fb), 50);
+}));
+test('ACCT-6 signing out or being signed out keeps the progress here; a used-up sign-in is remembered and said', async () => run(async fb => {
+  const p = phone(fb, S(50)); await p.a.signUp(E, P); p.a.signOut(); assert.equal(p.a.view().state, 'out'); assert.equal(p.coins(), 50); assert.equal(p.st.getItem('broadside.account'), '');
+  await p.a.signIn(E, P); assert.equal(p.a.view().state, 'ok'); fb.tokens.clear(); fb.refreshes.clear(); p.earn(1); await p.a.sync(); assert.equal(p.a.view().state, 'expired'); p.reopen(); assert.deepEqual([p.a.view().state, p.a.view().email], ['expired', E]); assert.match(accountLine('expired'), /sign in again/);
+  await p.a.signIn(E, P); assert.equal(there(fb), 51); assert.equal(p.coins(), 51);
+}));
+test('ACCT-6 deleting the account needs the password, and takes the save and the account but not the progress here', async () => run(async fb => {
+  const p = phone(fb, S(50)); await p.a.signUp(E, P); assert.equal((await p.a.remove('nope')).error, 'wrong'); assert.equal(fb.saves.size, 1); assert.deepEqual(await p.a.remove(P), {});
+  assert.equal(fb.saves.size, 0); assert.equal(fb.accounts.size, 0); assert.equal(p.coins(), 50); assert.equal(p.a.view().state, 'out');
+}));
+test('ACCT-7 the rules in docs/ allow exactly what the game writes, and only to its own account', () => {
+  const rules = readFileSync(new URL('../../docs/firestore.rules', import.meta.url), 'utf8'), src = readFileSync(new URL('../../web/js/cloud.js', import.meta.url), 'utf8');
+  const wrote = [...src.match(/fields: \{ (.*?) \} \}\)/)[1].matchAll(/(\w+): \{ stringValue/g)].map(m => m[1]); assert.deepEqual(wrote, ['code', 'day', 'game']);
+  assert.ok(rules.includes(`hasOnly([${wrote.map(k => `'${k}'`).join(', ')}])`)); assert.equal(rules.match(/request\.auth\.uid == userId/g).length, rules.match(/allow /g).length);
+});

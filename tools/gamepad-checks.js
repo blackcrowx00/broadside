@@ -36,7 +36,7 @@ export async function checkGamepad({ browser, base, ok, shotsDir }) {
     ok(!await page.evaluate(() => document.body.classList.contains('padon')), `GPAD-6 without a gamepad nothing is marked${at}`);
     await page.evaluate(() => { window.__pad.connected = true; }); await press(0); ok(await mode() === 'title' && /Set sail/i.test(await on()), `GPAD-5 the first press only wakes it, on Set sail${at}`); await shot('title'); await all('the title');
     // Every button of the title can be reached, and every screen from it opens and goes back.
-    for (const [sel, screen] of [['#title [data-ships]', 'ships'], ['#title [data-yard]', 'shipyard'], ['#rankbtn', 'voyage'], ['#stormbtn', 'storm'], ['#movebtn', 'move'], ['#version', 'playtest']]) {
+    for (const [sel, screen] of [['#title [data-ships]', 'ships'], ['#title [data-yard]', 'shipyard'], ['#rankbtn', 'voyage'], ['#stormbtn', 'storm'], ['#accountbtn', 'account'], ['#version', 'playtest']]) {
       const there = await reach(sel); await press(0); const open = await mode(); await sleep(LOCK); if (screen === 'ships') await shot('ships'); await all(screen); await press(1); await frames(3); ok(there && open === screen && await mode() === 'title', `GPAD-3 GPAD-4 ${screen} opens with A and closes with B${at}${there ? '' : ' (not reached)'}`);
     }
     await reach('#title [data-ships]'); await press(0); await sleep(LOCK);

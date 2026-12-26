@@ -256,7 +256,7 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
     await sleep(500); await page.click('#over [data-again]');
     await until('the update never started', async () => await shown().catch(() => '') === VERSION);
     assert.deepEqual((await names()).includes(`broadside-${VERSION}`), true);
-    await page.click('#movebtn'); await page.click('#movebackups'); assert.match(await page.textContent('#backuplist'), new RegExp(`Before ${VERSION.replaceAll('.', '\\.')}`));
+    await page.click('#accountbtn'); await page.click('#movebtn'); await page.click('#movebackups'); assert.match(await page.textContent('#backuplist'), new RegExp(`Before ${VERSION.replaceAll('.', '\\.')}`));
     assert.deepEqual(page.errors || [], []);
   } finally { await context.close(); host.closeAllConnections(); host.close(); }
 });

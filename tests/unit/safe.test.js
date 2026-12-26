@@ -48,7 +48,7 @@ function phone() {
     async ship(v) {
       on = { v };
       vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
-        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } } });
+        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
       await fire('install'); await fire('activate');
     },
     async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };

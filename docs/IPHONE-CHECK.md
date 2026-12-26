@@ -1,8 +1,8 @@
-# iPhone check (1.4.8)
+# iPhone check (1.4.9)
 
 For the owner: about 15 minutes, on a real iPhone. Nobody but you can do these. A "yes" or a "no" for each is enough.
 
-1. **Version.** Open Broadside from the Home Screen. Does the title say v1.4.8? If not, close it and open it again.
+1. **Version.** Open Broadside from the Home Screen. Does the title say v1.4.9? If not, close it and open it again.
 2. **Fits.** Turn the phone both ways round. Is anything cut off, or under the notch or the bar at the bottom?
 3. **Steering.** Set sail and turn hard right, starting near the right edge. Does the ship keep going?
 4. **Smooth.** Turn off Low Power Mode first (Settings, Battery), because it can slow the game down. Play to the end of leg 2. Is it still smooth when the screen is full? For a number, open the game in Safari with `?debug=1` after the address: it shows frames per second (60 is best, under 50 is worth telling). Safari has its own save, so your progress won't be there.

@@ -4,6 +4,11 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-26
 
+- **Accounts, open to anyone, with email and password first and Google next; playing without one stays.** Reason: the owner wants logins so that nobody loses progress. Apple waits, because it needs a paid membership. This changes the decision of 2026-12-23 that progress moves by a code only; the code stays too.
+- **Google Firebase holds them, called with plain `fetch`.** Reason: Kit's Color Splash already works this way, it is free at this size, and it needs no new dependency. The key in `web/cloud-config.js` only names the project and is public by design; the rules in `docs/firestore.rules` protect the saves.
+- **The game asks only when both the phone and the account moved on.** Reason: never replace progress without asking, but don't ask when nothing can be lost.
+- **"Account" takes the title's corner, and "Move progress" is inside it.** Reason: small phones have no room for a third corner button.
+- **The redrawn people move to 1.4.11.** Reason: versions go out in order, and they still wait for the owner's marks.
 - **An update waits until the run in progress is over; no save is ever reset again; the phone keeps the last three saves from before updates.** Reason: the owner wants nobody to lose progress with an update. Waiting is simpler and safer than carrying a run over to new rules. This is step 1; accounts and a cloud save (Firebase) come after it.
 - **1.4.8 is this; the redrawn people move to 1.4.9.** Reason: the owner put it first, and the people wait for the owner's marks.
 - **The cat's hats and bows cost doubloons, 20 to 200, and one of each can be worn at once.** Reason: Corvin's pick, told to the owner; the owner asked for looks to upgrade but named no price. They are cheap beside a ship (150 to 1,200), so a run or two buys one, and the Crown is something to save for. You can try each on before paying, because nothing is refunded (META-4).

@@ -1126,7 +1126,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 Asked for by the owner on 2026-12-26: "people to not lose their progress every time there's an update".
 
-- **SAFE-1** An update waits for the run in progress. From Set sail until the run is over, also while it waits on the title (MID-3), the phone goes on opening the version it was sailed in. A newer version is fetched meanwhile, and the title says that it comes when the run is over. Then "Sail again" or opening the game starts it. A run waiting under a version from before 1.4.8 still ends as in MID-5, and so does one whose files the phone has thrown away.
+- **SAFE-1** An update waits for the run in progress. From Set sail until the run is over, also while it waits on the title (MID-3), the phone goes on opening the version it was sailed in. A newer version is fetched meanwhile, and the title says that it comes when the run is over. Then "Sail again" or opening the game starts it. A held version that fails to start three times in a row is let go, and the newest opens. A run waiting under a version from before 1.4.8 still ends as in MID-5, and so does one whose files the phone has thrown away.
 - **SAFE-2** The first time a version opens, the save is kept aside as it is, before anything reads or changes it, under `save.backupsKey`: the last `save.backups` (3), newest first. If there is no room for all, the oldest go.
 - **SAFE-3** "Earlier saves" on the "Move progress" screen lists them, with the save that a code or a backup last replaced, each with its level, doubloons and ships. "Put back" asks once more, then puts it in place; what was there is kept aside as in CODE-4, so it can be undone. Not in playtest mode.
 - **SAFE-4** Every release opens the saves of the versions before it with everything in them, and a test proves it with saves written by those versions. The fresh start of CPT-8 was the last.
@@ -1804,6 +1804,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `treasure.hullShare`, `treasure.keepShare`, `treasure.huntSec` | 0.35, 0.1, 90 | `web/data/treasure.js` |
 | `save.runKey` | broadside.run | `web/data/meta.js` |
 | `save.runsPaid` | 12 | `web/data/meta.js` |
+| `save.backups` | 3 | `web/data/meta.js` |
 | `logbook.bestRuns` | 10 | `web/data/logbook.js` |
 | `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |

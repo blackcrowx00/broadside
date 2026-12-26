@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 import { DATA } from '../../web/data/index.js';
 import { isNewer, createHold } from '../../web/js/hold.js';
 import { backupWords } from '../../web/js/backups.js';
@@ -34,12 +35,49 @@ test('SAFE-1 a run holds its version until it is over, in the order things happe
   for (const none of [createHold(undefined, '1'), createHold({ open: async () => { throw new Error('shut'); }, keys: async () => { throw new Error('shut'); } }, '1')]) { await none.set(true); assert.equal(await none.waiting(), ''); }
 });
 
+// The real web/sw.js, with pretend caches. `ship(v)` is a release arriving; `open()` is what the phone opens, or 'broken'.
+function phone() {
+  const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
+  let on = {}, online = true, shut = false;
+  const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); }, delete: async f => m.delete(name(f)), addAll: async l => { for (const f of l) m.set(name(f), on.v); } });
+  const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
+    match: async (f, { cacheName: n }) => { if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+  const fire = async (type, e = {}) => { let p; on[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
+  const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
+  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; },
+    async ship(v) {
+      on = { v };
+      vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
+        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } } });
+      await fire('install'); await fire('activate');
+    },
+    async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
+}
+test('SAFE-1 the service worker: a held version opens through any number of updates, also offline, until it is let go', async () => {
+  const p = phone(); p.all.set('broadside-1.4.7', new Map([['', '1.4.7']]));
+  await p.ship('1.4.8'); assert.equal(await p.open(), '1.4.8', 'coming from 1.4.7');
+  const h = createHold(p.caches, '1.4.8'); await h.set(true);
+  for (const v of ['1.4.9', '1.4.10', '1.4.11']) { await p.ship(v); for (let k = 0; k < 5; k++) assert.equal(await p.open(), '1.4.8'); }
+  assert.deepEqual([...p.all.keys()].filter(k => k.startsWith('broadside-')).sort(), ['broadside-1.4.10', 'broadside-1.4.11', 'broadside-1.4.8'], 'older ones go');
+  p.offline(); assert.equal(await p.open(), '1.4.8'); assert.equal(await h.waiting(), '1.4.11');
+  await h.set(false); assert.equal(await p.open(), '1.4.11');
+  await h.set(true); p.all.delete('broadside-1.4.8'); assert.equal(await p.open(), '1.4.11', 'its files are gone');
+});
+test('SAFE-1 the service worker: a held version that never starts is let go after three openings, and a hold that can\'t be read holds nothing', async () => {
+  const p = phone(); await p.ship('1.4.8'); await createHold(p.caches, '1.4.8').set(true); await p.ship('1.4.9');
+  assert.equal(await p.open(false), '1.4.8'); assert.equal(await p.open(false), '1.4.8'); assert.equal(await p.open(), '1.4.8', 'it started, so the count begins again');
+  for (let k = 0; k < 3; k++) assert.equal(await p.open(false), '1.4.8');
+  for (let k = 0; k < 3; k++) assert.equal(await p.open(false), '1.4.9');
+  const q = phone(); await q.ship('1.4.8'); await createHold(q.caches, '1.4.8').set(true); await q.ship('1.4.9'); q.shut(true); assert.equal(await q.open(false), '1.4.9');
+});
+
 test('SAFE-2 the save is kept as it was the first time each version opens: once a version, newest first, the last three', () => {
   const raw = JSON.stringify(S3(10)), st = store(raw);
   assert.ok(backUp(st, DATA, '1.4.8', '2026-12-26')); assert.equal(st.getItem(key), raw, 'the save itself is untouched');
   bankRun(st, DATA, 5); assert.equal(backUp(st, DATA, '1.4.8', '2026-12-27'), false, 'not again');
   for (const v of ['1.4.9', '1.5.0', '1.5.1']) { bankRun(st, DATA, 100); assert.ok(backUp(st, DATA, v, '2026-12-28')); }
   const list = earlierSaves(st, DATA); assert.equal(backups, 3);
+  for (const v of ['1.5.0', '1.5.1', '1.4.9']) assert.equal(backUp(st, DATA, v, ''), false, 'versions that open in turn push nothing out');
   assert.deepEqual(list.map(b => [b.v, b.save.doubloons]), [['1.5.1', 315], ['1.5.0', 215], ['1.4.9', 115]]);
 });
 test('SAFE-2 nothing to keep, or no room: the game goes on, and older backups make way for a new one', () => {
@@ -77,5 +115,14 @@ test('SAFE-4 the saves of earlier versions open with everything in them (one fro
     bankRun(st, DATA, 1); assert.equal(loadSave(st, DATA).doubloons, was.doubloons + 1, f);
   }
   assert.equal(DATA.save.freshFrom, 3, 'no more fresh starts');
+});
+test('SAFE-4 the full 1.4.7 save has something in every part a save can have', () => {
+  const full = JSON.parse(readFileSync(new URL('1.4.7-full.json', DIR), 'utf8')), src = ['web/js/save.js', 'web/js/badges.js', 'web/js/looks.js', ...readdirSync(new URL('../../web/engine/', import.meta.url)).map(f => `web/engine/${f}`)].map(f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
+  const parts = new Set(['paid', 'hull', 'version', ...[...src.matchAll(/\bsave\.(\w+) \+?= /g)].map(m => m[1]), ...[...src.matchAll(/\{ \.\.\.bank, ([^\n]*?) \}/g)].flatMap(m => [...m[1].replace(/\{.*/, '').matchAll(/(?:^|, )(\w+)(?=:|,|$| )/g)].map(x => x[1]))]);
+  const known = Object.keys(full); assert.ok(parts.size >= 20, [...parts].join());
+  for (const k of parts) assert.ok(known.includes(k), `add "${k}" to a full save, written by the game`);
+  const empty = v => v == null || v === 0 || v === '' || (typeof v === 'object' && !Object.keys(v).length);
+  for (const k of known) assert.ok(!empty(full[k]), k);
+  for (const k of ['trip', 'relics', 'day']) assert.ok(full.cave[k]); assert.ok(full.fittings.on.length && full.bottle.on && full.guns.some(Boolean));
 });
 test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });

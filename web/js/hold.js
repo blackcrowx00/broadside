@@ -13,6 +13,8 @@ export function createHold(caches, version) {
       last = last.then(async () => { const c = await caches.open(HOLD); if (want) await c.put('./held', new Response(version)); else await c.delete('./held'); }).catch(() => {});
       return last;
     },
+    // The game has started, so the held version works: the service worker's count of openings begins again.
+    started() { if (caches) last = last.then(async () => (await caches.open(HOLD)).delete('./tries')).catch(() => {}); return last; },
     // The newest version that has arrived whole and is newer than this one, or ''.
     async waiting() {
       try {

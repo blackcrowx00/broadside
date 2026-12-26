@@ -171,10 +171,18 @@ const FILES = [
 
 // SAFE-1: while a run is in progress the page names its own version here (web/js/hold.js), and the phone goes on
 // opening that version, whatever newer ones have arrived, until the run is over.
-const HOLD = 'hold-broadside';
-async function held() {
-  const note = await caches.match('./held', { cacheName: HOLD }), name = note ? `broadside-${await note.text()}` : '';
-  return name && await caches.has(name) ? name : '';
+// A held version that doesn't start is let go: each opening is counted, the page clears the count once it has started,
+// and after TRIES openings without that the newest version opens. If anything here fails, nothing is held.
+const HOLD = 'hold-broadside', TRIES = 3;
+const note = async name => { const r = await caches.match(name, { cacheName: HOLD }); return r ? r.text() : ''; };
+async function held(opening) {
+  try {
+    const v = await note('./held'), name = `broadside-${v}`;
+    if (!v || !(await caches.has(name))) return '';
+    let tries = Number(await note('./tries')) || 0;
+    if (opening && tries <= TRIES) await (await caches.open(HOLD)).put('./tries', new Response(String(++tries)));
+    return tries > TRIES ? '' : name;
+  } catch { return ''; }
 }
 
 self.addEventListener('install', event => {
@@ -195,7 +203,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   event.respondWith((async () => {
-    const cacheName = await held() || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
+    const cacheName = await held(req.mode === 'navigate') || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
     if (hit) return hit;
     return (req.mode === 'navigate' && await caches.match('./', { cacheName })) || fetch(req);
   })());

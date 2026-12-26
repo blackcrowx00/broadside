@@ -419,10 +419,10 @@ function botInPort() {
 let endLeft = 0; // ANIM-6: seconds until the results show; the doubloons are banked before
 let coinLine = () => ''; // the results' doubloons line, with the bank as it is now
 function endOfRun() {
-  atSea = false; release();
+  atSea = false;
   const xpBefore = xpNow();
   const { results: r, save: s, banked, saved, badge } = finishRun(sim, storage, DATA, { bank: !isTestRun(opts), day: dayOf(new Date()), id: runId });
-  save = s;
+  save = s; release();
   const t = resultText(DATA, r, s, banked, saved);
   coinLine = () => resultText(DATA, r, save, banked, saved).doubloons;
   $('overtitle').textContent = t.title;
@@ -523,7 +523,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 // SAFE-1: the phone keeps this version for as long as a run is on or waiting; then an update that has arrived may start.
 const hold = createHold(globalThis.caches, VERSION);
 const lookForUpdate = () => hold.waiting().then(v => { update = v; if (v) showBank(); });
-function release() { if (!isTestRun(opts)) hold.set(false).then(lookForUpdate); }
+function release() { if (!isTestRun(opts)) hold.set(!!waiting()).then(lookForUpdate); } // another window's run may still be waiting
 let atSea = false; // a run is on: from Set sail to its results
 function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { id: runId, version: VERSION, day: dayOf(new Date()) }) && hold.set(true); }
 function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } return r; }
@@ -725,7 +725,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 // MID-5: a run kept by another version of the game can't go on: it is ended and banked.
 { const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }
-if (waiting()) { hold.set(true); lookForUpdate(); } else release(); // SAFE-1
+release(); hold.started(); // SAFE-1
 
 // Bots and stress tests start sailing at once.
 if (opts.cave) caveUI.go();

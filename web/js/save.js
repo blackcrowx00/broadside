@@ -248,7 +248,7 @@ function replaceSave(storage, data, save) {
 // changes it. The newest is first; if the phone is too full for all of them, the oldest go. True if one was made.
 export function backUp(storage, data, version, day) {
   const raw = readRaw(storage, data), had = backupList(storage, data);
-  if (raw == null || !parse(raw).ok || (had[0] && had[0].v === version)) return false;
+  if (raw == null || !parse(raw).ok || had.some(b => b.v === version)) return false;
   for (let list = [{ v: version, day, raw }, ...had].slice(0, data.save.backups); list.length; list.pop()) {
     try { const text = JSON.stringify(list); storage.setItem(data.save.backupsKey, text); return storage.getItem(data.save.backupsKey) === text; } catch { /* full: with one less */ }
   }

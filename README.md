@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.8: progress is safe in updates (2026-12-26)
+
+- An update waits until your run is over.
+- Before each update the game keeps a copy of your progress. "Move progress", then "Earlier saves", puts one back.
+
 ### 1.4.7: the Ship's Cat (2026-12-26)
 
 - **The cat follows you around the island.** It walks behind you, sits down when you stop, and waits outside when you go in.

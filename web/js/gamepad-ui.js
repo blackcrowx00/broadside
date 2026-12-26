@@ -5,7 +5,7 @@ import { flowEvent } from './flow.js';
 
 // GPAD-4: what "back" presses on each screen: the first of these that shows. A screen that isn't here has no way back.
 export const BACK = {
-  news: '#newslater', full: '#fullback', move: '#moveback', voyage: '#voyageback', log: '#logback', playtest: '#testback', paused: '#continue', chest: '#chestgo',
+  news: '#newslater', full: '#fullback', move: '#moveback', backups: '#backupsback', voyage: '#voyageback', log: '#logback', playtest: '#testback', paused: '#continue', chest: '#chestgo',
   shop: '#shopback', shipyard: '#yardback', ships: '#shipsno, #shipsback', kept: '#keptback', storm: '#stormback', captains: '#captainsback', bottle: '#bottleback',
   hauls: '#haulno, #haulback', fittings: '#partsback', museum: '#museumback', cat: '#catback', caveStart: '#caveback', caveAsk: '#cavestay', caveDeal: '#cavewalkon', cavePaused: '#caveon',
   tavern: '[data-tavleave]', tide: '[data-tavback]', wheel: '[data-tavback]', bones: '[data-tavback]', kegs: '[data-tavback]', wager: '[data-tavback]', island: '#isleback',

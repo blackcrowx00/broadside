@@ -219,3 +219,44 @@ for (const cacheControl of ['no-cache', 'max-age=600']) {
     } finally { await context.close(); host.closeAllConnections(); host.close(); }
   });
 }
+
+// SAFE-1: the same, with a run in progress when the update comes. The run is taken up in its own version, and the
+// update starts once it is over.
+test('SAFE-1 an update waits for the run in progress, and starts when it is over', async () => {
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+  let old = true;
+  const host = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+    try {
+      let body = await readFile(new URL(`../../web${path}`, import.meta.url));
+      if (old && (path === '/version.js' || path === '/sw.js')) body = String(body).replaceAll(`'${VERSION}'`, "'0.0.1'");
+      res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(r => host.listen(0, r));
+  const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });
+  const shown = () => page.waitForFunction(() => window.__game).then(() => page.evaluate(() => window.__game.version));
+  const line = () => page.textContent('#titleline'), names = () => page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('broadside-')));
+  const until = async (what, f) => { for (let k = 0; k < 75; k++) { if (await f()) return; await sleep(200); } assert.fail(what); };
+  try {
+    await page.goto(`http://localhost:${host.address().port}/`);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.click('[data-leg="1"]'); await sleep(1200);
+    await page.click('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
+    const tick = await page.evaluate(() => window.__game.sim.tick);
+    old = false;
+    await page.reload(); assert.equal(await shown(), '0.0.1');
+    await until('the update never arrived', async () => (await names()).includes(`broadside-${VERSION}`));
+    for (let k = 0; k < 2; k++) { await sleep(500); await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run'); }
+    await until('the title never said so', async () => /A run is waiting.*An update comes when it is over/.test(await line()));
+    await context.setOffline(true); await page.reload(); assert.equal(await shown(), '0.0.1', 'offline too'); await context.setOffline(false);
+    await page.click('[data-leg="1"]'); await page.click('#keptgo'); await page.waitForSelector('#pause:not([hidden])');
+    assert.ok(await page.evaluate(() => window.__game.sim.tick) >= tick, 'the same run goes on');
+    await page.click('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 8000 });
+    await sleep(500); await page.click('#over [data-again]');
+    await until('the update never started', async () => await shown().catch(() => '') === VERSION);
+    assert.deepEqual((await names()).includes(`broadside-${VERSION}`), true);
+    await page.click('#movebtn'); await page.click('#movebackups'); assert.match(await page.textContent('#backuplist'), new RegExp(`Before ${VERSION.replaceAll('.', '\\.')}`));
+    assert.deepEqual(page.errors || [], []);
+  } finally { await context.close(); host.closeAllConnections(); host.close(); }
+});

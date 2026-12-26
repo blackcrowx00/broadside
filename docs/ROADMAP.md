@@ -192,7 +192,8 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.5 | done: weapons to level 6 instead of 8, as strong as before, and final forms named on the cards and the pause screen (GUN-2, EVO-16, EVO-17) | the owner, 2026-12-25 |
 | 1.4.6 | done: a living sea, four looks, one a run in turn, and sail patterns after 20 to 100 minutes (SEA-1 to SEA-3, BDG-1, BDG-2) | the owner, 2026-12-25 |
 | 1.4.7 | done: the Ship's Cat walks behind the pirate on the island, and wears hats and bows (CAT-1 to CAT-4) | the owner, 2026-12-25 |
-| 1.4.8 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
+| 1.4.8 | done: updates never take progress away: they wait for the run, a backup before each, earlier saves to put back (SAFE-1 to SAFE-5) | the owner, 2026-12-26 |
+| 1.4.9 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

@@ -4,6 +4,8 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-26
 
+- **An update waits until the run in progress is over; no save is ever reset again; the phone keeps the last three saves from before updates.** Reason: the owner wants nobody to lose progress with an update. Waiting is simpler and safer than carrying a run over to new rules. This is step 1; accounts and a cloud save (Firebase) come after it.
+- **1.4.8 is this; the redrawn people move to 1.4.9.** Reason: the owner put it first, and the people wait for the owner's marks.
 - **The cat's hats and bows cost doubloons, 20 to 200, and one of each can be worn at once.** Reason: Corvin's pick, told to the owner; the owner asked for looks to upgrade but named no price. They are cheap beside a ship (150 to 1,200), so a run or two buys one, and the Crown is something to save for. You can try each on before paying, because nothing is refunded (META-4).
 - **The cat is there for everyone from the start and has no use but company.** Reason: the owner asked for a follower and looks, not for help.
 

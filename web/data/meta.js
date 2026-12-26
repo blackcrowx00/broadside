@@ -39,6 +39,8 @@ export const save = {
   version: 3, // META-7: 2 added the hulls, the paint and what was paid; 3 the captain levels, with a fresh start (CPT-8)
   freshFrom: 3, // CPT-8: a save older than this keeps its doubloons and paint, and starts again
   asideKey: 'broadside.save.before-levels', // where that older save is kept
+  backupsKey: 'broadside.save.backups', // SAFE-2: the save as it was before each of the last updates
+  backups: 3, // how many
   runKey: 'broadside.run', // MID-2: the run in progress, apart from the save
   runsPaid: 12, // MID-4: how many of the last paid runs the save remembers, so that none is paid twice
   replacedKey: 'broadside.save.before-code', // CODE-4: what a pasted code took the place of (the last one)

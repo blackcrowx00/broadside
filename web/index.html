@@ -60,7 +60,7 @@
 </section>
 
 <section id="move" class="screen" hidden>
-  <header><button id="moveback">Back</button><h2>Move progress</h2><span></span></header>
+  <header><button id="moveback">Back</button><h2>Move progress</h2><button id="movebackups">Earlier saves</button></header>
   <p id="movehere"></p>
   <div class="movecols">
     <div><b>From here</b><span>Copy your code, then paste it in the other Broadside.</span><button id="movecopy" class="big">Copy my code</button></div>
@@ -68,6 +68,13 @@
     <span class="row"><button id="movepaste">Paste</button><button id="moveuse" disabled>Use this code</button></span></div>
   </div>
   <p id="movemsg" aria-live="polite"></p>
+</section>
+
+<section id="backups" class="screen" hidden>
+  <header><button id="backupsback">Back</button><h2>Earlier saves</h2><span></span></header>
+  <p id="backupshere"></p>
+  <div id="backuplist"></div>
+  <p id="backupsmsg" aria-live="polite"></p>
 </section>
 
 <section id="voyage" class="screen" hidden>

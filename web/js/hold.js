@@ -1,0 +1,27 @@
+// SAFE-1: an update waits for the run in progress. While one is on, this names the version it is sailed in, and the
+// service worker (web/sw.js) goes on opening that version until the run is over. Without a cache nothing is held.
+const HOLD = 'hold-broadside', OURS = 'broadside-';
+const parts = v => v.split('.').map(n => Number(n) || 0);
+export function isNewer(a, b) { const p = parts(a), q = parts(b), k = [0, 1, 2].find(i => (p[i] || 0) !== (q[i] || 0)); return k != null && (p[k] || 0) > (q[k] || 0); }
+
+export function createHold(caches, version) {
+  let last = Promise.resolve();
+  return {
+    // One after another, so a run that ends as soon as it began is never left held.
+    set(want) {
+      if (!caches) return last;
+      last = last.then(async () => { const c = await caches.open(HOLD); if (want) await c.put('./held', new Response(version)); else await c.delete('./held'); }).catch(() => {});
+      return last;
+    },
+    // The game has started, so the held version works: the service worker's count of openings begins again.
+    started() { if (caches) last = last.then(async () => (await caches.open(HOLD)).delete('./tries')).catch(() => {}); return last; },
+    // The newest version that has arrived whole and is newer than this one, or ''.
+    async waiting() {
+      try {
+        let best = '';
+        for (const k of await caches.keys()) if (k.startsWith(OURS)) { const v = k.slice(OURS.length); if (isNewer(v, best || version) && await caches.match('./version.js', { cacheName: k })) best = v; }
+        return best;
+      } catch { return ''; }
+    },
+  };
+}

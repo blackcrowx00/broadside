@@ -1,0 +1,128 @@
+// SAFE-1 to SAFE-5: an update never takes progress away.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+import { DATA } from '../../web/data/index.js';
+import { isNewer, createHold } from '../../web/js/hold.js';
+import { backupWords } from '../../web/js/backups.js';
+import { loadSave, bankRun, backUp, earlierSaves, putBack, progressCode, useProgress } from '../../web/js/save.js';
+import { createFlow, flowEvent } from '../../web/js/flow.js';
+
+const { key, backupsKey, backups, replacedKey } = DATA.save, DIR = new URL('../fixtures/saves/', import.meta.url);
+const store = (raw, room = Infinity) => {
+  const m = new Map(raw === undefined ? [] : [[key, typeof raw === 'string' ? raw : JSON.stringify(raw)]]);
+  return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem(k, v) { if (String(v).length > room) throw new Error('full'); m.set(k, String(v)); } };
+};
+const S3 = n => ({ version: 3, doubloons: n, captainXp: 900 });
+
+test('SAFE-1 newer versions are told by their numbers', () => {
+  for (const [a, b] of [['1.4.10', '1.4.9'], ['1.5.0', '1.4.12'], ['2.0.0', '1.9.9']]) { assert.ok(isNewer(a, b)); assert.ok(!isNewer(b, a)); }
+  assert.ok(!isNewer('1.4.8', '1.4.8'));
+});
+
+function fakeCaches(names = {}) {
+  const all = new Map(Object.entries(names).map(([k, v]) => [k, new Map(v.map(f => [f, 'x']))]));
+  return { all, keys: async () => [...all.keys()], match: async (f, { cacheName }) => (all.get(cacheName) || new Map()).get(f),
+    open: async n => { if (!all.has(n)) all.set(n, new Map()); const c = all.get(n); return { put: async (f, r) => { c.set(f, await r.text()); }, delete: async f => c.delete(f) }; } };
+}
+test('SAFE-1 a run holds its version until it is over, in the order things happened; only a whole, newer version counts as waiting', async () => {
+  const c = fakeCaches({ 'broadside-1.4.7': ['./version.js'], 'broadside-1.4.8': ['./version.js'], 'broadside-1.4.9': ['./version.js'], 'broadside-1.4.10': [], other: ['./version.js'] }), h = createHold(c, '1.4.8');
+  await h.set(true); assert.equal(c.all.get('hold-broadside').get('./held'), '1.4.8');
+  h.set(false); h.set(true); await h.set(false); assert.equal(c.all.get('hold-broadside').has('./held'), false);
+  assert.equal(await h.waiting(), '1.4.9');
+  assert.equal(await createHold(c, '1.4.9').waiting(), '');
+  for (const none of [createHold(undefined, '1'), createHold({ open: async () => { throw new Error('shut'); }, keys: async () => { throw new Error('shut'); } }, '1')]) { await none.set(true); assert.equal(await none.waiting(), ''); }
+});
+
+// The real web/sw.js, with pretend caches. `ship(v)` is a release arriving; `open()` is what the phone opens, or 'broken'.
+function phone() {
+  const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
+  let on = {}, online = true, shut = false;
+  const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); }, delete: async f => m.delete(name(f)), addAll: async l => { for (const f of l) m.set(name(f), on.v); } });
+  const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
+    match: async (f, { cacheName: n }) => { if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+  const fire = async (type, e = {}) => { let p; on[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
+  const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
+  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; },
+    async ship(v) {
+      on = { v };
+      vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
+        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } } });
+      await fire('install'); await fire('activate');
+    },
+    async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
+}
+test('SAFE-1 the service worker: a held version opens through any number of updates, also offline, until it is let go', async () => {
+  const p = phone(); p.all.set('broadside-1.4.7', new Map([['', '1.4.7']]));
+  await p.ship('1.4.8'); assert.equal(await p.open(), '1.4.8', 'coming from 1.4.7');
+  const h = createHold(p.caches, '1.4.8'); await h.set(true);
+  for (const v of ['1.4.9', '1.4.10', '1.4.11']) { await p.ship(v); for (let k = 0; k < 5; k++) assert.equal(await p.open(), '1.4.8'); }
+  assert.deepEqual([...p.all.keys()].filter(k => k.startsWith('broadside-')).sort(), ['broadside-1.4.10', 'broadside-1.4.11', 'broadside-1.4.8'], 'older ones go');
+  p.offline(); assert.equal(await p.open(), '1.4.8'); assert.equal(await h.waiting(), '1.4.11');
+  await h.set(false); assert.equal(await p.open(), '1.4.11');
+  await h.set(true); p.all.delete('broadside-1.4.8'); assert.equal(await p.open(), '1.4.11', 'its files are gone');
+});
+test('SAFE-1 the service worker: a held version that never starts is let go after three openings, and a hold that can\'t be read holds nothing', async () => {
+  const p = phone(); await p.ship('1.4.8'); await createHold(p.caches, '1.4.8').set(true); await p.ship('1.4.9');
+  assert.equal(await p.open(false), '1.4.8'); assert.equal(await p.open(false), '1.4.8'); assert.equal(await p.open(), '1.4.8', 'it started, so the count begins again');
+  for (let k = 0; k < 3; k++) assert.equal(await p.open(false), '1.4.8');
+  for (let k = 0; k < 3; k++) assert.equal(await p.open(false), '1.4.9');
+  const q = phone(); await q.ship('1.4.8'); await createHold(q.caches, '1.4.8').set(true); await q.ship('1.4.9'); q.shut(true); assert.equal(await q.open(false), '1.4.9');
+});
+
+test('SAFE-2 the save is kept as it was the first time each version opens: once a version, newest first, the last three', () => {
+  const raw = JSON.stringify(S3(10)), st = store(raw);
+  assert.ok(backUp(st, DATA, '1.4.8', '2026-12-26')); assert.equal(st.getItem(key), raw, 'the save itself is untouched');
+  bankRun(st, DATA, 5); assert.equal(backUp(st, DATA, '1.4.8', '2026-12-27'), false, 'not again');
+  for (const v of ['1.4.9', '1.5.0', '1.5.1']) { bankRun(st, DATA, 100); assert.ok(backUp(st, DATA, v, '2026-12-28')); }
+  const list = earlierSaves(st, DATA); assert.equal(backups, 3);
+  for (const v of ['1.5.0', '1.5.1', '1.4.9']) assert.equal(backUp(st, DATA, v, ''), false, 'versions that open in turn push nothing out');
+  assert.deepEqual(list.map(b => [b.v, b.save.doubloons]), [['1.5.1', 315], ['1.5.0', 215], ['1.4.9', 115]]);
+});
+test('SAFE-2 nothing to keep, or no room: the game goes on, and older backups make way for a new one', () => {
+  for (const st of [store(), store('{broken'), { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }]) { assert.equal(backUp(st, DATA, '1', ''), false); assert.deepEqual(earlierSaves(st, DATA), []); }
+  const st = store(S3(1)); for (const v of ['1', '2', '3']) backUp(st, DATA, v, '');
+  const small = store(S3(2), 180); small.m.set(backupsKey, st.getItem(backupsKey)); assert.ok(backUp(small, DATA, '4', ''));
+  assert.equal(earlierSaves(small, DATA)[0].v, '4'); assert.ok(earlierSaves(small, DATA).length < 3);
+  const none = store(S3(2), 5); assert.equal(backUp(none, DATA, '4', ''), false); assert.equal(loadSave(none, DATA).doubloons, 2);
+  for (const bad of ['{', '7', 'null', '[null, 3, {"v":"1"}, {"v":"1","raw":"{"}]']) { const s = store(S3(3)); s.m.set(backupsKey, bad); assert.deepEqual(earlierSaves(s, DATA), []); assert.ok(backUp(s, DATA, '2', '')); assert.equal(earlierSaves(s, DATA).length, 1); }
+});
+
+test('SAFE-3 an earlier save can be put back, and that can be undone', () => {
+  const st = store(S3(500)); backUp(st, DATA, '1.4.8', '2026-12-26'); st.m.set(key, JSON.stringify(S3(7)));
+  assert.equal(putBack(st, DATA, earlierSaves(st, DATA)[0]).save.doubloons, 500); assert.equal(loadSave(st, DATA).doubloons, 500);
+  const undo = earlierSaves(st, DATA)[0]; assert.equal(undo.v, ''); assert.equal(undo.save.doubloons, 7);
+  putBack(st, DATA, undo); assert.equal(loadSave(st, DATA).doubloons, 7); assert.equal(earlierSaves(st, DATA)[0].save.doubloons, 500);
+  const code = progressCode(store(S3(40)), DATA); useProgress(st, DATA, code); assert.equal(earlierSaves(st, DATA)[0].save.doubloons, 7, "what a code replaced is there too");
+  const full = { getItem: st.getItem, setItem() { throw new Error('full'); } }; assert.equal(putBack(full, DATA, undo).error, 'notSaved'); assert.equal(loadSave(st, DATA).doubloons, 40);
+  assert.ok(st.getItem(replacedKey));
+});
+test('SAFE-3 the words, and the way there: from "Move progress" only', () => {
+  assert.equal(backupWords({ v: '1.4.8', day: '2026-12-06' }), 'Before 1.4.8, Dec 6'); assert.equal(backupWords({ v: '1.4.8', day: '' }), 'Before 1.4.8'); assert.equal(backupWords({ v: '', day: '' }), 'The one you last replaced');
+  const f = createFlow(); assert.equal(flowEvent(f, 'backups'), 'title'); flowEvent(f, 'move'); assert.equal(flowEvent(f, 'backups'), 'backups'); assert.equal(flowEvent(f, 'backupsBack'), 'move'); assert.equal(flowEvent(f, 'moveBack'), 'title');
+  flowEvent(f, 'start'); assert.equal(flowEvent(f, 'backups'), 'play');
+});
+
+// tests/fixtures/saves/<version>.json was written by that version's own save.js. Each release adds its own; none is ever removed.
+test('SAFE-4 the saves of earlier versions open with everything in them (one from before the captain levels: CPT-8)', () => {
+  const files = readdirSync(DIR); assert.ok(files.length >= 10);
+  for (const f of files) {
+    const text = readFileSync(new URL(f, DIR), 'utf8').trim(), was = JSON.parse(text), st = store(text), now = loadSave(st, DATA);
+    const keep = was.version < DATA.save.freshFrom ? ['doubloons', 'paint', 'bossWins'] : Object.keys(was).filter(k => k !== 'version');
+    assert.ok(was.doubloons > 0 && keep.length >= 3);
+    for (const k of keep) assert.deepEqual(now[k], was[k], `${f}: ${k}`);
+    bankRun(st, DATA, 1); assert.equal(loadSave(st, DATA).doubloons, was.doubloons + 1, f);
+  }
+  assert.equal(DATA.save.freshFrom, 3, 'no more fresh starts');
+});
+test('SAFE-4 the full 1.4.7 save has something in every part a save can have', () => {
+  const full = JSON.parse(readFileSync(new URL('1.4.7-full.json', DIR), 'utf8')), src = ['web/js/save.js', 'web/js/badges.js', 'web/js/looks.js', ...readdirSync(new URL('../../web/engine/', import.meta.url)).map(f => `web/engine/${f}`)].map(f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
+  const parts = new Set(['paid', 'hull', 'version', ...[...src.matchAll(/\bsave\.(\w+) \+?= /g)].map(m => m[1]), ...[...src.matchAll(/\{ \.\.\.bank, ([^\n]*?) \}/g)].flatMap(m => [...m[1].replace(/\{.*/, '').matchAll(/(?:^|, )(\w+)(?=:|,|$| )/g)].map(x => x[1]))]);
+  const known = Object.keys(full); assert.ok(parts.size >= 20, [...parts].join());
+  for (const k of parts) assert.ok(known.includes(k), `add "${k}" to a full save, written by the game`);
+  const empty = v => v == null || v === 0 || v === '' || (typeof v === 'object' && !Object.keys(v).length);
+  for (const k of known) assert.ok(!empty(full[k]), k);
+  for (const k of ['trip', 'relics', 'day']) assert.ok(full.cave[k]); assert.ok(full.fittings.on.length && full.bottle.on && full.guns.some(Boolean));
+});
+test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });

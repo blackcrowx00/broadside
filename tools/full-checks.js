@@ -78,6 +78,14 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   ok(await b.evaluate(() => { const t = document.getElementById('movecode'); return document.activeElement === t && t.selectionEnd - t.selectionStart === t.value.length; }), 'without a clipboard the code is shown, picked out to copy by hand');
   await b.fill('#movecode', code); ok(await b.isEnabled('#moveuse'), 'and one put in by hand works too');
   await b.tap('#moveback');
+  // SAFE-3: what a code replaced is put back, and the other way round
+  { const now = () => b.textContent('#backupshere'), was = await b.evaluate(() => localStorage.getItem('broadside.save'));
+    await b.evaluate(() => localStorage.setItem('broadside.save.before-code', JSON.stringify({ version: 3, doubloons: 77, captainXp: 0 })));
+    await b.tap('#movebtn'); await b.tap('#movebackups'); const first = await now(), btn = b.locator('#backuplist button').first();
+    await btn.tap(); ok(await b.evaluate(() => localStorage.getItem('broadside.save')) === was && /Sure/.test(await btn.textContent()), 'SAFE-3 one tap only asks');
+    await btn.tap(); const then = await now(); ok(then !== first && /Done/.test(await b.textContent('#backupsmsg')), `SAFE-3 a second puts it back (${first} ${then})`);
+    await btn.tap(); await btn.tap(); ok(await now() === first, 'SAFE-3 and it can be undone');
+    await b.tap('#backupsback'); ok(await b.textContent('#movehere') === first, 'SAFE-3 "Move progress" says what is here now'); await b.tap('#moveback'); }
   // CODE-5: playtest mode
   await b.tap('#version'); await b.tap('#testrich'); await b.tap('#testback'); await b.tap('#movebtn');
   ok(await b.isDisabled('#movecopy') && await b.isDisabled('#movepaste') && await b.isDisabled('#movecode') && await b.isDisabled('#moveuse') && /Playtest mode is on/.test(await b.textContent('#movehere')), 'nothing moves while playtest mode is on');
@@ -87,9 +95,15 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   // The fit: small phones with the browser's bars, and the notch.
   for (const [name, size, safe] of [['iPhone SE with bars', { width: 667, height: 300 }, [0, 0]], ['iPhone SE', { width: 667, height: 375 }, [0, 0]], ['iPhone 15', { width: 852, height: 393 }, [59, 21]], ['iPhone 15 with bars', { width: 734, height: 316 }, [0, 0]]]) {
     const { context, page } = await open({ init: noFull, size, safe });
-    for (const [id, tap] of [['title', null], ['full', '#fullbtn'], ['move', '#fullmove']]) {
+    await page.evaluate(() => { // SAFE-3: as full as the list gets, with long numbers
+      const raw = JSON.stringify({ version: 3, doubloons: 1234567, captainXp: 8830, hulls: ['junkyardRaft', 'sloop', 'frigate', 'galleon'], hull: 'galleon' });
+      localStorage.setItem('broadside.save', raw); localStorage.setItem('broadside.save.before-code', raw);
+      localStorage.setItem('broadside.save.backups', JSON.stringify(['1.14.10', '1.14.9', '1.14.8'].map(v => ({ v, day: '2026-12-26', raw }))));
+    }); await page.reload(); await page.waitForFunction(() => window.__game);
+    for (const [id, tap] of [['title', null], ['full', '#fullbtn'], ['move', '#fullmove'], ['backups', '#movebackups']]) {
       if (tap) { await page.tap(tap); await page.waitForSelector(`#${id}:not([hidden])`); }
       if (id === 'move') await page.fill('#movecode', code);
+      if (id === 'backups') { ok(await page.locator('#backuplist button').count() === 4, `SAFE-3 ${name}: four earlier saves`); await page.tap('#backuplist button'); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/backups-${size.width}x${size.height}.png` }); }
       const bad = await page.evaluate(([id, [side, foot]]) => {
         const els = [...document.querySelectorAll(`#${id} :is(h1, h2, p, li, button, textarea, .titlehead)`)].filter(e => e.getClientRects().length && e.textContent + (e.value || '') !== '');
         const box = els.map(e => [e.id || e.tagName, e.getBoundingClientRect(), e]), out = [];

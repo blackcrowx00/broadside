@@ -31,6 +31,10 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
       await drawn(page); await page.keyboard.press('1'); await page.waitForTimeout(200); await shot('level');
       const ring = await drawn(page); ok(ring.gold > 200, `ANIM-4 a new level shows a gold ring once play goes on (${ring.gold})`);
     }
+    if (await page.waitForFunction(() => window.__game.renderer.info.waterReady && window.__game.renderer.info.seaSec > 0, null, { timeout: 15000 }).then(() => true, () => false)) {
+      const { seaSec, time } = await page.evaluate(() => { const { seaSec, time } = window.__game.renderer.info; return { seaSec, time }; });
+      ok(Math.abs(seaSec / time - (calm ? 0.25 : 1)) < 0.01, `SEA-3 ${who}the sea moves at ${calm ? "a quarter of" : "full"} speed (${(seaSec / time).toFixed(2)})`);
+    } else ok(false, `SEA-3 ${who}the waves are drawn`);
     await page.evaluate(() => { const s = window.__game.sim; s.tick = s.data.sim.tickHz * 180; s.ship.hull = 0; });
     await page.waitForFunction(() => window.__game.flow.mode === 'over', null, { polling: 20 }); await page.waitForTimeout(60);
     const at = await page.evaluate(() => [document.getElementById('over').hidden, (JSON.parse(localStorage.getItem('broadside.save')) || {}).captainXp >= 30]);

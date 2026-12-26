@@ -117,7 +117,7 @@ export function createRenderer(canvas, data) {
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...ARM_PIECES]) need(spr); // WHIRL-2, KRAK-2
   const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
-  let style = data.look.waters[0];
+  let style = data.look.waters[0], seaSec = 0;
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
@@ -238,7 +238,7 @@ export function createRenderer(canvas, data) {
     const wf = Math.floor(time * water.fps) % sea.water.length;
     b.setTransform(1, 0, 0, 1, 0, 0);
     const ox = ((camX % 16) + 16) % 16, oy = ((camY % 16) + 16) % 16;
-    if (waves.ready(style)) waves.draw(b, camX, camY, bufW, bufH, calm ? time / 4 : time, style, sea.colors, sea.tiles); // SEA-3
+    if (waves.ready(style)) seaSec = waves.draw(b, camX, camY, bufW, bufH, time, style, sea.colors, sea.tiles, calm); // SEA-3
     else { b.translate(-ox, -oy); b.fillStyle = sea.water[wf]; b.fillRect(0, 0, bufW + 16, bufH + 16); }
     b.setTransform(1, 0, 0, 1, -camX, -camY);
 
@@ -879,5 +879,5 @@ export function createRenderer(canvas, data) {
   // SEA-1: the sea to draw from now on, and the one to work out ahead.
   const setWater = name => { style = name; };
   const prepareWater = (name, budgetMs) => waves.prepare(name, budgetMs);
-  return { draw, resize, prepare, setWater, prepareWater, cover: px => { covered = px; }, get info() { return { water: style, waterReady: waves.ready(style), arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
+  return { draw, resize, prepare, setWater, prepareWater, cover: px => { covered = px; }, get info() { return { seaSec, time, water: style, waterReady: waves.ready(style), arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

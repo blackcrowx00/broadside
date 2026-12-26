@@ -42,10 +42,13 @@ export function createWater(make, now) {
       return m.row >= WORK;
     },
     // `col`: the palette's colours; `tiles`: the palette's own store, freed with it (RUN-11).
-    draw(g, cx, cy, w, h, t, style, col, tiles) {
+    // `calm`: Reduce Motion, a quarter of the speed (SEA-3). Returns the sea's own time.
+    draw(g, cx, cy, w, h, time, style, col, tiles, calm = false) {
+      const t = calm ? time / 4 : time;
       const S = STYLES[style], k = Math.floor(t * FPS) % FRAMES, T = (tiles[S.tile] ||= [])[k] ||= paint(make, maps[S.tile].cells, k, col);
       for (let y = -(((cy % SIZE) + SIZE) % SIZE); y < h; y += SIZE) for (let x = -(((cx % SIZE) + SIZE) % SIZE); x < w; x += SIZE) g.drawImage(T, x, y);
       life(g, cx, cy, w, h, t, S, col);
+      return t;
     },
   };
 }
@@ -57,17 +60,19 @@ function paint(make, cells, frame, col) {
 }
 // What comes and goes on the water: clouds' shadows, fish, crests and sparkles, each at a place worked out from its square of sea.
 function life(g, cx, cy, w, h, t, S, col) {
-  const cells = (size, n, each) => { for (let j = Math.floor((cy - 20) / size); j * size < cy + h + 20; j++) for (let i = Math.floor((cx - 20) / size); i * size < cx + w + 20; i++) each(i, j, hash(i, j, n), size); };
+  // `past`: how far outside its own square a thing can reach, so nothing pops up or vanishes inside the view.
+  const cells = (size, n, each, past = 20, x0 = cx) => { for (let j = Math.floor((cy - past) / size); j * size < cy + h + past; j++) for (let i = Math.floor((x0 - past) / size); i * size < x0 + w + past; i++) each(i, j, hash(i, j, n), size); };
   if (S.clouds) { // the shadow of a cloud, now and then
     g.fillStyle = col.b; g.globalAlpha = 0.28;
-    cells(260, 7, (i, j, r, z) => { if (r > 0.45) return; for (let k = 0; k < 5; k++) { const X = i * z + hash(i, j, 8) * 120 + k * 17 + (t * 9) % z - cx, Y = j * z + hash(i, j, 9) * 120 + 9 * Math.sin(k * 2 + r * 9) - cy; blob(g, X, Y, 20 + 7 * Math.sin(k * 1.7 + 1)); } });
+    const x0 = cx - t * 9; // they all drift the same way: the view slides over a sky that stands still
+    cells(260, 7, (i, j, r, z) => { if (r > 0.45) return; const rows = new Map(); for (let k = 0; k < 5; k++) blob(rows, i * z + hash(i, j, 8) * 120 + k * 17 - x0, j * z + hash(i, j, 9) * 120 + 9 * Math.sin(k * 2 + r * 9) - cy, 20 + 7 * Math.sin(k * 1.7 + 1)); fillRows(g, rows); }, 30, x0);
     g.globalAlpha = 1;
   }
   if (S.fish) { // a school passes under the keel
     g.fillStyle = col.b;
     cells(190, 3, (i, j, r, z) => { if (r > 0.6) return; const a = r * 40 + 0.25 * Math.sin(t * 0.4 + r * 9), run = ((t * 16 + r * 500) % 260) - 130, fade = 1 - Math.abs(run) / 130;
       g.globalAlpha = 0.7 * Math.min(1, fade * 2);
-      for (let k = 0; k < 7; k++) { const off = (hash(k, i, 5) - 0.5) * 34, back = -(k * 7) - hash(k, j, 6) * 8, X = Math.round(i * z + z / 2 + Math.cos(a) * (run + back) - Math.sin(a) * off - cx), Y = Math.round(j * z + z / 2 + Math.sin(a) * (run + back) + Math.cos(a) * off - cy), tail = Math.sin(t * 9 + k) > 0 ? 1 : 0, d = Math.cos(a) > 0 ? -1 : 1; g.fillRect(X - 2, Y, 5, 2); g.fillRect(X + d * 4, Y - 1 + tail, 2, 2); } });
+      for (let k = 0; k < 7; k++) { const off = (hash(k, i, 5) - 0.5) * 34, back = -(k * 7) - hash(k, j, 6) * 8, X = Math.round(i * z + z / 2 + Math.cos(a) * (run + back) - Math.sin(a) * off - cx), Y = Math.round(j * z + z / 2 + Math.sin(a) * (run + back) + Math.cos(a) * off - cy), tail = Math.sin(t * 9 + k) > 0 ? 1 : 0, d = Math.cos(a) > 0 ? -1 : 1; g.fillRect(X - 2, Y, 5, 2); g.fillRect(X + d * 4, Y - 1 + tail, 2, 2); } }, 110);
     g.globalAlpha = 1;
   }
   if (S.caps) cells(38, 1, (i, j, r, z) => { // a crest rises, runs a little and breaks into foam
@@ -84,4 +89,15 @@ function life(g, cx, cy, w, h, t, S, col) {
     g.fillRect(X, Y, 1, 1); if (u > 0.1 && u < 0.25) { g.fillRect(X - 1, Y, 3, 1); g.fillRect(X, Y - 1, 1, 3); }
   });
 }
-function blob(g, x, y, r) { for (let k = -Math.floor(r); k <= r; k++) { const w = Math.floor(Math.sqrt(r * r - k * k)); g.fillRect(Math.round(x) - w, Math.round(y * 1) + Math.round(k * 0.6), 2 * w, 1); } }
+// A cloud is a few flat ovals. Their rows are gathered first and each pixel is laid once, or the thin shade would show stripes.
+function blob(rows, x, y, r) {
+  const X = Math.round(x), Y = Math.round(y), n = Math.floor(r * 0.6);
+  for (let k = -n; k <= n; k++) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - (k / 0.6) ** 2))); if (w) rows.set(Y + k, [...(rows.get(Y + k) || []), [X - w, X + w]]); }
+}
+function fillRows(g, rows) {
+  for (const [y, spans] of rows) {
+    let [a, b] = spans.sort((p, q) => p[0] - q[0])[0];
+    for (const [c, d] of spans) if (c <= b) b = Math.max(b, d); else { g.fillRect(a, y, b - a, 1); [a, b] = [c, d]; }
+    g.fillRect(a, y, b - a, 1);
+  }
+}

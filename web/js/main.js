@@ -9,7 +9,7 @@
 //   ?auto=1       autopilot steers
 //   ?god=1        the ship can't sink
 //   ?target=400   stress test: keep this many foes alive (ignores waves and caps)
-//   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
+//   ?weapon=chainShot:6  start with this weapon at this level (level 1 if left out; a list with commas works;
 //                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not, at level 0; ?hull=frigate:5 at level 5 (SHIP-1)
 //   ?sea=chop       this sea, not the next in turn (SEA-1): swell, chop, clear or alive; only looks, so the run still counts

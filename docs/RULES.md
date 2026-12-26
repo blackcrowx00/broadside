@@ -979,11 +979,20 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 
 - **ISLE-1** "Go ashore" on the title opens the island; "Title" goes back. It can't be opened during a run. "Set sail", "Ships" and "Shipyard" on the title still work at once, for anyone in a hurry.
 - **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. A building stops them before its front wall, its sides and its roof, so nobody walks over one. Nothing here can hurt.
-- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The museum shows the relics (CAVE-36). The places are in `island.places`, each with a sign.
+- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The museum shows the relics (CAVE-36), and the basket dresses the cat (CAT-2). The places are in `island.places`, each with a sign.
 - **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
 - **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood, or before its door (ISLE-7). A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
 - **ISLE-6** Doors: the boat shed, the hut and the museum have doors that open as the pirate comes near (in `island.doorSec`) and shut behind them. The button of every place with a way in, the cave too, says "Go inside".
 - **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
+
+## The Ship's Cat (1.4.7)
+
+The owner's idea of 2026-12-25: "it follows you around the island", and you can "add a hat or bow of different types".
+
+- **CAT-1** The cat follows the pirate about the start island. It sets off when they are `cat.startPx` ahead, walks where they walked (never through a building, a palm or the sea), a little faster than they do, and stops `cat.gapPx` behind. After `cat.sitSec` of standing it sits down. While the pirate is inside a building it waits outside. It is never in the way.
+- **CAT-2** By the cat's basket the button says "Dress the cat". It opens the cat's screen, and "Back" goes back to the island.
+- **CAT-3** There are four hats and four bows in `cat.things`. Tapping one tries it on. One button then buys it with doubloons (it goes on at once), puts it on or takes it off. The cat wears one hat and one bow at a time. A price that can't be paid yet shows a progress bar (PROG-3). Looks only.
+- **CAT-4** What was bought is kept for good in the save's `cat`, like everything bought (META-4), and is written before it shows.
 
 ## Full screen and moving progress (0.8.1)
 
@@ -1857,6 +1866,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `island.enterSec` | 0.45 | `web/data/island.js` |
 | `island.start`, `island.ship` | in tiles: as in the file | `web/data/island.js` |
 | `island.map`, `island.places` | as in the file | `web/data/island.js` |
+| `cat.gapPx`, `cat.startPx` | 20, 30 | `web/data/cat.js` |
+| `cat.speedTimes` | 1.3 | `web/data/cat.js` |
+| `cat.sitSec` | 1.2 | `web/data/cat.js` |
+| `cat.things` | doubloons: Wool cap 40, Straw hat 40, Pirate hat 80, Crown 200; Red bow 20, Blue bow 20, Violet bow 30, Gold bow 60 | `web/data/cat.js` |
 | `cave.levels`, `cave.bandLevels`, `cave.foeGapTiles`, `cave.wakeTiles` | 25, 5, 7, 8 | `web/data/cave.js` |
 | `cave.size.w`, `cave.size.h`, `cave.size.each` | [28, 34], [18, 22], 0.3 | `web/data/cave.js` |
 | `cave.smash.first`, `cave.smash.each` | 20, 0.3 | `web/data/cave.js` |

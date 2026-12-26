@@ -7,7 +7,7 @@ import { flowEvent } from './flow.js';
 export const BACK = {
   news: '#newslater', full: '#fullback', move: '#moveback', voyage: '#voyageback', log: '#logback', playtest: '#testback', paused: '#continue', chest: '#chestgo',
   shop: '#shopback', shipyard: '#yardback', ships: '#shipsno, #shipsback', kept: '#keptback', storm: '#stormback', captains: '#captainsback', bottle: '#bottleback',
-  hauls: '#haulno, #haulback', fittings: '#partsback', museum: '#museumback', caveStart: '#caveback', caveAsk: '#cavestay', caveDeal: '#cavewalkon', cavePaused: '#caveon',
+  hauls: '#haulno, #haulback', fittings: '#partsback', museum: '#museumback', cat: '#catback', caveStart: '#caveback', caveAsk: '#cavestay', caveDeal: '#cavewalkon', cavePaused: '#caveon',
   tavern: '[data-tavleave]', tide: '[data-tavback]', wheel: '[data-tavback]', bones: '[data-tavback]', kegs: '[data-tavback]', wager: '[data-tavback]', island: '#isleback',
 };
 const FIRST = { title: '[data-leg]' }; // where a screen's choice starts, if not at its first button

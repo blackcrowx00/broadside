@@ -65,6 +65,7 @@ test('ISLE-2 nobody can stand on a building: walls, sides and roof, from anywher
   assert.deepEqual([...new Set(standsOn(DATA, reach(DATA)))], []);
   // The check itself: a building cut back to a strip along its front, or thinner than its picture, is caught.
   for (const [id, p] of Object.entries(I.places)) if (p.sprite) for (const solid of [[p.solid[0], p.base - 1, p.solid[2], 1], [p.solid[0] + p.solid[2] / 3, p.solid[1], p.solid[2] / 3, p.solid[3]]]) {
+    if (String(solid) === String(p.solid)) continue; // the cat's basket is no deeper than that strip
     const cut = structuredClone(DATA); cut.island.places[id].solid = solid;
     assert.ok(standsOn(cut, reach(cut)).includes(id), `${id} with ${solid} is caught`);
   }
@@ -80,7 +81,7 @@ test('ISLE-6 a door opens as the pirate comes near and shuts behind them, and ev
   const s = createIsland(DATA), open = {}, wait = sec => { for (let t = 0; t < sec; t += 1 / 60) islandDoors(s, open, 1 / 60); };
   wait(1); assert.ok(Object.values(open).every(v => v === 0), 'all shut at the start');
   for (const [id, p] of Object.entries(I.places)) {
-    if (!p.door) { assert.ok(['sail', 'voyage'].includes(id)); continue; }
+    if (!p.door) { assert.ok(['sail', 'voyage', 'cat'].includes(id)); continue; }
     assert.equal(p.button, 'Go inside'); assert.ok(id === 'cave' || FOOT[p.sprite].frames.length === 3, 'shut, half open, open');
     [s.me.x, s.me.y] = p.at.map(v => v * px); wait(I.doorSec / 2); assert.ok(open[id] > 0.3 && open[id] < 0.8, 'on its way'); wait(I.doorSec);
     assert.equal(open[id], 1); for (const o in open) if (o !== id) assert.equal(open[o], 0, `${o} is shut again`);
@@ -102,7 +103,7 @@ test('ISLE-7 "Go inside" walks the pirate to the door and in, and coming back th
 
 test('ISLE-3 every place can be walked to in a few seconds, shows its own button there, and none shows at the start', () => {
   assert.equal(islandNear(createIsland(DATA)), null);
-  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']);
+  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'museum']);
   for (const [id, p] of Object.entries(I.places)) {
     const t = walkTo(createIsland(DATA), id);
     assert.ok(t < 5, `${p.name}: ${t.toFixed(1)} s`);

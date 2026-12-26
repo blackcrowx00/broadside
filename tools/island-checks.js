@@ -89,7 +89,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     });
     ok(board === (shut ? 'Opens at level 3|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}${shut ? '-shut' : ''}.png`) });
-    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'museum']) {
+    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
       await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 3' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
@@ -109,6 +109,19 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     const m = await fits('museum'); ok(!m.length, `${w} x ${h}: the museum fits ${m.join(', ')}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `museum-${w}.png`) });
     await page.tap('#museumback'); await page.waitForSelector('#isleback:not([hidden])');
+    // CAT-2, CAT-3: the cat's screen: all on the screen and big enough to tap; try on, buy, take off, and the cat wears it on the island.
+    await page.evaluate(() => { const s = window.__game.island; window.__game.save.doubloons = 65; localStorage.setItem('broadside.save', JSON.stringify(window.__game.save)); [s.me.x, s.me.y] = s.data.island.places.cat.at.map(v => v * 16); });
+    await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Dress the cat'); await page.tap('#isledo'); await page.waitForSelector('#cat:not([hidden])'); await sleep(450);
+    const look = () => page.evaluate(() => document.getElementById('catlook').toDataURL()), bare = await look();
+    await page.tap('[data-thing="hatCrown"]'); const crown = await look(), bar = await page.textContent('#catbar'), off = await page.isDisabled('#catdo'); let k = await fits('cat');
+    ok(crown !== bare && bar === '65/200' && off && !k.length, `CAT-3 ${w} x ${h}: a crown can be tried on but not paid yet (${bar}) ${k.join(', ')}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `cat-${w}-try.png`) });
+    await page.tap('[data-thing="hatStraw"]'); await page.tap('#catdo'); await sleep(450); await page.tap('[data-thing="bowRed"]'); await page.tap('#catdo'); await sleep(450); k = await fits('cat');
+    const kept = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); return [s.doubloons, s.cat.hat, s.cat.bow].join(); });
+    ok(kept === '5,hatStraw,bowRed' && await page.textContent('#catdo') === 'Take off' && !k.length, `CAT-3 ${w} x ${h}: a hat and a bow bought and on (${kept}) ${k.join(', ')}`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `cat-${w}.png`) });
+    await page.tap('#catdo'); ok(await look() !== bare && (await page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).cat.bow)) === '', `CAT-3 ${w} x ${h}: and the bow comes off`);
+    await page.tap('#catback'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(1600); if (shotsDir) await page.screenshot({ path: join(shotsDir, `cat-island-${w}.png`) });
     if (!shut) {
       await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.cave.at.map(v => v * 16); }); await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Go inside'); await sleep(450);
       await page.tap('#isledo'); await page.waitForSelector('#cavestart:not([hidden])'); await page.tap('[data-from="day"]');

@@ -33,6 +33,7 @@ export const island = {
     shipyard: { name: 'Shipyard', button: 'Go inside', at: [11.5, 7.5], near: 1.3, sprite: 'yardHut', solid: [9.9, 3, 3.2, 3.6], base: 6.5, door: 11.5 },
     voyage: { name: 'Voyage log', button: 'Read the Voyage log', at: [15, 7.5], near: 1.1, sign: [15, 4.7], sprite: 'noticeBoard', solid: [14, 5, 2, 1.6], base: 6.6 },
     cave: { name: 'Cave', button: 'Go inside', at: [18.5, 7.5], near: 1.3, sprite: 'caveMouth', solid: [16.9, 3, 3.2, 3.6], base: 6.5, door: 18.5, shutSign: [18.5, 6.3] },
+    cat: { name: 'Cat', button: 'Dress the cat', at: [11, 8.5], near: 0.9, sign: [11, 8.7], sprite: 'catBasket', solid: [10, 9, 2, 1], base: 10 },
     museum: { name: 'Museum', button: 'Go inside', at: [20.6, 10.5], near: 1.3, sign: [20.6, 7.3], sprite: 'museum', solid: [19.4, 7, 2.4, 2.7], base: 9.7, door: 20.6 }, // CAVE-36
   },
 };

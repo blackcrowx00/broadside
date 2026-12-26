@@ -9,6 +9,7 @@
 //     skipper: captainId (once one is chosen, CAPN-2), deeds: { sunk, legs, whirls, gold, level, wins } (once a run is banked, CAPN-3),
 //     log: the Captain's Log (once a run is banked, LOG-1; web/engine/logbook.js),
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
+//     cat: { own: [thingId], hat, bow } (only once something is bought, CAT-4),
 //     voyages: runs banked, for the next one's sea (SEA-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -25,6 +26,7 @@ import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } 
 import { cleanStorm, pickStorm } from '../engine/tempest.js';
 import { cleanLog, addToLog } from '../engine/logbook.js';
 import { cleanDeeds, addDeeds, pickCaptain, cleanBottle, stow, buyKeepsake, toggleKeepsake } from '../engine/captains.js';
+import { cleanCat, buyThing, wearThing } from '../engine/cat.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
 import { cleanPaint, setPaint, setBadgeLook } from './looks.js';
 import { addSailed, isBadgeLook, buySalvage, salvageAll } from './badges.js';
@@ -49,9 +51,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, guns, cave, deeds, bottle, log, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, cat, cave, deeds, bottle, log, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(cat ? { cat: cleanCat(data, cat) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -200,6 +202,14 @@ export function changeGun(storage, data, slot, id) {
 // FIT-1, FIT-2: one change on the Fittings screen: 'buy' a part, or 'fit' one (on, or off again).
 export function changeFittings(storage, data, cmd, id) {
   const before = loadSave(storage, data), r = cmd === 'buy' ? buyFitting(data, before, id) : toggleFitting(data, before, id);
+  if (r.error) return { ...r, save: before };
+  if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
+  return { ...r, save: r.bank };
+}
+
+// CAT-3: 'buy' something for the cat, or put it on or take it off ('wear').
+export function changeCat(storage, data, cmd, id) {
+  const before = loadSave(storage, data), r = (cmd === 'buy' ? buyThing : wearThing)(data, before, id);
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };

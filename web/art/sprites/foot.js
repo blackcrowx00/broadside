@@ -8563,6 +8563,408 @@ export const museum = { w: 44, h: 40, anchor: [22,37], fps: 1, frames: [
   ],
 ] };
 
+// The Ship's Cat (CAT-1). `wear`: where a hat's brim and a bow's knot go (CAT-3).
+export const catSouth = { w: 20, h: 18, anchor: [10,16], fps: 9, wear: {"hat":[10,4],"bow":[10,12]}, frames: [
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOOOO...',
+    '......OVOOhWOVOmO...',
+    '......OvOOOOOvOOO...',
+    '......OmOEkEOWO.....',
+    '......OOOOEOOOO.....',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...EE......',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOOOO...',
+    '......OVOOhWOVOmO...',
+    '......OvOOOOOvOOO...',
+    '......OmOEkEOWO.....',
+    '......OOOOEOOOO.....',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...........',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOOOO...',
+    '......OVOOhWOVOmO...',
+    '......OvOOOOOvOOO...',
+    '......OmOEkEOWO.....',
+    '......OOOOEOOOO.....',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...EE......',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOOOO...',
+    '......OVOOhWOVOmO...',
+    '......OvOOOOOvOOO...',
+    '......OmOEkEOWO.....',
+    '......OOOOEOOOO.....',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '............EE......',
+    '....................',
+  ],
+] };
+
+// The Ship's Cat (CAT-1). `wear`: where a hat's brim and a bow's knot go (CAT-3).
+export const catNorth = { w: 20, h: 18, anchor: [10,16], fps: 9, wear: {"hat":[10,4],"bow":[10,11]}, frames: [
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OOOOOOOOO.OO..',
+    '......OOmOOOWOOOmO..',
+    '......OOOOOWWOOOO...',
+    '......OmOOOOWOO.OO..',
+    '......OOOOOOOOO..O..',
+    '.......OOmOOOO..OO..',
+    '......OOWOOOOmOOO...',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...EE......',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OOOOOOOOO.OO..',
+    '......OOmOOOWOOOmO..',
+    '......OOOOOWWOOOO...',
+    '......OmOOOOWOO.OO..',
+    '......OOOOOOOOO..O..',
+    '.......OOmOOOO..OO..',
+    '......OOWOOOOmOOO...',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...........',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OOOOOOOOO.OO..',
+    '......OOmOOOWOOOmO..',
+    '......OOOOOWWOOOO...',
+    '......OmOOOOWOO.OO..',
+    '......OOOOOOOOO..O..',
+    '.......OOmOOOO..OO..',
+    '......OOWOOOOmOOO...',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '.......EE...EE......',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OOOOOOOOO.OO..',
+    '......OOmOOOWOOOmO..',
+    '......OOOOOWWOOOO...',
+    '......OmOOOOWOO.OO..',
+    '......OOOOOOOOO..O..',
+    '.......OOmOOOO..OO..',
+    '......OOWOOOOmOOO...',
+    '......OOOOOWOOO.....',
+    '......OmOOOWWOO.....',
+    '.......OOOOOOO......',
+    '.......OO...OO......',
+    '............EE......',
+    '....................',
+  ],
+] };
+
+// The Ship's Cat (CAT-1). `wear`: where a hat's brim and a bow's knot go (CAT-3).
+export const catEast = { w: 20, h: 18, anchor: [10,16], fps: 9, wear: {"hat":[14,4],"bow":[13,11]}, frames: [
+  [
+    '....................',
+    '....................',
+    '....................',
+    '...........O...O....',
+    'OO.........OO.OO....',
+    'OmO........OkOOOO...',
+    '.OO.......OOOWWhOO..',
+    '.OO.......OOWWhOVO..',
+    '..OO......OmOOOOvk..',
+    '...OOOOOOOOOOWOEE...',
+    '...OOWWOOmOOOOOO....',
+    '..OOWWhOOOOWOO......',
+    '..OOOWOOOOWWOO......',
+    '...OOOOmOOOOO.......',
+    '..OO.OO...OO.OO.....',
+    '..EE.EE...EE.EE.....',
+    '....................',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '...........O...O....',
+    '...........OO.OO....',
+    'OO.........OkOOOO...',
+    'OmO.......OOOWWhOO..',
+    '.OO.......OOWWhOVO..',
+    '.OO.......OmOOOOvk..',
+    '..OOOOOOOOOOOWOEE...',
+    '...OOWWOOmOOOOOO....',
+    '..OOWWhOOOOWOO......',
+    '..OOOWOOOOWWOO......',
+    '...OOOOmOOOOO.......',
+    '...OOO....OO..OO....',
+    '..EE.EE..EE...EE....',
+    '....................',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '...........O...O....',
+    'OO.........OO.OO....',
+    'OmO........OkOOOO...',
+    '.OO.......OOOWWhOO..',
+    '.OO.......OOWWhOVO..',
+    '..OO......OmOOOOvk..',
+    '...OOOOOOOOOOWOEE...',
+    '...OOWWOOmOOOOOO....',
+    '..OOWWhOOOOWOO......',
+    '..OOOWOOOOWWOO......',
+    '...OOOOmOOOOO.......',
+    '..OO.OO...OO.OO.....',
+    '..EE.EE...EE.EE.....',
+    '....................',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '....................',
+    '...........O...O....',
+    '...........OO.OO....',
+    'OO.........OkOOOO...',
+    'OmO.......OOOWWhOO..',
+    '.OO.......OOWWhOVO..',
+    '.OO.......OmOOOOvk..',
+    '..OOOOOOOOOOOWOEE...',
+    '...OOWWOOmOOOOOO....',
+    '..OOWWhOOOOWOO......',
+    '..OOOWOOOOWWOO......',
+    '...OOOOmOOOOO.......',
+    '....OOO....OOO......',
+    '....EEE....EEE......',
+    '....................',
+    '....................',
+  ],
+] };
+
+// The Ship's Cat (CAT-1). `wear`: where a hat's brim and a bow's knot go (CAT-3).
+export const catSit = { w: 20, h: 18, anchor: [10,16], fps: 1, wear: {"hat":[10,3],"bow":[10,11]}, frames: [
+  [
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOO.....',
+    '......OVOOhWOVO.....',
+    '......OvOOOOOvO.....',
+    '......OmOEkEOWO.....',
+    '.......OOOEOOO......',
+    '.......OOWOOOO......',
+    '.......OWWhOOO......',
+    '......OOOWOOOOO.....',
+    '......OOOOOOWOO..O..',
+    '......OmOOOWWOOOOO..',
+    '......OEEOOOEEO.....',
+    '....................',
+  ],
+  [
+    '....................',
+    '....................',
+    '......O.......O.....',
+    '......OO.....OO.....',
+    '......OkOOWOOkO.....',
+    '......OOOOWhOOO.....',
+    '......OOOWWhOOO.....',
+    '......OVOOhWOVO.....',
+    '......OvOOOOOvO.....',
+    '......OmOEkEOWO.....',
+    '.......OOOEOOO......',
+    '.......OOWOOOO......',
+    '.......OWWhOOO......',
+    '......OOOWOOOOO..O..',
+    '......OOOOOOWOO.OO..',
+    '......OmOOOWWOOOO...',
+    '......OEEOOOEEO.....',
+    '....................',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const hatWool = { w: 8, h: 6, anchor: [4,5], fps: 1, frames: [
+  [
+    '...EE...',
+    '..EssE..',
+    '..RRRR..',
+    '.qRRRRr.',
+    '.RqRRrR.',
+    'EsEsEsEs',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const hatStraw = { w: 10, h: 5, anchor: [5,3], fps: 1, frames: [
+  [
+    '...hihi...',
+    '..hihihi..',
+    '..RRRRRR..',
+    'hihihihihi',
+    '.yyyyyyyy.',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const hatPirate = { w: 11, h: 6, anchor: [5,5], fps: 1, frames: [
+  [
+    '....OOO....',
+    '..OOOOOOO..',
+    '.OOOEOEOOO.',
+    'OOOOOEOOOOO',
+    'YOOOEOEOOOY',
+    '.YYYYYYYYY.',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const hatCrown = { w: 7, h: 5, anchor: [3,4], fps: 1, frames: [
+  [
+    'Y..Y..Y',
+    'uY.Y.Yy',
+    'YuYYYYy',
+    'YRYlYRy',
+    'yyyyyyy',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const bowRed = { w: 7, h: 3, anchor: [3,1], fps: 1, frames: [
+  [
+    'qR...Rr',
+    'qRRqRRr',
+    'Rr...rr',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const bowBlue = { w: 7, h: 3, anchor: [3,1], fps: 1, frames: [
+  [
+    'lP...Pp',
+    'lPPlPPp',
+    'Pp...pp',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const bowViolet = { w: 7, h: 3, anchor: [3,1], fps: 1, frames: [
+  [
+    '32...21',
+    '3223221',
+    '21...11',
+  ],
+] };
+
+// For the cat to wear (CAT-3).
+export const bowGold = { w: 7, h: 3, anchor: [3,1], fps: 1, frames: [
+  [
+    'uY...Yy',
+    'uYYuYYy',
+    'Yy...yy',
+  ],
+] };
+
+// The cat's basket on the start island (CAT-2).
+export const catBasket = { w: 24, h: 18, anchor: [12,15], fps: 1, frames: [
+  [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........OOOOOOOO........',
+    '.....OOOhhhhhhhWOOO.....',
+    '...OOhqqqqqqqqqqqRWOO...',
+    '..OhqqRRRRRRRRRRRRqRWO..',
+    '.OhWqRRRRRRRRRRRRRRrwWO.',
+    'OhWWqRRRRRRRRRRRRRRrwWWO',
+    'OhwWRrRRRRRRRRRRRRrrWWwO',
+    'OhwWWWRrrrrrrrrrrrwWWWwO',
+    'OWWWwWWWwWWWwWWWwWWWwWwO',
+    '.OWWwWWWwWWWwWWWwWWWwwO.',
+    '..OWwWwWWWwWWWwWWWwwwO..',
+    '...OOWwwWWwWWWwWwwwOO...',
+    '.....OOOwwwwwwwwOOO.....',
+    '........OOOOOOOO........',
+  ],
+] };
+
 // The pier's planks.
 export const pier = { w: 16, h: 16, anchor: [0,0], fps: 1, frames: [
   [

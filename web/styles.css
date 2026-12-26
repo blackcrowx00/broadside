@@ -675,6 +675,17 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #museum header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
 #museum header button { justify-self: start; }
 #museumcount { justify-self: end; font-weight: 800; }
+/* The Ship's Cat (CAT-2): the cat on the left, its hats and bows in two rows. */
+#cat { gap: 8px; justify-content: flex-start; }
+#cat header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
+#cat header button { justify-self: start; } #cat header .bankline { justify-self: end; }
+#catroom { display: flex; gap: 14px; align-items: stretch; width: min(100%, 660px); }
+#catstage { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 180px; flex: none; }
+#catlook { width: 96px; height: 104px; image-rendering: pixelated; }
+#cattext { margin: 0; min-height: 2.4em; line-height: 1.2; text-align: center; font-size: 14px; } #catbar { align-self: stretch; text-align: center; } #catdo { align-self: stretch; min-height: 44px; }
+#catthings { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#catthings button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 84px; padding: 5px 2px; font-size: 12px; line-height: 1.1; } #catthings small { font-weight: 800; }
+#catthings [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--gold), 0 3px 0 var(--ink); } #catthings .on small { color: var(--green, #1d7a3a); }
 #relics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(100%, 640px); }
 #relics button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 74px; padding: 5px 2px; font-size: 12px; line-height: 1.1; }
 #relics .missing canvas { filter: brightness(0); opacity: 0.35; }

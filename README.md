@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.7: the Ship's Cat (2026-12-26)
+
+- **The cat follows you around the island.** It walks behind you, sits down when you stop, and waits outside when you go in.
+- **Dress it up** at its basket by the pier: four hats and four bows, from 20 to 200 doubloons. You can try each one on first. Looks only.
+
 ### 1.4.6: a living sea (2026-12-25)
 
 - **The sea moves.** There are four seas: long swells, choppy waves, clear water full of sunlight, and a living sea with fish and cloud shadows. Every run gets the next one, in each leg's own colors.

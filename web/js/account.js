@@ -55,7 +55,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     const got = await cloud.getSave(who.uid, token);
     if (me !== who || isOff()) return 'gone';
     if (got.error) return got.error;
-    if (got.none && who.time) { token = ''; const t2 = await ready(who); if (t2.error) return t2.error; } // it was there: was the account deleted on another phone? An old token would go on working for a while (ACCT-6)
+    if (got.none) { token = ''; const t2 = await ready(who); if (t2.error) return t2.error; } // a new account, or one deleted on another phone? An old token would go on working for a while (ACCT-6)
     let there = null;
     if (!got.none) {
       const r = readProgress(data, got.code);

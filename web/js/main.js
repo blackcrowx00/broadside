@@ -498,7 +498,7 @@ createPlaytestUI({ flow, apply(p, was) {
 const fullUI = createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); } });
 createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); fullUI.here(); } }); // SAFE-3
 // Accounts (ACCT rules). A test run or playtest mode sends and takes nothing; in a cave nothing is taken.
-account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !flow.mode.startsWith('cave'),
+account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !caveMode(),
   onSave: s => { save = s; showBank(); }, onChange: () => { showBank(); accountUI.show(); } });
 accountUI = createAccountUI({ data: DATA, flow, account, isTest: () => !!opts.playtest, getSave: () => save });
 addEventListener('online', () => account.look());
@@ -595,9 +595,12 @@ function renderArms() {
     li.append(pic, b, i, s); return li;
   }));
 }
+let inCave = false;
+const caveMode = () => (flow.mode === 'rotate' ? inCave : flow.mode.startsWith('cave')); // held upright in the cave is still in it
 function showScreen() {
   const ending = flow.mode === 'over' && endLeft > 0, now = ending ? 'ending' : flow.mode;
   if (shownMode === now) return;
+  const left = inCave; inCave = caveMode(); if (left && !inCave && account) account.changed(); // ACCT-5: what waited for the end of the trip
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
   $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold

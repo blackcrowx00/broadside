@@ -67,6 +67,16 @@ export async function checkAccount({ browser, base, ok, shotsDir }) {
   ok([...fb.saves.values()][0].updateTime !== was, 'ACCT-3 a finished run is backed up by itself');
   await a.reload(); await a.waitForFunction(() => window.__game); const like = await xp(); for (let k = 0; k < 30 && await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) !== JSON.parse(like).voyages; k++) await a.waitForTimeout(100);
   ok(await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) === JSON.parse(like).voyages, 'ACCT-4 the other phone goes on from there');
+  // In a cave: newer progress from the other phone waits, and comes when the trip is over.
+  await a.evaluate(() => dispatchEvent(new Event('online'))); await a.waitForTimeout(400);
+  await a.tap('#ashore'); await a.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = [18.5 * 16, 7.4 * 16]; }); await a.waitForSelector('#isledo:not([hidden])'); await a.tap('#isledo'); await a.waitForSelector('#cavestart:not([hidden])');
+  await a.tap('[data-gun="grape"]'); await a.waitForFunction(() => window.__game.flow.mode === 'cave');
+  await a.waitForTimeout(4500); const [doc] = fb.saves.values(), more = await a.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); return { ...s, doubloons: s.doubloons + 5000 }; });
+  doc.fields.code.stringValue = toCode(more); doc.updateTime = 'cave'; await a.evaluate(() => dispatchEvent(new Event('online'))); await a.waitForTimeout(500);
+  const inside = await bank(a), calls = a.sent; await a.waitForTimeout(4000); ok(inside < 5000 && await a.evaluate(() => window.__game.flow.mode.startsWith('cave')) && a.sent === calls, 'ACCT-5 in a cave nothing is taken, nor asked for again');
+  await a.tap('#pausebtn'); await a.waitForSelector('#cavepause:not([hidden])'); await a.tap('#cavequit'); await a.waitForSelector('#caveover:not([hidden])'); await a.tap('#cavehome');
+  for (let k = 0; k < 40 && await bank(a) < 5000 && !/holds other progress/.test(await a.textContent('#titleline')); k++) await a.waitForTimeout(200);
+  ok(await bank(a) >= 5000 || /holds other progress/.test(await a.textContent('#titleline')), 'ACCT-5 and it is dealt with once the trip is over'); await a.reload(); await a.waitForFunction(() => window.__game);
   // Playtest mode
   const n = a.sent; await a.tap('#version'); await a.tap('#testrich'); await a.tap('#testback'); await a.tap('#accountbtn'); ok(await a.isDisabled('#acctsync') && /Playtest mode is on/.test(await a.textContent('#acctmsg')) && a.sent === n, 'ACCT-5 playtest mode sends nothing');
   ok(!a.errors.filter(e => !/Failed to load resource/.test(e)).length && !b.errors.length, `ACCT no page errors ${a.errors.concat(b.errors).join(' | ').slice(0, 300)}`);

@@ -120,6 +120,11 @@ test('ACCT-5 in a cave the newer progress is waited for, not asked for again and
 test('ACCT-6 a deleted account\'s save never comes back: not from another phone whose sign-in still works, nor from a change during the deleting', async () => run(async fb => {
   fb.linger = true; const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P);
   assert.deepEqual(await a.a.remove(P), {}); b.earn(3); await b.a.sync(); assert.equal(fb.saves.size, 0); assert.equal(b.a.view().state, 'expired'); assert.equal(b.coins(), 53);
+  for (const early of ['asked', 'offline']) { // another phone that never agreed on a save with the account
+    fb.accounts.clear(); fb.saves.clear(); const x = phone(fb, S(50)), y = phone(fb, S(900)), real = fb.handle; await x.a.signUp(E, P);
+    if (early === 'offline') fb.handle = r => (r.method === 'GET' ? null : real(r)); await y.a.signIn(E, P); fb.handle = real; assert.equal(y.a.view().state, early === 'asked' ? 'ask' : 'offline');
+    assert.deepEqual(await x.a.remove(P), {}); await y.a.sync(); assert.equal(fb.saves.size, 0, early); assert.equal(y.a.view().state, 'expired'); assert.equal(y.coins(), 900);
+  }
   const c = phone(fb, S(9)); await c.a.signUp('c@b.co', P); c.earn(1); const gone = c.a.remove(P); c.a.sync(); c.a.changed(); await c.rounds(5); assert.deepEqual(await gone, {}); await c.rounds(5); assert.equal(fb.saves.size, 0); assert.equal(c.a.view().state, 'out');
   const d = phone(fb, S(9)); await d.a.signUp('d@b.co', P); const real = fb.handle; fb.handle = r => { if (r.url.includes('signInWithPassword')) d.a.sync(); return real(r); }; await d.a.remove(P); await d.rounds(5); assert.equal(fb.saves.size, 0); fb.handle = real;
   const e = phone(fb, S(9)), f = globalThis.fetch; await e.a.signUp('e@b.co', P); e.earn(1); // a change while the save is gone and the account not yet

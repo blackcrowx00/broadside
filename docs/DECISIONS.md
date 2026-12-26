@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-26
+
+- **The cat's hats and bows cost doubloons, 20 to 200, and one of each can be worn at once.** Reason: Corvin's pick, told to the owner; the owner asked for looks to upgrade but named no price. They are cheap beside a ship (150 to 1,200), so a run or two buys one, and the Crown is something to save for. You can try each on before paying, because nothing is refunded (META-4).
+- **The cat is there for everyone from the start and has no use but company.** Reason: the owner asked for a follower and looks, not for help.
+
 ## 2026-12-25 (the owner's list after 1.4.0)
 
 - **All four sea samples are in the game, one after the other, a run each.** Reason: the owner liked them all and asked for a different one every time. The save counts the runs, so the same sea never comes twice in a row.

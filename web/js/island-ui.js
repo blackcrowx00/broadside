@@ -9,6 +9,8 @@ import { createClock, advanceFoot } from './loop.js';
 import { createFootView, pirateLook } from './foot-view.js';
 import { createSpriteBank } from './sprites.js';
 import { dressShip, drawShip, paintKey } from './ship-sprites.js';
+import { drawCat } from './cat.js';
+import { cleanCat } from '../engine/cat.js';
 import { coins } from './shipyard.js';
 
 const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
@@ -68,6 +70,8 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       put(spr, me.moving ? Math.floor(s.tick / data.sim.tickHz * 8) % 4 : 0, me.x, me.y + 4, flip);
       b.globalAlpha = 1;
     } });
+    const c = s.cat; // CAT-1
+    all.push({ y: c.y, draw: () => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(c.x - cx) - 6, Math.round(c.y - cy) + 3, 12, 2); drawCat((spr, k, x, y, flip) => put(spr, k, x, y + 4, flip), data, c, cleanCat(data, save.cat), s.tick); } });
     all.sort((p, q) => p.y - q.y);
     for (const o of all) o.draw();
     view.show();

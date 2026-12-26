@@ -30,6 +30,7 @@ import { meta, save, playtest } from './meta.js';
 import { captain } from './captain.js';
 import { foot, cave } from './cave.js';
 import { island } from './island.js';
+import { cat } from './cat.js';
 import { sound } from './sound.js';
 
 export const DATA = {
@@ -44,5 +45,5 @@ export const DATA = {
   waves, wave, swarm, caps, coverage,
   whirl, arena, whirlBosses, bounty, hazards, fittings, captains, tempest, logbook,
   treasure, shop, tavern, highTide, wheel, bones, kegs, wager, meta, save, playtest, captain,
-  foot, cave, island, sound,
+  foot, cave, island, cat, sound,
 };

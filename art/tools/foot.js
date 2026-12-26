@@ -695,3 +695,69 @@ export const rails = () => { const N = 1, S = 2, E = 4, W = 8; return [E | W, N 
     line(left, up ? 0 : far, left + 1, up ? far + 1 : 16); line(right ? left : 0, far, right ? 16 : left + 1, far + 1); line(inner, up ? 0 : near, inner + 1, up ? near + 1 : 16); line(right ? inner : 0, near, right ? 16 : inner + 1, near + 1); }
   return rows(g); }); };
 export const cart = () => [20, 16].map(w => { const g = grid(20, 16), x = (20 - w) / 2; box(g, x + 1, 2, x + w - 1, 11, 'M'); box(g, x, 1, x + w, 3, 'n'); box(g, x + 1, 1, x + w - 1, 2, 'N'); box(g, x + 1, 9, x + w - 1, 11, 'm'); for (const k of [x + 3, x + w - 5]) { box(g, k, 4, k + 2, 8, 'm'); box(g, k, 11, k + 3, 14, 'O'); g[12][k + 1] = 'n'; } return rows(outline(pad(g, 22, 18, 1, 1))); });
+
+// ---- the Ship's Cat (CAT rules): the owner's tortoiseshell. Down (its face), up and right (flip for left), 4 frames of
+// walking, and one sitting down. CAT_WEAR says where a hat's brim and a bow's knot go on each, in the sprite's pixels.
+const CAT_HEAD = { // ears first
+  down: G(`
+    O.......O
+    OO.....OO
+    OkOOWOOkO
+    OOOOWhOOO
+    OOOWWhOOO
+    OVOOhWOVO
+    OvOOOOOvO
+    OmOEkEOWO
+    .OOOEOOO.`),
+  up: G(`
+    O.......O
+    OO.....OO
+    OOOOOOOOO
+    OOmOOOWOO
+    OOOOOWWOO
+    OmOOOOWOO
+    OOOOOOOOO
+    .OOmOOOO.`),
+  right: G(`
+    .O...O..
+    .OO.OO..
+    .OkOOOO.
+    OOOWWhOO
+    OOWWhOVO
+    OmOOOOvk
+    OOOWOEE.
+    .OOOOO..`),
+};
+const CAT_SIDE = G(`
+  ..OOOOOOOOO.
+  .OOWWOOmOOOO
+  OOWWhOOOOWOO
+  OOOWOOOOWWOO
+  .OOOOmOOOOO.`);
+const CAT_TAIL = G('OO..\nOmO.\n.OO.\n.OO.\n..OO\n...O');
+const PAWS = {
+  right: ['OO.OO...OO.OO\nEE.EE...EE.EE', '.OOO....OO..OO\nEE.EE..EE...EE', '..OOO....OOO..\n..EEE....EEE..'],
+  down: ['OO...OO\nEE...EE', 'OO...OO\nEE.....', 'OO...OO\n.....EE'],
+};
+export const CAT_WEAR = { catSouth: { hat: [10, 4], bow: [10, 12] }, catNorth: { hat: [10, 4], bow: [10, 11] }, catEast: { hat: [14, 4], bow: [13, 11] }, catSit: { hat: [10, 3], bow: [10, 11] } };
+const catFront = (way, leg) => { const g = grid(20, 18), up = way === 'up';
+  if (up) paste(g, G('.OO\nOmO\nOO.\n.OO\n..O\n.OO\nOO.'), 15, 5); else paste(g, G('OO\nmO\nOO'), 15, 7);
+  paste(g, G('.OOOOOOO.\nOOWOOOOmO\nOOOOOWOOO\nOmOOOWWOO\n.OOOOOOO.'), 6, 10);
+  paste(g, G(PAWS.down[leg]), 7, 15); paste(g, CAT_HEAD[way], 6, 3);
+  return rows(g); };
+export const catSouth = () => [0, 1, 0, 2].map(l => catFront('down', l));
+export const catNorth = () => [0, 1, 0, 2].map(l => catFront('up', l));
+export const catEast = () => [0, 1, 0, 2].map((l, f) => { const g = grid(20, 18); paste(g, CAT_TAIL, 0, 4 + f % 2); paste(g, CAT_SIDE, 2, 9); paste(g, G(PAWS.right[l]), 2, 14); paste(g, CAT_HEAD.right, 10, 3); return rows(g); });
+export const catSit = () => [0, 1].map(f => { const g = grid(20, 18); // its tail tip twitches
+  paste(g, G('..OOOOO..\n.OOWOOOO.\n.OWWhOOO.\nOOOWOOOOO\nOOOOOOWOO\nOmOOOWWOO\nOEEOOOEEO'), 6, 10); paste(g, G(f ? '...O\n..OO\nOOO.' : '....\n...O\nOOOO'), 14, 13); paste(g, CAT_HEAD.down, 6, 2); return rows(g); });
+// What it can wear: a hat's anchor is the middle of its brim, a bow's its knot.
+export const CAT_THINGS = {
+  hatWool: [G('...EE...\n..EssE..\n..RRRR..\n.qRRRRr.\n.RqRRrR.\nEsEsEsEs'), [4, 5]],
+  hatStraw: [G('...hihi...\n..hihihi..\n..RRRRRR..\nhihihihihi\n.yyyyyyyy.'), [5, 3]],
+  hatPirate: [G('....OOO....\n..OOOOOOO..\n.OOOEOEOOO.\nOOOOOEOOOOO\nYOOOEOEOOOY\n.YYYYYYYYY.'), [5, 5]],
+  hatCrown: [G('Y..Y..Y\nuY.Y.Yy\nYuYYYYy\nYRYlYRy\nyyyyyyy'), [3, 4]],
+};
+for (const [name, c] of Object.entries({ bowRed: 'qRr', bowBlue: 'lPp', bowViolet: '321', bowGold: 'uYy' })) CAT_THINGS[name] = [recolor(G('AB...BC\nABBABBC\nBC...CC'), { A: c[0], B: c[1], C: c[2] }), [3, 1]];
+export const catBasket = () => { const g = grid(24, 18), m = ellipse(mask(24, 18), 12, 11, 11, 6), b = shade(m, ['d', 'w', 'W', 'h'], { rim: 1, base: 2 }); paste(g, outline(b));
+  for (let y = 8; y < 17; y++) for (let x = 1; x < 23; x++) if (g[y][x] === 'W' && (x + (y >> 1) * 2) % 4 === 0) g[y][x] = 'w';
+  const c = ellipse(mask(24, 18), 12, 9, 8.5, 3.5); paste(g, shade(c, ['r', 'r', 'R', 'q'], { rim: 1, base: 2 })); return [rows(g)]; };

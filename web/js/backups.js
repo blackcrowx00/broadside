@@ -4,11 +4,8 @@ import { flowEvent } from './flow.js';
 import { progressWords } from './fullscreen.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export function backupWords({ v, day }) {
-  if (!v) return 'The one you last replaced';
-  const [, m, d] = /^\d{4}-(\d\d)-(\d\d)$/.exec(day) || [];
-  return `Before ${v}${m && MONTHS[m - 1] ? `, ${MONTHS[m - 1]} ${Number(d)}` : ''}`;
-}
+export function dateWords(day) { const [, m, d] = /^\d{4}-(\d\d)-(\d\d)$/.exec(day) || []; return m && MONTHS[m - 1] ? `, ${MONTHS[m - 1]} ${Number(d)}` : ''; }
+export const backupWords = ({ v, day }) => (v ? `Before ${v}${dateWords(day)}` : 'The one you last replaced');
 
 export function createBackupsUI({ data, flow, storage, isTest, getSave, setSave }) {
   const $ = id => document.getElementById(id);

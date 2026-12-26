@@ -28,7 +28,7 @@ export function createInput(padCfg, { canStartPad, onPauseButton, onPauseKey, on
   addEventListener('pointercancel', lift);
 
   addEventListener('keydown', e => {
-    if (e.target.matches && e.target.matches('textarea')) return; // the progress code's box: P is a letter there
+    if (e.target.matches && e.target.matches('textarea, input[type=email], input[type=password]')) return; // P is a letter there
     if (isPauseKey(e.code)) { if (!e.repeat) onPauseKey(); e.preventDefault(); return; }
     if (e.target.matches && e.target.matches('input[type=range]') && e.code.startsWith('Arrow')) return; // the arrows move the stake slider
     if (KEY_DIRS[e.code]) { held.add(e.code); e.preventDefault(); return; }

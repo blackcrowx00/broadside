@@ -1,0 +1,139 @@
+// Keeping this phone's progress and the account's in step (ACCT rules). No screen and no network of its own: the calls
+// come in as `cloud` (cloud.js), so Node tests all of it. The phone's save always comes first; play never waits.
+import { isNewer } from './hold.js';
+import { loadSave, emptySave, readProgress, progressCode, useProgress, rawSave, setAside, readAccount, writeAccount } from './save.js';
+
+// What a save holds, whatever the order it was written in: two that say the same are the same.
+const sorted = v => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
+export function mark(save) {
+  const text = JSON.stringify(sorted(save));
+  let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; }
+  return `${(a >>> 0).toString(16)}.${(b >>> 0).toString(16)}.${text.length}`;
+}
+
+// ACCT-4: what to do. `there`: the account holds a save; `same`: it says what this phone's says; `moved` and `movedThere`:
+// which of them changed since they last agreed (both, if they never did); `fresh`: nothing has been earned here yet.
+export const decide = ({ there, same, moved, movedThere, fresh }) => (!there ? 'send' : same ? 'same' : fresh || !moved ? 'take' : movedThere ? 'ask' : 'send');
+
+// `canTake()`: may the progress here be replaced now (anywhere but in a cave; a run at sea banks onto whatever save is there)? `onSave(save)`: it was. `onChange()`: something to show.
+export function createAccount({ data, storage, cloud, version, today, isOff, canTake, onSave, onChange, now = Date.now, wait = (f, ms) => setTimeout(f, ms) }) {
+  let me = readAccount(storage), token = '', until = 0, busy = null, again = false, timer = null, fails = 0, notBefore = 0, failedAt = '', state = !me ? 'out' : me.refresh ? 'waiting' : 'expired', other = null;
+  const show = (s, o = null) => { state = s; other = o; onChange(); };
+  const keep = more => { Object.assign(me, more); writeAccount(storage, me); };
+  const on = () => !!(me && me.refresh);
+  // ACCT-3: after an error nothing is tried again by itself for the same save. A new change, the internet coming back, the
+  // game coming to the front or the player's own tap does, and while the cloud itself fails they wait longer each time.
+  const failed = e => {
+    failedAt = stored(); fails++;
+    const A = data.account; notBefore = e === 'offline' ? 0 : now() + 1000 * (e === 'full' ? A.fullWaitSec : Math.min(A.retryMostSec, A.retrySec * 2 ** (fails - 1)));
+    show(e);
+  };
+  const forget = why => { me = why === 'expired' && me ? { ...me, refresh: '' } : null; token = ''; other = null; writeAccount(storage, me); show(why); }; // an expired one is remembered, so the title goes on saying so
+  const stored = () => mark(rawSave(storage, data)); // as it was written, so that an update of the game alone changes nothing
+  const enter = s => { me = { last: '', time: '', sent: '', ...(me && me.uid === s.uid ? me : {}), uid: s.uid, email: s.email, refresh: s.refresh }; token = s.token; until = s.until; writeAccount(storage, me); };
+  const fresh = save => mark({ ...save, runsPaid: undefined }) === mark({ ...emptySave(data), runsPaid: undefined });
+
+  async function ready(who) { // a token that still works, or an error
+    if (token && now() < until) return {};
+    const r = await cloud.renew(who.refresh, now());
+    if (me !== who) return { error: 'gone' }; // signed out meanwhile: whatever came back is nobody's
+    if (r.error) return r;
+    token = r.token; until = r.until; me.refresh = r.refresh || me.refresh; writeAccount(storage, me);
+    return {};
+  }
+  // Is there something new to do, that hasn't just failed?
+  function worth() {
+    if (!on() || isOff() || state === 'ask' || now() < notBefore) return false;
+    const at = stored(); return state === 'later' ? canTake() : at !== me.last && at !== failedAt;
+  }
+  // `choice`: 'here' or 'there', the player's answer to 'ask' for the save seen then (`other.time`).
+  async function once(choice) {
+    const who = me, seen = other;
+    if (!on() || isOff()) return;
+    const t = await ready(who); if (t.error) return t.error;
+    const got = await cloud.getSave(who.uid, token);
+    if (me !== who || isOff()) return 'gone';
+    if (got.error) return got.error;
+    if (got.none) { token = ''; const t2 = await ready(who); if (t2.error) return t2.error; } // a new account, or one deleted on another phone? An old token would go on working for a while (ACCT-6)
+    let there = null;
+    if (!got.none) {
+      const r = readProgress(data, got.code);
+      if (r.error === 'newer' || (r.error && isNewer(got.game, version))) return 'newer';
+      there = r.save || null; // a damaged one is worth nothing: it is written over
+    }
+    const save = loadSave(storage, data), here = mark(save), theirs = there ? mark(there) : '';
+    const at = stored();
+    let what = decide({ there: !!there, same: here === theirs, moved: at !== who.last, movedThere: got.time !== who.time && theirs !== who.sent, fresh: fresh(save) });
+    if (what === 'ask' && choice && seen && seen.time === got.time) what = choice === 'here' ? 'send' : 'take';
+    if (what === 'ask') { show('ask', { save: there, day: got.day, time: got.time }); return; }
+    if (what === 'take') {
+      if (!canTake()) return 'later';
+      const r = useProgress(storage, data, got.code); // what was here is kept aside (CODE-4)
+      if (r.error) return 'phoneFull';
+      keep({ last: stored(), time: got.time, sent: '' }); show('took'); onSave(loadSave(storage, data)); return;
+    }
+    let time = got.time;
+    if (what === 'send') {
+      if (choice === 'here' && there && !setAside(storage, data, there)) return 'phoneFull'; // it can still be put back (SAFE-3), or it isn't written over
+      keep({ sent: here }); // so that one which arrives without an answer is known as ours
+      const r = await cloud.putSave(who.uid, token, { code: progressCode(storage, data), day: today(), game: version }, got.none ? '' : got.time);
+      if (me !== who) return 'gone';
+      if (r.error === 'changed') { again = true; return; } // another phone was first: look again
+      if (r.error) return r.error;
+      time = r.time;
+    }
+    keep({ last: at, time, sent: '' }); show('ok');
+    if (stored() !== at) again = true; // it moved on meanwhile
+  }
+  function sync(choice) {
+    if (!on() || isOff()) return Promise.resolve();
+    if (busy) { if (choice) return busy.then(() => sync(choice)); again = true; return busy; }
+    busy = (async () => {
+      for (let k = 0, pick = choice; k < 4; k++, pick = undefined) {
+        again = false;
+        const e = await once(pick);
+        if (e === 'signedOut') { token = ''; if (k) forget('expired'); else { again = true; continue; } }
+        else if (e === 'later') show(e);
+        else if (e && e !== 'gone') failed(e);
+        else if (!e) { fails = 0; notBefore = 0; failedAt = ''; }
+        if (!again || !on()) break;
+      }
+    })().catch(() => { if (on()) failed('server'); }).finally(() => { busy = null; });
+    return busy;
+  }
+  // Signed in or signed up: anything the last account left behind goes first.
+  async function come(way, email, password) {
+    while (busy) await busy;
+    const s = await cloud[way](email, password, now());
+    if (s.error) return s;
+    other = null; enter(s); fails = 0; notBefore = 0; failedAt = ''; state = 'waiting'; await sync();
+    return {};
+  }
+  return {
+    view: () => ({ state, email: me ? me.email : '', other }),
+    sync,
+    look() { return now() < notBefore ? Promise.resolve() : sync(); }, // by itself: the game opened, came to the front, or got internet
+    // ACCT-3: something may have changed: send it soon, all of a moment's changes together.
+    changed() {
+      if (!timer && !busy && worth()) timer = wait(() => { timer = null; if (worth()) sync(); }, data.account.sendAfterSec * 1000);
+    },
+    choose: which => sync(which),
+    signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), reset: e => cloud.sendReset(e),
+    signOut() { forget('out'); },
+    // ACCT-6: the password again, then the save, then the account itself. The phone's progress stays.
+    async remove(password) {
+      if (!on()) return { error: 'signedOut' };
+      while (busy) await busy;
+      if (!on()) return { error: 'signedOut' };
+      const who = me; // from here on nothing is sent: a save written now would be left behind
+      const work = (async () => {
+        const s = await cloud.signIn(who.email, password, now()); if (s.error) return s;
+        const d = await cloud.deleteSave(s.uid, s.token); return d.error ? d : cloud.deleteUser(s.token);
+      })();
+      busy = work.catch(() => {}); let r; try { r = await work; } finally { busy = null; }
+      if (r.error) return r;
+      forget('out'); return {};
+    },
+  };
+}

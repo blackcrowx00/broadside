@@ -1000,10 +1000,10 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 
 - **FULL-1** The title has a "Full screen" button. It isn't there when the game was opened from the Home Screen, which already fills the screen.
 - **FULL-2** Where the browser can go full screen (computers, Android phones, iPads), the button does it at once, holds the phone sideways if it can, and becomes "Leave full screen". Where it can't, or refuses, it opens the steps (FULL-3). No browser on an iPhone can.
-- **FULL-3** The steps say how to add Broadside to the Home Screen, and lead on to "Move progress".
+- **FULL-3** The steps say how to add Broadside to the Home Screen, and lead on to "Move progress". An account (ACCT rules) does the same without a code.
 - **FULL-4** The Home Screen icon is the Sloop at sea, drawn from the game's own art (`tools/icons.js`).
 - **FULL-5** The picture always fits the screen as it is now. The sea, the caves and the island look at its size before every picture and size themselves again when it is another, because a phone can give a wrong size while the game opens from the Home Screen and say nothing when it is put right.
-- **CODE-1** "Move progress" on the title (never during a run) turns the whole save into a code to copy, a kept cave trip too. The save stays where it is: a code is a copy, and the two games don't stay in step.
+- **CODE-1** "Move progress", on the title's Account screen since 1.4.9 (never during a run), turns the whole save into a code to copy, a kept cave trip too. The save stays where it is: a code is a copy, and the two games don't stay in step.
 - **CODE-2** A pasted code is checked first. One that is something else, has a piece missing or comes from a newer game changes nothing, and the screen says why. What is in it is cleaned like any save.
 - **CODE-3** The screen says what a good code holds (level, doubloons, ships) beside what is here now. Only "Use this code" puts it in place.
 - **CODE-4** The save it replaces is kept aside on the phone (`save.replacedKey`, the last one only). If the phone can't write, nothing changes.
@@ -1131,6 +1131,18 @@ Asked for by the owner on 2026-12-26: "people to not lose their progress every t
 - **SAFE-3** "Earlier saves" on the "Move progress" screen lists them, with the save that a code or a backup last replaced, each with its level, doubloons and ships. "Put back" asks once more, then puts it in place; what was there is kept aside as in CODE-4, so it can be undone. Not in playtest mode.
 - **SAFE-4** Every release opens the saves of the versions before it with everything in them, and a test proves it with saves written by those versions. The fresh start of CPT-8 was the last.
 - **SAFE-5** The game asks the phone to keep its storage when space runs low. The phone may say no.
+
+## Accounts and the cloud save (1.4.9)
+
+Asked for by the owner on 2026-12-26: people can sign in, and don't lose their progress. Open to anyone. Email and password first; Google next. How it is set up: `docs/ACCOUNTS.md`.
+
+- **ACCT-1** "Account" on the title opens the screen: sign in, create an account, or forgot password. Nobody needs one: without it the game plays as before and sends nothing. What is typed is checked first; a new password has at least `account.passwordMin` (8) letters. The keyboard doesn't open by itself.
+- **ACCT-2** Whatever goes wrong is said in plain words, and never costs progress. "Forgot password" sends a message from Firebase and doesn't tell whether that email has an account.
+- **ACCT-3** The phone's save comes first and play never waits for the internet. While signed in, a change is sent `account.sendAfterSec` (3) seconds later, all of a moment's changes together: after a run, a purchase or a cave trip. It also looks when the game opens, comes back to the front, or gets internet again. After an error it doesn't go on trying by itself: the next change, the internet coming back, the game coming to the front or a tap on "Back up now" does. When the cloud itself fails, all but the tap wait at least `account.retrySec` (60) seconds, twice as long each time up to `account.retryMostSec` (3600), and `account.fullWaitSec` (4 hours) once the day's free limit is reached. A run in progress isn't part of it (MID-2). The password is never kept; the sign-in has a key of its own on the phone, outside the save, its codes and its backups.
+- **ACCT-4** When the phone and the account differ: if only one of them changed since they last agreed, the other follows without a question; a phone where nothing was earned yet takes the account's. If both changed, or they never agreed, nothing is replaced until the player picks one, with level, doubloons and ships shown for both. The one not picked is kept on the phone under "Earlier saves" (SAFE-3), as is any save that is replaced; if the phone has no room for it, nothing is replaced. A save is only written over the one last seen, so two phones can't wipe each other's. A save from a newer game is left alone.
+- **ACCT-5** In a cave nothing is taken from the account until the trip is over. Playtest mode and test runs send and take nothing.
+- **ACCT-6** Signing out, or being signed out (a changed password), leaves the progress on the phone; the title says so when it wasn't the player's doing. "Delete account" asks for the password and deletes the save and the account in the cloud; the progress on the phone stays. Another phone that was signed in to it is signed out and sends nothing back.
+- **ACCT-7** Each account can reach its own save only (`docs/firestore.rules`). `web/js/cloud.js` is the one file with addresses on the internet.
 
 ## Deferred (not in v1)
 
@@ -1805,6 +1817,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `save.runKey` | broadside.run | `web/data/meta.js` |
 | `save.runsPaid` | 12 | `web/data/meta.js` |
 | `save.backups` | 3 | `web/data/meta.js` |
+| `account.sendAfterSec` | 3 | `web/data/account.js` |
+| `account.retrySec`, `account.retryMostSec` | 60, 3600 | `web/data/account.js` |
+| `account.fullWaitSec` | 14400 | `web/data/account.js` |
+| `account.passwordMin` | 8 | `web/data/account.js` |
 | `logbook.bestRuns` | 10 | `web/data/logbook.js` |
 | `tempest.doubloonPct` | 15 | `web/data/tempest.js` |
 | `captains.keepsake.price`, `captains.keepsake.level` | 120, 1 | `web/data/captains.js` |

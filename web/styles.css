@@ -649,19 +649,28 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 
 /* Full screen and moving progress (FULL and CODE rules): two buttons in the title's top corners, and their screens. */
 .screen button.corner { position: absolute; top: max(10px, var(--safe-t)); padding: 0 12px; font-size: 14px; }
-#movebtn { left: max(10px, var(--safe-l)); }
+#accountbtn { left: max(10px, var(--safe-l)); }
 #fullbtn { right: max(10px, var(--safe-r)); }
 #fullbtn[hidden] { display: none; }
-#full, #move, #backups { gap: 8px; justify-content: flex-start; }
-#full header, #move header, #backups header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
-#full header button:first-child, #move header button:first-child, #backups header button { justify-self: start; }
+#full, #move, #backups, #account { gap: 8px; justify-content: flex-start; }
+#full header, #move header, #backups header, #account header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; align-self: stretch; }
+#full header button:first-child, #move header button:first-child, #account header button:first-child, #backups header button { justify-self: start; }
 #fullmove { justify-self: end; }
 #full p { max-width: 640px; }
 #full ol { margin: 0; padding: 0; width: min(100%, 640px); counter-reset: step; list-style: none; text-align: left; }
 #full li { counter-increment: step; display: block; position: relative; margin-bottom: 5px; padding: 7px 12px 7px 46px; font-size: 15px; line-height: 1.3; color: var(--ink); background: var(--sail); border: 2px solid var(--ink); border-radius: 3px; }
 #full li::before { content: counter(step); position: absolute; left: 8px; top: 5px; width: 26px; text-align: center; font-weight: 900; background: var(--gold); border: 2px solid var(--ink); border-radius: 2px; }
-#move header button:last-child { justify-self: end; }
+#move header button:last-child, #account header button:last-child { justify-self: end; }
 #movehere, #backupshere { font-weight: 800; }
+#acctout, #acctin, #acctdel { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 700px); }
+#account [hidden] { display: none; }
+#account p { margin: 0; }
+#acctwho { font-weight: 800; overflow-wrap: anywhere; }
+#account form { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; }
+#account input { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 260px; height: 44px; padding: 6px 10px; font: 16px system-ui, sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 3px; touch-action: auto; -webkit-user-select: text; user-select: text; }
+#acctask { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 640px); }
+#acctask > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; font-size: 14px; line-height: 1.3; color: var(--ink); background: var(--sand); border: 3px solid var(--ink); border-radius: 6px; }
+@media (max-height: 340px) { #account { gap: 5px; } #acctout { gap: 5px; } #account p { font-size: 13px; line-height: 1.25; } }
 #backuplist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 720px); }
 #backuplist > div { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 3px 4px 3px 10px; font-size: 13px; line-height: 1.25; text-align: left; color: var(--ink); background: var(--sand); border: 3px solid var(--ink); border-radius: 6px; }
 #backuplist b { align-self: end; } #backuplist span { align-self: start; }

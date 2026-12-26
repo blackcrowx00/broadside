@@ -1,0 +1,100 @@
+// Accounts (ACCT rules) in Chromium, two phones and a pretend Firebase: signing up and in, the backup, the choice, no
+// internet, deleting it all, nothing sent without an account, and the fit of every state of the screen on small phones.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { newPage } from './browser-kit.js';
+import { toCode } from '../web/js/savecode.js';
+import { fakeFirebase } from '../tests/unit/cloud-kit.js';
+
+const RICH = { version: 3, captainXp: 8830, hull: 'galleon', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 1234 };
+const E = 'a.rather.long.name.for.a.pirate@example.com', P = 'secret123';
+
+export async function checkAccount({ browser, base, ok, shotsDir }) {
+  if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+  const fb = fakeFirebase();
+  const open = async (save, size = { width: 852, height: 393 }, safe = [0, 0]) => {
+    const { context, page } = await newPage(browser, 2, size);
+    page.sent = 0;
+    await context.route(/googleapis\.com/, async route => {
+      const q = route.request(); page.sent++;
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+      if (fb.down) return route.abort('internetdisconnected');
+      if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const r = fb.handle({ method: q.method(), url: q.url(), headers: q.headers(), body: q.postData() });
+      return route.fulfill({ status: r.status, headers: cors, contentType: 'application/json', body: JSON.stringify(r.body) });
+    });
+    await page.addInitScript(([s, css]) => {
+      if (s && !localStorage.getItem('broadside.save')) localStorage.setItem('broadside.save', s);
+      addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = css; document.head.append(e); });
+    }, [save ? JSON.stringify(save) : '', `:root { --safe-l: ${safe[0]}px; --safe-r: ${safe[0]}px; --safe-b: ${safe[1]}px; }`]);
+    await page.goto(base); await page.waitForFunction(() => window.__game);
+    return { context, page };
+  };
+  const msg = (page, re) => page.waitForFunction(s => new RegExp(s).test(document.getElementById('acctmsg').textContent), re.source, { timeout: 8000 }).then(() => true, () => false);
+  const bank = page => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save') || '{}').doubloons || 0);
+  const enter = async (page, how) => { await page.tap('#accountbtn'); await page.fill('#acctemail', E); await page.fill('#acctpass', P); await page.tap(how); };
+  const fits = async (page, name, [side, foot] = [0, 0]) => {
+    const bad = await page.evaluate(([side, foot]) => {
+      const els = [...document.querySelectorAll('#account :is(h2, p, b, span, button, input)')].filter(e => e.getClientRects().length && (e.textContent || e.tagName === 'INPUT') && !(e.tagName === 'SPAN' && !e.textContent)), box = els.map(e => [e.id || e.tagName, e.getBoundingClientRect(), e]), out = [];
+      for (const [n, r, e] of box) {
+        if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < -0.5 || r.bottom > innerHeight - foot + 0.5) out.push(`${n} is off the screen`);
+        if (/BUTTON|INPUT/.test(e.tagName) && (r.width < 44 || r.height < 44)) out.push(`${n} is under 44 px`);
+        for (const [m, q, o] of box) if (o !== e && !e.contains(o) && !o.contains(e) && /BUTTON|INPUT/.test(e.tagName) && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push(`${n} covers ${m}`);
+      }
+      return out;
+    }, [side, foot]);
+    ok(!bad.length, `ACCT ${name} fits ${bad.join(', ')}`);
+  };
+
+  const one = await open(RICH), a = one.page;
+  await a.waitForTimeout(400); ok(a.sent === 0 && !a.remote.length, 'ACCT-1 without an account nothing leaves the phone');
+  await a.tap('#accountbtn'); ok(await a.evaluate(() => document.activeElement.tagName !== 'INPUT'), 'ACCT-1 opening the screen doesn\'t open the keyboard');
+  await a.fill('#acctemail', 'nonsense'); await a.tap('#acctnew'); ok(await msg(a, /email address/) && a.sent === 0, 'ACCT-1 a wrong address is told at once'); await a.tap('#accountback');
+  fb.down = true; await enter(a, '#acctnew'); ok(await msg(a, /No internet/), 'ACCT-2 no internet is said'); fb.down = false;
+  await a.tap('#acctnew'); ok(await msg(a, /backed up/) && fb.saves.size === 1 && await a.isVisible('#acctsync') && await a.inputValue('#acctpass') === '', 'ACCT-3 signed up, and the progress is there');
+  await a.tap('#accountback');
+  await a.focus('#accountbtn'); await a.tap('#accountbtn'); await a.tap('#acctleave'); ok(await msg(a, /Signed out/) && await bank(a) === 1234, 'ACCT-6 signed out, the progress stays');
+  await a.fill('#acctemail', E); await a.locator('#acctemail').press('p'); ok(await a.evaluate(() => window.__game.flow.mode) === 'account' && (await a.inputValue('#acctemail')).length === E.length + 1, 'ACCT-1 P is a letter in the boxes, not Pause');
+  await a.fill('#acctemail', E); await a.fill('#acctpass', 'wrong-one'); await a.locator('#acctpass').press('Enter'); ok(await msg(a, /don't go together/), 'ACCT-2 a wrong password is said, and Enter signs in');
+  await a.tap('#acctforgot'); ok(await msg(a, /on its way/), 'ACCT-2 a forgotten password'); await a.fill('#acctpass', P); await a.locator('#acctpass').press('Enter'); ok(await msg(a, /backed up/), 'ACCT-2 signed in again'); await a.tap('#accountback');
+
+  // A new phone: its save comes by itself, also into the title.
+  const two = await open(null), b = two.page; await enter(b, '#acctform button'); ok(await msg(b, /from your account is here/) && await bank(b) === 1234, 'ACCT-4 a new phone gets the progress'); await b.tap('#accountback');
+  ok(/1234/.test(await b.textContent('#bank')), 'ACCT-4 and the title shows it');
+  // A run at sea is backed up when it is over, and taken by the other phone when it is opened.
+  await b.tap('#title [data-leg]'); await b.waitForTimeout(500); await b.tap('#pausebtn'); await b.tap('#quit'); await b.waitForSelector('#over:not([hidden])', { timeout: 8000 });
+  const xp = () => b.evaluate(() => localStorage.getItem('broadside.save')); const was = [...fb.saves.values()][0].updateTime; await b.waitForFunction(() => true); for (let k = 0; k < 40 && [...fb.saves.values()][0].updateTime === was; k++) await b.waitForTimeout(200);
+  ok([...fb.saves.values()][0].updateTime !== was, 'ACCT-3 a finished run is backed up by itself');
+  await a.reload(); await a.waitForFunction(() => window.__game); const like = await xp(); for (let k = 0; k < 30 && await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) !== JSON.parse(like).voyages; k++) await a.waitForTimeout(100);
+  ok(await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) === JSON.parse(like).voyages, 'ACCT-4 the other phone goes on from there');
+  // In a cave: newer progress from the other phone waits, and comes when the trip is over.
+  await a.evaluate(() => dispatchEvent(new Event('online'))); await a.waitForTimeout(400);
+  await a.tap('#ashore'); await a.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = [18.5 * 16, 7.4 * 16]; }); await a.waitForSelector('#isledo:not([hidden])'); await a.tap('#isledo'); await a.waitForSelector('#cavestart:not([hidden])');
+  await a.tap('[data-gun="grape"]'); await a.waitForFunction(() => window.__game.flow.mode === 'cave');
+  await a.waitForTimeout(4500); const [doc] = fb.saves.values(), more = await a.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); return { ...s, doubloons: s.doubloons + 5000 }; });
+  doc.fields.code.stringValue = toCode(more); doc.updateTime = 'cave'; await a.evaluate(() => dispatchEvent(new Event('online'))); await a.waitForTimeout(500);
+  const inside = await bank(a), calls = a.sent; await a.waitForTimeout(4000); ok(inside < 5000 && await a.evaluate(() => window.__game.flow.mode.startsWith('cave')) && a.sent === calls, 'ACCT-5 in a cave nothing is taken, nor asked for again');
+  await a.tap('#pausebtn'); await a.waitForSelector('#cavepause:not([hidden])'); await a.tap('#cavequit'); await a.waitForSelector('#caveover:not([hidden])'); await a.tap('#cavehome');
+  for (let k = 0; k < 40 && await bank(a) < 5000 && !/holds other progress/.test(await a.textContent('#titleline')); k++) await a.waitForTimeout(200);
+  ok(await bank(a) >= 5000 || /holds other progress/.test(await a.textContent('#titleline')), 'ACCT-5 and it is dealt with once the trip is over'); await a.reload(); await a.waitForFunction(() => window.__game);
+  // Playtest mode
+  const n = a.sent; await a.tap('#version'); await a.tap('#testrich'); await a.tap('#testback'); await a.tap('#accountbtn'); ok(await a.isDisabled('#acctsync') && /Playtest mode is on/.test(await a.textContent('#acctmsg')) && a.sent === n, 'ACCT-5 playtest mode sends nothing');
+  ok(!a.errors.filter(e => !/Failed to load resource/.test(e)).length && !b.errors.length, `ACCT no page errors ${a.errors.concat(b.errors).join(' | ').slice(0, 300)}`);
+  await one.context.close(); await two.context.close();
+
+  // Every state on small phones, with the browser's bars and the notch.
+  for (const [name, size, safe] of [['iPhone SE with bars', { width: 667, height: 300 }, [0, 0]], ['iPhone SE', { width: 667, height: 375 }, [0, 0]], ['iPhone 15', { width: 852, height: 393 }, [59, 21]], ['iPhone 15 with bars', { width: 734, height: 316 }, [0, 0]]]) {
+    const { context, page } = await open({ ...RICH, doubloons: 1234567, captainXp: 99999 }, size, safe);
+    const shot = async w => { if (shotsDir) await page.screenshot({ path: join(shotsDir, `account-${w}-${size.width}.png`) }); };
+    await page.tap('#accountbtn'); await page.tap('#acctnew'); await fits(page, `${name}: signed out`, safe); await shot('out');
+    await page.fill('#acctemail', E); await page.tap('#acctforgot'); await msg(page, /on its way/); await fits(page, `${name}: a long message`, safe);
+    await page.fill('#acctpass', P); await page.tap('#acctform button'); ok(await msg(page, /Which one/), `ACCT-4 ${name}: two that differ are asked about`); await fits(page, `${name}: the choice`, safe); await shot('ask');
+    await page.tap('#acctusehere'); ok(await msg(page, /backed up/), `ACCT-4 ${name}: this phone's is kept`); await fits(page, `${name}: signed in`, safe); await shot('in');
+    await page.tap('#acctdelete'); await fits(page, `${name}: deleting`, safe); await shot('del'); await page.tap('#acctkeep'); ok(fb.accounts.size === 1 && await page.isVisible('#acctsync'), `ACCT-6 ${name}: kept after all`);
+    const [d] = fb.saves.values();
+    if (name === 'iPhone 15 with bars') {
+      await page.tap('#acctdelete'); await page.fill('#acctdelpass', P); await page.tap('#acctdelform button'); ok(await msg(page, /are deleted/) && !fb.accounts.size && !fb.saves.size && await bank(page) === 1234567, 'ACCT-6 all of it is deleted but the progress here');
+    } else { d.fields.code.stringValue = toCode({ version: 3, doubloons: 77, captainXp: 900 }); d.updateTime = `x${name}`; } // for the next phone to be asked about
+    await context.close();
+  }
+}

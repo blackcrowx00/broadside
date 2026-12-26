@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Broadside's accounts (docs/ACCOUNTS.md). Paste into the Firebase console > Firestore Database > Rules, then Publish.
+// Each account has one save, saves/{its own id}, which only that account can read, write or delete.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{userId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['code', 'day', 'game'])
+        && request.resource.data.code is string && request.resource.data.code.size() <= 200000
+        && request.resource.data.day is string && request.resource.data.day.size() <= 10
+        && request.resource.data.game is string && request.resource.data.game.size() <= 20;
+    }
+    // Everything else is closed.
+  }
+}

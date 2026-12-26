@@ -28,7 +28,7 @@ Only `web/` is served to players (GitHub Pages deploys that folder). Everything 
 1. The simulation is pure and seeded: a fixed-timestep `step(state, input)`, so the same seed and inputs give the same run (a test checks). Randomness only from the seeded generator.
 2. `web/engine/` runs unchanged in Node and Safari: relative imports ending in `.js`, no package or `node:` imports.
 3. Nothing hard-coded: numbers live in `web/data/`.
-4. Works with no internet: no CDN, web fonts, remote images or analytics; relative URLs only. A test fails on any `http(s)://` in `web/`.
+4. Works with no internet: no CDN, web fonts, remote images or analytics; relative URLs only. A test fails on any `http(s)://` in `web/`, except the three Firebase addresses in `web/js/cloud.js` for the optional accounts (the owner, 2026-12-26), which must never hold up play.
 5. Every rule in `docs/RULES.md` has an ID and a test whose name includes it. Write the test first.
 6. Don't change rules, decisions or data defaults the owner set without asking.
 7. Phone first, sideways only: tap targets of at least 44px, no hover-only controls, safe areas on both sides.

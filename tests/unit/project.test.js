@@ -20,9 +20,10 @@ function walk(dir) {
 const webFiles = walk(WEB).map(p => relative(WEB, p).split('\\').join('/')).sort();
 const textFiles = webFiles.filter(f => /\.(js|html|css|json|webmanifest|svg|txt)$/.test(f));
 
-test('offline: no http:// or https:// anywhere in web/', () => {
+test('offline: no http:// or https:// anywhere in web/, but for the three of the accounts in cloud.js (ACCT-7)', () => {
   for (const f of textFiles) {
     const src = readFileSync(join(WEB, f), 'utf8');
+    if (f === 'js/cloud.js') { assert.deepEqual(src.match(/https?:\/\/[^/']+/gi), ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com']); continue; }
     assert.ok(!/https?:\/\//i.test(src), `${f} has a remote URL`);
   }
 });
@@ -36,11 +37,11 @@ test('offline: web/sw.js pre-caches every file under web/', () => {
   assert.equal(new Set(list).size, list.length, 'no repeats');
 });
 
-test('version: 1.4.8 in package.json, web/version.js and web/sw.js', () => {
+test('version: 1.4.9 in package.json, web/version.js and web/sw.js', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const v = readFileSync(join(WEB, 'version.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
   const sw = readFileSync(join(WEB, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
-  assert.equal(pkg.version, '1.4.8');
+  assert.equal(pkg.version, '1.4.9');
   assert.equal(v, pkg.version);
   assert.equal(sw, pkg.version);
 });

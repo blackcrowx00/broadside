@@ -42,7 +42,7 @@
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
   <p class="small" id="titleline">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
   <p id="testnote" hidden></p>
-  <button id="movebtn" class="corner">Move progress</button>
+  <button id="accountbtn" class="corner">Account</button>
   <button id="fullbtn" class="corner" hidden>Full screen</button>
   <button id="version" aria-label="Playtest options"></button>
   <div class="sounds"><button data-snd="fx"></button><button data-snd="music"></button></div>
@@ -57,6 +57,28 @@
     <li>Open Broadside from its new icon.</li>
   </ol>
   <p>The Home Screen game starts with a save of its own. To bring yours along, tap <b>Move progress</b> here and copy your code first.</p>
+</section>
+
+<section id="account" class="screen" hidden>
+  <header><button id="accountback">Back</button><h2>Account</h2><button id="movebtn">Move progress</button></header>
+  <div id="acctout">
+    <p>With an account your progress is backed up, and follows you to another phone. You can also play without one.</p>
+    <form id="acctform" novalidate>
+      <input id="acctemail" type="email" aria-label="Email" placeholder="Email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="acctpass" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password">
+      <button class="big">Sign in</button>
+    </form>
+    <div class="row"><button id="acctnew">Create account</button><button id="acctforgot">Forgot password</button></div>
+    <p class="small">Your email and your game progress are kept with Google Firebase, only to give your progress back to you. You can delete both here at any time.</p>
+  </div>
+  <p id="acctwho"></p>
+  <div id="acctin"><div class="row"><button id="acctsync" class="big">Back up now</button><button id="acctleave">Sign out</button><button id="acctdelete">Delete account</button></div></div>
+  <div id="acctask">
+    <div><b>On this phone</b><span id="accthere"></span><button id="acctusehere">Use this one</button></div>
+    <div><b>In your account</b><span id="acctthere"></span><button id="acctusethere">Use this one</button></div>
+  </div>
+  <div id="acctdel"><form id="acctdelform" novalidate><input id="acctdelpass" type="password" aria-label="Your password" placeholder="Your password" autocomplete="current-password"><button>Delete for good</button><button type="button" id="acctkeep">Keep it</button></form></div>
+  <p id="acctmsg" aria-live="polite"></p>
 </section>
 
 <section id="move" class="screen" hidden>

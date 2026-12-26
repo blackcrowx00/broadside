@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.7';
+const VERSION = '1.4.8';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -103,6 +103,7 @@ const FILES = [
   'engine/walk.js',
   'engine/whirl.js',
   'index.html',
+  'js/backups.js',
   'js/badges.js',
   'js/captains-ui.js',
   'js/captains.js',
@@ -121,6 +122,7 @@ const FILES = [
   'js/gamepad.js',
   'js/games-ui.js',
   'js/hauls-ui.js',
+  'js/hold.js',
   'js/hud.js',
   'js/hurt.js',
   'js/icons.js',
@@ -167,27 +169,34 @@ const FILES = [
   'version.js',
 ];
 
+// SAFE-1: while a run is in progress the page names its own version here (web/js/hold.js), and the phone goes on
+// opening that version, whatever newer ones have arrived, until the run is over.
+const HOLD = 'hold-broadside';
+async function held() {
+  const note = await caches.match('./held', { cacheName: HOLD }), name = note ? `broadside-${await note.text()}` : '';
+  return name && await caches.has(name) ? name : '';
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
+// Old versions go, but not the held one, nor the last one before this: a page may still be open in it, and set sail.
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('broadside-') && k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const keep = await held(), old = (await caches.keys()).filter(k => k.startsWith('broadside-') && k !== CACHE);
+    await Promise.all(old.slice(0, -1).filter(k => k !== keep).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 // Cache first (the files are versioned by CACHE); the start page for any page visit.
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => {
-      if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('./').then(page => page || fetch(req));
-      return fetch(req);
-    }),
-  );
+  event.respondWith((async () => {
+    const cacheName = await held() || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
+    if (hit) return hit;
+    return (req.mode === 'navigate' && await caches.match('./', { cacheName })) || fetch(req);
+  })());
 });

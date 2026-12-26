@@ -74,6 +74,7 @@ export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSa
     say('Done. Your progress is here.');
     $('moveback').focus({ preventScroll: true });
   }
+  const here = () => { if (!isTest()) $('movehere').textContent = `Here now: ${progressWords(data, getSave())}.`; }; // after an earlier save was put back
   $('movebtn').addEventListener('click', open);
   $('fullmove').addEventListener('click', open);
   $('moveback').addEventListener('click', () => flowEvent(flow, 'moveBack'));
@@ -82,4 +83,5 @@ export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSa
   $('moveuse').addEventListener('click', use);
   box.addEventListener('input', look);
   label();
+  return { here };
 }

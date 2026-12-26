@@ -234,12 +234,39 @@ export function readProgress(data, text) {
 export function useProgress(storage, data, text) {
   const r = readProgress(data, text);
   if (r.error) return r;
+  return replaceSave(storage, data, r.save);
+}
+function replaceSave(storage, data, save) {
   try {
     const old = readRaw(storage, data);
     if (old != null) { storage.setItem(data.save.replacedKey, old); if (storage.getItem(data.save.replacedKey) !== old) return { error: 'notSaved' }; }
   } catch { return { error: 'notSaved' }; }
-  return writeSave(storage, data, r.save) ? r : { error: 'notSaved' };
+  return writeSave(storage, data, save) ? { save } : { error: 'notSaved' };
 }
+
+// SAFE-2: the first time a version of the game opens, the save goes into the backups as it is, before anything reads or
+// changes it. The newest is first; if the phone is too full for all of them, the oldest go. True if one was made.
+export function backUp(storage, data, version, day) {
+  const raw = readRaw(storage, data), had = backupList(storage, data);
+  if (raw == null || !parse(raw).ok || (had[0] && had[0].v === version)) return false;
+  for (let list = [{ v: version, day, raw }, ...had].slice(0, data.save.backups); list.length; list.pop()) {
+    try { const text = JSON.stringify(list); storage.setItem(data.save.backupsKey, text); return storage.getItem(data.save.backupsKey) === text; } catch { /* full: with one less */ }
+  }
+  return false;
+}
+function backupList(storage, data) {
+  try {
+    const list = JSON.parse(storage.getItem(data.save.backupsKey));
+    return Array.isArray(list) ? list.filter(b => b && typeof b === 'object' && typeof b.v === 'string' && typeof b.raw === 'string' && parse(b.raw).ok) : [];
+  } catch { return []; }
+}
+// SAFE-3: what can be put back: { v, day, raw, save }, and the save that a code or a backup last took the place of (`v` is '').
+export function earlierSaves(storage, data) {
+  let old = null; try { old = storage.getItem(data.save.replacedKey); } catch { /* storage is off */ }
+  return [...(old != null && parse(old).ok ? [{ v: '', day: '', raw: old }] : []), ...backupList(storage, data)].map(b => ({ ...b, day: typeof b.day === 'string' ? b.day : '', save: migrateSave(parse(b.raw).v, data) }));
+}
+// Put one back. The save it replaces is kept aside like CODE-4's, so this can be undone.
+export const putBack = (storage, data, b) => replaceSave(storage, data, b.save);
 
 // MID-2: the run in progress, under its own key, so it never moves with the progress (CODE-1). An empty text is none.
 export function readKept(storage, data) {

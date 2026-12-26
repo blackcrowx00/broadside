@@ -1,0 +1,38 @@
+// The earlier saves (SAFE-3): the phone's own copies from before each update, to look at and put back. The storage is save.js's work.
+import { earlierSaves, putBack } from './save.js';
+import { flowEvent } from './flow.js';
+import { progressWords } from './fullscreen.js';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function backupWords({ v, day }) {
+  if (!v) return 'The one you last replaced';
+  const [, m, d] = /^\d{4}-(\d\d)-(\d\d)$/.exec(day) || [];
+  return `Before ${v}${m && MONTHS[m - 1] ? `, ${MONTHS[m - 1]} ${Number(d)}` : ''}`;
+}
+
+export function createBackupsUI({ data, flow, storage, isTest, getSave, setSave }) {
+  const $ = id => document.getElementById(id);
+  let asked = -1, said = '';
+  function show() {
+    const test = isTest(), list = test ? [] : earlierSaves(storage, data);
+    $('backupshere').textContent = test ? 'Playtest mode is on. Turn it off first, so your real progress is what changes.' : `Here now: ${progressWords(data, getSave())}.`;
+    $('backuplist').replaceChildren(...list.map((b, k) => {
+      const row = document.createElement('div'), name = document.createElement('b'), words = document.createElement('span'), btn = document.createElement('button');
+      name.textContent = backupWords(b); words.textContent = progressWords(data, b.save); btn.textContent = asked === k ? 'Sure? Tap again' : 'Put back';
+      btn.setAttribute('aria-label', `${btn.textContent}: ${name.textContent}`);
+      btn.addEventListener('click', () => {
+        if (flow.mode !== 'backups') return;
+        if (asked !== k) { asked = k; said = 'It takes the place of what is here now, which is kept, so you can undo this.'; show(); $('backuplist').children[k].querySelector('button').focus({ preventScroll: true }); return; }
+        const r = putBack(storage, data, b); asked = -1;
+        if (r.save) setSave(r.save);
+        said = r.error ? "This phone couldn't save it, so nothing has changed." : 'Done. That progress is back.'; show(); $('backupsback').focus({ preventScroll: true });
+      });
+      row.append(name, words, btn);
+      return row;
+    }));
+    $('backupsmsg').textContent = said || (list.length ? 'The game keeps a copy before each update.' : test ? '' : 'None yet. The game keeps a copy before each update.');
+  }
+  $('movebackups').addEventListener('click', () => { if (flowEvent(flow, 'backups') === 'backups') { asked = -1; said = ''; show(); } });
+  $('backupsback').addEventListener('click', () => flowEvent(flow, 'backupsBack'));
+  return { show };
+}

@@ -1120,7 +1120,17 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **MID-2** It is written whenever the pause menu or the port opens, and when the app goes to the background, on any screen of the run. There is one, under its own key (`save.runKey`), so it isn't in the save and doesn't move with a progress code. A test run or playtest mode keeps none.
 - **MID-3** While a run is waiting the title says so, and Set sail, there or on the island, asks: go on with it, or end it and start anew. At sea it opens paused; in port it opens there, with a tavern game still going.
 - **MID-4** Ending it is quitting it (RUN-7): it banks what it had earned when it was kept. A run that ends, any way, is no longer kept. The save remembers the last `save.runsPaid` paid runs, written together with their pay, so none is ever banked twice, not even with the game open in two windows. If the phone can't keep a waiting run's pay, the game says so and the run goes on waiting. A run that ends at sea on such a phone is lost, and the results say "not saved" (RUN-8).
-- **MID-5** After a game update a waiting run can't go on, because the rules it was sailed under are gone. It is ended and banked as in MID-4, and the title says how much. A damaged one is dropped.
+- **MID-5** (since 1.4.8 an update waits for the run, SAFE-1) After a game update a waiting run can't go on, because the rules it was sailed under are gone. It is ended and banked as in MID-4, and the title says how much. A damaged one is dropped.
+
+## Updates never take progress away (1.4.8)
+
+Asked for by the owner on 2026-12-26: "people to not lose their progress every time there's an update".
+
+- **SAFE-1** An update waits for the run in progress. From Set sail until the run is over, also while it waits on the title (MID-3), the phone goes on opening the version it was sailed in. A newer version is fetched meanwhile, and the title says that it comes when the run is over. Then "Sail again" or opening the game starts it. A run waiting under a version from before 1.4.8 still ends as in MID-5, and so does one whose files the phone has thrown away.
+- **SAFE-2** The first time a version opens, the save is kept aside as it is, before anything reads or changes it, under `save.backupsKey`: the last `save.backups` (3), newest first. If there is no room for all, the oldest go.
+- **SAFE-3** "Earlier saves" on the "Move progress" screen lists them, with the save that a code or a backup last replaced, each with its level, doubloons and ships. "Put back" asks once more, then puts it in place; what was there is kept aside as in CODE-4, so it can be undone. Not in playtest mode.
+- **SAFE-4** Every release opens the saves of the versions before it with everything in them, and a test proves it with saves written by those versions. The fresh start of CPT-8 was the last.
+- **SAFE-5** The game asks the phone to keep its storage when space runs low. The phone may say no.
 
 ## Deferred (not in v1)
 

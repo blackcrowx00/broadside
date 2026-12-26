@@ -68,7 +68,7 @@ export function createAccountUI({ data, flow, account, isTest, getSave }) {
   $('accountbtn').addEventListener('click', () => {
     if (flowEvent(flow, 'account') !== 'account') return;
     said = ''; removing = false; pass.value = ''; const v = account.view(); if (v.state === 'expired') email.value = v.email; show();
-    if (!isTest() && !['out', 'expired'].includes(v.state)) account.sync();
+    if (!isTest() && !['out', 'expired'].includes(v.state)) account.look();
   });
   $('accountback').addEventListener('click', () => { pass.value = again.value = ''; flowEvent(flow, 'accountBack'); });
   return { show: () => { if (flow.mode === 'account') show(); } };

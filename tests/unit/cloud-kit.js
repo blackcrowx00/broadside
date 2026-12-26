@@ -5,7 +5,7 @@ export function fakeFirebase() {
   let n = 0; const time = () => `2026-12-26T00:00:00.${String(++n).padStart(6, '0')}Z`;
   const err = (status, message, code) => ({ status, body: { error: { code: status, message, status: code } } });
   const session = a => { const id = `id${++n}`, r = `re${n}`; tokens.set(id, a); refreshes.set(r, a); return { localId: a.uid, email: a.email, idToken: id, refreshToken: r, expiresIn: '3600' }; };
-  const C = { accounts, saves, tokens, refreshes, log, down: false, lose: 0,
+  const C = { accounts, saves, tokens, refreshes, log, down: false, lose: 0, linger: false, status: 0,
     handle({ method, url, headers = {}, body }) {
       const u = new URL(url), h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])); log.push(`${method} ${u.hostname}${u.pathname}`);
       if (u.hostname.startsWith('identitytoolkit')) {
@@ -13,10 +13,11 @@ export function fakeFirebase() {
         if (what === 'signUp') { if (a) return err(400, 'EMAIL_EXISTS'); const x = { uid: `u${++n}`, email: b.email, password: b.password }; accounts.set(b.email, x); return { status: 200, body: session(x) }; }
         if (what === 'signInWithPassword') return a && a.password === b.password ? { status: 200, body: session(a) } : err(400, 'INVALID_LOGIN_CREDENTIALS');
         if (what === 'sendOobCode') return { status: 200, body: { email: b.email } };
-        if (what === 'delete') { const x = tokens.get(b.idToken); if (!x) return err(400, 'INVALID_ID_TOKEN'); accounts.delete(x.email); for (const m of [tokens, refreshes]) for (const [k, v] of m) if (v === x) m.delete(k); return { status: 200, body: {} }; }
+        if (what === 'delete') { const x = tokens.get(b.idToken); if (!x) return err(400, 'INVALID_ID_TOKEN'); accounts.delete(x.email); for (const m of C.linger ? [refreshes] : [tokens, refreshes]) for (const [k, v] of m) if (v === x) m.delete(k); return { status: 200, body: {} }; }
       }
       if (u.hostname.startsWith('securetoken')) { const a = refreshes.get(new URLSearchParams(body).get('refresh_token')); if (!a) return err(400, 'TOKEN_EXPIRED'); const s = session(a); return { status: 200, body: { id_token: s.idToken, refresh_token: s.refreshToken, expires_in: '3600' } }; }
       if (u.hostname.startsWith('firestore')) {
+        if (C.status) return err(C.status, 'no', 'ERROR');
         const who = tokens.get(String(h.authorization || '').replace('Bearer ', '')), uid = u.pathname.split('/').pop(), d = saves.get(uid);
         if (!who) return err(401, 'no', 'UNAUTHENTICATED'); if (who.uid !== uid) return err(403, 'no', 'PERMISSION_DENIED');
         if (method === 'GET') return d ? { status: 200, body: d } : err(404, 'none', 'NOT_FOUND');

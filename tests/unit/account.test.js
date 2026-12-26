@@ -14,9 +14,9 @@ const KEY = DATA.save.key, E = 'a@b.co', P = 'secret123';
 const S = (doubloons, more = {}) => ({ version: 3, doubloons, captainXp: 900, ...more });
 function phone(fb, save, o = {}) {
   const m = new Map(save ? [[KEY, JSON.stringify(save)]] : []), st = { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }, timers = [], got = [], flags = { off: false, take: true, now: 1e12 };
-  const make = () => createAccount({ data: DATA, storage: st, cloud, version: '1', today: () => '2026-12-26', isOff: () => flags.off, canTake: () => flags.take, onSave: s => got.push(s), onChange() {}, now: () => flags.now, wait: f => timers.push(f), ...o });
-  const p = { st, flags, got, timers, a: make(), reopen() { p.a = make(); }, coins: () => loadSave(st, DATA).doubloons, earn: n => bankRun(st, DATA, n), tick: async () => { for (const f of timers.splice(0)) f(); await p.a.sync(); } };
-  return p;
+  const make = () => createAccount({ data: DATA, storage: st, cloud, version: '1', today: () => '2026-12-26', isOff: () => flags.off, canTake: () => flags.take, onSave: s => got.push(s), onChange() { p.drawn++; if (p.a) p.a.changed(); } /* as main.js does */, now: () => flags.now, wait: f => timers.push(f), ...o });
+  const p = { drawn: 0, st, flags, got, timers, a: null, reopen() { p.a = make(); }, coins: () => loadSave(st, DATA).doubloons, earn: n => bankRun(st, DATA, n), tick: async () => { for (const f of timers.splice(0)) f(); await p.a.sync(); }, rounds: async n => { for (let k = 0; k < n; k++) { for (const f of timers.splice(0)) f(); await new Promise(r => setTimeout(r)); await new Promise(r => setTimeout(r)); } } };
+  p.reopen(); return p;
 }
 const run = async f => { const fb = fakeFirebase(), was = globalThis.fetch; globalThis.fetch = fb.fetch; try { await f(fb); } finally { globalThis.fetch = was; } };
 const there = (fb, k = 0) => { const d = [...fb.saves.values()][k]; const st = new Map(); st.getItem = q => st.get(q); return JSON.parse(Buffer.from(d.fields.code.stringValue.split('.')[1], 'base64').toString()).doubloons; };
@@ -102,3 +102,44 @@ test('ACCT-7 the rules in docs/ allow exactly what the game writes, and only to 
   const wrote = [...src.match(/fields: \{ (.*?) \} \}\)/)[1].matchAll(/(\w+): \{ stringValue/g)].map(m => m[1]); assert.deepEqual(wrote, ['code', 'day', 'game']);
   assert.ok(rules.includes(`hasOnly([${wrote.map(k => `'${k}'`).join(', ')}])`)); assert.equal(rules.match(/request\.auth\.uid == userId/g).length, rules.match(/allow /g).length);
 });
+
+test('ACCT-3 an error is not tried again and again by itself, whatever it is; what comes next does try, and waits longer each time', async () => run(async fb => {
+  for (const [what, set, clear] of [['offline', () => { fb.down = true; }, () => { fb.down = false; }], ['server', () => { fb.status = 403; }, () => { fb.status = 0; }], ['full', () => { fb.status = 429; }, () => { fb.status = 0; }]]) {
+    const p = phone(fb, S(50)); await p.a.signUp(`${what}@b.co`, P); set(); p.earn(1); p.a.changed(); const drawn = p.drawn; let tries = 0; const f = globalThis.fetch; globalThis.fetch = (...a) => { tries++; return f(...a); };
+    await p.rounds(30); assert.equal(p.a.view().state, what); assert.ok(tries <= 2, `${what}: ${tries} calls`); assert.ok(p.drawn - drawn <= 2);
+    if (what === 'offline') { const n = tries; for (let k = 0; k < 10; k++) { p.a.changed(); await p.rounds(1); } assert.equal(tries, n, 'drawing the title again tries nothing'); }
+    const was = tries; p.earn(1); p.a.changed(); await p.rounds(5); await p.a.look(); await p.rounds(5); if (what === 'offline') assert.ok(tries > was); else assert.equal(tries, was, 'too soon');
+    p.flags.now += 61e3; p.a.changed(); await p.rounds(5); if (what === 'server') { assert.ok(tries > was); const n = tries; p.earn(1); p.flags.now += 61e3; await p.a.look(); assert.equal(tries, n, 'twice as long now'); } if (what === 'full') assert.equal(tries, was, 'hours');
+    clear(); await p.a.sync(); assert.equal(p.a.view().state, 'ok', 'the player\'s own tap always tries'); globalThis.fetch = f;
+  }
+}));
+test('ACCT-5 in a cave the newer progress is waited for, not asked for again and again', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); a.earn(5); await a.a.sync(); b.flags.take = false; await b.a.sync(); const n = fb.log.length;
+  b.a.changed(); await b.rounds(30); assert.equal(fb.log.length, n); b.flags.take = true; b.a.changed(); await b.rounds(3); assert.equal(b.coins(), 55);
+}));
+test('ACCT-6 a deleted account\'s save never comes back: not from another phone whose sign-in still works, nor from a change during the deleting', async () => run(async fb => {
+  fb.linger = true; const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P);
+  assert.deepEqual(await a.a.remove(P), {}); b.earn(3); await b.a.sync(); assert.equal(fb.saves.size, 0); assert.equal(b.a.view().state, 'expired'); assert.equal(b.coins(), 53);
+  const c = phone(fb, S(9)); await c.a.signUp('c@b.co', P); c.earn(1); const gone = c.a.remove(P); c.a.sync(); c.a.changed(); await c.rounds(5); assert.deepEqual(await gone, {}); await c.rounds(5); assert.equal(fb.saves.size, 0); assert.equal(c.a.view().state, 'out');
+  const d = phone(fb, S(9)); await d.a.signUp('d@b.co', P); const real = fb.handle; fb.handle = r => { if (r.url.includes('signInWithPassword')) d.a.sync(); return real(r); }; await d.a.remove(P); await d.rounds(5); assert.equal(fb.saves.size, 0); fb.handle = real;
+  const e = phone(fb, S(9)), f = globalThis.fetch; await e.a.signUp('e@b.co', P); e.earn(1); // a change while the save is gone and the account not yet
+  globalThis.fetch = async (u, o) => { if (o.method === 'DELETE') { const r = await f(u, o); e.a.sync(); return r; } if (u.includes('accounts:delete')) await new Promise(r => setTimeout(r, 30)); return f(u, o); };
+  await e.a.remove(P); await e.rounds(5); globalThis.fetch = f; assert.equal(fb.saves.size, 0);
+}));
+test('ACCT-4 no room on the phone for the save that isn\'t picked: nothing is replaced', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.a.signUp(E, P); await b.a.signIn(E, P); const set = b.st.setItem; b.st.setItem = (k, v) => { if (k === DATA.save.replacedKey) throw new Error('full'); set(k, v); };
+  for (const w of ['here', 'there']) { await b.a.choose(w); assert.equal(b.a.view().state, 'phoneFull', w); assert.equal(there(fb), 50); assert.equal(b.coins(), 900); b.st.setItem = set; await b.a.sync(); assert.equal(b.a.view().state, 'ask'); b.st.setItem = (k, v) => { if (k === DATA.save.replacedKey) throw new Error('full'); set(k, v); }; }
+}));
+test('ACCT-6 signing out while something is under way: whatever comes back, the phone is signed out and nothing is shown or taken', async () => run(async fb => {
+  for (const [what, hit] of [['a read', r => r.method === 'GET'], ['a write', r => r.method === 'PATCH'], ['a renewal', r => r.url.includes('securetoken')]]) for (const fails of [false, true]) {
+    fb.saves.clear(); fb.accounts.clear(); const o = phone(fb, S(70)), p = phone(fb); await o.a.signUp(E, P); await p.a.signIn(E, P); if (what === 'a write') p.earn(1); else { o.earn(5); await o.a.sync(); }
+    if (what === 'a renewal') p.flags.now += 2 * 3600e3; const coins = p.coins(), real = fb.handle, took = p.got.length; let done = 0;
+    fb.handle = r => { if (hit(r)) { done++; p.a.signOut(); if (fails) return null; } return real(r); };
+    await p.a.sync(); await p.rounds(3); fb.handle = real; assert.equal(done, 1, what); assert.deepEqual([p.a.view().state, p.a.view().email], ['out', ''], `${what} ${fails}`); assert.equal(p.coins(), coins); assert.equal(p.got.length, took); assert.equal(p.st.getItem('broadside.account'), '');
+  }
+}));
+test('ACCT-4 a pick made while a look is under way still counts; a code this game can\'t read is left alone if a newer game wrote it', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.a.signUp(E, P); await b.a.signIn(E, P); const s = b.a.sync(), c = b.a.choose('here'); await s; await c; assert.equal(there(fb), 900);
+  const d = [...fb.saves.values()][0]; d.fields.code.stringValue = 'BROADSIDE2.later'; d.fields.game.stringValue = '2.0'; d.updateTime = 'z'; b.earn(1); await b.a.sync(); assert.equal(b.a.view().state, 'newer'); assert.equal(d.fields.code.stringValue, 'BROADSIDE2.later');
+  d.fields.game.stringValue = '1'; b.flags.now += 1e9; await b.a.sync(); assert.equal(there(fb), 901, 'a damaged one is written over');
+}));

@@ -41,13 +41,13 @@ export async function renew(refresh, now = Date.now()) {
 const docUrl = uid => `${STORE_API}${CLOUD.projectId}/databases/(default)/documents/saves/${encodeURIComponent(uid)}`;
 const bearer = token => ({ Authorization: `Bearer ${token}` });
 const storeError = r => ({ error: !r.status ? 'offline' : r.status === 401 ? 'signedOut' : r.status === 409 || (r.status === 400 && r.body.error && r.body.error.status === 'FAILED_PRECONDITION') ? 'changed' : r.status === 429 ? 'full' : 'server' });
-// The account's save: { code, day, time } (`time` says which one it is), or { none: true }.
+// The account's save: { code, day, game, time } (`time` says which one it is), or { none: true }.
 export async function getSave(uid, token) {
   const r = await call(docUrl(uid), { headers: bearer(token) });
   if (r.status === 404) return { none: true };
   if (!r.ok) return storeError(r);
   const f = r.body.fields || {}, text = k => (f[k] && typeof f[k].stringValue === 'string' ? f[k].stringValue : '');
-  return { code: text('code'), day: text('day'), time: r.body.updateTime };
+  return { code: text('code'), day: text('day'), game: text('game'), time: r.body.updateTime };
 }
 // Put a save there, but only over the one we know (`over`, its time) or where there is none (''): { time } or { error }.
 export async function putSave(uid, token, { code, day, game }, over) {

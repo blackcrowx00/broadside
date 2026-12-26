@@ -271,7 +271,7 @@ export const putBack = (storage, data, b) => replaceSave(storage, data, b.save);
 // ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, last, time, sent }
 // or null, under its own key: it is no part of the save, so it never moves with a code and is in no backup.
 export function rawSave(storage, data) { const p = parse(readRaw(storage, data)); return p.ok ? p.v : null; }
-export function setAside(storage, data, save) { try { storage.setItem(data.save.replacedKey, JSON.stringify(save)); } catch { /* full */ } }
+export function setAside(storage, data, save) { try { const text = JSON.stringify(save); storage.setItem(data.save.replacedKey, text); return storage.getItem(data.save.replacedKey) === text; } catch { return false; } } // full, or off
 const ACCOUNT_KEY = 'broadside.account';
 export function readAccount(storage) {
   try { const v = JSON.parse(storage.getItem(ACCOUNT_KEY)); return v && typeof v.email === 'string' && (!v.refresh || (typeof v.refresh === 'string' && typeof v.uid === 'string')) ? v : null; } catch { return null; }

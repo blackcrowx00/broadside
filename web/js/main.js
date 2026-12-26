@@ -501,8 +501,8 @@ createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getS
 account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !flow.mode.startsWith('cave'),
   onSave: s => { save = s; showBank(); }, onChange: () => { showBank(); accountUI.show(); } });
 accountUI = createAccountUI({ data: DATA, flow, account, isTest: () => !!opts.playtest, getSave: () => save });
-addEventListener('online', () => account.sync());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) account.sync(); });
+addEventListener('online', () => account.look());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) account.look(); });
 
 // The cave, on foot (CAVE rules).
 const caveUI = createCaveUI({ data: DATA, flow, canvas: $('game'), input, getOpts: () => opts, focusFirst, storage, hear: sound.cave, getSave: () => save, setSave: s => { save = s; showBank(); } });
@@ -738,7 +738,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // MID-5: a run kept by another version of the game can't go on: it is ended and banked.
 { const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }
 release(); hold.started(); // SAFE-1
-account.sync(); // ACCT-3
+account.look(); // ACCT-3
 
 // Bots and stress tests start sailing at once.
 if (opts.cave) caveUI.go();

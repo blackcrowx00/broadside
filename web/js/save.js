@@ -9,6 +9,7 @@
 //     skipper: captainId (once one is chosen, CAPN-2), deeds: { sunk, legs, whirls, gold, level, wins } (once a run is banked, CAPN-3),
 //     log: the Captain's Log (once a run is banked, LOG-1; web/engine/logbook.js),
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
+//     voyages: runs banked, for the next one's sea (SEA-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
 // Nothing else is kept between runs (META-2) except a cave trip, and the run in progress, which has a key of its own (save.runKey, MID-2; midrun.js).
@@ -125,6 +126,7 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   if (win) save.bossWins = count(save.bossWins) + 1; // HULL-14
   if (win && run && run.storm > cleanStorm(data, save.stormWon)) save.stormWon = run.storm; // DIAL-2
   if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
+  if (run) save.voyages = count(save.voyages) + 1; // SEA-1
   if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); } // CAPN-3, LOG-1
   return { save, saved: writeSave(storage, data, save) };
 }
@@ -255,7 +257,7 @@ export function playtestStorage(real, data) {
       if (rich) s.doubloons = Math.max(s.doubloons, data.playtest.doubloons);
       if (rich || open) s.bossWins = Math.max(1, count(s.bossWins)); // HULL-14
       if (rich || open) s.salvage = salvageAll(data); // HAUL-2
-      if (rich || open) s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.fullMinutes * 60])); // BDG-3: every look can be tried
+      if (rich || open) s.sailed = Object.fromEntries(Object.keys(data.hulls).map(id => [id, data.badges.sailMinutes[id] * 60])); // BDG-3: every look can be tried
       if (open) s.cave = { ...cleanCave(data, s.cave), best: data.cave.levels }; // CAVE-22: start anywhere
       if (open) s.captainXp = Math.max(cleanXp(s.captainXp), topXp(data));
       copy = new Map([[data.save.key, JSON.stringify(s)]]);

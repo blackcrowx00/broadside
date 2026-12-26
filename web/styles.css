@@ -772,4 +772,4 @@ button.progbar:disabled, .screen#captains button.progbar:disabled { background: 
 #yardcards .cost.progbar, #partcards .cost.progbar { align-self: stretch; }
 #hullcards .cost.progbar, #hullcards .badge.progbar { min-width: 92px; padding: 0 1px; font-size: 11px; font-weight: 800; color: var(--ink); }
 #paints .look .progbar { align-self: stretch; flex: none; height: 14px; min-height: 0; margin: 0 1px; padding: 0; border-width: 1px; font-size: 10px; line-height: 12px; }
-@media (max-width: 620px) { #patternpaint .look .progbar { margin: 0 -1px; font-size: 9px; letter-spacing: -.1px; } } /* "150/240" in the smallest box */
+@media (max-width: 620px) { #patternpaint .look .progbar, #flagpaint .look .progbar { margin: 0 -1px; font-size: 9px; letter-spacing: -.1px; } } /* "99/100" in the smallest box */

@@ -12,6 +12,7 @@
 //   ?weapon=chainShot:8  start with this weapon at this level (level 1 if left out; a list with commas works;
 //                 an evolution's name, such as stormParrot, starts already evolved)
 //   ?hull=frigate  sail this hull, owned or not, at level 0; ?hull=frigate:5 at level 5 (SHIP-1)
+//   ?sea=chop       this sea, not the next in turn (SEA-1): swell, chop, clear or alive; only looks, so the run still counts
 //   ?whirlboss=ghostAdmiral  the boss in the whirlpools (an id from web/data/whirl.js)
 //   ?boss=145     start at the boss (the last leg), which has already been alive this many seconds
 //   ?whirl=5       the whirlpool opens this many seconds into each leg
@@ -65,6 +66,7 @@ import { levelOf } from '../engine/hulls.js';
 import { riseShare } from './motion.js';
 import { arenaLeft } from '../engine/whirl.js';
 import { legToPrepare } from './seas.js';
+import { waterOf } from './water.js';
 import { paintIcons, setIcon, iconFor, kindOf, setTier } from './icons.js';
 import { createCaveUI } from './cave-ui.js';
 import { createMuseumUI } from './museum.js';
@@ -85,6 +87,7 @@ const urlOpts = {
   hull: Object.hasOwn(DATA.hulls, hullName) ? hullName : null, hullLevel: hullLevel || 0,
   bossAge: q.has('boss') ? Math.max(0, Number(q.get('boss')) || 0) : null,
   whirlBoss: q.get('whirlboss'),
+  sea: DATA.look.waters.includes(q.get('sea')) ? q.get('sea') : null,
   whirl: q.has('whirl') ? Math.max(0, Number(q.get('whirl')) || 0) : null,
   bounty: q.has('bounty') ? Math.max(0, Number(q.get('bounty')) || 0) : null,
   wild: q.has('wild') ? Math.max(0, Number(q.get('wild')) || 0) : null,
@@ -107,6 +110,8 @@ let save = loadSave(storage, DATA);
 const sound = createSound({ data: DATA, prefs: loadSoundPrefs(browserStorage(), DATA), keep: p => saveSoundPrefs(browserStorage(), DATA, p) });
 wireSound(sound);
 let sim = newRun(opts.leg);
+const nextWater = () => opts.sea || waterOf(DATA, save); // SEA-1
+renderer.setWater(nextWater());
 
 function newRun(leg) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
@@ -535,7 +540,7 @@ function start(leg) {
 }
 function begin(run, id = newId()) {
   if (flow.mode !== 'play') {
-    sim = run; runId = id; endedLine = ''; atSea = true;
+    sim = run; runId = id; endedLine = ''; atSea = true; renderer.setWater(nextWater());
     noticeFor = ''; whirlSaid = bountySaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
@@ -684,7 +689,7 @@ function frame(now) {
   sound.frame({ mode: flow.mode, before: flow.before, sim, cave: caveUI.cave, money: flow.mode === 'shop' ? sim.ship.gold : save.doubloons });
   if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' || (flow.mode === 'over' && endLeft > 0) ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
   if (flow.mode === 'over' && endLeft > 0) endLeft -= dt;
-  renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame
+  renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4) && renderer.prepareWater(BETWEEN_RUNS.includes(flow.mode) ? nextWater() : renderer.info.water, flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame; then the waves (SEA-2)
   drawPad($('pad'), input.pad);
   const t2 = performance.now();
   showScreen();

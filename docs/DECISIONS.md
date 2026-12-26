@@ -4,6 +4,10 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-25 (the owner's list after 1.4.0)
 
+- **All four sea samples are in the game, one after the other, a run each.** Reason: the owner liked them all and asked for a different one every time. The save counts the runs, so the same sea never comes twice in a row.
+- **Sail patterns take 20 to 100 minutes, staggered like the flags.** Reason: the owner found 240 a lot and set 100 as the most. Each comes a little after its ship's flag; the Flying Dutchman earns both at 100. The Captain's Log keeps its star for 240 minutes, which nobody asked to change.
+- **Weapons keep one look at every level.** Reason: the owner, asked whether they should change as they level up, said no.
+- **The Ship's Cat follows the pirate on the island and wears hats and bows you can earn.** Reason: the owner's idea; it is 1.4.7, and the redrawn people move to 1.4.8.
 - **Weapons go to level 6, not 8, and level 6 is as strong as level 8 was.** Reason: the owner found 8 too high. The two lost steps are folded into the others, so final forms keep their strength, and a weapon is ready for its final form at its top level.
 - **Foes on legs 2 and 3 have more health (`leg.hpMult` 2.6 and 3.2, was 2.1 and 2.7).** Reason: with six levels weapons are at full strength sooner, and the bot won 120 of 160 runs instead of 90. With this it wins 89 of 160 (Sloop 37 of 80, Brigantine 52 of 80).
 - **Cards and the pause screen name each weapon's final form and what is still missing.** Reason: all ten weapons had one, but the game hid it, and the owner thought only some did.

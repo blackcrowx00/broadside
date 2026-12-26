@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.6: a living sea (2026-12-25)
+
+- **The sea moves.** There are four seas: long swells, choppy waves, clear water full of sunlight, and a living sea with fish and cloud shadows. Every run gets the next one, in each leg's own colors.
+- **Sail patterns come sooner,** after 20 to 100 minutes in a ship, in the order the ships open. It was 240 for every ship.
+
 ### 1.4.5: six weapon levels, and final forms you can see (2026-12-25)
 
 - **Weapons top out at level 6, not 8.** A level 6 weapon is as strong as a level 8 one was, so the later levels each give two things.

@@ -8,6 +8,7 @@
 import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedStats, allRecipes } from '../engine/sim.js';
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
+import { createWater } from './water.js';
 import { createHurt, foeShare, barWide } from './hurt.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex, screenOf, misfits } from './view.js';
@@ -88,7 +89,8 @@ export function createRenderer(canvas, data) {
     const bank = createSpriteBank(name, steady);
     const pattern = rows => b.createPattern(bank.get(rows), 'repeat');
     const foam = parseInt(PALETTES[name].colors[LEGEND.L].slice(1), 16);
-    return { bank, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
+    const colors = Object.fromEntries(['B', 'b', 'a', 'A', 'L'].map(c => [c, PALETTES[name].colors[LEGEND[c]]]));
+    return { bank, colors, tiles: {}, water: water.frames.map(pattern), storm: EFFECTS.stormCloud.frames.map(pattern),
       red: PALETTES[name].colors[LEGEND.q], gold: PALETTES[name].colors[LEGEND.u], foam: PALETTES[name].colors[LEGEND.L], white: PALETTES[name].colors[LEGEND.E], shallows: PALETTES[name].colors[LEGEND.A], slate: ['4', '5', '6'].map(c => PALETTES[name].colors[LEGEND[c]]), swell: PALETTES[name].colors[LEGEND.b], ink: PALETTES[name].colors[LEGEND.O],
       shadow: LOOK.shadow[name] || `rgba(${foam >> 16}, ${(foam >> 8) & 255}, ${foam & 255}, ${LOOK.shadowAlpha})` };
   };
@@ -114,6 +116,8 @@ export function createRenderer(canvas, data) {
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...ARM_PIECES]) need(spr); // WHIRL-2, KRAK-2
+  const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
+  let style = data.look.waters[0];
   const seas = createSeas(makeSea, jobs, () => performance.now());
   // The player's ship: its hull (HULL-3) in the chosen paint (LOOK-3), with the run's parts (LOOK-1, LOOK-2).
   let ship = null, dressed = '';
@@ -230,13 +234,12 @@ export function createRenderer(canvas, data) {
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
     if (hurtFlash > 0) hurtFlash -= frameDt;
 
-    // Sea: one pattern fill, scrolled with the camera.
+    // Sea: its waves (SEA rules), or one pattern fill until they are worked out, scrolled with the camera.
     const wf = Math.floor(time * water.fps) % sea.water.length;
     b.setTransform(1, 0, 0, 1, 0, 0);
     const ox = ((camX % 16) + 16) % 16, oy = ((camY % 16) + 16) % 16;
-    b.translate(-ox, -oy);
-    b.fillStyle = sea.water[wf];
-    b.fillRect(0, 0, bufW + 16, bufH + 16);
+    if (waves.ready(style)) waves.draw(b, camX, camY, bufW, bufH, calm ? time / 4 : time, style, sea.colors, sea.tiles); // SEA-3
+    else { b.translate(-ox, -oy); b.fillStyle = sea.water[wf]; b.fillRect(0, 0, bufW + 16, bufH + 16); }
     b.setTransform(1, 0, 0, 1, -camX, -camY);
 
     const m = 40, x0 = camX - m, x1 = camX + bufW + m, y0 = camY - m, y1 = camY + bufH + m;
@@ -873,5 +876,8 @@ export function createRenderer(canvas, data) {
 
   // Paint a leg's sprites ahead, a few a frame (RUN-11). True once they are all ready.
   const prepare = (leg, budgetMs) => seas.prepare(paletteOf(data, leg), budgetMs);
-  return { draw, resize, prepare, cover: px => { covered = px; }, get info() { return { arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
+  // SEA-1: the sea to draw from now on, and the one to work out ahead.
+  const setWater = name => { style = name; };
+  const prepareWater = (name, budgetMs) => waves.prepare(name, budgetMs);
+  return { draw, resize, prepare, setWater, prepareWater, cover: px => { covered = px; }, get info() { return { water: style, waterReady: waves.ready(style), arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

@@ -12,9 +12,10 @@ export function addSailed(save, hull, sec) {
   const all = save.sailed && typeof save.sailed === 'object' && !Array.isArray(save.sailed) ? save.sailed : {};
   return { ...all, [hull]: Math.round(secOf(save, hull) + Math.max(0, sec)) };
 }
-export const minutesOf = (data, save, hull) => Math.min(data.badges.fullMinutes, Math.floor(secOf(save, hull) / 60));
+export const minutesOf = (data, save, hull) => Math.min(sailMinutes(data, hull), Math.floor(secOf(save, hull) / 60));
 export const flagMinutes = (data, hull) => data.badges.flagMinutes[hull]; // BDG-2
-const needs = (data, kind, hull) => (kind === 'flag' ? flagMinutes(data, hull) : data.badges.fullMinutes);
+export const sailMinutes = (data, hull) => data.badges.sailMinutes[hull]; // BDG-1
+const needs = (data, kind, hull) => (kind === 'flag' ? flagMinutes(data, hull) : sailMinutes(data, hull));
 
 // BDG-2, BDG-3, CPT-9: every look of a kind, with whose badge it is (`hull`) or its captain level (`level`), and
 // the minutes still to sail or levels still to climb (`left`; 0: it is yours).
@@ -51,7 +52,7 @@ export const knownLook = (data, kind, id) => typeof id === 'string' && Object.ha
 export function badgeWords(data, before, after, hull) {
   const got = KINDS.flatMap(kind => looksOf(data, after, kind).filter((l, k) => l.hull === hull && !l.left && looksOf(data, before, kind)[k].left).map(l => lookName(l)));
   const m = minutesOf(data, after, hull), name = data.hulls[hull].name;
-  return got.length ? `New for your ships: ${got.join(' and ')}!` : m >= data.badges.fullMinutes ? '' : `${name}: ${m} of ${needs(data, m < flagMinutes(data, hull) ? 'flag' : 'pattern', hull)} minutes to its ${m < flagMinutes(data, hull) ? 'flag' : 'sail pattern'}`;
+  return got.length ? `New for your ships: ${got.join(' and ')}!` : m >= sailMinutes(data, hull) ? '' : `${name}: ${m} of ${needs(data, m < flagMinutes(data, hull) ? 'flag' : 'pattern', hull)} minutes to its ${m < flagMinutes(data, hull) ? 'flag' : 'sail pattern'}`;
 }
 export const lookName = l => (l.kind === 'flag' ? `the ${l.name} flag` : l.kind === 'bow' ? (l.id === 'plain' ? 'a bare bow' : `the ${l.name} figurehead`) : `${l.name} sails`);
 export const lookTitle = l => `${lookName(l)[0].toUpperCase()}${lookName(l).slice(1)}`;

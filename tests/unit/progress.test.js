@@ -13,9 +13,9 @@ import { emptySave } from '../../web/js/save.js';
 const save = o => ({ ...emptySave(DATA), ...o }), look = (s, kind, id) => lookProgress(DATA, s, looksOf(DATA, s, kind).find(l => l.id === id));
 
 test('PROG-1 a look still to earn says how far it is, and an earned one has no bar', () => {
-  const s = save({ sailed: { sloop: 7 * 60, frigate: 60 * 60 }, captainXp: xpFor(DATA, 4) });
+  const s = save({ sailed: { sloop: 7 * 60, frigate: 55 * 60 }, captainXp: xpFor(DATA, 4) });
   assert.deepEqual(look(s, 'flag', 'skull'), { share: 7 / 20, words: '7/20' });
-  assert.deepEqual(look(s, 'pattern', 'checks'), { share: 60 / 240, words: '60/240' });
+  assert.deepEqual(look(s, 'pattern', 'checks'), { share: 55 / 60, words: '55/60' });
   assert.equal(look(s, 'flag', 'cross'), null); assert.equal(look(s, 'flag', 'plain'), null); assert.equal(look(s, 'flag', 'anchor'), null, 'open at level 4');
   const bow = look(s, 'bow', 'mermaid'); assert.equal(bow.words, 'Lv 4/13'); assert.ok(bow.share > 0 && bow.share < 1);
   for (const kind of ['flag', 'pattern', 'bow']) for (const l of looksOf(DATA, save(), kind)) assert.equal(!!lookProgress(DATA, save(), l), l.left > 0 && !l.salvage, l.id);
@@ -23,7 +23,7 @@ test('PROG-1 a look still to earn says how far it is, and an earned one has no b
 
 test('PROG-2 a ship\'s badge goes to its flag first, then to its sail pattern, then is full', () => {
   const at = m => badgeProgress(DATA, save({ sailed: { sloop: m * 60 } }), 'sloop');
-  assert.deepEqual([at(0), at(10), at(20), at(120), at(999)], [{ share: 0, words: 'Flag 0/20 min' }, { share: 0.5, words: 'Flag 10/20 min' }, { share: 20 / 240, words: 'Sails 20/240 min' }, { share: 0.5, words: 'Sails 120/240 min' }, { share: 1, words: 'Flag and sails' }]);
+  assert.deepEqual([at(0), at(10), at(20), at(27), at(999)], [{ share: 0, words: 'Flag 0/20 min' }, { share: 0.5, words: 'Flag 10/20 min' }, { share: 20 / 30, words: 'Sails 20/30 min' }, { share: 0.9, words: 'Sails 27/30 min' }, { share: 1, words: 'Flag and sails' }]);
 });
 
 test('PROG-3 a ship, a rank and a Fitting show the way to their level, then to their price, then the price alone', () => {

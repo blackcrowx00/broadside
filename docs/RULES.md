@@ -533,6 +533,9 @@ Built 2026-12-22 (0.2.4); the numbers are in the main Starting values table.
   - It comes on top of the normal spawns and doesn't use the budget. Order in the spawn step: elites, swarm, tuna, normal spawns.
   - Members are ordinary foes from then on. No swarm comes in a storm or the boss phase. All times fall inside surges (a data check); with a changed table, one due in a lull still comes on time.
 - **RUN-11** Each leg is drawn in its own palette, `leg.palette`: "sunny", "moonlit", "dusk" (`web/art/palettes.js`). It changes at Cast Off. The player's ship (its paint and parts too) and the gems keep their Sunny colours on every leg, so they always look the same. The port, HUD and other screens stay Sunny. Drawing only.
+- **SEA-1** The water has four looks, `look.waters`: long rolling swells, short choppy waves, clear water with sunlight on it, and a living sea with fish and the shadows of clouds. Every banked run (a win, a loss or a quit) moves on to the next, and after the last comes the first again. A run put away and taken up again keeps its sea. The save counts the runs in `voyages`.
+- **SEA-2** The waves are worked out a few milliseconds a frame, on the title and the island. A run that starts before they are ready shows plain water until they are.
+- **SEA-3** Each sea takes the leg's colours (RUN-11) and lies under everything else. With "Reduce Motion" on it moves at a quarter of the speed. Drawing only: the same run plays out the same on every sea.
 
 **Leg 2, the night sea** (`moonlit`): creatures from below. Few boats; sharks, squid and diving mermaids. Twist: a **shark shoal**, 12 Sharks at 1:15, 2:15, 3:15 and 4:15.
 
@@ -711,8 +714,8 @@ All drawing only: the simulation never reads them and the body radius never chan
 
 Looks only, never power (the owner, 2026-12-23).
 
-- **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to `badges.fullMinutes` (240, about 15 to 20 runs). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.12 was not kept.
-- **BDG-2** At its own `badges.flagMinutes` (from 10 for the Junkyard Raft to 100 for the Flying Dutchman) the ship earns its mast flag, and at the full bar its sail pattern: one of each for every ship, `badges.ships`.
+- **BDG-1** Every ship has a badge, a bar that fills with the minutes sailed in it, up to the ship's own `badges.sailMinutes` (from 20 to 100). A run adds its time at sea when its doubloons are banked (RUN-8): a win, a loss or a quit, never a test run or playtest mode. The save's `sailed` holds the seconds for each ship; it is there once a run is banked, so `save.version` stays the same. Time from before 0.4.12 was not kept.
+- **BDG-2** At its own `badges.flagMinutes` (from 10 for the Junkyard Raft to 100 for the Flying Dutchman) the ship earns its mast flag, and at the full bar its sail pattern (from 20 for the Raft to 100 for the Flying Dutchman, which earns both at once): one of each for every ship, `badges.ships`.
 - **BDG-3** An earned flag or pattern goes on any ship, like paint, and is free. The Ships screen shows them all under the paint; one not earned yet shows its bar (PROG-1), and a tap says how many minutes are left and in which ship. It can't be put on.
 - **BDG-4** The mast flag flies from the masthead toward the stern, in its own colours, in place of the drawn pennant. A sail pattern is woven in the trim colour on every sail; the LOOK-1 stripes and emblem still show over it.
 - **BDG-5** The save's `paint` holds `flag` and `pattern` only while one is on; an unknown one is dropped.
@@ -1098,7 +1101,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **LOG-1** The Captain's Log opens from the Voyage log and reads the save's `log`, which every finished run writes, won, lost or quit. It starts with 1.3.2, and a test run writes nothing. It moves with the progress (CODE-1).
 - **LOG-2** Foes: how many of each kind were sunk, bosses and the Bounty Captain too. A boss's helpers (the Kraken's arms, the ghost boats) count among a run's foes sunk but have no entry.
 - **LOG-3** Weapons, final forms (evolutions and unions), crew and cursed items count as found once a finished run had them aboard. What isn't found yet is a dark shape with no name. A final form's recipe shows once both its parts were found.
-- **LOG-4** Ship mastery: each ship has five stars (`logbook.stars`): reach leg 3, beat a whirlpool boss, sink Fort Barnacle, sail 240 minutes (the badge's, BDG-1), and win at Storm level 3. Stars are for show only.
+- **LOG-4** Ship mastery: each ship has five stars (`logbook.stars`): reach leg 3, beat a whirlpool boss, sink Fort Barnacle, sail 240 minutes (of the badge's own count, BDG-1, but more than a badge takes), and win at Storm level 3. Stars are for show only.
 - **LOG-5** Best runs: this phone's `logbook.bestRuns` (10) best, a win before a loss, then the higher Storm level, the further leg, the more gold earned at sea, and the shorter time.
 - **LOG-6** Eight pages: Ships, Captains, Weapons, Final forms, Crew, Cursed, Foes and Best runs. Names, numbers and one line each; no story (the owner).
 
@@ -1839,7 +1842,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `badges.haulCost` | 60 | `web/data/badges.js` |
 | `badges.haulPick` | 120 | `web/data/badges.js` |
 | `badges.flagMinutes` | 10, 20, 30, 40, 50, 60, 70, 85, 100, in the order the ships open (the owner, 2026-12-25; it was 100 for all) | `web/data/badges.js` |
-| `badges.fullMinutes` | 240 | `web/data/badges.js` |
+| `badges.sailMinutes` | 20, 30, 40, 50, 60, 70, 80, 95, 100, in the same order (the owner, 2026-12-25; it was 240 for all) | `web/data/badges.js` |
 | `captain.xpPerMinute` | 10 | `web/data/captain.js` |
 | `captain.xpPerLeg` | 50 | `web/data/captain.js` |
 | `captain.xpPerWhirl` | 50 | `web/data/captain.js` |
@@ -1956,6 +1959,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `save.version`, `save.freshFrom` | 3, 3 (CPT-8; the version was 2) | `web/data/meta.js` |
 | `look.gunsAtWeaponLevels`, `look.armourAtCrewLevels` | 10, 3 | `web/data/looks.js` |
 | `look.stripesAtSailmaker`, `look.emblemAtSailmaker`, `look.fullSailsAtSailmaker` | 1, 3, 4 | `web/data/looks.js` |
+| `look.waters` | swell, chop, clear, alive: the owner's four, one a run (2026-12-25) | `web/data/looks.js` |
 | `look.paint` | sail "canvas", trim "blue" (the defaults) | `web/data/looks.js` |
 | `sound.fxVol` | 0.5 | `web/data/sound.js` |
 | `sound.musicVol` | 0.3 | `web/data/sound.js` |

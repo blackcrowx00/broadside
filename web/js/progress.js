@@ -1,7 +1,7 @@
 // Progress bars (PROG rules): how far a flag, a sail pattern, a ship or an upgrade is, as { share (0 to 1), words },
 // or null when there is nothing left to fill. Kept pure so Node tests them; `meter` puts one behind its words.
 import { cleanXp, costOf, levelAt } from '../engine/captain.js';
-import { minutesOf, flagMinutes } from './badges.js';
+import { minutesOf, flagMinutes, sailMinutes } from './badges.js';
 
 const num = n => n.toLocaleString('en');
 const part = (have, need, unit) => ({ share: Math.max(0, Math.min(1, have / need)), words: `${num(Math.min(have, need))}/${num(need)}${unit}` });
@@ -15,11 +15,11 @@ export const toPrice = (bank, price) => (price == null || !price || bank >= pric
 export function lookProgress(data, save, l) {
   if (!l.left) return null;
   if (l.level) return { ...toLevel(data, save, l.level), words: `Lv ${levelAt(data, save.captainXp)}/${l.level}` };
-  return l.hull ? part(minutesOf(data, save, l.hull), l.kind === 'flag' ? flagMinutes(data, l.hull) : data.badges.fullMinutes, '') : null; // minutes, as the line under them says
+  return l.hull ? part(minutesOf(data, save, l.hull), l.kind === 'flag' ? flagMinutes(data, l.hull) : sailMinutes(data, l.hull), '') : null; // minutes, as the line under them says
 }
 // PROG-2: a ship's badge: first its flag, then its sail pattern, then full.
 export function badgeProgress(data, save, hull) {
-  const min = minutesOf(data, save, hull), flag = flagMinutes(data, hull), full = data.badges.fullMinutes;
+  const min = minutesOf(data, save, hull), flag = flagMinutes(data, hull), full = sailMinutes(data, hull);
   if (min >= full) return { share: 1, words: 'Flag and sails' };
   const p = part(min, min < flag ? flag : full, ' min');
   return { ...p, words: `${min < flag ? 'Flag' : 'Sails'} ${p.words}` };

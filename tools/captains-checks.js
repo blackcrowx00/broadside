@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DATA } from '../web/data/index.js';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 
@@ -36,11 +37,22 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-${name.replaceAll(' ', '-')}-${size.width}x${size.height}.png`) });
     };
 
-    // PROG-1, PROG-2, PROG-3: no bar's words are wider than the bar, with three digits sailed on every ship.
-    await start({ ...SAVE, sailed: Object.fromEntries(['junkyardRaft', 'sloop', 'schooner', 'brigantine', 'bombKetch', 'turtleShip', 'frigate', 'galleon', 'flyingDutchman'].map(id => [id, 188 * 60])) }); await page.tap('#title [data-ships]'); await sleep(LOCK);
+    // PROG-1, PROG-2, PROG-3: no bar's words are wider than the bar, a minute short of the full bar on every ship, when they are longest.
+    await start({ ...SAVE, sailed: Object.fromEntries(Object.entries(DATA.badges.sailMinutes).map(([id, m]) => [id, (m - 1) * 60])) }); await page.tap('#title [data-ships]'); await sleep(LOCK);
     const bars = await page.$$eval('#ships .progbar', m => m.filter(x => x.offsetParent).map(x => { const c = document.createRange(); c.selectNodeContents(x); return [x.textContent, c.getBoundingClientRect().width, x.clientWidth]; }));
-    const wide = bars.filter(b => b[1] > b[2] + 0.5); ok(bars.some(b => /^\d{3}\/240$/.test(b[0])) && !wide.length, `PROG-1 every bar on the Ships screen holds its words${at}${wide.length ? `: ${JSON.stringify(wide)}` : ''}`);
+    const wide = bars.filter(b => b[1] > b[2] + 0.5); ok(bars.some(b => /^99\/100$/.test(b[0])) && !wide.length, `PROG-1 every bar on the Ships screen holds its words${at}${wide.length ? `: ${JSON.stringify(wide)}` : ''}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `captains-bars-${size.width}x${size.height}.png`) });
+
+    // SEA-1, SEA-2: the waves are ready while the title waits, and once a run is banked the next one has the next sea.
+    if (size === SIZES[0]) {
+      const seen = [], sea = () => page.evaluate(() => window.__game.renderer.info.water); await start(SAVE);
+      ok(await page.waitForFunction(() => window.__game.renderer.info.waterReady, null, { timeout: 15000 }).then(() => true, () => false), 'SEA-2 the waves are ready while the title waits');
+      for (let k = 0; k < 2; k++) {
+        await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); seen.push(await sea());
+        await page.tap('#pausebtn'); await sleep(LOCK); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); seen.push(await sea()); await page.reload(); await page.waitForSelector('#title:not([hidden])'); await sleep(LOCK);
+      }
+      ok(seen.join() === [0, 0, 1, 1].map(k => DATA.look.waters[k]).join(), `SEA-1 the next run has the next sea, and the results keep the run's (${seen.join()})`);
+    }
 
     await start(SAVE); await page.tap('#title [data-ships]'); await sleep(LOCK); await page.tap('#shipscaptains'); await sleep(LOCK);
     await look('captains', 'the Captains screen');
@@ -108,7 +120,7 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await other.evaluate(() => { Storage.prototype.setItem = window.__real; }); await sleep(LOCK); await other.click('#keptback'); await sleep(LOCK); await other.evaluate(() => document.querySelector('[data-leg="1"]').click()); await sleep(LOCK); await other.click('#keptend'); await other.waitForFunction(() => window.__game.flow.mode === 'play'); ok((await saved()).doubloons === 214, `MID-4 it is paid once there is room${at}`);
     await other.close(); await page.bringToFront(); await page.evaluate(() => document.querySelector('#quit').click()); await page.waitForSelector('#over:not([hidden])', { timeout: 15000 }); ok((await saved()).doubloons === 214 && /banked before/.test(await page.textContent('#overcoins')), `MID-4 the same run, ended in another window, isn't paid again${at}`);
     // RUN-9: the most a run can say at once: a win, a full ship, new captains, a Storm level, a badge and a captain's level.
-    await start({ ...SAVE, captainXp: 100, skipper: 'polly', deeds: { sunk: 1200, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 1, stormWon: 8, storm: 9, sailed: { sloop: 5990 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await start({ ...SAVE, captainXp: 100, skipper: 'polly', deeds: { sunk: 1200, legs: 4, whirls: 2, gold: 1990, level: 24 }, bossWins: 1, stormWon: 8, storm: 9, sailed: { sloop: 1190 } }); await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(async () => { const g = window.__game.sim, d = g.data, { recomputeStats } = await import('./engine/sim.js');
       g.weapons = Object.keys(d.weapons).filter(id => d.weapons[id].kind).slice(0, 7).map(id => ({ id, level: 1 })); recomputeStats(g); g.guns.forEach(w => { g.dmgTicks[w.code] = 9999; }); g.dmgTotal.fill(123456); g.seed = 4294967295; g.hullLevel = 10; g.startGuns = ['harpoonLine', 'boardingCrew']; g.fittings = Object.keys(d.fittings.list || d.fittings.parts).slice(0, 2);
       g.ship.level = 30; g.goldEarned = 4000; g.ship.sunk = 2000; g.whirls.push({ result: 'win' }); g.tick += 60 * 60 * 20; g.mode = 'over'; g.result = 'win'; g.ending = 'victory'; });

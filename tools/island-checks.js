@@ -143,7 +143,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.evaluate(async two => {
       const { costOf } = await import('./engine/captain.js'), { DATA } = await import('./data/index.js');
       let xp = -1; for (let l = 1; l <= (two ? 2 : 3); l++) xp += costOf(DATA, l);
-      localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: xp, hull: 'sloop', sailed: { sloop: 5990 } })); // the first badge is a moment away
+      localStorage.setItem('broadside.save', JSON.stringify({ version: 3, captainXp: xp, hull: 'sloop', sailed: { sloop: 1190 } })); // the first badge is a moment away
     }, two);
     await page.reload(); await page.waitForFunction(() => window.__game);
     await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])');

@@ -3,7 +3,8 @@
 export const badges = {
   // BDG-2: a flag's minutes by ship, in the order captain levels open them, so the first comes in a run or so.
   flagMinutes: { junkyardRaft: 10, sloop: 20, brigantine: 30, schooner: 40, frigate: 50, bombKetch: 60, turtleShip: 70, galleon: 85, flyingDutchman: 100 },
-  fullMinutes: 240,  // BDG-1: a pattern's, about 15 to 20 runs
+  // BDG-1: a sail pattern's, where the bar is full: a little after the flag, and 100 at the most.
+  sailMinutes: { junkyardRaft: 20, sloop: 30, brigantine: 40, schooner: 50, frigate: 60, bombKetch: 70, turtleShip: 80, galleon: 95, flyingDutchman: 100 },
   // What each ship earns. A flag's key is its sprite (web/art/sprites/flags.js); a pattern's is its painter (web/js/patterns.js).
   ships: {
     junkyardRaft: { flag: 'patchwork', pattern: 'patches' },

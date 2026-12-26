@@ -190,8 +190,9 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.3 | done: Fort Barnacle's entrance: the sea stirs for 12 seconds, the fort comes up from below, the ship sails from the first moment, and nothing can hit the fort before it is up (BOSS-8, BOSS-26) | the same list |
 | 1.4.4 | done: progress bars on flags, sail patterns, prizes, ships, Shipyard ranks, Fittings and captains (PROG rules), and flags that take 10 to 100 minutes, ship by ship (BDG-2) | the same list |
 | 1.4.5 | done: weapons to level 6 instead of 8, as strong as before, and final forms named on the cards and the pause screen (GUN-2, EVO-16, EVO-17) | the owner, 2026-12-25 |
-| 1.4.6 | A living sea: rolling waves and moving water, and a few different seas | the owner picks from samples |
-| 1.4.7 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader; and a real, walking Ship's Cat | the owner's marks on the model sheet |
+| 1.4.6 | done: a living sea, four looks, one a run in turn, and sail patterns after 20 to 100 minutes (SEA-1 to SEA-3, BDG-1, BDG-2) | the owner, 2026-12-25 |
+| 1.4.7 | The Ship's Cat walks behind the pirate on the island, and wears hats and bows | the owner, 2026-12-25 |
+| 1.4.8 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

@@ -1,6 +1,8 @@
 // What the ship looks like (docs/RULES.md, "Looks and paint", LOOK-1 to LOOK-3).
 // Drawing only: the simulation never reads this. Skua owns the numbers.
 export const look = {
+  // SEA-1: the seas, one a run, in this order and round again (their shapes are in web/js/water.js).
+  waters: ['swell', 'chop', 'clear', 'alive'],
   // LOOK-1: when each part appears.
   gunsAtWeaponLevels: 10,
   armourAtCrewLevels: 3,

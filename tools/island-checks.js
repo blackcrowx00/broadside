@@ -19,14 +19,12 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   ok(await page.textContent('#islebank') === '321 doubloons', 'the bank shows');
   ok(await page.isHidden('#isledo') && await page.isHidden('#hud') && await page.isHidden('#pausebtn'), 'no button away from a place, and none of the sea\'s');
   if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island.png') });
-  // ISLE-9: the look changes at a tap, is another picture, and is there after a reload.
-  const shot = () => page.evaluate(() => { const c = document.getElementById('game'); return [...c.getContext('2d').getImageData(c.width / 2, c.height * 0.1, 60, 40).data].join(); });
-  await page.waitForTimeout(1500); const green = await shot(), words = await page.getAttribute('#islelook', 'aria-label'); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island-green.png') });
-  await page.tap('#islelook'); await page.waitForTimeout(700); const rocky = await shot(); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island-rocky.png') });
-  ok(words === 'Look: Green' && await page.getAttribute('#islelook', 'aria-label') === 'Look: Rocky' && green !== rocky, 'ISLE-9 the button changes the look at once');
-  await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await home();
-  ok(await page.getAttribute('#islelook', 'aria-label') === 'Look: Rocky', 'ISLE-9 and the save keeps it');
-  await page.keyboard.press('l'); ok(await page.getAttribute('#islelook', 'aria-label') === 'Look: Green', 'ISLE-9 L on a keyboard changes it too'); await page.keyboard.press('l');
+  // ISLE-9: Green for everyone, also a save that chose Rocky in 1.4.14, and no button for it.
+  await page.waitForTimeout(1500); const shot = () => page.evaluate(() => { const c = document.getElementById('game'); return [...c.getContext('2d').getImageData(c.width * 0.3 | 0, c.height * 0.15 | 0, c.width * 0.4 | 0, 60).data]; });
+  const greens = d => { let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] + 15 && d[i + 1] > d[i + 2] + 15) n++; return Math.round(400 * n / d.length); }, first = greens(await shot());
+  await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('broadside.save')); localStorage.setItem('broadside.save', JSON.stringify({ ...v, isle: 'rocky' })); }); await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await home(); await page.waitForTimeout(1500);
+  const then = greens(await shot()); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island-green.png') });
+  ok(first > 10 && Math.abs(then - first) < 5 && await page.locator('#islelook').count() === 0, `ISLE-9 the island is Green, also for a save that chose Rocky (${first}% and ${then}% green), and has no Look button`);
   { // ISLE-9: pictures that don't come: the plain tiles, and only a few tries
     const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, serviceWorkers: 'block' }), q = await alone.newPage(); let asked = 0; await q.route('**/art/island/*.png', r => { asked++; return r.fulfill({ status: 404, body: '' }); });
     await q.goto(base); await q.waitForFunction(() => window.__game); await q.tap('#ashore'); await q.waitForTimeout(3500);
@@ -98,8 +96,6 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(100);
     const signs = await page.evaluate(() => [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(), t = document.getElementById('isleback').getBoundingClientRect(); return (r.right > t.left && r.left < t.right && r.top < t.bottom) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
     ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
-    const hid = await page.evaluate(() => { const l = document.getElementById('islelook').getBoundingClientRect(); return [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < l.right && l.left < r.right && r.top < l.bottom && l.top < r.bottom; }).map(e => e.textContent); });
-    ok(!hid.length, `ISLE-9 ${w} x ${h}: the Look button covers no sign ${hid.join(', ')}`);
     const met = await page.evaluate(() => { const R = [...document.querySelectorAll('.islesign')].map(e => [e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.width); return R.flatMap(([a, p], i) => R.slice(i + 1).filter(([, q]) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom).map(([b]) => `${a} on ${b}`)).filter(m => /gunner/.test(m)).join(', '); });
     ok(!met, `ISLE-8 ${w} x ${h}: the gunner's sign lies on no other ${met}`);
     const board = await page.evaluate(() => { // CAVE-20: the board across the cave's mouth, there only while it is shut
@@ -113,10 +109,10 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
       await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 3' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
-        const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), l = R('islelook'), c = document.querySelector('#isle .chip').getBoundingClientRect();
-        for (const [n, r] of [['button', a], ['Title', b], ['Look', l], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);
-        for (const [n, r] of [['button', a], ['Title', b], ['Look', l]]) if (r.width < 44 || r.height < 44) out.push(`${n} too small`);
-        const over = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; if (over(a, b) || over(b, c) || over(l, a) || over(l, b) || over(l, c)) out.push('overlap');
+        const s = window.__game.island, out = [], R = id => document.getElementById(id).getBoundingClientRect(), a = R('isledo'), b = R('isleback'), c = document.querySelector('#isle .chip').getBoundingClientRect();
+        for (const [n, r] of [['button', a], ['Title', b], ['bank', c]]) if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5 || r.top < 0 || r.bottom > innerHeight - low + 0.5) out.push(`${n} outside`);
+        for (const [n, r] of [['button', a], ['Title', b]]) if (r.width < 44 || r.height < 44) out.push(`${n} too small`);
+        const over = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; if (over(a, b) || over(b, c)) out.push('overlap');
         return out;
       }, [side, low]);
       ok(!bad.length, `${w} x ${h}: at ${id} ${bad.join(', ')}`);

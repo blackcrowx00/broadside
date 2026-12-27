@@ -33,7 +33,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   const forget = why => { me = why === 'expired' && me ? { ...me, refresh: '' } : null; token = ''; other = null; write(); show(why); }; // an expired one is remembered, so the title goes on saying so
   const stored = () => mark(rawSave(storage, data)); // as it was written, so that an update of the game alone changes nothing
   const enter = s => { me = { last: '', time: '', sent: '', ...(me && me.uid === s.uid ? me : {}), uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write(); };
-  const fresh = save => mark({ ...save, runsPaid: undefined, isle: undefined }) === mark({ ...emptySave(data), runsPaid: undefined, isle: undefined }); // the island's look isn't progress (ISLE-9)
+  const fresh = save => mark({ ...save, runsPaid: undefined, isle: undefined }) === mark({ ...emptySave(data), runsPaid: undefined, isle: undefined }); // 1.4.14 kept a look for the island there, which isn't progress
 
   async function ready(who) { // a token that still works, or an error
     if (token && now() < until) return {};

@@ -10,6 +10,9 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.16: the island stays Green (2026-12-27)
+- The island has one look now: Green, with grass and straw roofs. The "Look" button is gone.
+
 ### 1.4.15: new enemies (2026-12-27)
 - Every enemy at sea is redrawn to match the new sea, in the look picked for each: bright common enemies, old and weathered bosses.
 - Fort Barnacle's towers break and burn as you wear it down.

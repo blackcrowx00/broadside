@@ -115,7 +115,7 @@ A gamepad with the browser's standard layout, by Bluetooth or cable. The whole g
 - **GPAD-5** The first press only wakes the gamepad. If the one in use goes away during a run or a trip, the game pauses; not when the player has gone back to touch.
 - **GPAD-6** While it is in use, the button it is on is marked and the pause menus say what its buttons do; a touch or a key takes that away. On a screen, the next press then only brings the mark back.
 - **GPAD-7** While it is in use at sea or in the cave, the game asks the phone to keep its screen on.
-- **GPAD-8** In the cave: the left round button (X or □) or the right trigger fires, held too; A or ✕ uses what is near; B or ○ drops a bomb; the top one (Y or △) eats. On the island A or ✕ opens a place, B or ○ goes to the title and Y or △ changes the look (ISLE-9).
+- **GPAD-8** In the cave: the left round button (X or □) or the right trigger fires, held too; A or ✕ uses what is near; B or ○ drops a bomb; the top one (Y or △) eats. On the island A or ✕ opens a place and B or ○ goes to the title.
 
 ## 3. Cannons and other weapons
 
@@ -986,7 +986,7 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 - **ISLE-6** Doors: the boat shed, the hut and the museum have doors that open as the pirate comes near (in `island.doorSec`) and shut behind them. The button of every place with a way in, the cave too, says "Go inside".
 - **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
 - **ISLE-8** The old gunner stands on the beach by the boat shed, and from any side of him the button says "Ask about combos". His screen lists every final form (evolutions, then unions), from the start and whatever was found: its two parts and what it does, with a tick on those a finished run has had (LOG-3) and how many that is. One line on top says how it is done, from `evo.weaponLevel`, `evo.unionLevel` and `evo.minLeg`. "Back" goes back to the island.
-- **ISLE-9** The island has the looks in `island.looks`: Green (grass and straw roofs, what a new save has) and Rocky (cliffs and slate roofs). The "Look" button on the island (L on a keyboard, Y or △ on a gamepad) goes on to the next one at once, and the save keeps the choice. A look changes only the pictures: every place, wall and door is where it was, the doors still open (ISLE-6), and the sea round the island is the next run's (SEA-1). Its palms and rocks stand only where nobody can walk (ISLE-2). Until a look's pictures are in, the plain tiles show; if they don't come, they are asked for again after `island.retrySec`, then twice as long each time. The choice goes into the account's backup (ACCT-3), but isn't progress (ACCT-4).
+- **ISLE-9** The island is drawn in the look the owner picked, Green: grass and straw roofs. These are only pictures: every place, wall and door is where the map has it, the doors open (ISLE-6), and the sea round the island is the next run's (SEA-1). Its palms and rocks stand only where nobody can walk (ISLE-2). Until the pictures are in, the plain tiles show; if they don't come, they are asked for again after `island.retrySec`, then twice as long each time. A look chosen in 1.4.14, which had two, stays in the save but isn't read, and isn't progress (ACCT-4).
 
 ## The Ship's Cat (1.4.7)
 

@@ -79,7 +79,7 @@ export function createGamepad({ data, flow, input, screens, island, cave }) {
       if (!p || !on || mode === 'rotate') return;
       if (p.pressed.has(BTN.start) && ['play', 'paused', 'cave', 'cavePaused'].includes(mode)) { flowEvent(flow, 'pauseKey'); input.reset(); return; } // GPAD-2
       const back = () => { for (const q of (BACK[mode] || '').split(', ').filter(Boolean)) { const b = [...document.querySelectorAll(q)].find(shows); if (b) { b.click(); return; } } };
-      if (mode === 'island') { if (p.pressed.has(BTN.use)) island.key({ code: 'Enter' }); else if (p.pressed.has(BTN.back)) back(); }
+      if (mode === 'island') { if (p.pressed.has(BTN.use)) island.key({ code: 'Enter' }); else if (p.pressed.has(BTN.eat)) island.key({ code: 'KeyL' }); else if (p.pressed.has(BTN.back)) back(); }
       if (outside) return;
       const root = screens[mode] && $(screens[mode]);
       if (!root || root.hidden) return;

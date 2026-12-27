@@ -2,6 +2,9 @@
 // Buildings stand where they stand today; only the look changes.
 import { Mesh, turned, render, noise, hash, fbm, Pic, hex } from './r3.js';
 import { island as I } from '../../../web/data/island.js';
+import { DATA } from '../../../web/data/index.js';
+import { createIsland } from '../../../web/engine/island.js';
+import { steps, tileAt } from '../../../web/engine/walk.js';
 import * as FOOT from '../../../web/art/sprites/foot.js';
 import { LEGEND, PALETTES } from '../../../web/art/palettes.js';
 
@@ -175,18 +178,21 @@ function palm(k, tall = 1, flip = 1) {
 function boulders(k, n, r) { const M = new Mesh(); for (let i = 0; i < n; i++) { M.group().ball([(hash(k, i, 1) - 0.5) * r * 2.6, (hash(k, i, 2) - 0.5) * r * 1.3, r * 0.2], [r * (0.55 + 0.5 * hash(k, i, 3)), r * (0.5 + 0.3 * hash(k, i, 4)), r * (0.5 + 0.6 * hash(k, i, 5))], 'rock', 0.4, k * 7 + i, 12); } return M; }
 
 // `parts`: for the game, everything that stands on the island by itself (art/tools/islands.js)
+// Extra scenery stands only where nobody can walk (ISLE-2): a spot the pirate can reach moves outward, off the edge of his ground.
+const WALK = createIsland(DATA).map, canWalk = steps(WALK, tileAt(WALK, I.start[0] * PX, I.start[1] * PX));
+export const offPath = (x, y) => { while ((canWalk[tileAt(WALK, x, y)] ?? -1) >= 0) { if (y < 60) y--; else x += x < W / 2 ? -1 : 1; } return [x, y]; };
 export function islandLayers(kind, parts = false) {
   const top = new Pic(W, H), sd = shore(kind === 'C' ? 0.42 : 0.3), pic = ground(kind, sd), mats = materials(kind), items = [], O = { mats, view: VIEW, sun: SUN, lines: 2, amb: 0.27, dif: 0.6 };
   const add = (mesh, x, y, w = 100, h = 96, heading = 0) => items.push({ x, y, img: render(heading ? turned(mesh, { heading }) : mesh, { w, h, ax: w / 2, ay: h - 16, ...O }) });
   for (const [id, p] of Object.entries(I.places)) if (BUILD[p.sprite]) { const M = new Mesh(); BUILD[p.sprite](M, kind); add(M, (p.solid[0] + p.solid[2] / 2) * PX, p.base * PX - (id === 'cat' ? 2 : 1), 116, 112);
     if (parts && p.door && id !== 'cave') { const it = items.at(-1); it.id = id; it.imgs = [it.img, ...[0.35, 0.7, 1].map(o => { OPEN = o; const N = new Mesh(); BUILD[p.sprite](N, kind); OPEN = 0; return render(N, { w: 116, h: 112, ax: 58, ay: 96, ...O }); })]; } }
   I.map.forEach((row, ty) => [...row].forEach((c, tx) => { const x = (tx + 0.5) * PX, y = (ty + 0.5) * PX; if (c === 'T') add(palm(tx, 1 + 0.1 * (tx % 3), tx < 12 ? 1 : -1), x, y + 6); else if (c === 'o') add(boulders(3, kind === 'A' ? 1 : 3, 8), x, y + 4); else if (c === 'b') { const M = new Mesh(); barrel(M, 0, 4); if (kind !== 'A' && tx > 12) { barrel(M, 9, 7, 0, 0.86); } add(M, x, y + 7); } }));
-  // extra scenery, only where nobody can walk or where it can't get in the way
-  if (kind === 'B') { for (const [x, y, t] of [[74, 62, 1.25], [366, 62, 1.2], [214, 52, 1.1], [396, 96, 1]]) add(palm(x, t, x < 200 ? 1 : -1), x, y); for (const [x, y, r] of [[92, 58, 5], [150, 54, 6], [212, 58, 5], [262, 56, 6], [344, 66, 6], [386, 104, 5], [58, 100, 5], [330, 60, 4]]) { const M = new Mesh(); bush(M, 0, 0, r, x); add(M, x, y); } }
+  const scene = (mesh, x, y) => add(mesh, ...offPath(x, y));
+  if (kind === 'B') { for (const [x, y, t] of [[74, 62, 1.25], [366, 62, 1.2], [214, 52, 1.1], [396, 96, 1]]) scene(palm(x, t, x < 200 ? 1 : -1), x, y); for (const [x, y, r] of [[92, 58, 5], [150, 54, 6], [212, 58, 5], [262, 56, 6], [344, 66, 6], [386, 104, 5], [58, 100, 5], [330, 60, 4]]) { const M = new Mesh(); bush(M, 0, 0, r, x); scene(M, x, y); } }
   if (kind === 'C') { // cliffs along the north shore, and rocks in the shallows
-    for (let i = 0; i < 17; i++) { const x = 84 + i * 17 + (hash(i, 3) - 0.5) * 8, y = 47 + (i < 2 || i > 14 ? 12 : 0) + hash(i, 4) * 7; add(boulders(20 + i, 3, 11 + 5 * hash(i, 5)), x, y); }
+    for (let i = 0; i < 17; i++) { const x = 84 + i * 17 + (hash(i, 3) - 0.5) * 8, y = 47 + (i < 2 || i > 14 ? 12 : 0) + hash(i, 4) * 7; scene(boulders(20 + i, 3, 11 + 5 * hash(i, 5)), x, y); }
     for (const [x, y, r] of [[62, 178, 8], [84, 198, 6], [392, 180, 8], [366, 202, 6], [30, 104, 8], [420, 130, 7], [40, 124, 5], [138, 220, 5], [330, 222, 5]]) add(boulders(x, 3, r), x, y);
-    for (const [x, y] of [[62, 86], [380, 86]]) add(palm(x, 1.15, x < 200 ? 1 : -1), x, y);
+    for (const [x, y] of [[62, 86], [380, 86]]) scene(palm(x, 1.15, x < 200 ? 1 : -1), x, y);
   }
   // the pier, with posts down into the water
   { const M = new Mesh(), S = Math.sin(VIEW * Math.PI / 180), y0 = 0, L = (15 - 10) * PX / S; M.group().box(-16, 16, y0, L, 1.6, 3.4, 'plank', 'pier'); for (const x of [-16, 16]) for (let q = 0; q < 4; q++) M.group().tube([[x, y0 + 1 + q * 17, -4], [x, y0 + 1 + q * 17, 8]], 1.8, 'beam', 8); M.group().tube([[-13, 6, 3.4], [-13, 6, 9]], 1.1, 'iron'); const img = render(M, { w: 90, h: 130, ax: 40, ay: 110, ...O }); items.push({ x: 13 * PX, y: 15 * PX - 1, z: -99, img, sea: true }); }

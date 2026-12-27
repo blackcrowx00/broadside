@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
 import { DATA } from '../web/data/index.js';
+import { setSail } from './set-sail.js';
 
 const B = DATA.boss;
 const PHONES = [
@@ -31,7 +32,7 @@ const MESSAGES = [
 async function checkEntrance({ browser, base, ok, shotsDir }) {
   for (const size of [{ width: 568, height: 320 }, { width: 852, height: 393 }]) {
     const { context, page } = await newPage(browser, 2, size), name = `${size.width}x${size.height}`;
-    await page.goto(`${base}?seed=9&leg=${DATA.run.legs}&hull=frigate`); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+    await page.goto(`${base}?seed=9&leg=${DATA.run.legs}&hull=frigate`); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
     await page.evaluate(() => { const s = window.__game.sim, D = s.data.leg.durationSec; s.god = true; s.legTick = Math.round(((Array.isArray(D) ? D[s.leg - 1] : D) - 1.5) * s.data.sim.tickHz); });
     await page.waitForFunction(() => document.getElementById('legendtitle').textContent === 'The sea is stirring!' && !document.getElementById('legend').hidden, null, { timeout: 5000 }).catch(() => {});
     const inside = () => page.evaluate(() => { const r = document.getElementById('legend').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
@@ -63,7 +64,7 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
       CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { const k = `${c.width}x${c.height}`; window.__drawn[k] = (window.__drawn[k] || 0) + 1; return draw.call(this, c, ...a); };
     });
     await page.goto(`${base}?seed=1000&hull=frigate&boss=${m.from - B.introSec}`); // the banner is up first
-    await page.click('[data-leg="1"]');
+    await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     // The fort in sight, a hull that lasts, and big numbers in the readout; on another leg's sea if asked.
     await page.evaluate(async leg => {
@@ -115,7 +116,7 @@ export async function checkBoss({ browser, base, ok, shotsDir, legs = [DATA.run.
   // The next run starts with the last one's warning gone, from the very first moment.
   const { context, page } = await newPage(browser, 1, { width: 667, height: 375 });
   await page.goto(`${base}?seed=1000&leg=${DATA.run.legs}`);
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
   await page.waitForFunction(() => window.__game.sim.phase === 'boss');
@@ -144,7 +145,7 @@ export async function checkAdmiral({ browser, base, ok, shotsDir }) {
     const { context, page } = await newPage(browser, 2, { width: phone.width, height: phone.height });
     await page.goto(`${base}?seed=1000&leg=3&hull=frigate&god=1&whirl=0&whirlboss=ghostAdmiral`);
     await page.addStyleTag({ content: `:root { --safe-l: ${l}px; --safe-r: ${r}px; --safe-t: ${t}px; --safe-b: ${b}px; }` });
-    await page.click('[data-leg="1"]');
+    await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.sim.whirl && window.__game.sim.whirl.open);
     await page.evaluate(() => { const s = window.__game.sim; for (const g of s.guns) g.timer = 1e9; s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; });
     await page.waitForFunction(() => window.__game.sim.arena && document.getElementById('legendtitle').textContent === 'The Ghost Admiral!');
@@ -186,7 +187,7 @@ export async function checkStrikers({ browser, base, ok, shotsDir, only }) {
     const { context, page } = await newPage(browser, 2, { width: phone.width, height: phone.height });
     await page.goto(`${base}?seed=1000&leg=3&hull=frigate&god=1&whirl=0&whirlboss=${id}`);
     await page.addStyleTag({ content: `:root { --safe-l: ${l}px; --safe-r: ${r}px; --safe-t: ${t}px; --safe-b: ${b}px; }` });
-    await page.click('[data-leg="1"]');
+    await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.sim.whirl && window.__game.sim.whirl.open);
     await page.evaluate(() => { const s = window.__game.sim; for (const g of s.guns) g.timer = 1e9; s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; });
     await page.waitForFunction(name => window.__game.sim.arena && document.getElementById('legendtitle').textContent === `${name}!`, w.name);

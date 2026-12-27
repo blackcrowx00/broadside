@@ -43,7 +43,7 @@ export function endKept(storage, data, version) {
   } catch { dropKept(storage, data); return null; }
 }
 const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-export const keptWords = (data, e) => [`Leg ${e.leg}`, `level ${e.level}`, `${time(e.timeAtSeaSec)} at sea`, (data.hulls[e.hull] || {}).name, e.storm ? `Storm ${e.storm}` : ''].filter(Boolean).join(' · ');
+export const keptWords = (data, e) => [e.openSea ? data.openSea.name : `Leg ${e.leg}`, `level ${e.level}`, `${time(e.openSea ? e.lastedSec : e.timeAtSeaSec)} at sea`, (data.hulls[e.hull] || {}).name, e.storm ? `Storm ${e.storm}` : ''].filter(Boolean).join(' · ');
 export const endedWords = (n, saved = true) => `The game was updated, so your run in progress ${saved ? `was ended. It banked ${n} doubloons.` : `can't go on. Its ${n} doubloons couldn't be banked: ${NO_ROOM} It is still waiting.`}`;
 export const NO_ROOM = 'this phone\'s storage is full or blocked.';
 // Where a run taken up again opens (MID-3), as the flow's events after 'start': the pause menu at sea, or the port,

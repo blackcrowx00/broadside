@@ -189,6 +189,9 @@ export const PIRATE_LOOK = {
 // the Bounty Captain (BNTY-2): the same black hull under blood-red sails, trimmed in stolen gold
 export const BOUNTY_LOOK = { ...PIRATE_LOOK, sail: ['O', 'r', 'R', 'q'], trim: ['y', 'Y', 'u'], flag: ['y', 'Y', 'u'] };
 
+// the Floating Market (OSEA-6): a trader in warm gold sails, trimmed in red
+export const MARKET_LOOK = { ...PLAYER_LOOK, sail: ['y', 'Y', 'u', 'F'], trim: ['r', 'R', 'q'], flag: ['r', 'R', 'q'] };
+
 const T = (ramp, cuts) => tone(ramp, cuts);
 
 // ---------- model helpers ----------

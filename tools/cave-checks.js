@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function checkCave({ browser, base, ok, shotsDir }) {
@@ -109,7 +110,7 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     await page.tap('#pausebtn'); await page.waitForSelector('#cavepause:not([hidden])'); await page.tap('#cavequit'); await page.waitForSelector('#caveover:not([hidden])');
     await page.tap('#cavehome'); await page.waitForSelector('#isleback:not([hidden])'); await page.tap('#isleback'); await page.waitForSelector('#title:not([hidden])');
     // The sea still works after it.
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.tick > 20);
+    await setSail(page); await page.waitForFunction(() => window.__game.sim.tick > 20);
     ok(await page.isHidden('#cavehud') && await page.isHidden('#cavefire') && await page.isVisible('#hud'), 'and then the sea, with its own HUD');
     errors(page, 'the cave');
     await context.close();

@@ -35,7 +35,11 @@ export function refreshTerrain(s) {
   const cx = Math.floor(s.ship.x / t.cellPx), cy = Math.floor(s.ship.y / t.cellPx), had = s.terrain;
   if (had && had.cx === cx && had.cy === cy && had.leg === s.leg) return;
   const n = Math.ceil(s.data.foe.recycleDistPx / t.cellPx), grid = [];
-  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) grid.push(terrainAt(s.data, s.seed, s.leg, cx + i, cy + j));
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    // OSEA-3: on the Open Sea a square already near the ship keeps what lies in it when the tide turns.
+    const a = cx + i, b = cy + j, x = s.openSea && had ? a - had.x0 : -1, y = s.openSea && had ? b - had.y0 : -1;
+    grid.push(x >= 0 && y >= 0 && x < had.w && y < had.w ? had.grid[y * had.w + x] : terrainAt(s.data, s.seed, s.leg, a, b));
+  }
   // grid: w × w squares, row by row, the first at square (x0, y0); all: what lies in them.
   s.terrain = { leg: s.leg, cx, cy, x0: cx - n, y0: cy - n, w: 2 * n + 1, cellPx: t.cellPx, grid, all: grid.filter(Boolean) };
 }

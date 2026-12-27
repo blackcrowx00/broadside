@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const RICH = { version: 3, captainXp: 8830, hull: 'galleon', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 1234 };
 // As on an iPhone: no full screen for anything but videos.
@@ -140,11 +141,11 @@ export async function checkFull({ browser, base, ok, shotsDir }) {
   };
   const ashore = async page => { await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); };
   await Promise.all([
-    late('at sea', '', async page => { await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); }),
+    late('at sea', '', async page => { await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play'); }),
     late('on the island', '', ashore),
     late('at sea from the island', '', async page => { // the owner's way in, 2026-12-24
       await ashore(page); await page.evaluate(() => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places.sail.at.map(v => v * 16); });
-      await page.waitForSelector('#isledo:not([hidden])'); await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+      await page.waitForSelector('#isledo:not([hidden])'); await page.tap('#isledo'); await page.tap('#saillegs'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     }),
     late('in the cave', '?cave=2&seed=4&god=1', page => page.waitForFunction(() => window.__game.cave)),
   ]);

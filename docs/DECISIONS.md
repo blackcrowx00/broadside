@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27
+
+- **An old gunner on the island tells all twelve weapon combos from the start, with what each does.** Reason: the owner asked for a page or someone on the island for them, and chose to show everything rather than keep a mystery. The Captain's Log still hides what wasn't found (LOG-3), as a record of what you did.
+- **He stands where a barrel was, a step from the boat shed's door.** Reason: closer, he crowded the door and the cat.
+- **This is 1.4.11, out before Google sign-in, which becomes 1.4.12; the redrawn people move to 1.4.13.** Reason: 1.4.10 waits for Google. Phones take only a newer number as an update (SAFE-1), so nothing numbered 1.4.10 may go out after this.
+
 ## 2026-12-26
 
 - **Accounts, open to anyone, with email and password first and Google next; playing without one stays.** Reason: the owner wants logins so that nobody loses progress. Apple waits, because it needs a paid membership. This changes the decision of 2026-12-23 that progress moves by a code only; the code stays too.

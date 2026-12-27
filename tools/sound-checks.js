@@ -117,6 +117,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     const { context, page } = await open('', { size: { width: w, height: h }, safe });
     // All on the screen, the sound buttons 44 px, none of them over another button, and their words over no other words.
     const fit = async (id, what) => {
+      await page.waitForSelector(`#${id}:not([hidden])`); await page.evaluate(() => document.fonts.ready); // measured as the player sees it
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `sound-${id}-${w}.png`) });
       const bad = await page.evaluate(id => {
         const all = [...document.querySelectorAll(`#${id} button, #${id} p, #${id} h1, #${id} h2`)].filter(e => e.offsetParent && e.textContent.trim()).map(e => { const g = document.createRange(); g.selectNodeContents(e); const words = [...g.getClientRects()]; return [e, e.tagName === 'BUTTON' ? e.getBoundingClientRect() : g.getBoundingClientRect(), words]; }), out = [], hit = (r, q) => q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1;

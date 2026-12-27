@@ -979,11 +979,12 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 
 - **ISLE-1** "Go ashore" on the title opens the island; "Title" goes back. It can't be opened during a run. "Set sail", "Ships" and "Shipyard" on the title still work at once, for anyone in a hurry.
 - **ISLE-2** The pirate walks as in the cave (CAVE-2), on the beach and the pier, never into the sea, a building or a palm. A building stops them before its front wall, its sides and its roof, so nobody walks over one. Nothing here can hurt.
-- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The museum shows the relics (CAVE-36), and the basket dresses the cat (CAT-2). The places are in `island.places`, each with a sign.
+- **ISLE-3** Near a place its button shows, and only a tap on it (or Enter) does anything. The pier sets sail in the picked ship, the boat shed opens Ships (with the Fittings and the paint), the hut the Shipyard, the notice board the Voyage log, and the cave the cave's start screen (CAVE-1), or the Voyage log until it opens (CAVE-20). The museum shows the relics (CAVE-36), the basket dresses the cat (CAT-2), and the old gunner tells the combos (ISLE-8). The places are in `island.places`, each with a sign.
 - **ISLE-4** The picked ship lies at the pier in its own paint, flag and figurehead, and changes as soon as they do. The doubloons banked show in the corner.
 - **ISLE-5** Whatever was opened from the island goes back to it, with the pirate where they stood, or before its door (ISLE-7). A run or a cave trip that began on the island ends there too; one that began on the title ends on the title.
 - **ISLE-6** Doors: the boat shed, the hut and the museum have doors that open as the pirate comes near (in `island.doorSec`) and shut behind them. The button of every place with a way in, the cave too, says "Go inside".
 - **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
+- **ISLE-8** The old gunner stands on the beach by the boat shed, and from any side of him the button says "Ask about combos". His screen lists every final form (evolutions, then unions), from the start and whatever was found: its two parts and what it does, with a tick on those a finished run has had (LOG-3) and how many that is. One line on top says how it is done, from `evo.weaponLevel`, `evo.unionLevel` and `evo.minLeg`. "Back" goes back to the island.
 
 ## The Ship's Cat (1.4.7)
 
@@ -1009,7 +1010,7 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 - **CODE-4** The save it replaces is kept aside on the phone (`save.replacedKey`, the last one only). If the phone can't write, nothing changes.
 - **CODE-5** Nothing can be moved while playtest mode is on (TEST-4).
 
-## The Open Sea (1.4.10)
+## The Open Sea (1.4.12)
 
 The other way to set sail (asked for by the owner on 2026-12-27): one long voyage with no legs. Everything not named here is as on the three legs. "A tide" is one of its three stretches of 10 minutes; wherever a rule speaks of leg 1, 2 or 3, on the Open Sea it means tide 1, 2 or 3.
 

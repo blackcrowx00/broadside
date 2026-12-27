@@ -736,6 +736,7 @@ requestAnimationFrame(frame);
 // Offline: keep a copy of every file (web/sw.js).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', lookForUpdate); // SAFE-1: one that arrives while the game is open is noticed too
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // SAFE-5
 }
 

@@ -1022,10 +1022,10 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, clear of rocks and islands. A banner says so, and the arrow points to it.
 - **OSEA-7** It stays `openSea.market.staySec` (45) seconds, then sails off. Missing it costs nothing. The clock stands still in a boss's arena, as for all the sea.
 - **OSEA-8** Coming within `openSea.market.touchPx` (26) of it stops play and opens it. It is a port in everything (PORT, SHOP, TAV rules): the free repair, the Shipwright and the tavern, with fresh offers and limits each time.
-- **OSEA-9** Cast Off goes back to the same sea at the same moment. Foes near the ship are pushed out of its way and nothing hurts it for a moment, as after a whirlpool (WHIRL-17). A wager taken there is on the next elite (WAGE rules).
+- **OSEA-9** Cast Off goes back to the same sea at the same moment. Foes near the ship are pushed out of its way and nothing hurts it for a moment, as after a whirlpool (WHIRL-17). A wager taken there is on the next elite. It lasts over the turn of the tide, until the next market or the end of the run; WAGE-3's end of a leg doesn't lose it.
 - **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has `openSea.change.boss.hp` hit points there.
 - **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
-- **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest.
+- **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
 
 ## Playtest mode (0.4.6)
 
@@ -1130,7 +1130,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 - **LOG-3** Weapons, final forms (evolutions and unions), crew and cursed items count as found once a finished run had them aboard. What isn't found yet is a dark shape with no name. A final form's recipe shows once both its parts were found.
 - **LOG-4** Ship mastery: each ship has five stars (`logbook.stars`): reach leg 3, beat a whirlpool boss, sink Fort Barnacle, sail 240 minutes (of the badge's own count, BDG-1, but more than a badge takes), and win at Storm level 3. Stars are for show only.
 - **LOG-5** Best runs: this phone's `logbook.bestRuns` (10) best, a win before a loss, then the higher Storm level, the further leg, the more gold earned at sea, and the shorter time.
-- **LOG-6** Eight pages: Ships, Captains, Weapons, Final forms, Crew, Cursed, Foes and Best runs. Names, numbers and one line each; no story (the owner).
+- **LOG-6** Nine pages: Ships, Captains, Weapons, Final forms, Crew, Cursed, Foes, Best runs and Open Sea (OSEA-12). Names, numbers and one line each; no story (the owner).
 
 ## Saving in the middle of a run (1.3.3)
 

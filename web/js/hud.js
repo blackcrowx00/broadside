@@ -1,5 +1,6 @@
 // HUD maths, pure so Node tests it.
 
+import { runSec } from '../engine/rarity.js';
 import { omenLeft } from '../engine/fort.js';
 import { portArrow } from '../art/sprites/port.js';
 
@@ -75,7 +76,7 @@ export function openSeaNotice(data, s) {
   if (!s.openSea) return null;
   const O = data.openSea, m = O.market;
   if (s.market && s.market.state === 'here') return { key: `market${s.leg}`, title: `${m.name}!`, text: `Repair, shop and play. Follow the arrow and sail up to it within ${m.staySec} seconds, or let it pass.`, icon: 'shipwright' };
-  if (s.leg > 1 && s.phase === 'waves' && s.legTick < O.sayTideSec * data.sim.tickHz) return { key: `tide${s.leg}`, title: `Tides are changing: ${O.tides[s.leg - 1]}`, text: `${s.leg * 10 - 10} minutes at sea. New foes are coming, and they are tougher.`, icon: 'hudClock' };
+  if (s.leg > 1 && s.phase === 'waves' && s.legTick < O.sayTideSec * data.sim.tickHz) return { key: `tide${s.leg}`, title: `Tides are changing: ${O.tides[s.leg - 1]}`, text: `${Math.floor(runSec(s) / 60)} minutes at sea. New foes are coming, and they are tougher.`, icon: 'hudClock' };
   return null;
 }
 

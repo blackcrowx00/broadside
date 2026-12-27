@@ -46,7 +46,7 @@ for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     await set({ pendingLevels: 0, legTick: 600 * HZ - 5 }); await page.waitForFunction(() => /Tides are changing: Moonlit/.test(document.getElementById('legendtitle').textContent) && !document.getElementById('legend').hidden);
     await page.waitForFunction(() => document.getElementById('legno').textContent === 'Moonlit' && /^10:0\d$/.test(document.getElementById('clock').textContent)); assert.equal(await page.evaluate(() => window.__game.flow.mode), 'play', 'no stop');
     await sleep(300); await page.tap('#pausebtn'); await mode('paused'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 9000 }); assert.match(await page.textContent('#over'), /Left after 10:0\d of the Open Sea/); await fits(page, 'over');
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).log.open.length), 1);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).openRuns.length), 1);
     assert.deepEqual(page.errors, []); assert.deepEqual(page.remote, []); await context.close();
   });
 }

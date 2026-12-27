@@ -6,8 +6,9 @@ import { createRun, step, command, fingerprint, results, spawnFoe, dropChest, ru
 import { openSeaData } from '../../web/engine/opensea.js';
 import { runSec } from '../../web/engine/rarity.js';
 import { packRun, unpackRun } from '../../web/engine/runsave.js';
-import { addToLog, cleanLog } from '../../web/engine/logbook.js';
+import { addOpenRun, cleanOpenRuns } from '../../web/engine/logbook.js';
 import { botInput } from '../../web/engine/bot.js';
+import { bankRun, loadSave } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { openSeaNotice, whirlNotice } from '../../web/js/hud.js';
 import { resultText } from '../../web/js/results.js';
@@ -54,7 +55,7 @@ test('OSEA-3 the tide turns at 10:00 and 20:00 without a stop, and what is there
     at(s, 30); assert.equal(openSeaNotice(DATA, s), null, 'and then it is said');
   }
   assert.deepEqual(D.leg.durationSec, [600, 600, 600]); assert.equal(O.tides.length, D.leg.palette.length);
-  assert.equal(legToPrepare('play', 1, 1, true, false), 1); assert.equal(legToPrepare('play', 1, 1, true, true), 2, 'the next colours are painted ahead'); assert.equal(legToPrepare('port', 1, 1, true, false), 1);
+  assert.equal(legToPrepare('play', 1, 1, true, false), 1); assert.equal(legToPrepare('play', 1, 1, true, true), 2, 'the next colours are painted ahead'); assert.equal(legToPrepare('port', 1, 1, true, false), 1); assert.equal(legToPrepare('sail', 3, 1), 1);
 });
 
 test('OSEA-4 foes grow tougher by the minute and by the tide, and levels take more XP', () => {
@@ -133,15 +134,25 @@ test('OSEA-10 at 30:00 Fort Barnacle comes, and sinking it wins', () => {
 test('OSEA-11 the clock counts the whole voyage, and the results say how long it lasted', () => {
   const s = sea({ leg: 2, god: false }); at(s, 452); assert.equal(Math.floor(runSec(s)), 1052); s.ship.gold = s.goldEarned = 300; command(s, 'quit'); const r = results(s);
   assert.equal(r.lastedSec, Math.floor(runSec(s))); assert.equal(r.legsDone, 1); assert.match(resultText(DATA, r).line, /^Left after 17:3\d of the Open Sea · level/);
-  assert.match(keptWords(DATA, r), /^Open Sea · level 1 · 17:3\d at sea/); assert.ok(D.meta.goldPerDoubloon > DATA.meta.goldPerDoubloon);
+  assert.match(resultText(DATA, { ...r, ending: 'victory', win: true, timeAtSeaSec: 2700 }).line, / · 17:3\d at sea/, 'a win says the same time as the clock'); assert.match(keptWords(DATA, r), /^Open Sea · level 1 · 17:3\d at sea/); assert.ok(D.meta.goldPerDoubloon > DATA.meta.goldPerDoubloon);
 });
 
 test('OSEA-12 the log keeps its best runs on their own page: wins, then the Storm level, then who lasted longest', () => {
-  const r = o => ({ ...results(createRun(DATA, { seed: 1, openSea: true })), ending: 'sunk', ...o }); let log = cleanLog(DATA, {});
-  for (const o of [{ lastedSec: 700 }, { lastedSec: 1500 }, { lastedSec: 900, storm: 2 }, { lastedSec: 1890, win: true, ending: 'victory' }]) log = addToLog(DATA, log, r(o), { day: '2026-12-27' });
-  assert.deepEqual(log.open.map(x => x.sec), [1890, 900, 1500, 700]); assert.equal(log.best.length, 0); assert.deepEqual(cleanLog(DATA, JSON.parse(JSON.stringify(log))), log);
-  assert.ok(PAGES.open); assert.deepEqual(logPage(DATA, { log }, 'open').map(e => e.title.split(' · ')[0]).slice(0, 2), ['1. Fort Barnacle sunk', '2. Lasted 15:00']);
-  assert.equal(addToLog(DATA, log, { ...results(createRun(DATA, { seed: 1 })), ending: 'sunk' }, { day: '2026-12-27' }).open.length, 4);
+  const r = o => ({ ...results(createRun(DATA, { seed: 1, openSea: true })), ending: 'sunk', ...o }), day = '2026-12-27'; let list;
+  for (const o of [{ lastedSec: 700 }, { lastedSec: 1500 }, { lastedSec: 900, storm: 2 }, { lastedSec: 1890, win: true, ending: 'victory' }]) list = addOpenRun(DATA, list, r(o), day);
+  assert.deepEqual(list.map(x => x.sec), [1890, 900, 1500, 700]); assert.deepEqual(cleanOpenRuns(DATA, JSON.parse(JSON.stringify(list))), list); assert.deepEqual(cleanOpenRuns(DATA, 'junk'), []);
+  for (let k = 0; k < 20; k++) list = addOpenRun(DATA, list, r({ lastedSec: 100 + k }), day); assert.equal(list.length, DATA.logbook.bestRuns);
+  assert.ok(PAGES.open); assert.deepEqual(logPage(DATA, { openRuns: list }, 'open').map(e => e.title.split(' · ')[0]).slice(0, 2), ['1. Fort Barnacle sunk', '2. Lasted 15:00']);
+  const kept = new Map(), st = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: k => { kept.delete(k); } }, legs = { ...results(createRun(DATA, { seed: 1 })), ending: 'sunk' };
+  bankRun(st, DATA, 5, { run: r({ lastedSec: 700 }), day }); bankRun(st, DATA, 5, { run: legs, day });
+  const s = loadSave(st, DATA); assert.deepEqual([s.openRuns.length, s.log.best.length], [1, 1]); assert.equal(s.log.ships[legs.hull].runs, 2, 'the rest of the log counts both');
+  assert.deepEqual(Object.keys(s.log).sort(), ['best', 'foes', 'have', 'ships'], 'nothing new inside `log`: a game from before 1.4.12 would drop it');
+});
+
+test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {
+  const s = atMarket(); s.ship.gold = 100; assert.ok(command(s, 'wagerStake', 20).ok); assert.ok(command(s, 'castOff').ok); assert.equal(s.wager.leg, 1);
+  at(s, 600); assert.equal(s.leg, 2); assert.equal(s.wager.state, 'set'); assert.equal(s.ship.gold, 80);
+  at(s, O.market.atSec); s.ship.x = s.market.x; s.ship.y = s.market.y; step(s, STILL); assert.equal(s.mode, 'port'); assert.ok(!s.wager || s.wager.state === 'lost');
 });
 
 test('OSEA-3 MID-1 an Open Sea run put away and taken up again plays on exactly alike, over a tide and at the market', () => {

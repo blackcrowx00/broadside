@@ -54,7 +54,7 @@ export function resultText(data, r, save, banked = true, saved = true) {
   const how = r.ending === 'victory' ? `${data.boss.name} sunk` : r.openSea ? `${r.ending === 'quit' ? 'Left' : 'Sank'} after ${fmtTime(r.lastedSec)} of the ${data.openSea.name}` : r.ending === 'quit' ? `Left on leg ${r.leg}` : `Sank on leg ${r.leg}`;
   return {
     title,
-    line: `${how}${r.openSea && !r.win ? '' : ` · ${fmtTime(r.timeAtSeaSec)} at sea`} · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
+    line: `${how}${r.openSea && !r.win ? '' : ` · ${fmtTime(r.openSea ? r.lastedSec : r.timeAtSeaSec)} at sea`} · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
     doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''}${r.bounty ? `, ${r.bounty} for the bounty` : ''} · ${r.already ? 'banked before' : !banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
     seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}${r.hullLevel ? ` level ${r.hullLevel}` : ''}` : ''}${r.captain && r.captain !== Object.keys(data.captains.list)[0] ? ` · ${data.captains.list[r.captain].name}` : ''}${r.storm ? ` · Storm level ${r.storm}` : ''}${r.keepsake ? ` · keepsake: ${(data.weapons[r.keepsake] || data.crew[r.keepsake]).name}` : ''}${r.fittings.length ? ` · ${fittedNames(data, r.fittings)}` : ''}${r.guns.some(Boolean) ? ` · chosen: ${r.guns.filter(Boolean).map(id => data.weapons[id].name).join(' and ')}` : ''}`, // HULL-6, SHIP-7, FIT-3

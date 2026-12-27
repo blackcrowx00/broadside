@@ -24,7 +24,7 @@
 import { cleanRanks, cleanPaid, buyRank, cleanGuns, chooseGun } from '../engine/shipyard.js';
 import { cleanHulls, pickedHull, buyHull, pickHull, buyLevel, cleanHullLevels } from '../engine/hulls.js';
 import { cleanStorm, pickStorm } from '../engine/tempest.js';
-import { cleanLog, addToLog } from '../engine/logbook.js';
+import { cleanLog, addToLog, cleanOpenRuns, addOpenRun } from '../engine/logbook.js';
 import { cleanDeeds, addDeeds, pickCaptain, cleanBottle, stow, buyKeepsake, toggleKeepsake } from '../engine/captains.js';
 import { cleanCat, buyThing, wearThing } from '../engine/cat.js';
 import { cleanFittings, buyFitting, toggleFitting } from '../engine/fittings.js';
@@ -51,9 +51,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, guns, cat, cave, deeds, bottle, log, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, cat, cave, deeds, bottle, log, openRuns, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(cat ? { cat: cleanCat(data, cat) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(openRuns ? { openRuns: cleanOpenRuns(data, openRuns) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(cat ? { cat: cleanCat(data, cat) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -129,7 +129,7 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   if (win && run && run.storm > cleanStorm(data, save.stormWon)) save.stormWon = run.storm; // DIAL-2
   if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
   if (run) save.voyages = count(save.voyages) + 1; // SEA-1
-  if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); } // CAPN-3, LOG-1
+  if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); if (run.openSea) save.openRuns = addOpenRun(data, save.openRuns, run, day); } // CAPN-3, LOG-1
   return { save, saved: writeSave(storage, data, save) };
 }
 const paidRuns = save => (Array.isArray(save.runsPaid) ? save.runsPaid.filter(x => x && typeof x === 'string') : []);

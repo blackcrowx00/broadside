@@ -568,6 +568,7 @@ $('keptend').addEventListener('click', () => {
   if (flowEvent(flow, 'sail') !== 'sail') begin(newRun(opts.leg)); // OSEA-1
 });
 for (const [id, openSea] of [['saillegs', false], ['sailopen', true]]) $(id).addEventListener('click', () => { if (flow.mode === 'sail') start(opts.leg, openSea); });
+$('sailend').textContent = fmtTime(DATA.openSea.change.leg.durationSec.reduce((a, b) => a + b));
 $('sailback').addEventListener('click', () => flowEvent(flow, 'sailBack'));
 $('keptback').addEventListener('click', () => flowEvent(flow, 'keptBack'));
 
@@ -653,7 +654,7 @@ function showScreen() {
   else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
 }
 
-const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+function fmtTime(t) { return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
 function hud() {
   const p = sim.ship;
   $('hull').style.width = `${Math.max(0, 100 * p.hull / p.maxHull)}%`;

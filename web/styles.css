@@ -767,7 +767,7 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #sail { gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
 #sail p { margin: 0; } #sail .row { flex-wrap: nowrap; align-items: stretch; }
 #sail .voyage { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; max-width: 290px; padding: 12px 14px; text-align: left; }
-#sail .voyage b { font-size: 20px; } #sail .voyage span { font-size: 13px; line-height: 1.3; font-weight: 600; }
+#sailend { font-style: normal; } #sail .voyage b { font-size: 20px; } #sail .voyage span { font-size: 13px; line-height: 1.3; font-weight: 600; }
 
 /* The Captain's Log (LOG rules). */
 #logbtn { justify-self: end !important; }

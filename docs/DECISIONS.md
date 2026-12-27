@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27
+
+- **Google sign-in leaves the page and comes back, with plain `fetch` and no Google script.** Reason: a pop-up is unreliable from a Home Screen icon, and a script from Google would break the offline rule. The owner asked for the button on 2026-12-26.
+- **Google sends players straight back to the game's own address.** Reason: Firebase's own page in between is on another site, which iPhones may not let share anything with the game. It needs the address on a list in the Google project, once (`docs/ACCOUNTS.md`).
+
 ## 2026-12-26
 
 - **Accounts, open to anyone, with email and password first and Google next; playing without one stays.** Reason: the owner wants logins so that nobody loses progress. Apple waits, because it needs a paid membership. This changes the decision of 2026-12-23 that progress moves by a code only; the code stays too.

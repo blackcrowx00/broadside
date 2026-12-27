@@ -82,6 +82,19 @@ export async function checkAccount({ browser, base, ok, shotsDir }) {
   ok(!a.errors.filter(e => !/Failed to load resource/.test(e)).length && !b.errors.length, `ACCT no page errors ${a.errors.concat(b.errors).join(' | ').slice(0, 300)}`);
   await one.context.close(); await two.context.close();
 
+  // ACCT-8: to a pretend Google page and back, twice: signing in, then deleting. And turned back at the door.
+  {
+    const G = 'g.pirate@example.com', { context, page } = await open(RICH); let who = G, seen = '';
+    await context.route(/accounts\.google\.com/, route => { const u = new URL(route.request().url()); seen = u.searchParams.get('redirect_uri'); return route.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.href = ${JSON.stringify(`${seen}?state=${u.searchParams.get('state')}&${who ? `code=${encodeURIComponent(who)}` : 'error=access_denied'}`)}</script>` }); });
+    const back = async re => { await page.waitForFunction(s => window.__game && window.__game.flow.mode === 'account' && new RegExp(s).test(document.getElementById('acctmsg').textContent), re.source, { timeout: 10000 }).catch(() => {}); return re.test(await page.textContent('#acctmsg')); };
+    who = ''; await page.tap('#accountbtn'); await page.tap('#acctgoogle'); ok(await back(/didn't finish/) && !fb.accounts.has(G), 'ACCT-8 turned back at Google, and it says so');
+    who = G; await page.tap('#acctgoogle'); ok(await back(/backed up/) && await page.textContent('#acctwho') === G && fb.accounts.has(G), 'ACCT-8 signed in with Google, on the Account screen');
+    ok(!/[?]/.test(page.url()) && new URL(seen).search === '' && seen.endsWith('/'), 'ACCT-8 the address is clean again'); await page.reload(); await page.waitForFunction(() => window.__game); ok(await page.evaluate(() => window.__game.flow.mode) === 'title', 'ACCT-8 and opening it again starts at the title');
+    await page.tap('#accountbtn'); await page.tap('#acctdelete'); ok(await page.isHidden('#acctdelpass') && /Google/.test(await page.textContent('#acctdelgo')), 'ACCT-8 deleting asks Google, not for a password'); await fits(page, 'deleting with Google');
+    await page.tap('#acctdelgo'); ok(await back(/are deleted/) && !fb.accounts.has(G) && await bank(page) === 1234, 'ACCT-8 deleted after Google, the progress stays');
+    await page.goto(`${base}?state=x&code=thief%40b.co`); ok(await back(/didn't work out/) && !fb.accounts.has('thief@b.co'), 'ACCT-8 a link from someone else signs nobody in'); await context.close();
+  }
+
   // Every state on small phones, with the browser's bars and the notch.
   for (const [name, size, safe] of [['iPhone SE with bars', { width: 667, height: 300 }, [0, 0]], ['iPhone SE', { width: 667, height: 375 }, [0, 0]], ['iPhone 15', { width: 852, height: 393 }, [59, 21]], ['iPhone 15 with bars', { width: 734, height: 316 }, [0, 0]]]) {
     const { context, page } = await open({ ...RICH, doubloons: 1234567, captainXp: 99999 }, size, safe);

@@ -7,6 +7,7 @@ import * as cloud from '../../web/js/cloud.js';
 import { createAccount, decide, mark } from '../../web/js/account.js';
 import { entryProblem, accountLine, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
 import { loadSave, bankRun, earlierSaves, progressCode, backUp } from '../../web/js/save.js';
+import { leave, cameBack } from '../../web/js/google.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { fakeFirebase } from './cloud-kit.js';
 
@@ -147,4 +148,34 @@ test('ACCT-4 a pick made while a look is under way still counts; a code this gam
   const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.a.signUp(E, P); await b.a.signIn(E, P); const s = b.a.sync(), c = b.a.choose('here'); await s; await c; assert.equal(there(fb), 900);
   const d = [...fb.saves.values()][0]; d.fields.code.stringValue = 'BROADSIDE2.later'; d.fields.game.stringValue = '2.0'; d.updateTime = 'z'; b.earn(1); await b.a.sync(); assert.equal(b.a.view().state, 'newer'); assert.equal(d.fields.code.stringValue, 'BROADSIDE2.later');
   d.fields.game.stringValue = '1'; b.flags.now += 1e9; await b.a.sync(); assert.equal(there(fb), 901, 'a damaged one is written over');
+}));
+
+const HOME = 'https://game.example/broadside/';
+// To Google and back: who chose which account there; the way back is the address the game is opened with.
+async function trip(p, email, why = 'in') { const r = await leave(p.st, cloud, HOME, why, p.flags.now); assert.ok(!r.error, r.error); return `${HOME}?state=${new URL(r.url).searchParams.get('state')}&code=${encodeURIComponent(email)}&scope=email`; }
+test('ACCT-8 signing in with Google, on two phones: the same account and progress', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb); let t = cameBack(a.st, await trip(a, E), a.flags.now); assert.equal(t.why, 'in'); assert.deepEqual(await a.a.google(t.url, t.session), {}); assert.equal(a.a.view().state, 'ok'); assert.deepEqual([a.a.view().google, a.a.view().email, there(fb)], [true, E, 50]);
+  t = cameBack(b.st, await trip(b, E), b.flags.now); await b.a.google(t.url, t.session); assert.equal(b.coins(), 50); a.reopen(); assert.equal(a.a.view().google, true, 'still known after closing the game');
+}));
+test('ACCT-8 an account made with a password is the same one with Google; signing in with a password again is no Google', async () => run(async fb => {
+  const a = phone(fb, S(50)); await a.a.signUp(E, P); assert.equal(a.a.view().google, false); a.a.signOut(); const t = cameBack(a.st, await trip(a, E), a.flags.now); await a.a.google(t.url, t.session); assert.equal(fb.accounts.size, 1); assert.equal(fb.saves.size, 1); assert.equal(a.a.view().state, 'ok');
+  fb.confirm = true; const u = cameBack(a.st, await trip(a, E), a.flags.now); assert.equal((await a.a.google(u.url, u.session)).error, 'byPassword'); assert.equal(a.a.view().state, 'ok', 'and nothing else changed');
+}));
+test('ACCT-8 the way back works once, for a trip from this phone, within the hour; other addresses are nothing', async () => run(async fb => {
+  const p = phone(fb, S(5)), now = p.flags.now; for (const u of [HOME, `${HOME}?seed=15`, `${HOME}?state=x`, `${HOME}?code=x`]) assert.equal(cameBack(p.st, u, now), null, u);
+  assert.deepEqual(cameBack(p.st, `${HOME}?state=x&code=thief@b.co`, now), { error: 'google' }, 'a link from someone else');
+  const u = await trip(p, E); assert.deepEqual(cameBack(p.st, u.replace(/state=\w+/, 'state=other'), now), { error: 'google' }); assert.ok(cameBack(p.st, u, now).session); assert.deepEqual(cameBack(p.st, u, now), { error: 'google' });
+  assert.deepEqual(cameBack(p.st, await trip(p, E), now + 2 * 3600e3), { error: 'google' }); const no = (await trip(p, E)).replace(/code=[^&]*/, 'error=access_denied'); assert.deepEqual(cameBack(p.st, no, now), { error: 'cancelled' });
+  fb.down = true; assert.equal((await leave(p.st, cloud, HOME, 'in', now)).error, 'offline'); fb.down = false; p.st.setItem = () => { throw new Error('full'); }; assert.equal((await leave(p.st, cloud, HOME, 'in', now)).error, 'phoneFull');
+  const f = globalThis.fetch; globalThis.fetch = async () => new Response(JSON.stringify({ authUri: 'https://evil.example/', sessionId: 's' })); assert.equal((await cloud.googleStart(HOME)).error, 'server'); globalThis.fetch = f;
+}));
+test('ACCT-8 deleting asks Google again, and only that same account is deleted', async () => run(async fb => {
+  const p = phone(fb, S(50)); let t = cameBack(p.st, await trip(p, E), p.flags.now); await p.a.google(t.url, t.session);
+  t = cameBack(p.st, await trip(p, 'someone@else.co', 'delete'), p.flags.now); assert.equal(t.why, 'delete'); assert.equal((await p.a.remove('', t)).error, 'otherGoogle'); assert.ok(fb.accounts.has(E)); assert.equal(fb.saves.size, 1); assert.equal(p.a.view().state, 'ok');
+  t = cameBack(p.st, await trip(p, E, 'delete'), p.flags.now); assert.deepEqual(await p.a.remove('', t), {}); assert.ok(!fb.accounts.has(E)); assert.equal(fb.saves.size, 0); assert.equal(p.a.view().state, 'out'); assert.equal(p.coins(), 50);
+}));
+test('ACCT-8 signed in or out in another window of the game: this one follows when it comes to the front', async () => run(async fb => {
+  const p = phone(fb, S(50)), first = p.a; p.reopen(); const second = p.a; await second.signUp(E, P); assert.equal(first.view().state, 'out'); await first.look(); assert.equal(first.view().state, 'ok'); assert.equal(first.view().email, E);
+  second.signOut(); await first.look(); assert.equal(first.view().state, 'out'); assert.equal(p.coins(), 50);
+  const q = phone(fb, S(9)); q.st.setItem = (k, v) => { if (k === 'broadside.account') throw new Error('full'); q.st.m.set(k, v); }; await q.a.signUp('q@b.co', P); await q.a.look(); assert.equal(q.a.view().state, 'ok', 'a full phone doesn\'t sign out');
 }));

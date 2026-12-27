@@ -20,7 +20,8 @@ export const decide = ({ there, same, moved, movedThere, fresh }) => (!there ? '
 export function createAccount({ data, storage, cloud, version, today, isOff, canTake, onSave, onChange, now = Date.now, wait = (f, ms) => setTimeout(f, ms) }) {
   let me = readAccount(storage), token = '', until = 0, busy = null, again = false, timer = null, fails = 0, notBefore = 0, failedAt = '', state = !me ? 'out' : me.refresh ? 'waiting' : 'expired', other = null;
   const show = (s, o = null) => { state = s; other = o; onChange(); };
-  const keep = more => { Object.assign(me, more); writeAccount(storage, me); };
+  let wrote = JSON.stringify(readAccount(storage)); const write = () => { writeAccount(storage, me); wrote = JSON.stringify(readAccount(storage)); };
+  const keep = more => { Object.assign(me, more); write(); };
   const on = () => !!(me && me.refresh);
   // ACCT-3: after an error nothing is tried again by itself for the same save. A new change, the internet coming back, the
   // game coming to the front or the player's own tap does, and while the cloud itself fails they wait longer each time.
@@ -29,9 +30,9 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     const A = data.account; notBefore = e === 'offline' ? 0 : now() + 1000 * (e === 'full' ? A.fullWaitSec : Math.min(A.retryMostSec, A.retrySec * 2 ** (fails - 1)));
     show(e);
   };
-  const forget = why => { me = why === 'expired' && me ? { ...me, refresh: '' } : null; token = ''; other = null; writeAccount(storage, me); show(why); }; // an expired one is remembered, so the title goes on saying so
+  const forget = why => { me = why === 'expired' && me ? { ...me, refresh: '' } : null; token = ''; other = null; write(); show(why); }; // an expired one is remembered, so the title goes on saying so
   const stored = () => mark(rawSave(storage, data)); // as it was written, so that an update of the game alone changes nothing
-  const enter = s => { me = { last: '', time: '', sent: '', ...(me && me.uid === s.uid ? me : {}), uid: s.uid, email: s.email, refresh: s.refresh }; token = s.token; until = s.until; writeAccount(storage, me); };
+  const enter = s => { me = { last: '', time: '', sent: '', ...(me && me.uid === s.uid ? me : {}), uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write(); };
   const fresh = save => mark({ ...save, runsPaid: undefined }) === mark({ ...emptySave(data), runsPaid: undefined });
 
   async function ready(who) { // a token that still works, or an error
@@ -39,7 +40,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     const r = await cloud.renew(who.refresh, now());
     if (me !== who) return { error: 'gone' }; // signed out meanwhile: whatever came back is nobody's
     if (r.error) return r;
-    token = r.token; until = r.until; me.refresh = r.refresh || me.refresh; writeAccount(storage, me);
+    token = r.token; until = r.until; me.refresh = r.refresh || me.refresh; write();
     return {};
   }
   // Is there something new to do, that hasn't just failed?
@@ -102,6 +103,12 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     })().catch(() => { if (on()) failed('server'); }).finally(() => { busy = null; });
     return busy;
   }
+  // ACCT-8: signed in, out or into another account in another window of the game (Google may come back to one): so is this one.
+  function reread() {
+    const kept = readAccount(storage), text = JSON.stringify(kept);
+    if (busy || isOff() || text === wrote) return;
+    me = kept; wrote = text; token = ''; fails = 0; notBefore = 0; failedAt = ''; onSave(loadSave(storage, data)); show(!me ? 'out' : me.refresh ? 'waiting' : 'expired');
+  }
   // Signed in or signed up: anything the last account left behind goes first.
   async function come(way, email, password) {
     while (busy) await busy;
@@ -111,24 +118,25 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     return {};
   }
   return {
-    view: () => ({ state, email: me ? me.email : '', other }),
+    view: () => ({ state, email: me ? me.email : '', google: !!(me && me.google), other }),
     sync,
-    look() { return now() < notBefore ? Promise.resolve() : sync(); }, // by itself: the game opened, came to the front, or got internet
+    look() { reread(); return now() < notBefore ? Promise.resolve() : sync(); }, // by itself: the game opened, came to the front, or got internet
     // ACCT-3: something may have changed: send it soon, all of a moment's changes together.
     changed() {
       if (!timer && !busy && worth()) timer = wait(() => { timer = null; if (worth()) sync(); }, data.account.sendAfterSec * 1000);
     },
     choose: which => sync(which),
-    signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), reset: e => cloud.sendReset(e),
+    signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), google: (cameBackTo, session) => come('googleFinish', cameBackTo, session), reset: e => cloud.sendReset(e),
     signOut() { forget('out'); },
-    // ACCT-6: the password again, then the save, then the account itself. The phone's progress stays.
-    async remove(password) {
+    // ACCT-6: the password again (or Google again: `google` is what came back, { url, session }), then the save, then the account itself. The phone's progress stays.
+    async remove(password, google) {
       if (!on()) return { error: 'signedOut' };
       while (busy) await busy;
       if (!on()) return { error: 'signedOut' };
       const who = me; // from here on nothing is sent: a save written now would be left behind
       const work = (async () => {
-        const s = await cloud.signIn(who.email, password, now()); if (s.error) return s;
+        const s = await (google ? cloud.googleFinish(google.url, google.session, now()) : cloud.signIn(who.email, password, now())); if (s.error) return s;
+        if (s.uid !== who.uid) return { error: 'otherGoogle' };
         const d = await cloud.deleteSave(s.uid, s.token); return d.error ? d : cloud.deleteUser(s.token);
       })();
       busy = work.catch(() => {}); let r; try { r = await work; } finally { busy = null; }

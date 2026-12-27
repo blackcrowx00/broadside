@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.10: sign in with Google (2026-12-27)
+
+- "Sign in with Google" on the Account screen: no password to remember. The same email is the same account.
+
 ### 1.4.9: accounts (2026-12-26)
 
 - "Account" on the title: sign up with an email and a password, and your progress is backed up by itself.

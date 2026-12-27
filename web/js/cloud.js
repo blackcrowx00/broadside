@@ -9,7 +9,8 @@ const TIMEOUT_MS = 12000;
 export const cloudReady = () => !!CLOUD.projectId;
 
 const AUTH = { EMAIL_EXISTS: 'taken', INVALID_LOGIN_CREDENTIALS: 'wrong', INVALID_PASSWORD: 'wrong', EMAIL_NOT_FOUND: 'wrong', INVALID_EMAIL: 'email', MISSING_EMAIL: 'email', MISSING_PASSWORD: 'weak', WEAK_PASSWORD: 'weak',
-  TOO_MANY_ATTEMPTS_TRY_LATER: 'wait', QUOTA_EXCEEDED: 'wait', RESET_PASSWORD_EXCEED_LIMIT: 'wait', USER_DISABLED: 'signedOut', USER_NOT_FOUND: 'signedOut', TOKEN_EXPIRED: 'signedOut', INVALID_REFRESH_TOKEN: 'signedOut', INVALID_ID_TOKEN: 'signedOut', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'signedOut' };
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'wait', QUOTA_EXCEEDED: 'wait', RESET_PASSWORD_EXCEED_LIMIT: 'wait', USER_DISABLED: 'signedOut', USER_NOT_FOUND: 'signedOut', TOKEN_EXPIRED: 'signedOut', INVALID_REFRESH_TOKEN: 'signedOut', INVALID_ID_TOKEN: 'signedOut', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'signedOut',
+  INVALID_IDP_RESPONSE: 'google', INVALID_PENDING_TOKEN: 'google', MISSING_SESSION_ID: 'google', SESSION_EXPIRED: 'google', FEDERATED_USER_ID_ALREADY_LINKED: 'google' };
 export const authError = message => AUTH[String(message).split(' ')[0]] || 'server'; // "WEAK_PASSWORD : Password should be ..."
 
 async function call(url, options = {}) {
@@ -30,6 +31,18 @@ async function auth(what, body) {
 const session = (b, now) => ({ uid: b.localId, email: b.email, refresh: b.refreshToken, token: b.idToken, until: now + (Number(b.expiresIn) || 3600) * 1000 - 60000 });
 export async function signUp(email, password, now = Date.now()) { const b = await auth('signUp', { email, password, returnSecureToken: true }); return b.error ? b : session(b, now); }
 export async function signIn(email, password, now = Date.now()) { const b = await auth('signInWithPassword', { email, password, returnSecureToken: true }); return b.error ? b : session(b, now); }
+// ACCT-8, Google: where to go, { url, session }, and what the way back is worth: a session like the others. `back` is the
+// game's own address; Google sends the player there only if it is on the list in the owner's Google project (docs/ACCOUNTS.md).
+export async function googleStart(back) {
+  const b = await auth('createAuthUri', { providerId: 'google.com', continueUri: back, oauthScope: 'email', customParameter: { prompt: 'select_account' } });
+  if (b.error) return b;
+  try { if (new URL(b.authUri).hostname !== 'accounts.google.com' || !b.sessionId) throw 0; } catch { return { error: 'server' }; }
+  return { url: b.authUri, session: b.sessionId };
+}
+export async function googleFinish(cameBackTo, sessionId, now = Date.now()) {
+  const b = await auth('signInWithIdp', { requestUri: cameBackTo, sessionId, returnSecureToken: true, returnIdpCredential: false });
+  return b.error ? b : !b.idToken || !b.refreshToken ? { error: 'byPassword' } : { ...session(b, now), google: true };
+}
 export const sendReset = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
 export const deleteUser = token => auth('delete', { idToken: token });
 export async function renew(refresh, now = Date.now()) {

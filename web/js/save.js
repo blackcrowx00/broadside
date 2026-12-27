@@ -268,7 +268,7 @@ export function earlierSaves(storage, data) {
 // Put one back. The save it replaces is kept aside like CODE-4's, so this can be undone.
 export const putBack = (storage, data, b) => replaceSave(storage, data, b.save);
 
-// ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, last, time, sent }
+// ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, google, last, time, sent }
 // or null, under its own key: it is no part of the save, so it never moves with a code and is in no backup.
 export function rawSave(storage, data) { const p = parse(readRaw(storage, data)); return p.ok ? p.v : null; }
 export function setAside(storage, data, save) { try { const text = JSON.stringify(save); storage.setItem(data.save.replacedKey, text); return storage.getItem(data.save.replacedKey) === text; } catch { return false; } } // full, or off
@@ -277,6 +277,10 @@ export function readAccount(storage) {
   try { const v = JSON.parse(storage.getItem(ACCOUNT_KEY)); return v && typeof v.email === 'string' && (!v.refresh || (typeof v.refresh === 'string' && typeof v.uid === 'string')) ? v : null; } catch { return null; }
 }
 export function writeAccount(storage, me) { try { storage.setItem(ACCOUNT_KEY, me ? JSON.stringify(me) : ''); } catch { /* storage is off or full: signed in until the game is closed */ } }
+// ACCT-8: the trip to Google that is under way, { why, session, state, at } or null.
+const TRIP_KEY = 'broadside.google';
+export function readTrip(storage) { try { const v = JSON.parse(storage.getItem(TRIP_KEY)); return v && typeof v === 'object' ? v : null; } catch { return null; } }
+export function writeTrip(storage, trip) { try { const text = trip ? JSON.stringify(trip) : ''; storage.setItem(TRIP_KEY, text); return storage.getItem(TRIP_KEY) === text; } catch { return false; } }
 
 // MID-2: the run in progress, under its own key, so it never moves with the progress (CODE-1). An empty text is none.
 export function readKept(storage, data) {

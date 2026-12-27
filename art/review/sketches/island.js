@@ -172,7 +172,7 @@ function boulders(k, n, r) { const M = new Mesh(); for (let i = 0; i < n; i++) {
 export function islandLayers(kind) {
   const top = new Pic(W, H), sd = shore(kind === 'C' ? 0.42 : 0.3), pic = ground(kind, sd), mats = materials(kind), items = [], O = { mats, view: VIEW, sun: SUN, lines: 2, amb: 0.27, dif: 0.6 };
   const add = (mesh, x, y, w = 100, h = 96, heading = 0) => items.push({ x, y, img: render(heading ? turned(mesh, { heading }) : mesh, { w, h, ax: w / 2, ay: h - 16, ...O }) });
-  for (const [id, p] of Object.entries(I.places)) if (p.sprite) { const M = new Mesh(); BUILD[p.sprite](M, kind); add(M, (p.solid[0] + p.solid[2] / 2) * PX, p.base * PX - (id === 'cat' ? 2 : 1), 116, 112); }
+  for (const [id, p] of Object.entries(I.places)) if (BUILD[p.sprite]) { const M = new Mesh(); BUILD[p.sprite](M, kind); add(M, (p.solid[0] + p.solid[2] / 2) * PX, p.base * PX - (id === 'cat' ? 2 : 1), 116, 112); }
   I.map.forEach((row, ty) => [...row].forEach((c, tx) => { const x = (tx + 0.5) * PX, y = (ty + 0.5) * PX; if (c === 'T') add(palm(tx, 1 + 0.1 * (tx % 3), tx < 12 ? 1 : -1), x, y + 6); else if (c === 'o') add(boulders(3, kind === 'A' ? 1 : 3, 8), x, y + 4); else if (c === 'b') { const M = new Mesh(); barrel(M, 0, 4); if (kind !== 'A' && tx > 12) { barrel(M, 9, 7, 0, 0.86); } add(M, x, y + 7); } }));
   // extra scenery, only where nobody can walk or where it can't get in the way
   if (kind === 'B') { for (const [x, y, t] of [[74, 62, 1.25], [366, 62, 1.2], [214, 52, 1.1], [396, 96, 1]]) add(palm(x, t, x < 200 ? 1 : -1), x, y); for (const [x, y, r] of [[92, 58, 5], [150, 54, 6], [212, 58, 5], [262, 56, 6], [344, 66, 6], [386, 104, 5], [58, 100, 5], [330, 60, 4]]) { const M = new Mesh(); bush(M, 0, 0, r, x); add(M, x, y); } }
@@ -189,6 +189,7 @@ export function islandLayers(kind) {
   for (const { x, y, img } of items.filter(q => q.z)) top.put(img, x, y);
   const stand = (spr, k, x, y, flip) => { const img = { ...spritePic(spr.frames[k], flip), ax: spr.anchor[0], ay: spr.anchor[1] }; items.push({ x, y, img, soft: true }); };
   stand(FOOT.pirateSouth, 0, I.start[0] * PX, I.start[1] * PX + 8); stand(FOOT.catSit, 0, I.start[0] * PX - 15, I.start[1] * PX + 10);
+  { const g = I.places.gunner; if (g) stand(FOOT.oldGunner, 0, (g.solid[0] + g.solid[2] / 2) * PX, g.base * PX - 4); } // people keep today's drawings
   for (const q of items.filter(v => !v.z).sort((p, r) => p.y - r.y)) { if (q.soft) for (let j = 0; j < 5; j++) for (let i = 0; i < 15 - j * 2; i++) top.set(q.x - 3 + i + j, q.y + 1 - j, [46, 22, 66], 0.34); top.put(q.img, q.x, q.y); }
   return { pic, top, wash: wash(kind, sd) };
 }

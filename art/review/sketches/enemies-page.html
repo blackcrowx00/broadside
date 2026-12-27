@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broadside enemy sketches</title>
+<meta name="claude:search" content="Moving pixel art sketches of every enemy at sea in the pirate phone game Broadside, from the rowboat and the shark to the Kraken and Poseidon. Each is shown as it is today, in the sunny Green island look and in the weathered Rocky cove look. One switch changes the start island and the sea battle together.">
+<style>/*FONTS*/
+:root{color-scheme:light dark;--sea:#0d4f7c;--deep:#0a3a5e;--paper:light-dark(#fff3d8,#1d1a2c);--ink:light-dark(#1f1220,#fbeed2);--soft:light-dark(#5b4650,#cdbfae);--gold:#ffe066}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 OD,Verdana,sans-serif;overflow-x:clip}
+h1,h2{font-family:PS,monospace;font-weight:400;line-height:1.35;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(20px,4.4vw,34px)}h2{font-size:clamp(17px,3vw,24px)}h3{font-size:18px;margin:12px 0 2px}p{margin:0 0 12px;max-width:66ch}
+.in{max-width:1180px;margin:auto;padding:28px 16px}.sea{background:var(--sea);color:#fff}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#1272a8}
+.phone{border:10px solid #14101c;border-radius:26px;overflow:hidden;background:#14101c}.phone canvas{border-radius:14px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:560px}.bar{position:sticky;top:0;z-index:2;background:var(--deep);padding:8px 0}.bar .in{padding-block:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 24px;margin-top:16px}.cards.one{grid-template-columns:minmax(0,1fr)}.tri{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:15px;margin-top:4px}figcaption h3{margin:0 0 6px}h3.t{margin:0 0 8px}
+button{font:inherit;line-height:1.25;min-height:48px;padding:6px 4px;border-radius:8px;border:2px solid #14101c;background:#fff3d8;color:#1f1220;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);box-shadow:inset 0 0 0 2px #14101c;text-decoration:underline;text-underline-offset:4px}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:20px}figure{margin:0}figure canvas{border-radius:10px}figcaption p{margin:0;font-size:16px}
+@media(max-width:700px){.two,.cards{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:minmax(0,1fr)}.phone{border-width:6px;border-radius:18px}}
+ul{margin:0 0 12px;padding-inline-start:22px;max-width:66ch}li{margin-bottom:6px}
+</style></head><body>
+<header class="sea"><div class="in" style="padding-bottom:12px"><h1>Every enemy, in both looks</h1><p>One switch changes the island and the enemies together. The Sloop is the "Working ship" you picked.</p></div></header>
+<div class="bar"><div class="in"><div class="pick" id="pick" role="group" aria-label="Look"></div></div></div>
+<main><section class="sea"><div class="in" style="padding-top:12px"><p id="say" aria-live="polite"></p><div class="two"><div><h3 class="t">At sea</h3><div class="phone"><canvas id="seaview" width="338" height="156" role="img" aria-label="The Sloop among enemies in the chosen look"></canvas></div></div><div><h3 class="t">On the island</h3><div class="phone"><canvas id="isleview" width="338" height="156" role="img" aria-label="The start island in the chosen look"></canvas></div></div></div></div></section>
+<section class="in"><h2>Common enemies</h2><p>In every picture: today on the left, B in the middle, C on the right.</p><div class="cards" id="foe"></div></section>
+<section class="in"><h2>The big ones</h2><div class="cards" id="big"></div></section>
+<section class="in"><h2>Bosses</h2><div class="cards" id="boss"></div></section>
+<section class="in"><h2>Bosses' crews</h2><div class="cards" id="crew"></div></section>
+<section class="in"><h2>Corvin's pick</h2><p><b>Look B for the enemies.</b> The bright colors stand out from the blue water. In look C the gray ones (the shark, the squid, the whale) sink into the sea, and that makes them harder to dodge on a small screen.</p>
+<p>C suits the bosses well: the moss, barnacles and torn sails make them look old and dangerous. So <b>B for common enemies and C for bosses</b> would work too.</p>
+<ul><li><b>These are sketches.</b> No enemy in the game has changed.</li><li><b>Still to draw if you go ahead:</b> the directions the enemy ships turn to, shells closing, hits, and Fort Barnacle breaking apart.</li><li><b>Not here:</b> the creatures in the caves. They live in the dark, so they don't clash with the sea.</li></ul></section></main>
+<script>{
+/*WATER*/
+/*DATA*/
+const $=i=>document.getElementById(i),mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,slow=calm?.25:1,K=['B','C','T'];
+const LOOK={B:['B: Green','Clean, sunny colors, like the Green island.'],C:['C: Rocky','Cold and weathered, like the Rocky cove: moss, barnacles, scars and torn sails.'],T:['Today','How the game looks now, for comparison.']};
+const img={},load=Promise.all(Object.entries(ART).map(([k,s])=>{const i=new Image();i.src=s;img[k]=i;return i.decode()}));
+const sea=createWater(mk,()=>performance.now()),tiles={};let ready=false,look='B';
+const seaAt=(g,x,y,w,h,t)=>{if(ready)sea.draw(g,x,y,w,h,t,'alive',M.sea,tiles,calm);else{g.fillStyle=M.sea.B;g.fillRect(0,0,w,h)}};
+// one enemy with the middle of its foot at x, y; flip: heading left
+function foe(g,id,k,x,y,t,flip){const f=M.foes[id],o=k==='T',w=o?f.ow:f.w,h=o?f.oh:f.h,n=o?f.on:M.FF,i=Math.floor(t*slow*(o?f.fps:7))%n;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(img[k+id],i*w,0,w,h,-Math.round(w/2),-(o?f.oay:f.ay),w,h);g.restore()}
+const ship=(g,k,x,y,d,t)=>{const c=M.cell[k],o=k==='T',f=Math.floor(t*slow*7)%(o?3:M.SF);g.drawImage(img['ship'+k],f*c,d*c,c,c,Math.round(x-c/2),Math.round(y-c/2-(o?4:8)),c,c)};
+const cast=[['pirateSloop',40,50,9],['shark',250,130,-16],['rowboat',330,40,-8],['rowboat',120,150,7],['serpent',10,125,8],['gull',90,30,24],['whale',300,170,-6],['crab',215,30,-5],['shark',160,20,15],['snapper',70,95,6],['krakenHead',235,60,-2],['squid',150,115,5],['fireShip',360,100,-9],['rowboat',270,85,-10]],pos={x:900,y:700,a:0},mod=(a,n)=>(a%n+n)%n;
+function battle(g,t,dt){pos.a=1.2*Math.sin(t*.16*slow)+.2*Math.sin(t*.4*slow);const v=20*slow;pos.x+=Math.cos(pos.a)*v*dt;pos.y+=Math.sin(pos.a)*v*dt*.85;const cx=Math.round(pos.x),cy=Math.round(pos.y);seaAt(g,cx,cy,338,156,t);
+ const out=cast.map(([n,x,y,vx])=>({n,vx,x:mod(x+vx*t*slow-cx,430)-46,y:mod(y-cy,190)})).filter(f=>Math.hypot(f.x-169,(f.y-86)*1.4)>(f.n==='krakenHead'||f.n==='whale'?74:46)).map(f=>[f.y,()=>foe(g,f.n,look,f.x,f.y,t+f.vx,f.vx<0)]);out.push([82,()=>ship(g,look==='T'?'T':'B',169,82,mod(Math.round(pos.a/(Math.PI/8)),16),t)]);out.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())}
+function isle(g,t){t*=slow;const k=look,w=338,h=156,cx=Math.max(0,Math.round(M.start[0]-169)),cy=Math.min(M.H-156,Math.round(M.start[1]-78));if(k==='T'){const f=Math.floor(t*3)%6;g.drawImage(img.today,f%2*M.W+cx,(f>>1)*M.H+cy,w,h,0,0,w,h)}else{seaAt(g,cx,cy,w,h,t);g.drawImage(img['ground'+k],-cx,-cy);const f=Math.floor(t*3.2)%M.WF;g.drawImage(img['wash'+k],f%2*M.W+cx,(f>>1)*M.H+cy,w,h,0,0,w,h);g.drawImage(img['top'+k],-cx,-cy)}
+ const s=k==='T'?'T':'B',c=M.cell[s],n=s==='T'?3:M.SF,f=Math.floor(t*4)%n;g.drawImage(img['moor'+s],f*c,s==='T'?12*c:0,c,c,Math.round(M.ship[0]-c/2-cx),Math.round(M.ship[1]-c/2-(s==='T'?4:8)-cy),c,c)}
+$('pick').innerHTML=K.map(k=>`<button type="button" data-k="${k}">${LOOK[k][0]}</button>`).join('');
+const set=k=>{look=k;for(const b of $('pick').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('say').textContent=LOOK[k][1]};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.k)});set('B');
+const draws={seaview:battle,isleview:isle},CELLS={foe:[68],big:[98],boss:[156],crew:[62]};
+for(const id in M.foes){const f=M.foes[id],[w]=CELLS[f.group],H=f.up+f.down+8;$(f.group).insertAdjacentHTML('beforeend',`<figure><figcaption><h3>${f.name}</h3></figcaption><canvas id="c-${id}" width="${w*3}" height="${H}" role="img" aria-label="${f.name}: today, look B and look C"></canvas><div class="tri"><span>Today</span><span>B</span><span>C</span></div></figure>`);
+ draws['c-'+id]=(g,t)=>{seaAt(g,700,300,w*3,H,t);['T','B','C'].forEach((k,i)=>foe(g,id,k,w*(i+.5),f.up+4,t))}}
+const seen=new Set(),io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?seen.add(e.target.id):seen.delete(e.target.id)),{rootMargin:'80px'});
+const G=Object.fromEntries(Object.keys(draws).map(i=>[i,$(i).getContext('2d')]));for(const i in draws)io.observe($(i));
+load.then(()=>{let last=0;const tick=ms=>{requestAnimationFrame(tick);if(!ready)ready=sea.prepare('swell',performance.now()+7)||ready;if(ms-last<60)return;const t=ms/1000,dt=Math.min(.1,(ms-last)/1000);last=ms;for(const i of seen)draws[i](G[i],t,dt)};requestAnimationFrame(tick)});
+}</script></body></html>

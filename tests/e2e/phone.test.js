@@ -225,11 +225,12 @@ for (const cacheControl of ['no-cache', 'max-age=600']) {
 // update starts once it is over.
 test('SAFE-1 an update waits for the run in progress, and starts when it is over', async () => {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
-  let old = true;
+  let old = true, letIn = null; const slow = new Promise(r => { letIn = r; });
   const host = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
     try {
       let body = await readFile(new URL(`../../web${path}`, import.meta.url));
+      if (!old && path === '/styles.css') await slow; // the update is still on its way while the game is opened again
       if (old && (path === '/version.js' || path === '/sw.js')) body = String(body).replaceAll(`'${VERSION}'`, "'0.0.1'");
       res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(body);
     } catch { res.writeHead(404).end(); }
@@ -249,7 +250,9 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
     await page.reload(); assert.equal(await shown(), '0.0.1');
     await until('the update never arrived', async () => (await names()).includes(`broadside-${VERSION}`));
     for (let k = 0; k < 2; k++) { await sleep(500); await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run'); }
+    assert.doesNotMatch(await line(), /An update comes/); letIn(); // it arrives while the title is open
     await until('the title never said so', async () => /A run is waiting.*An update comes when it is over/.test(await line()));
+    await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run, now that the update is in');
     await context.setOffline(true); await page.reload(); assert.equal(await shown(), '0.0.1', 'offline too'); await context.setOffline(false);
     await setSail(page, { how: 'click' }); await page.click('#keptgo'); await page.waitForSelector('#pause:not([hidden])');
     assert.ok(await page.evaluate(() => window.__game.sim.tick) >= tick, 'the same run goes on');
@@ -259,5 +262,5 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
     assert.deepEqual((await names()).includes(`broadside-${VERSION}`), true);
     await page.click('#accountbtn'); await page.click('#movebtn'); await page.click('#movebackups'); assert.match(await page.textContent('#backuplist'), new RegExp(`Before ${VERSION.replaceAll('.', '\\.')}`));
     assert.deepEqual(page.errors || [], []);
-  } finally { await context.close(); host.closeAllConnections(); host.close(); }
+  } finally { letIn(); await context.close(); host.closeAllConnections(); host.close(); }
 });

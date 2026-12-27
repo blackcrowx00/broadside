@@ -99,6 +99,7 @@ export function flowEvent(f, ev) {
     case 'full': if (m === 'title') set(f, 'full'); break; // FULL-3
     case 'fullBack': if (m === 'full') set(f, 'title'); break;
     case 'account': if (m === 'title') set(f, 'account'); break; // ACCT-1
+    case 'accountReturn': if (m === 'title') set(f, 'account'); else if (m === 'rotate' && (f.before || 'title') === 'title') f.before = 'account'; break; // ACCT-8: back from Google, maybe with the phone upright
     case 'accountBack': if (m === 'account') set(f, 'title'); break;
     case 'move': if (m === 'title' || m === 'full' || m === 'account') { f.moveFrom = m; set(f, 'move'); } break; // CODE-1: never during a run
     case 'backups': if (m === 'move') set(f, 'backups'); break; // SAFE-3

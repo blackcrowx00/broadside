@@ -2,7 +2,7 @@
 
 Newest first. Each entry: date, decision, reason.
 
-## 2026-12-27 (the Open Sea, 1.4.12)
+## 2026-12-27 (the Open Sea, 1.4.13)
 
 - **A second kind of run, the Open Sea: 30 minutes with no legs; the run of three legs stays as it was.** Reason: the owner asked for a "see how long you can last" game beside the one we have. "Open Sea" is a working name.
 - **No port when the map changes, only the words "Tides are changing: Moonlit".** Reason: the owner's call and the owner's words.
@@ -10,9 +10,11 @@ Newest first. Each entry: date, decision, reason.
 - **Only a whirlpool boss's chest gives a final form there, one a boss.** Reason: the owner wants boss fights to be what lets abilities merge.
 - **Inside, the three stretches of 10 minutes are legs 1 to 3 with numbers of their own (`web/data/opensea.js`).** Reason: every rule that goes by the leg works unchanged, and nothing about the Three Legs run can shift.
 - **Levels come slower, foes toughen by the minute, and a doubloon takes 15 gold there.** Reason: with the usual numbers the ship was full by minute 17 and one long run paid several times a normal one. Now the bot fills its ship between minutes 20 and 26, and the Sloop with no upgrades wins 11 of 18.
-- **The Open Sea is 1.4.12; Google sign-in (#108) becomes 1.4.13 and the redrawn people 1.4.14.** Reason: phones take only a newer number as an update, and those two still wait.
+- **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
+- **Google sign-in leaves the page and comes back, with plain `fetch` and no Google script.** Reason: a pop-up is unreliable from a Home Screen icon, and a script from Google would break the offline rule. The owner asked for the button on 2026-12-26.
+- **Google sends players straight back to the game's own address.** Reason: Firebase's own page in between is on another site, which iPhones may not let share anything with the game. It needs the address on a list in the Google project, once (`docs/ACCOUNTS.md`).
 - **An old gunner on the island tells all twelve weapon combos from the start, with what each does.** Reason: the owner asked for a page or someone on the island for them, and chose to show everything rather than keep a mystery. The Captain's Log still hides what wasn't found (LOG-3), as a record of what you did.
 - **He stands where a barrel was, a step from the boat shed's door.** Reason: closer, he crowded the door and the cat.
 - **This is 1.4.11, out before Google sign-in, which becomes 1.4.12; the redrawn people move to 1.4.13.** Reason: 1.4.10 waits for Google. Phones take only a newer number as an update (SAFE-1), so nothing numbered 1.4.10 may go out after this.

@@ -10,7 +10,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 1.4.12: the Open Sea (2026-12-27)
+### 1.4.13: the Open Sea (2026-12-27)
 
 - **A second way to set sail.** Set sail, on the title or at the pier, now asks: **Three Legs** (the game you know) or the **Open Sea**.
 - **The Open Sea is one long voyage** with no legs and no storms. See how long you last. Fort Barnacle comes at 30:00; sink it to win.
@@ -18,6 +18,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - **The Floating Market** drops anchor near you once in each 10 minutes, for 45 seconds. Sail up to it to repair, shop and play the tavern's games.
 - **Two whirlpool bosses in each 10 minutes.** You can skip them, but only their chests give a weapon its final form.
 - Your longest voyages have their own page in the Captain's Log.
+
+### 1.4.12: sign in with Google (2026-12-27)
+
+- "Sign in with Google" on the Account screen: no password to remember. The same email is the same account.
 
 ### 1.4.11: the old gunner tells the combos (2026-12-27)
 - An old gunner stands on the island, by the boat shed. Tap "Ask about combos" to see all twelve weapon combos: what each needs, what it does, and a tick on the ones you've made.

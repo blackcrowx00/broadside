@@ -146,7 +146,7 @@ test('OSEA-12 the log keeps its best runs on their own page: wins, then the Stor
   const kept = new Map(), st = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: k => { kept.delete(k); } }, legs = { ...results(createRun(DATA, { seed: 1 })), ending: 'sunk' };
   bankRun(st, DATA, 5, { run: r({ lastedSec: 700 }), day }); bankRun(st, DATA, 5, { run: legs, day });
   const s = loadSave(st, DATA); assert.deepEqual([s.openRuns.length, s.log.best.length], [1, 1]); assert.equal(s.log.ships[legs.hull].runs, 2, 'the rest of the log counts both');
-  assert.deepEqual(Object.keys(s.log).sort(), ['best', 'foes', 'have', 'ships'], 'nothing new inside `log`: a game from before 1.4.12 would drop it');
+  assert.deepEqual(Object.keys(s.log).sort(), ['best', 'foes', 'have', 'ships'], 'nothing new inside `log`: a game from before 1.4.13 would drop it');
 });
 
 test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {

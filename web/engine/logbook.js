@@ -11,7 +11,7 @@ const better = (a, b) => (b.win - a.win) || b.storm - a.storm || b.leg - a.leg |
 // OSEA-12: on the Open Sea, a win, then the higher Storm level, then who lasted longest, then the gold.
 const lasted = (a, b) => (b.win - a.win) || b.storm - a.storm || b.sec - a.sec || b.gold - a.gold;
 const cleanRun = r => { const o = plain(r); return { win: o.win ? 1 : 0, ...Object.fromEntries(RUN.map(k => [k, count(o[k])])), hull: String(o.hull || ''), captain: String(o.captain || ''), day: /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : '' }; };
-// OSEA-12: a key of its own in the save, because a game from before 1.4.12 keeps whole keys it doesn't know but drops what is new inside `log`.
+// OSEA-12: a key of its own in the save, because a game from before 1.4.13 keeps whole keys it doesn't know but drops what is new inside `log`.
 export const cleanOpenRuns = (data, v) => (Array.isArray(v) ? v : []).map(cleanRun).filter(r => r.leg).sort(lasted).slice(0, data.logbook.bestRuns);
 const entry = (r, sec, day) => ({ win: r.win, storm: r.storm, leg: r.leg, gold: r.goldAtSea, sec, level: r.level, sunk: r.foesSunk, hull: r.hull, captain: r.captain, day });
 export const addOpenRun = (data, v, r, day = '') => cleanOpenRuns(data, [...cleanOpenRuns(data, v), entry(r, r.lastedSec, day)]);

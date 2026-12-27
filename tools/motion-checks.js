@@ -5,6 +5,9 @@ import { setSail } from './set-sail.js';
 
 const SPY = () => {
   const P = CanvasRenderingContext2D.prototype, rect = P.fillRect, clip = P.clip; window.__drawn = { dabs: 0, gold: 0, clips: 0 };
+  // Where the ship is drawn: its pictures are cropped, so each frame has a place of its own (LOOK-7).
+  window.__shipAt = async ops => { const { dressShip } = await import('./js/ship-sprites.js'), g = window.__game, d = dressShip(g.sim.hull, g.save.paint), pics = d.frames[Math.round(g.sim.ship.heading / (Math.PI / 8) + 16) % 16].flatMap(p => [p, d.white(p)]); // the hit flash too
+    const got = ops.filter(o => o.pic).map(o => { const p = pics.find(p => p.w === o.w && p.h === o.h); return p && [o.x - p.x, o.y - p.y]; }).filter(Boolean); return got.at(-1); };
   window.__ops = []; // every picture and dab: where it lands in the buffer, whole pixels
   const image = P.drawImage, note = (c, pic, x, y, w, h) => { if (window.__ops.length < 20000) { const t = c.getTransform(); window.__ops.push({ pic, x: Math.round(x + t.e), y: Math.round(y + t.f), w, h }); } };
   P.drawImage = function (im, ...a) { if (a.length === 2) note(this, true, a[0], a[1], im.width, im.height); return image.call(this, im, ...a); };
@@ -80,13 +83,13 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     await setSail(page); await page.waitForFunction(() => window.__game.sim.foes.n > 0, null, { timeout: 15000 }); await page.tap('#pausebtn');
     const got = await page.evaluate(async calm => {
       const { EV, foeTypes } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), { foeSprite } = await import('./js/foe-pics.js');
-      const P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'), H = await import('./art/sprites/player.js');
+      const P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js');
       const s = window.__game.sim, p = s.ship, f = s.foes, defs = foeTypes(DATA).defs, out = {};
       const next = async () => { const raf = () => new Promise(r => requestAnimationFrame(r)); await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__ops.slice(); };
       const put = (type, x = p.x, y = p.y, v = 0, k = 0) => { const e = s.ev, i = e.n++; e.type[i] = type; e.x[i] = x; e.y[i] = y; e.v[i] = v; e.k[i] = k; };
       const pic = (ops, spr) => ops.filter(o => o.pic && o.w === spr.w && o.h === spr.h), at = (ops, spr) => { const o = pic(ops, spr).at(-1); return o && [o.x, o.y]; };
       const away = (a, z) => a && z && [z[0] - a[0], z[1] - a[1]];
-      f.n = 1; s.terrain.all = []; const base = await next(), ship = at(base, H.sloop);
+      f.n = 1; s.terrain.all = []; const base = await next(), ship = await window.__shipAt(base);
       // A foe beside the ship, unhurt and then just hit; then the same for a boss.
       const foe = async k => { f.type[0] = k; f.mv[0] = 0; f.act[0] = 0; f.x[0] = p.x + 60; f.y[0] = p.y; f.flash[0] = 0; const spr = foeSprite(defs[k].sprite), a = at(await next(), spr); f.flash[0] = 0.1; const z = at(await next(), spr); f.flash[0] = 0; return away(a, z); };
       out.flinch = await foe(defs.findIndex(d => d.sprite === 'rowboat')); out.bossFlinch = await foe(defs.findIndex(d => d.whirlHead)); f.n = 0;
@@ -100,8 +103,8 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     const shove = async (type, v) => { // on a clean run each time, so one doesn't hide the other
       await page.reload(); await page.waitForFunction(() => window.__game); await setSail(page); await page.waitForTimeout(500); await page.tap('#pausebtn');
       return page.evaluate(async ([type, v]) => {
-        const { EV } = await import('./engine/sim.js'), H = await import('./art/sprites/player.js'), s = window.__game.sim, raf = () => new Promise(r => requestAnimationFrame(r));
-        const ship = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); const o = window.__ops.filter(o => o.pic && o.w === H.sloop.w && o.h === H.sloop.h).at(-1); return [o.x, o.y]; };
+        const { EV } = await import('./engine/sim.js'), s = window.__game.sim, raf = () => new Promise(r => requestAnimationFrame(r));
+        const ship = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__shipAt(window.__ops); };
         s.foes.n = 0; const a = await ship(), e = s.ev, i = e.n++; e.type[i] = EV[type]; e.x[i] = s.ship.x; e.y[i] = s.ship.y; e.v[i] = v; e.k[i] = 0; const z = await ship(); return [z[0] - a[0], z[1] - a[1]];
       }, [type, v]);
     };
@@ -128,7 +131,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     await page.tap('[data-again]'); await page.waitForFunction(() => window.__game.flow.mode === 'title'); await go(); const next = await during(page, 200); ok(next.clips === 0, `${who}no old wreck in the next run (${next.clips})`);
     if (calm) {
       await page.evaluate(() => { const s = window.__game.sim; s.god = false; s.ship.hull = 0; }); await page.waitForSelector('#over:not([hidden])'); const sunk = await during(page, 200); await shot('sunk-calm');
-      ok(sunk.clips === 0 && !(await page.evaluate(async () => { const H = await import('./art/sprites/player.js'), S = H[window.__game.sim.hull]; return window.__ops.some(o => o.pic && o.w === S.w && o.h === S.h && o.x > 60); })), `${who}the sunk ship is gone, not half drawn`);
+      ok(sunk.clips === 0 && !(await page.evaluate(async () => { return !!(await window.__shipAt(window.__ops)); })), `${who}the sunk ship is gone, not half drawn`);
     }
     ok(!errors.length, `${who}no page errors ${errors.join(' | ')}`); await context.close();
   };

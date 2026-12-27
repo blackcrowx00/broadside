@@ -18,7 +18,7 @@ import { wantsCalm } from './motion.js';
 import { createRetry } from './retry.js';
 
 const LOOK = 'green'; // the owner's pick
-const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
+const SHIP_DIR = 12, LONG = 34; // moored with its bow to the beach (12 of 16 is north); a ship with more than LONG px over its middle lies further out
 
 export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, shut = () => '', sea }) {
   const $ = id => document.getElementById(id), I = data.island, label = id => shut(id) || I.places[id].button, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
@@ -78,8 +78,8 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     }));
     for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, doorAt(id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
     // Your ship, in its own paint, at the pier (ISLE-4).
-    if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint); }
-    all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy, SHIP_DIR, Math.floor(time * 2) % 3, []) });
+    if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint, 'moored'); }
+    all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
     const [spr, flip] = pirateLook(FOOT, me.face);
     const going = s.enter ? s.enter.t / (I.enterSec * data.sim.tickHz) : 0;
     all.push({ y: s.enter ? Infinity : me.y, draw: () => { // on his way in he is before the wall, then lost in the dark

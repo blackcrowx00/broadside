@@ -13,6 +13,10 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
+- **All nine ships are redrawn in look B, the "Working ship", a quarter larger, as 1.4.17 (LOOK-7).** Reason: the owner picked it from the Sloop sketches and then said to start on the nine. The size is only drawn: the target stays the same. The redrawn people move to 1.4.18.
+- **A pixel of the new ships is a number, not a colour, kept in one packed file of about 330 KB (`web/art/ships.bin`), read without a canvas.** Reason: paint, patterns and golden sails then only change what the numbers mean, so no mix is drawn twice; and some browsers change the pixels a page reads back from a picture, which would spoil the numbers. Safari older than 16.4 can't unpack it and shows the older ships, as does a phone where the file isn't in after 2 seconds.
+- **The figurehead is always drawn in front of the jib, except when the ship sails away from us.** Reason: at this size the sail hid it, and it is a prize.
+
 - **The start island stays in look B, Green; the switch and the Rocky pictures are gone (ISLE-9), as 1.4.16.** Reason: the owner chose ("Island - go with B") after having both in the game. Rocky can be drawn again: it is still in `art/review/sketches/island.js`. The small islands at sea get the same look. The redrawn people move to 1.4.17.
 - **The owner picked a look for each of the 37 enemies on the sketch page: 18 in B, 19 in C (LOOK-6).** Reason: bright common enemies are easy to read, and old, mossy bosses look dangerous. The Shark, the Great White and the Whale got a light edge, because gray in C sinks into the sea.
 - **The enemies are one PNG sheet, and the page waits for it before it draws, up to 2 seconds.** The sheet is asked for before the code (`preload`), so on most phones there is nothing left to wait for; the title's buttons don't work until the game has started. Reason: like the island, they use too many colours for letter grids. The older grids stay as a fallback.

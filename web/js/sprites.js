@@ -71,7 +71,22 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
     return c;
   }
 
+  // One picture of the player's ship (ship-pics.js): its pixels are numbers, and `look` gives their colours (LOOK-7).
+  function paintShip({ ix, w, h, look, x: X, y: Y }, white) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h), px = img.data;
+    for (let o = 0; o < ix.length; o++) {
+      if (!ix[o]) continue;
+      if (white) { px[o * 4] = px[o * 4 + 1] = px[o * 4 + 2] = px[o * 4 + 3] = 255; continue; }
+      const v = look.sew ? look.sew(ix[o], X + o % w, Y + Math.floor(o / w)) : ix[o];
+      for (let i = 0; i < 4; i++) px[o * 4 + i] = look.rgba[v * 4 + i];
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
   function paint(rows, flip, white) {
+    if (rows.ix) return paintShip(rows, white);
     if (rows.data) return paintPic(rows, flip, white);
     const h = rows.length, w = rows[0].length, rgb = steady.has(rows) ? sunny : own;
     const c = document.createElement('canvas');

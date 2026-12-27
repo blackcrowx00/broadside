@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.17: your nine ships redrawn (2026-12-27)
+
+- **All nine ships are drawn anew as working ships**, the look picked from the sketches: planked hulls, sewn sails, rope ladders, barrels, a lantern and a crew on deck. They are a quarter larger on the screen, but no easier to hit.
+- They throw a shadow on the water, with foam at the bow and a churned wake behind. At the pier the ship lies still, with no wake.
+- Your paint, flags, sail patterns, figureheads and upgrades are all there, drawn to match.
+
 ### 1.4.16: the island stays Green (2026-12-27)
 - The island has one look now: Green, with grass and straw roofs. The "Look" button is gone.
 

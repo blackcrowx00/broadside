@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27 (the Open Sea, 1.4.13)
+
+- **A second kind of run, the Open Sea: 30 minutes with no legs; the run of three legs stays as it was.** Reason: the owner asked for a "see how long you can last" game beside the one we have. "Open Sea" is a working name.
+- **No port when the map changes, only the words "Tides are changing: Moonlit".** Reason: the owner's call and the owner's words.
+- **The harbor comes to the ship: the Floating Market, once in each 10 minutes, for 45 seconds, free to skip.** Reason: Corvin's pick from three ideas; the owner told us to build it. It works like the whirlpools, which players know.
+- **Only a whirlpool boss's chest gives a final form there, one a boss.** Reason: the owner wants boss fights to be what lets abilities merge.
+- **Inside, the three stretches of 10 minutes are legs 1 to 3 with numbers of their own (`web/data/opensea.js`).** Reason: every rule that goes by the leg works unchanged, and nothing about the Three Legs run can shift.
+- **Levels come slower, foes toughen by the minute, and a doubloon takes 15 gold there.** Reason: with the usual numbers the ship was full by minute 17 and one long run paid several times a normal one. Now the bot fills its ship between minutes 20 and 26, and the Sloop with no upgrades wins 11 of 18.
+- **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
 - **Google sign-in leaves the page and comes back, with plain `fetch` and no Google script.** Reason: a pop-up is unreliable from a Home Screen icon, and a script from Google would break the offline rule. The owner asked for the button on 2026-12-26.

@@ -40,7 +40,7 @@
   <div class="row"><button id="rankbtn"><span id="titlerank"></span><span class="bar xp"><span id="titlexp"></span></span></button>
   <button id="stormbtn" hidden></button>
   <p class="bankline"><canvas data-icon="hudGold" data-scale="2" aria-hidden="true"></canvas><span id="bank"></span></p></div>
-  <p class="small" id="titleline">Three sea legs, a port after each storm, and Fort Barnacle at the end.</p>
+  <p class="small" id="titleline">Three legs or the Open Sea: Fort Barnacle waits at the end.</p>
   <p id="testnote" hidden></p>
   <button id="accountbtn" class="corner">Account</button>
   <button id="fullbtn" class="corner" hidden>Full screen</button>
@@ -220,6 +220,16 @@
   <div class="row"><button id="keptgo" class="big">Go on with it</button></div>
   <div class="row"><button id="keptend">End it, start anew</button><button id="keptback">Back</button></div>
   <p class="small" id="keptpays"></p>
+</section>
+
+<section id="sail" class="screen" hidden>
+  <h2>Where to?</h2>
+  <div class="row">
+    <button id="saillegs" class="voyage"><b>Three Legs</b><span>Three short seas with a port after each storm. Fort Barnacle waits at the end. About 15 to 20 minutes.</span></button>
+    <button id="sailopen" class="voyage"><b>Open Sea</b><span>One long voyage. See how long you last! Fort Barnacle comes at <em id="sailend"></em>. About 35 to 40 minutes.</span></button>
+  </div>
+  <p class="small">On the Open Sea the harbor sails to you, and only whirlpool bosses give final forms.</p>
+  <button id="sailback">Back</button>
 </section>
 
 <section id="storm" class="screen" hidden>

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { DATA } from '../web/data/index.js';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const IPHONE_15 = { width: 852, height: 393 }, SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
 const LOCK = 450; // a screen ignores taps for its first 0.4 s
@@ -114,7 +115,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.waitForSelector('#shipyard:not([hidden])');
     await page.tap('#yardback');
     // The next run sails it, and the results name it.
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hull, sim.ship.maxHull, sim.weapons.map(w => w.id).join()]; });
     ok(r.join(' ') === `brigantine ${DATA.hulls.brigantine.hull} deckCannons,swivelGun`, `HULL-3 the run sails it (${r.join(' ')})`);
@@ -193,7 +194,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.tap('.hullcard:has([data-hull="schooner"]) .buy'); await sleep(LOCK); await page.tap('#shipsyes'); await sleep(LOCK);
     await page.tap('.hullcard:has([data-hull="schooner"]) .level'); await sleep(LOCK);
     await page.tap('#shipsback');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hull, sim.hullLevel, sim.god, sim.portGold, sim.leg].join(); });
     ok(r === 'schooner,1,true,9999,1', `TEST-2 TEST-3 the run has it all (${r})`);
@@ -202,7 +203,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     ok((await page.textContent('#overcoins')).includes('test run, not banked') && await real() === before, 'TEST-4 TEST-6 nothing is banked and the real save is untouched');
     await page.tap('#over [data-again]'); await page.waitForSelector('#title:not([hidden])');
     await page.tap('#version'); await page.tap('[data-start="fort"]'); await page.tap('#testback');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.boss);
     ok(true, 'TEST-5 a run can start at Fort Barnacle');
     await page.tap('#pausebtn'); await page.tap('#quit'); await page.tap('#over [data-again]');
@@ -215,7 +216,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   { // SHIP-1, SHIP-7: the level in the save reaches the real run and its results, and banking keeps it.
     const save = { version: 3, captainXp: 8830, doubloons: 0, hulls: ['sloop', 'brigantine'], hull: 'brigantine', hullLevels: { brigantine: COSTS, sloop: [60] } };
     const { context, page } = await open('', save);
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     const r = await page.evaluate(() => { const { sim } = window.__game; return [sim.hullLevel, sim.ship.maxHull, sim.weapons.map(w => w.id + w.level).join()].join(' '); });
     ok(r === `5 ${DATA.hulls.brigantine.hull + 20} deckCannons1,swivelGun2`, `SHIP-1 a run sails at the level bought (${r})`);
@@ -230,7 +231,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     const save = { version: 3, doubloons: 0, ranks: {}, hulls: ['sloop'], hull: 'sloop', paint: { sail, trim } };
     const { context, page } = await open(`?god=1&seed=1000&hull=${hull}&leg=${leg}`, save);
     await page.waitForFunction(() => window.__game.renderer.info.ready);
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
     const late0 = await page.evaluate(() => window.__game.renderer.info.painted);
     // The ship's pixels: how many differ before and after the upgrades (the sea holds still, the sky is empty).
@@ -287,7 +288,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await tap('bow:serpent'); await tap('flag:admiral');
     ok((await page.textContent('#shipsmsg')).includes('Admiral flag') && (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).paint.bow, KEY)) === 'serpent', 'CPT-9 a captain level\'s prize goes on');
     await shot(page, 'prizes'); await tap('flag:skull');
-    await page.tap('#shipsback'); await page.tap('#title [data-leg]'); await page.waitForFunction(() => window.__game.sim.tick > 5 && window.__game.renderer.info.ready);
+    await page.tap('#shipsback'); await setSail(page); await page.waitForFunction(() => window.__game.sim.tick > 5 && window.__game.renderer.info.ready);
     const late0 = await page.evaluate(() => window.__game.renderer.info.painted);
     for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) { await page.keyboard.down(key); await sleep(600); await page.keyboard.up(key); }
     ok(await page.evaluate(() => window.__game.renderer.info.painted) === late0 && (await page.evaluate(() => window.__game.renderer.info.ship)).endsWith(':slashes:skull:serpent'), 'BDG-4 the flag and pattern sail along, and nothing is painted late');
@@ -306,7 +307,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
     await page.tap('#title [data-ships]'); await page.waitForSelector('#ships:not([hidden])');
     await page.$eval('#ships', e => { e.scrollTop = e.scrollHeight; });
     ok(await page.$$eval('#paints button', (b, max) => b.length > 20 && b.every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= max; }), height - bottom), `${name}: scrolled to the end, all the paint is on screen above the home bar`);
-    await sleep(LOCK); await page.tap('#shipsback'); await page.tap('#title [data-leg]'); await page.waitForSelector('#legend:not([hidden])');
+    await sleep(LOCK); await page.tap('#shipsback'); await setSail(page); await page.waitForSelector('#legend:not([hidden])');
     ok(await page.$eval('#legend', (e, H) => { const r = e.getBoundingClientRect(); return r.top > H / 2 + 40 && r.bottom <= H - 6; }, height), `${name}: the banner leaves the ship in view`);
     await page.evaluate(async () => { const { bountyIndex } = await import('./engine/bounty.js'); const s = window.__game.sim, i = bountyIndex(s); if (i >= 0) { s.foes.x[i] = s.ship.x; s.foes.y[i] = s.ship.y + 400; } });
     await sleep(80);
@@ -322,7 +323,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   }
   { // BNTY-6: the Bounty Captain's banner, name and time, and how it ends.
     const { context, page } = await open('?seed=3&god=1&bounty=1&fit=ramBow');
-    await page.tap('#title [data-leg]');
+    await setSail(page);
     await page.waitForSelector('#bosshud:not([hidden])');
     const name = await page.evaluate(() => window.__game.sim.bounty.name);
     ok((await page.textContent('#legendtitle')).includes(name) && (await page.textContent('#bossname')).startsWith(name), `BNTY-6 the banner and the top line name ${name}`);
@@ -342,7 +343,7 @@ export async function checkShips({ browser, base, ok, shotsDir }) {
   for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     const { context, page } = await newPage(browser, 2, { width, height });
     await page.goto(`${base}?god=1`);
-    await page.click('[data-leg="1"]');
+    await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
     await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.foes.n = 0; s.ship.xpNext = 1e9; });
     const wide = [{ kind: 'newCrew', id: 'quartermaster', level: 1, tier: 1 }, { kind: 'newWeapon', id: 'harpoonLine', level: 1, tier: 2 }, { kind: 'newWeapon', id: 'signalFlares', level: 1, tier: 3 }, { kind: 'weaponLevel', id: 'boardingCrew', level: 4, tier: 1 }, { kind: 'newCrew', id: 'ironFigurehead', level: 1, tier: 1 }];

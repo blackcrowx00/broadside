@@ -216,6 +216,27 @@ export function healthPack() {
   });
 }
 
+// ---------- the Floating Market (OSEA-6): a broad trader at anchor, lanterns lit ----------
+// `ship(f)`: the hull's rows for frame f. Two strings of lanterns hang from the masts; they flicker in turn.
+export function market(ship) {
+  return [0, 1, 2].map(f => {
+    const g = fromRows(ship(f)), h = g.length, w = g[0].length;
+    let top = 0; while (!g[top].some(c => c !== '.')) top++;
+    const cols = [...Array(w).keys()].filter(x => g.some((r, y) => y < h * 0.7 && r[x] !== '.')), x0 = cols[0], x1 = cols.at(-1), mid = Math.round((x0 + x1) / 2);
+    const lamp = (x, y, k) => {
+      const on = (k + f) % 3 !== 0;
+      for (const [dx, dy, c] of [[0, -2, 'O'], [-1, -1, 'O'], [0, -1, 'r'], [1, -1, 'O'], [-2, 0, 'O'], [-1, 0, on ? 'F' : 'u'], [0, 0, 'F'], [1, 0, on ? 'F' : 'u'], [2, 0, 'O'], [-2, 1, 'O'], [-1, 1, on ? 'u' : 'Y'], [0, 1, on ? 'F' : 'u'], [1, 1, on ? 'u' : 'Y'], [2, 1, 'O'], [-1, 2, 'O'], [0, 2, 'r'], [1, 2, 'O'], [0, 3, 'O']]) set(g, x + dx, y + dy, c);
+    };
+    const y0 = top + 6, yEnd = Math.round(h * 0.56);
+    let k = 0;
+    for (const end of [x0 + 2, x1 - 2]) for (let i = 1; i <= 3; i++) {
+      const t = i / 3, x = Math.round(mid + (end - mid) * t), y = Math.round(y0 + (yEnd - y0) * t + 5 * Math.sin(Math.PI * t));
+      lamp(x, y, k++);
+    }
+    return rows(g);
+  });
+}
+
 // ---------- off-screen arrow to the port buoy, 15 x 15, 16 directions x 2 frames ----------
 // A long arrowhead with a shallow notch: a plain shape keeps its look at every angle.
 // Sits at the screen edge and points at the buoy. Drawn for every 16th of a turn,

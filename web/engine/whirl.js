@@ -27,7 +27,9 @@ export function planWhirl(s) {
   const w = s.data.whirl;
   s.whirl = null;
   if (!w.enabled || !s.waves) return;
-  const r = s.rng.whirl, drawn = ticksOf(s, w.fromSec + rand(r) * (w.toSec[s.leg - 1] - w.fromSec)), at = s.whirlSec == null ? drawn : ticksOf(s, s.whirlSec), a = rand(r) * 2 * Math.PI;
+  let span = [w.fromSec, w.toSec[s.leg - 1]];
+  if (s.openSea) { span = w.windows[s.whirlNth]; if (!span) return; s.whirlNth++; } // OSEA-5
+  const r = s.rng.whirl, drawn = ticksOf(s, span[0] + rand(r) * (span[1] - span[0])), at = s.whirlSec == null ? drawn : ticksOf(s, s.whirlSec), a = rand(r) * 2 * Math.PI;
   // WHIRL-10: a boss this leg and the captain's level allow, not one already met while another is left.
   const may = Object.keys(s.data.whirlBosses).filter(id => s.data.whirlBosses[id].firstLeg <= s.leg && !s.lockedBosses.includes(id));
   const fresh = may.filter(id => !s.whirlsMet.includes(id)), from = fresh.length ? fresh : may;
@@ -44,7 +46,7 @@ export const inWhirl = s => whirlOpen(s) && Math.hypot(s.ship.x - s.whirl.x, s.s
 // One tick at sea, after the foes have moved. Only in the leg's waves (WHIRL-3).
 export function updateWhirl(s) {
   const w = s.whirl, d = s.data.whirl, p = s.ship;
-  if (!w) return;
+  if (!w) { if (s.openSea) planWhirl(s); return; } // OSEA-5: the tide's next one
   if (!w.open) {
     if (s.legTick < w.at) return;
     if (s.legTick >= w.at + ticksOf(s, d.openSec)) { s.whirl = null; return; } // its time has passed (only when a test moves the clock)
@@ -136,6 +138,7 @@ export function fallsIn(s) {
 // WHIRL-9: the sea is put aside, and the ship meets the boss alone.
 export function enterArena(s) {
   const p = s.ship, w = s.whirl, d = s.data, sea = { x: p.x, y: p.y, heading: p.heading, tick: s.tick };
+  if (s.openSea) sea.terrain = s.terrain;
   letGo(s, w); // while the sea's rocks and islands are still there
   for (const name of SEA_POOLS) sea[name] = s[name];
   Object.assign(s, seaPools(d));
@@ -145,7 +148,7 @@ export function enterArena(s) {
   s.terrain = { leg: -1, cx: 0, cy: 0, x0: 0, y0: 0, w: 0, cellPx: d.terrain.cellPx, grid: [], all: [] };
   s.warns = []; s.inks = [];
   p.x = w.x - d.arena.startPx; p.y = w.y; p.vx = 0; p.vy = 0; p.heading = 0; p.against = 0;
-  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.leg - 1] * d.whirlBosses[w.boss].hpMult, ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null, over: null };
+  s.arena = { boss: w.boss, x: w.x, y: w.y, r: d.arena.radiusPx, uid: 0, maxHp: d.whirl.bossHp[s.openSea ? (s.leg - 1) * d.whirl.windows.length + s.whirlNth - 1 : s.leg - 1] * d.whirlBosses[w.boss].hpMult, ticks: 0, hull: p.hull, hoard: w.hoard, sea, mind: null, over: null };
   s.arena.uid = spawnFoe(s, w.boss, w.x, w.y);
   s.foes.hp[0] = s.arena.maxHp; // WHIRL-11
   s.foes.dmg[0] *= s.defs[s.typeIndex[w.boss]].damageMult[s.leg - 1];
@@ -215,7 +218,7 @@ export function leaveArena(s) {
   s.phase = 'waves';
   s.arena = null; s.warns = []; s.inks = [];
   p.x = A.sea.x; p.y = A.sea.y; p.heading = A.sea.heading; p.vx = 0; p.vy = 0; p.against = 0;
-  s.terrain = null;
+  s.terrain = s.openSea ? A.sea.terrain : null; // OSEA-3: what is left of the last tide's sea is still there
   refreshTerrain(s);
   // The sea's clocks that run on s.tick waited too.
   shift(s.harpoons, ['since', 'end'], away);
@@ -225,6 +228,13 @@ export function leaveArena(s) {
   for (let i = 0; i < f.n * P; i++) f.pnext[i] += away;
   // WHIRL-17
   s.safeUntil = s.tick + ticksOf(s, d.whirl.safeSec);
+  foesClear(s);
+  emit(s, EV.WHIRL_OUT, p.x, p.y);
+}
+
+// WHIRL-17, OSEA-9: foes near the ship are pushed out of its way.
+export function foesClear(s) {
+  const p = s.ship, d = s.data, f = s.foes;
   for (let i = 0; i < f.n; i++) {
     if (f.mv[i] === MOVE.nest || f.mv[i] === MOVE.spikes) continue;
     const dx = f.x[i] - p.x, dy = f.y[i] - p.y, dist = Math.hypot(dx, dy);
@@ -233,7 +243,6 @@ export function leaveArena(s) {
     [f.x[i], f.y[i]] = clearAway(s, p.x + Math.cos(a) * d.whirl.clearPx, p.y + Math.sin(a) * d.whirl.clearPx, f.r[i]);
   }
   buildGrid(s.grid, f.x, f.y, f.r, f.n);
-  emit(s, EV.WHIRL_OUT, p.x, p.y);
 }
 
 function shift(pool, names, by) { for (const k of names) for (let i = 0; i < pool.n; i++) pool[k][i] += by; }

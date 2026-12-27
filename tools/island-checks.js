@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function checkIsland({ browser, base, ok, shotsDir }) {
@@ -59,13 +60,14 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   const galleon = await look();
   ok(![...galleon].some(v => sloop.has(v)), 'and lies at the pier in place of the Sloop');
   if (shotsDir) await page.screenshot({ path: join(shotsDir, 'island-pier.png') });
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); await page.waitForSelector('#sail:not([hidden])'); ok(await page.isHidden('#isle'), 'OSEA-1 Enter at the pier asks which voyage');
+  await page.tap('#sailback'); await home(); await stand('sail'); await page.keyboard.press('Enter'); await page.waitForSelector('#sail:not([hidden])'); await sleep(100); await page.keyboard.press('Enter'); // the first of the two, Three Legs
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
   ok(await page.evaluate(() => window.__game.sim.hull) === 'galleon' && await page.isVisible('#hud') && await page.isHidden('#isle'), 'Enter at the pier sets sail in it');
   await page.tap('#pausebtn'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); await page.tap('[data-again]'); await home();
   ok(await mode() === 'island', 'after the run, home to the island');
   await page.tap('#isleback'); await page.waitForSelector('#title:not([hidden])');
-  await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.tap('#pausebtn'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); await page.tap('[data-again]'); await page.waitForSelector('#title:not([hidden])');
   ok(true, 'a run from the title ends on the title');
   ok(page.errors.length === 0 && page.remote.length === 0, `no page errors, nothing leaves the server ${page.errors.join(' | ')}`);
@@ -178,7 +180,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     const led = await page.evaluate(() => window.__game.flow.mode);
     ok(shutNow && led === 'voyage', `${size}: below level 3 the board hangs, and the button leads to the Voyage log (${led})`);
     if (led !== 'voyage') { await context.close(); continue; }
-    await page.tap('#voyageback'); await stand('sail'); await words('Set sail'); await page.tap('#isledo'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.tap('#voyageback'); await stand('sail'); await words('Set sail'); await page.tap('#isledo'); await page.tap('#saillegs'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.tap('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
     await page.evaluate(two => { const s = window.__game.sim; s.tick = s.data.sim.tickHz * 60 * (two ? 30 : 3); }, two);
     await page.tap('#quit'); await page.waitForSelector('#news:not([hidden])');

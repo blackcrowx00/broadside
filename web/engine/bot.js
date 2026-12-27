@@ -9,6 +9,7 @@
 // and the browser's ?auto=1 all use the same code.
 import { queryCircle } from './grid.js';
 import { MOVE, bossIndex, offerInfo, wrapAngle } from './sim.js';
+import { marketHere } from './opensea.js';
 import { treasureAfloat } from './treasure.js';
 import { bossRushing } from './fort.js';
 import { hullBase } from './hulls.js';
@@ -211,6 +212,7 @@ function steerFreely(s) {
     const dx = c.x[ci] - p.x, dy = c.y[ci] - p.y, d = Math.sqrt(cd) || 1;
     fx += (dx / d) * BOT.cratePull; fy += (dy / d) * BOT.cratePull;
   }
+  if (marketHere(s)) { const dx = s.market.x - p.x, dy = s.market.y - p.y, d = Math.hypot(dx, dy) || 1; fx += dx / d * BOT.whirlPull; fy += dy / d * BOT.whirlPull; } // OSEA-8
   if (treasureAfloat(s) && p.hull > p.maxHull * BOT.treasureHull) { const dx = s.treasure.x - p.x, dy = s.treasure.y - p.y, d = Math.hypot(dx, dy) || 1; fx += dx / d * BOT.cratePull; fy += dy / d * BOT.cratePull; } // TREA-3
   let best = -1, bd = 160 * 160, pool = null;
   for (const pl of [s.chests, s.packs, s.gems, s.coins]) {

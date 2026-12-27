@@ -7,7 +7,7 @@ import { camera } from './poly3d.js';
 import { flag, FLAGS, flagSize } from './flags.js';
 import { renderFoam, over, toRows, fromRows, headingFor } from './model.js';
 import { shipFoam } from './ships.js';
-import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, DUTCH_LOOK, BOUNTY_LOOK } from './fleet.js';
+import { CLASSES, renderShip, hullW, PLAYER_LOOK, PIRATE_LOOK, DUTCH_LOOK, BOUNTY_LOOK, MARKET_LOOK } from './fleet.js';
 import * as E from './enemies.js';
 import * as C from './creatures.js';
 import { boss } from './boss.js';
@@ -269,7 +269,9 @@ writeFile('effects.js', 'Effects.', [
   ['dazed', { w: 44, h: 18, anchor: [21, 17], fps: 6, frames: CO.dazed() }, 'Over Fort Barnacle while it is dazed (BOSS-14), 44 x 18: three stars circling, 4 frames.'],
 ]);
 
+const marketFrames = [0, 1, 2].map(f => toRows(over(fromRows(Array(CLASSES.galleon.size).fill('.'.repeat(CLASSES.galleon.size))), fromRows(renderShip(CLASSES.galleon, { frame: f, heading: headingFor(0, 8), look: MARKET_LOOK, pattern: 'band' })), 0, BOB[f]))); // at anchor: no wake
 writeFile('port.js', 'The way to port.', [
+  ['marketShip', { w: CLASSES.galleon.size, h: CLASSES.galleon.size, anchor: CLASSES.galleon.anchor, fps: 3, frames: I.market(f => marketFrames[f]) }, 'The Floating Market (OSEA-6): a trader under gold and red sails, hung with lanterns that flicker.'],
   ['portBuoy', { w: 16, h: 16, anchor: [8, 13], fps: 3, frames: I.buoy() }, 'The port buoy: sail to it to end a sea leg. It bobs and its lamp blinks.'],
   ['portArrow', { w: 15, h: 15, anchor: [7, 7], fps: 3, dirs: 16, frames: I.portArrow() }, 'Off-screen arrow, 15 x 15, pinned to the screen edge and pointing at the buoy. 16 directions (E, ESE, ... clockwise) x 2 frames (the second glows).'],
 ]);

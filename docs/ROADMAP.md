@@ -195,7 +195,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.8 | done: updates never take progress away: they wait for the run, a backup before each, earlier saves to put back (SAFE-1 to SAFE-5) | the owner, 2026-12-26 |
 | 1.4.9 | done: accounts with email and password, and the progress backed up in the cloud (ACCT-1 to ACCT-7) | the owner, 2026-12-26 |
 | 1.4.11 | done: the old gunner on the island tells all twelve weapon combos (ISLE-8); out before 1.4.10 | the owner, 2026-12-27 |
-| 1.4.12 | Sign in with Google (was 1.4.10): built and waiting in broadside #108, to be numbered above 1.4.11 | Google taking the game's address |
+| 1.4.12 | done: sign in with Google (ACCT-8; was 1.4.10) | the owner, 2026-12-26; to be tried from the Home Screen icon |
 | 1.4.13 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 

@@ -1144,6 +1144,7 @@ Asked for by the owner on 2026-12-26: people can sign in, and don't lose their p
 - **ACCT-5** In a cave nothing is taken from the account until the trip is over. Playtest mode and test runs send and take nothing.
 - **ACCT-6** Signing out, or being signed out (a changed password), leaves the progress on the phone; the title says so when it wasn't the player's doing. "Delete account" asks for the password and deletes the save and the account in the cloud; the progress on the phone stays. Another phone that was signed in to it is signed out and sends nothing back.
 - **ACCT-7** Each account can reach its own save only (`docs/firestore.rules`). `web/js/cloud.js` is the one file with addresses on the internet.
+- **ACCT-8** "Sign in with Google" (1.4.12) leaves the game for Google's page and comes back to the Account screen, signed in (held upright, once the phone is turned); the first time makes the account. An account made with the same email is the same account. The way back works once, within an hour, and only for a trip that began on this phone. "Delete account" then asks Google again instead of for a password, and deletes only if the same account comes back. When the game comes to the front it also follows a sign-in or sign-out that happened in another window of it.
 
 ## Deferred (not in v1)
 

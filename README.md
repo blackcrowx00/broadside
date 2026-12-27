@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.12: sign in with Google (2026-12-27)
+
+- "Sign in with Google" on the Account screen: no password to remember. The same email is the same account.
+
 ### 1.4.11: the old gunner tells the combos (2026-12-27)
 - An old gunner stands on the island, by the boat shed. Tap "Ask about combos" to see all twelve weapon combos: what each needs, what it does, and a tick on the ones you've made.
 

@@ -1,5 +1,6 @@
 // The start island's screen (ISLE rules): walk about, and a button by each place. Draws it too.
-// The rules are in web/engine/island.js, the map in web/data/island.js.
+// The rules are in web/engine/island.js, the map in web/data/island.js. Its two looks (ISLE-9) are pictures in
+// web/art/island/, over the game's own sea; until they are in, and the waves worked out, the plain tiles show.
 import { createIsland, islandStep, islandNear, islandEnter, islandLeave, islandDoors } from '../engine/island.js';
 import * as FOOT from '../art/sprites/foot.js';
 import * as TILES from '../art/sprites/tiles.js';
@@ -12,13 +13,26 @@ import { dressShip, drawShip, paintKey } from './ship-sprites.js';
 import { drawCat } from './cat.js';
 import { cleanCat } from '../engine/cat.js';
 import { coins } from './shipyard.js';
+import { THINGS, SIZE, FOAM_FRAMES } from '../art/island.js';
+import { isleLook, nextIsle } from './looks.js';
+import { wantsCalm } from './motion.js';
+import { createRetry } from './retry.js';
 
 const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
 
-export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, shut = () => '' }) {
+export function createIslandUI({ data, flow, canvas, input, getSave, getHull, open, shut = () => '', setLook, sea }) {
   const $ = id => document.getElementById(id), I = data.island, label = id => shut(id) || I.places[id].button, px = data.foot.tilePx, clock = createClock(data.sim.tickHz);
   const s = createIsland(data);
-  let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null;
+  let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null, look = '', calm = false;
+  // ISLE-9: a look's pictures, fetched when it is first shown. Null until all are in.
+  // A load that fails waits before the next try, longer each time.
+  const pics = {}, tries = createRetry(I.retrySec, I.retryMostSec), picsOf = id => { const p = pics[id] || (tries.may(id, time) ? (pics[id] = load(id)) : null); return p && p.ready ? p : null; };
+  function load(id) {
+    const p = { ready: false };
+    Promise.all(['ground', 'foam', 'things'].map(async n => { const i = p[n] = new Image(); i.src = new URL(`../art/island/${id}-${n}.png`, import.meta.url).href; await i.decode(); })).then(() => { p.ready = true; }, () => { delete pics[id]; tries.failed(id, time); });
+    return p;
+  }
+  const showLook = id => { look = id; $('islelook').dataset.look = id; $('islelook').setAttribute('aria-label', `Look: ${I.looks[id]}`); picsOf(id); };
   const signs = Object.entries(I.places).map(([id, p]) => {
     const el = document.createElement('span');
     el.className = 'islesign'; el.dataset.sign = id; el.textContent = p.name;
@@ -36,6 +50,8 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   const doors = {};
   const act = () => { if (flow.mode !== 'island' || !near || s.enter) return; const id = near; input.reset(); if (shut(id) || !islandEnter(s, id)) open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
+  const changeLook = () => { if (flow.mode !== 'island') return; const id = nextIsle(data, look); setLook(id); showLook(id); $('islelook').blur(); }; // so Enter uses the place
+  $('islelook').addEventListener('click', changeLook);
   $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
   onTap($('isledo'), act);
 
@@ -43,22 +59,27 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     time += dt;
     const { b } = view, { map, me } = s, [cx, cy] = view.camera(map, me.x, me.y), save = getSave(), hull = getHull();
     const put = (spr, k, x, y, flip = false) => bank.draw(b, spr, spr.frames[k], x - cx, y - cy, flip);
-    const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2);
+    const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2), pic = picsOf(look), wet = !!pic && sea.draw(b, cx, cy, view.w, view.h, time, calm);
     for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
       const shore = tx < 0 || ty < 0 || tx >= map.w || ty >= map.h ? 0 : s.shore[ty * map.w + tx];
-      put(TILES.deepWater, wave, tx * px, ty * px);
+      if (!wet) put(TILES.deepWater, wave, tx * px, ty * px);
+      if (pic) continue;
       if (shore) { const spr = TILES[`shore${shore}`]; put(spr, surf % spr.frames.length, tx * px, ty * px); }
       if (s.kind(tx, ty) === '=') put(FOOT.pier, 0, tx * px, ty * px);
     }
-    const all = [];
-    I.map.forEach((row, ty) => [...row].forEach((c, tx) => {
+    const all = [], doorAt = (id, n) => Math.round((doors[id] || 0) * (n - 1));
+    if (pic) {
+      const f = Math.floor(time * (calm ? 0.8 : 3.2)) % FOAM_FRAMES, [W, H] = SIZE;
+      b.drawImage(pic.ground, -cx, -cy); b.drawImage(pic.foam, (f % 2) * W, (f >> 1) * H, W, H, -cx, -cy, W, H);
+      for (const t of THINGS[look]) { const paint = () => { const [x, y, w, h, left, top] = t.frames[t.door ? doorAt(t.door, t.frames.length) : 0]; b.drawImage(pic.things, x, y, w, h, left - cx, top - cy, w, h); }; if (t.y === null) paint(); else all.push({ y: t.y, draw: paint }); }
+    } else I.map.forEach((row, ty) => [...row].forEach((c, tx) => {
       const x = (tx + 0.5) * px, y = (ty + 0.5) * px;
       if (c === 'T') all.push({ y, draw: () => put(TILES.palm, 0, x, y + 6) });
       else if (c === 'o') all.push({ y, draw: () => put(FOOT.caveRock, 0, x, y) });
       else if (c === 'b') all.push({ y, draw: () => put(FOOT.barrel, 0, x, y) });
       else if (c === '=' && ty % 2 === 0 && s.shore[ty * map.w + tx] < 15) all.push({ y: y - 8, draw: () => put(FOOT.pierPost, 0, s.kind(tx - 1, ty) === '=' ? x + 8 : x - 8, y) });
     }));
-    for (const [id, p] of Object.entries(I.places)) if (p.sprite) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, Math.round((doors[id] || 0) * (spr.frames.length - 1)), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
+    for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, doorAt(id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
     // Your ship, in its own paint, at the pier (ISLE-4).
     if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint); }
     all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy, SHIP_DIR, Math.floor(time * 2) % 3, []) });
@@ -82,11 +103,12 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   return {
     get island() { return s; },
     resize() { if (view) view.resize(); },
-    key(e) { if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
+    key(e) { if (e.code === 'KeyL') { if (!e.repeat) changeLook(); return true; } if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
     show(mode) {
       const here = mode === 'island';
-      $('isle').hidden = $('isleback').hidden = !here;
-      if (!here) { $('isledo').hidden = true; near = null; return; }
+      $('isle').hidden = $('isleback').hidden = $('islelook').hidden = !here;
+      if (!here) { $('isledo').hidden = true; near = null; sea.free(); return; }
+      calm = wantsCalm(); showLook(isleLook(data, getSave()));
       if (!view) { view = createFootView(canvas, data); bank = createSpriteBank(); }
       view.resize();
       $('islebank').textContent = coins(getSave().doubloons);

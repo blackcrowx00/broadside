@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.14: a new island, in two looks (2026-12-27)
+- The island is redrawn, with real light and shadows, waves that wash up the beach, and the game's own sea around it.
+- The "Look" button on the island switches between Green (grass and straw roofs) and Rocky (cliffs and slate roofs). The game remembers your choice.
+
 ### 1.4.13: the Open Sea (2026-12-27)
 
 - **A second way to set sail.** Set sail, on the title or at the pier, now asks: **Three Legs** (the game you know) or the **Open Sea**.

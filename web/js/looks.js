@@ -3,6 +3,10 @@ import { isBadgeLook, firstLook, knownLook, looksOf } from './badges.js';
 // simulation never reads any of this. The sprites are made in ship-sprites.js;
 // the numbers and the colours' names are in web/data/looks.js.
 
+// ISLE-9: the start island's look: the one chosen, or the first. The button goes on to the next.
+export const isleLook = (data, save) => (Object.hasOwn(data.island.looks, save?.isle) ? save.isle : Object.keys(data.island.looks)[0]);
+export const nextIsle = (data, id) => { const all = Object.keys(data.island.looks); return all[(all.indexOf(id) + 1) % all.length]; };
+
 // LOOK-1: the parts this run's upgrades show on the ship, in the order they are
 // drawn (PART_ORDER in web/art/sprites/player.js). Shipyard ranks don't count.
 export function lookOf(data, s) {

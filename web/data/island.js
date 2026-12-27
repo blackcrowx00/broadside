@@ -20,6 +20,8 @@ export const island = {
     '............................',
     '............................',
   ],
+  looks: { green: 'Green', rocky: 'Rocky' }, // ISLE-9: the island's looks; the first is what a new save has
+  retrySec: 2, retryMostSec: 60, // ISLE-9: a look's pictures that didn't come are asked for again after this long, twice as long each time
   start: [13.5, 7.7], // in tiles, like everything here
   ship: [16.4, 13.4],
   doorSec: 0.25, // ISLE-6: a door opens, or shuts, in this time

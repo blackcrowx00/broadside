@@ -42,7 +42,7 @@ import { botInput, botPick, botPort } from '../engine/bot.js';
 import { cardForm, weaponList } from './forms.js';
 import { createLock, lockOpen, lockAllows, keyCard, cardText, tierText, curseList } from './picker.js';
 import { chestText, chestHead, createRevealClock, revealTick, revealFor } from './chest.js';
-import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs, cavesCard, backUp } from './save.js';
+import { browserStorage, playtestStorage, loadSave, isOldSave, loadSoundPrefs, saveSoundPrefs, cavesCard, backUp, changeIsle } from './save.js';
 import { cleanXp, levelAt, featureOpen, featureOpensAt, lockedBosses } from '../engine/captain.js';
 import { createVoyageUI, xpText } from './voyage.js';
 import { createPlaytestUI, playtestOpts, playtestOn, playtestWords } from './playtest.js';
@@ -534,6 +534,7 @@ const museumUI = createMuseumUI({ data: DATA, flow, getSave: () => save }); // C
 const combosUI = createCombosUI({ data: DATA, flow, getSave: () => save }); // ISLE-8
 const catUI = createCatUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } }); // CAT-2
 const islandUI = createIslandUI({ data: DATA, flow, canvas: $('game'), input, getSave: () => save, getHull: () => opts.hull || save.hull,
+  setLook: id => { const r = changeIsle(storage, DATA, id); save = r.save; showBank(); }, sea: { draw: (g, x, y, w, h, sec, slow) => renderer.isleSea(g, x, y, w, h, sec, nextWater(), slow), free: renderer.freeIsleSea }, // ISLE-9
   open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), museum: () => flowEvent(flow, 'museum'), gunner: () => flowEvent(flow, 'combos'), cat: () => { if (flowEvent(flow, 'cat') === 'cat') catUI.open(); }, cave: () => flowEvent(flow, cavesOpen() ? 'cave' : 'voyage') },
   shut: id => (id === 'cave' && !cavesOpen() ? `Opens at level ${featureOpensAt(DATA, 'caves')}` : '') });
 

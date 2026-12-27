@@ -6,7 +6,7 @@ import { DATA } from '../../web/data/index.js';
 import * as cloud from '../../web/js/cloud.js';
 import { createAccount, decide, mark } from '../../web/js/account.js';
 import { entryProblem, accountLine, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
-import { loadSave, bankRun, earlierSaves, progressCode, backUp } from '../../web/js/save.js';
+import { emptySave, loadSave, bankRun, earlierSaves, progressCode, backUp } from '../../web/js/save.js';
 import { leave, cameBack } from '../../web/js/google.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { fakeFirebase } from './cloud-kit.js';
@@ -52,6 +52,10 @@ test('ACCT-4 what to do', () => {
   assert.equal(d(true, false, true, false, false), 'send'); assert.equal(d(true, false, true, true, false), 'ask');
   assert.equal(mark({ a: 1, b: { c: 2, d: [1, 2] } }), mark({ b: { d: [1, 2], c: 2 }, a: 1 })); assert.notEqual(mark({ a: [1, 2] }), mark({ a: [2, 1] }));
 });
+test('ACCT-4 ISLE-9 an island look chosen on a new phone is not progress: signing in asks nothing', async () => run(async fb => {
+  const a = phone(fb, S(50)), b = phone(fb, { ...emptySave(DATA), isle: 'rocky' }); await a.a.signUp(E, P); await b.a.signIn(E, P);
+  assert.equal(b.a.view().state, 'took'); assert.equal(b.coins(), 50);
+}));
 test('ACCT-4 a new phone gets the progress; then each goes on from the other without a question', async () => run(async fb => {
   const a = phone(fb, S(50)), b = phone(fb); await a.a.signUp(E, P); await b.a.signIn(E, P); assert.equal(b.coins(), 50); assert.equal(b.a.view().state, 'took'); assert.equal(b.got.length, 1);
   b.earn(7); await b.a.sync(); await a.a.sync(); assert.equal(a.coins(), 57); a.earn(3); await a.a.sync(); await b.a.sync(); assert.equal(b.coins(), 60); assert.equal(fb.saves.size, 1);

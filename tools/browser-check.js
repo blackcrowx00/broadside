@@ -638,17 +638,19 @@ if (part('seas')) {
       s.gems.n = 3;
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (c.width <= 128 && c.height <= 128) ink.push(c); return draw.call(this, c, ...a); };
-      await new Promise(r => setTimeout(r, 1200)); // every frame of the ship
+      await new Promise(r => setTimeout(r, 1200));
       CanvasRenderingContext2D.prototype.drawImage = draw;
       const hex = d => '#' + [d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join('');
       const colours = new Set();
       for (const c of new Set(ink)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) colours.add(hex(d.subarray(i, i + 3))); }
       const { COLORS } = await import('./art/ships.js'), sunny = new Set([...PALETTES.sunny.colors, ...COLORS.map(hex)]);
-      return { drawn: new Set(ink).size, off: [...colours].filter(x => !sunny.has(x)).length, colours: [...colours].sort().join() };
+      const { dressShip } = await import('./js/ship-sprites.js'), P = await import('./art/sprites/pickups.js'), sizes = new Set(ink.map(c => `${c.width}x${c.height}`)), g = window.__game; // each of the four must be there
+      const there = [dressShip(g.sim.hull, g.save.paint).frames.flat(), ...['gemSmall', 'gemMedium', 'gemLarge'].map(n => [P[n]])].filter(l => l.some(p => sizes.has(`${p.w}x${p.h}`))).length;
+      return { drawn: new Set(ink).size, there, off: [...colours].filter(x => !sunny.has(x)).length, colours: [...colours].sort().join() };
     });
     seen.push(got);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `steady-leg${leg}.png`) });
-    ok(got.drawn >= 4 && got.off === 0, `RUN-11 leg ${leg}: the ship and the three gems are in their sunny colours (${got.drawn} pictures, ${got.off} colours off)`);
+    ok(got.there === 4 && got.off === 0, `RUN-11 leg ${leg}: the ship and the three gems are in their sunny colours (${got.there} of 4 there, ${got.drawn} pictures, ${got.off} colours off)`);
     await context.close();
   }
   ok(seen.every(x => x.colours === seen[0].colours), 'RUN-11 the ship and the gems have the same colours on all three legs');
@@ -691,7 +693,7 @@ if (part('seas')) for (const leg of [1, 2, 3]) {
       const seen = []; let wide = 0;
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (a.length === 2) { seen.push(`${c.width}x${c.height}`); wide++; } return draw.call(this, c, ...a); };
-      await new Promise(r => setTimeout(r, 1200)); // every frame of the ship
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       CanvasRenderingContext2D.prototype.drawImage = draw;
       const want = layout(t).map(q => `${q.spr.w}x${q.spr.h}`), had = {};
       for (const k of seen) had[k] = (had[k] || 0) + 1;

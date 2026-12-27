@@ -135,7 +135,7 @@ function kegsPick(s, k) {
 function wagerStake(s, stake) {
   const error = stakeOk(s, 'wager', stake); if (error) return { error };
   const t = s.tavern; take(s, stake); t.plays++; t.played.wager = 1;
-  s.wager = { stake, leg: s.leg + 1, state: 'set', uid: -1 };
+  s.wager = { stake, leg: s.openSea ? s.leg : s.leg + 1, state: 'set', uid: -1 };
   t.last = { game: 'wager', stake, paid: 0 };
   return { ok: true };
 }

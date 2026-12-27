@@ -6,13 +6,22 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 1. `npm ci` (once), then `npm start`.
 2. Open the address it prints (on a phone on the same Wi-Fi, use the "on your network" address) and hold the phone sideways.
-3. Tap **Set sail**. Put your thumb anywhere on the sea and drag to steer (or use the arrow keys / WASD). The cannons fire on their own. P or Esc pauses.
+3. Tap **Set sail** and pick a voyage. Put your thumb anywhere on the sea and drag to steer (or use the arrow keys / WASD). The cannons fire on their own. P or Esc pauses.
 
 ## What's new
 
-### 1.4.13: a new island, in two looks (2026-12-27)
+### 1.4.14: a new island, in two looks (2026-12-27)
 - The island is redrawn, with real light and shadows, waves that wash up the beach, and the game's own sea around it.
 - The "Look" button on the island switches between Green (grass and straw roofs) and Rocky (cliffs and slate roofs). The game remembers your choice.
+
+### 1.4.13: the Open Sea (2026-12-27)
+
+- **A second way to set sail.** Set sail, on the title or at the pier, now asks: **Three Legs** (the game you know) or the **Open Sea**.
+- **The Open Sea is one long voyage** with no legs and no storms. See how long you last. Fort Barnacle comes at 30:00; sink it to win.
+- **The map changes every 10 minutes** while you sail: "Tides are changing: Moonlit".
+- **The Floating Market** drops anchor near you once in each 10 minutes, for 45 seconds. Sail up to it to repair, shop and play the tavern's games.
+- **Two whirlpool bosses in each 10 minutes.** You can skip them, but only their chests give a weapon its final form.
+- Your longest voyages have their own page in the Captain's Log.
 
 ### 1.4.12: sign in with Google (2026-12-27)
 

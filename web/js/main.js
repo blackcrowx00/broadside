@@ -61,10 +61,12 @@ import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createGamepad } from './gamepad-ui.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice, bountyNotice, bountyWords, wildNotice, omenNotice, treasureNotice } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, openSeaNotice, bountyNotice, bountyWords, wildNotice, omenNotice, treasureNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
 import { riseShare } from './motion.js';
 import { arenaLeft } from '../engine/whirl.js';
+import { tideSoon } from '../engine/opensea.js';
+import { runSec } from '../engine/rarity.js';
 import { legToPrepare } from './seas.js';
 import { waterOf } from './water.js';
 import { createHold } from './hold.js';
@@ -90,6 +92,7 @@ const urlOpts = {
   leg: Number(q.get('leg') || 1),
   auto: q.get('auto') === '1',
   god: q.get('god') === '1',
+  openSea: q.get('opensea') === '1', // OSEA-1
   target: Number(q.get('target') || 0),
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA, DATA.slots.weapons + (((DATA.hulls[(q.get('hull') || '').split(':')[0]] || {}).special || {}).weaponSlots || 0)) : null,
   hull: Object.hasOwn(DATA.hulls, hullName) ? hullName : null, hullLevel: hullLevel || 0,
@@ -122,10 +125,10 @@ let sim = newRun(opts.leg);
 const nextWater = () => opts.sea || waterOf(DATA, save); // SEA-1
 renderer.setWater(nextWater());
 
-function newRun(leg) {
+function newRun(leg, openSea = opts.openSea) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, lockedBosses: opts.auto ? [] : lockedBosses(DATA, save.captainXp), bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), storm: opts.storm != null ? opts.storm : opts.auto ? 0 : pickedStorm(DATA, save), captain: opts.captain || (opts.auto ? null : pickedCaptain(DATA, save)), keepsake: opts.keepsake || (opts.auto ? null : keepsakeOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, openSea, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, lockedBosses: opts.auto ? [] : lockedBosses(DATA, save.captainXp), bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, noWild: opts.wild == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'wild'), fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), storm: opts.storm != null ? opts.storm : opts.auto ? 0 : pickedStorm(DATA, save), captain: opts.captain || (opts.auto ? null : pickedCaptain(DATA, save)), keepsake: opts.keepsake || (opts.auto ? null : keepsakeOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -274,14 +277,25 @@ function showNotice() {
   syncNotice();
 }
 // The whirlpool's banners: it opens, the boss, and how it ended (WHIRL-2, WHIRL-14, WHIRL-15).
-let whirlSaid = '';
+const told = new Set(); // what these banners have said this run, each once
 function whirlBanner() {
   const n = sim.mode === 'over' || sim.phase === 'storm' || sim.phase === 'boss' ? null : whirlNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
-  if (!n || key === whirlSaid) return;
-  whirlSaid = key;
+  if (!n || told.has(key)) return;
+  told.add(key);
   noticeLeft = DATA.hud.noticeSec;
   $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
   $('legend').classList.toggle('boss', n.boss);
+  setIcon($('legendicon'), n.icon);
+}
+
+// OSEA-3, OSEA-6: the tide turns, and the Floating Market is here.
+function openSeaBanner() {
+  const n = sim.mode !== 'sea' || sim.arena ? null : openSeaNotice(DATA, sim), key = n ? `${sim.seed}:${n.key}` : '';
+  if (!n || told.has(key)) return;
+  told.add(key);
+  noticeLeft = DATA.hud.noticeSec;
+  $('legendtitle').textContent = n.title; $('legendtext').textContent = n.text;
+  $('legend').classList.remove('boss');
   setIcon($('legendicon'), n.icon);
 }
 
@@ -345,12 +359,12 @@ for (let k = 0; k < DATA.shop.offers; k++) {
 const hullText = p => `hull ${Math.round(p.hull)}/${Math.round(p.maxHull)}`;
 function renderPort() {
   const p = sim.ship;
-  $('porttitle').textContent = `In port after leg ${sim.leg}`;
+  $('porttitle').textContent = sim.openSea ? DATA.openSea.market.name : `In port after leg ${sim.leg}`;
   // Three short lines on a parchment card (it also keeps the ship, drawn at the screen's centre, out from under the words).
   $('porttext').replaceChildren(...[
-    `The dockhands patched the hull (+${Math.round(sim.portRepaired || 0)}).`,
+    `${sim.openSea ? 'The market\'s crew' : 'The dockhands'} patched the hull (+${Math.round(sim.portRepaired || 0)}).`,
     `Hull ${Math.round(p.hull)}/${Math.round(p.maxHull)} · ${p.gold} gold`,
-    `Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`,
+    sim.openSea ? `${fmtTime(Math.floor(runSec(sim)))} at sea. Everything waits while you are here.` : `Next: leg ${sim.leg + 1}${sim.leg + 1 === DATA.run.legs ? `, where ${DATA.boss.name} waits` : ''}.`,
     ...(tavernUI.note() ? [tavernUI.note()] : []), // what leaving the tavern paid
   ].map(t => { const el = document.createElement('span'); el.textContent = t; return el; }));
   $('bottlebtn').hidden = sim.stowed || isTestRun(opts) || !stowable(DATA, sim, save).length; // KEEP-1: a test run keeps nothing
@@ -553,20 +567,25 @@ $('keptend').addEventListener('click', () => {
   if (flow.mode !== 'kept') return;
   const r = keptStuck ? null : endWaiting();
   if (r && !r.saved) { keptStuck = true; $('keptpays').textContent = `Its ${r.doubloons} doubloons couldn't be banked: ${NO_ROOM} It is still waiting.`; $('keptend').textContent = 'Start anew without them'; return; }
-  begin(newRun(opts.leg));
+  if (flowEvent(flow, 'sail') !== 'sail') begin(newRun(opts.leg)); // OSEA-1
 });
+for (const [id, openSea] of [['saillegs', false], ['sailopen', true]]) $(id).addEventListener('click', () => { if (flow.mode === 'sail') start(opts.leg, openSea); });
+$('sailend').textContent = fmtTime(DATA.openSea.change.leg.durationSec.reduce((a, b) => a + b));
+$('sailback').addEventListener('click', () => flowEvent(flow, 'sailBack'));
 $('keptback').addEventListener('click', () => flowEvent(flow, 'keptBack'));
 
 let keptStuck = false; // the pay couldn't be banked, and the player has been told
-function start(leg) {
+// A run that is waiting comes first (MID-3); then the choice of voyage (OSEA-1), which a test run from the address skips.
+function start(leg, openSea = null) {
   const k = waiting();
-  if (!k) begin(newRun(leg));
+  if (!k && openSea === null && !isTestRun(urlOpts)) flowEvent(flow, 'sail');
+  else if (!k) begin(newRun(leg, openSea ?? opts.openSea));
   else if (flowEvent(flow, 'kept') === 'kept') { keptStuck = false; $('keptgo').hidden = !k.fits; $('keptend').textContent = 'End it, start anew'; $('keptline').textContent = keptWords(DATA, k.end); $('keptpays').textContent = `Ending it banks ${k.end.doubloons} doubloons, as if you had quit.`; }
 }
 function begin(run, id = newId()) {
   if (flow.mode !== 'play') {
     sim = run; runId = id; endedLine = ''; atSea = true; if (!isTestRun(opts)) hold.set(true); renderer.setWater(nextWater());
-    noticeFor = ''; whirlSaid = bountySaid = ''; noticeLeft = 0; syncNotice();
+    noticeFor = ''; told.clear(); bountySaid = ''; noticeLeft = 0; syncNotice();
     tavernUI.clearNote();
     clock.acc = 0;
     input.reset();
@@ -588,7 +607,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); });
 
-const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
 // EVO-17: what the ship has, and what each weapon can become.
@@ -607,7 +626,7 @@ function showScreen() {
   const left = inCave; inCave = caveMode(); if (left && !inCave && account) account.changed(); // ACCT-5: what waited for the end of the trip
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode;
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'sail' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   caveUI.show(flow.mode); islandUI.show(flow.mode);
   if (flow.mode === 'paused' || flow.mode === 'port') putAway(); // MID-2
@@ -624,7 +643,7 @@ function showScreen() {
   else if (flow.mode === 'combos') { combosUI.show(); focusFirst('combos'); }
   else if (flow.mode === 'cat') { catUI.show(); focusFirst('cat'); }
   else if (flow.mode === 'hauls') { haulsUI.render(); focusFirst('hauls'); }
-  else if (flow.mode === 'kept') focusFirst('kept');
+  else if (flow.mode === 'kept' || flow.mode === 'sail') focusFirst(flow.mode);
   else if (flow.mode === 'log') { logUI.render(); focusFirst('log'); }
   else if (flow.mode === 'storm') { stormUI.render(); focusFirst('storm'); }
   else if (flow.mode === 'captains') { captainsUI.render(); focusFirst('captains'); }
@@ -637,18 +656,18 @@ function showScreen() {
   else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
 }
 
-const fmtTime = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+function fmtTime(t) { return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
 function hud() {
   const p = sim.ship;
   $('hull').style.width = `${Math.max(0, 100 * p.hull / p.maxHull)}%`;
   const hpNow = hpWords(p.hull, p.maxHull); if ($('hullno').textContent !== hpNow) $('hullno').textContent = hpNow; // HP-1
   $('xpbar').style.width = `${Math.min(100, 100 * p.xp / p.xpNext)}%`;
   $('level').textContent = `Lv ${p.level}`;
-  $('clock').textContent = fmtTime(Math.floor(sim.legTick / HZ));
+  $('clock').textContent = fmtTime(Math.floor(sim.openSea ? runSec(sim) : sim.legTick / HZ)); // OSEA-11
   $('gold').textContent = `${p.gold}`;
   $('sunk').textContent = `${p.sunk}`;
   const storm = sim.phase === 'storm' && sim.mode !== 'port'; // in port the storm is over
-  $('legno').textContent = storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  $('legno').textContent = sim.openSea ? DATA.openSea.tides[sim.leg - 1] : storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
   $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim), A = sim.arena;
   const c = A ? -1 : bountyIndex(sim);
@@ -677,7 +696,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -700,6 +719,7 @@ function frame(now) {
   else if (sim.mode === 'port' && flow.mode === 'play') { flowEvent(flow, 'port'); input.reset(); noticeLeft = 0; }
   // The Storm Front or the boss has begun: a banner for hud.noticeSec of play.
   if (sim.mode !== 'over' && (sim.phase === 'storm' || sim.phase === 'boss') && noticeFor !== `${sim.seed}:${sim.leg}`) showNotice();
+  openSeaBanner();
   whirlBanner();
   bountyBanner();
   wildBanner(); plankBanner(); treasureBanner(); wagerBanner();
@@ -720,7 +740,7 @@ function frame(now) {
   sound.frame({ mode: flow.mode, before: flow.before, sim, cave: caveUI.cave, money: flow.mode === 'shop' ? sim.ship.gold : save.doubloons });
   if (!caveUI.frame(dt, flow.mode) && !islandUI.frame(dt, flow.mode)) stats.drawn = renderer.draw(sim, flow.mode === 'play' || (flow.mode === 'over' && endLeft > 0) ? dt : 0, { paint: save.paint, hull: BETWEEN_RUNS.includes(flow.mode) ? opts.hull || save.hull : null });
   if (flow.mode === 'over' && endLeft > 0) endLeft -= dt;
-  renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg), flow.mode === 'play' ? 1 : 4) && renderer.prepareWater(BETWEEN_RUNS.includes(flow.mode) ? nextWater() : renderer.info.water, flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame; then the waves (SEA-2)
+  renderer.prepare(legToPrepare(flow.mode, sim.leg, opts.leg, sim.openSea && !BETWEEN_RUNS.includes(flow.mode) && flow.mode !== 'over', tideSoon(sim)), flow.mode === 'play' ? 1 : 4) && renderer.prepareWater(BETWEEN_RUNS.includes(flow.mode) ? nextWater() : renderer.info.water, flow.mode === 'play' ? 1 : 4); // RUN-11: the next leg's colours, a few ms a frame; then the waves (SEA-2)
   drawPad($('pad'), input.pad);
   const t2 = performance.now();
   showScreen();

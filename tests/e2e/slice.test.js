@@ -28,6 +28,7 @@ import { DATA } from '../../web/data/index.js';
 import { topXp } from '../../web/engine/captain.js';
 import { startServer } from '../../tools/serve.js';
 import { newPage, fastForward } from '../../tools/browser-kit.js';
+import { setSail } from '../../tools/set-sail.js';
 
 // Landscape safe-area insets in CSS px (left, right, top, bottom). The iPhone SE has no notch.
 const PHONES = [
@@ -313,7 +314,7 @@ async function walkCaptain(page, look) {
   await page.tap('#partsback'); await page.waitForSelector('#ships:not([hidden])'); await sleep(450);
   await page.tap('[data-paint="sail:storm"]'); await sleep(450); // the first thing saved: the news on the title has done its work
   await page.tap('#shipsback'); await page.waitForSelector('#title:not([hidden])');
-  assert.match(await page.textContent('#titleline'), /^Three sea legs/);
+  assert.match(await page.textContent('#titleline'), /^Three legs or the Open Sea/);
   await page.tap('#version'); await page.waitForSelector('#playtest:not([hidden])'); await look('Playtest', ['#playtest']);
   await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
   await page.tap('#title [data-yard]'); await sleep(450);
@@ -487,7 +488,7 @@ for (const phone of PHONES) {
     await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])'); await look('title in playtest mode', ['#title']);
     await page.tap('#version'); await page.tap('#testoff'); await page.tap('#testback'); await page.waitForSelector('#title:not([hidden])');
     await look('title, playtest mode off again', ['#title']);
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.ship.maxHull - s.data.ship.hull, s.rerolls - s.data.levelUp.rerolls]; }), [10, 1], 'the run starts with the ranks (META-5)');
     // A minute of real play with the autopilot: real gold, real level-ups (it picks its cards).
@@ -623,7 +624,7 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   await page.reload(); // now the service worker controls the page
   await page.waitForSelector('#title:not([hidden])');
   // A real run: 200 s of leg 1 with the autopilot for real gold, then quit (RUN-8 banks a quit too).
-  await page.tap('[data-leg="1"]');
+  await setSail(page);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { window.__game.sim.god = true; });
   await fastForward(page, 200 * 60);
@@ -649,13 +650,13 @@ test('saves: doubloons bank on a real run, survive a reload and load offline; a 
   await page.reload();
   await page.waitForSelector('#title:not([hidden])', { timeout: 5000 });
   assert.equal(await page.textContent('#bank'), banked, 'the bank shows offline');
-  await page.tap('[data-leg="1"]');
+  await setSail(page);
   await sleep(1200);
   assert.ok(await page.evaluate(() => window.__game.sim.tick) > 30, 'a run plays offline');
   await context.setOffline(false);
   // A test run (?god=1) earns gold but banks nothing.
   await page.goto(`${base}?seed=4242&god=1`);
-  await page.tap('[data-leg="1"]');
+  await setSail(page);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await fastForward(page, 200 * 60);
   await settle(page, ['play']);
@@ -684,7 +685,7 @@ test('saves: a Shipyard buy survives a reload, also offline, and the next run ha
   await page.reload(); // at once, still offline
   await page.waitForSelector('#title:not([hidden])');
   assert.equal(await page.textContent('#bank'), '60 doubloons banked');
-  await page.tap('[data-leg="1"]');
+  await setSail(page);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   assert.equal(await page.evaluate(() => window.__game.sim.ship.hull - window.__game.sim.data.ship.hull), 10, 'full hull with the planks');
   await page.reload(); // the run is lost, the rank is not
@@ -714,7 +715,7 @@ test('saves: a bought, picked and painted ship survives a reload, also offline, 
   await page.waitForSelector('#title:not([hidden])');
   assert.equal(await page.textContent('#bank'), '50 doubloons banked');
   assert.equal(await page.getAttribute('#titleship', 'aria-label'), 'Brigantine, storm sails, blue trim, blue flag');
-  await page.tap('[data-leg="1"]');
+  await setSail(page);
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   assert.deepEqual(await page.evaluate(() => { const s = window.__game.sim; return [s.hull, s.ship.maxHull, s.weapons.map(w => w.id), window.__game.renderer.info.ship]; }), ['brigantine', DATA.hulls.brigantine.hull + DATA.meta.shipyard.hullPlanks.maxHull, ['deckCannons', 'swivelGun'], 'brigantine:storm:blue'], 'the ship, its planks, its guns and its paint');
   await page.tap('#pausebtn');

@@ -23,6 +23,7 @@ import { DATA } from '../../web/data/index.js';
 import { VERSION } from '../../web/version.js';
 import { createRun, step, fingerprint } from '../../web/engine/sim.js';
 import { botInput } from '../../web/engine/bot.js';
+import { setSail } from '../../tools/set-sail.js';
 
 // Landscape safe-area insets in CSS px (left, right, top, bottom).
 const PHONES = [
@@ -76,7 +77,7 @@ for (const phone of PHONES) {
     await page.waitForSelector('#title:not([hidden])');
     checkLayout(phone, await boxes(page, SCREEN_PARTS('title')), 'title screen');
 
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await sleep(1500);
     checkLayout(phone, await boxes(page, '#hud .bars, #hud .readout, #pausebtn'), 'at sea (HUD and pause button)');
@@ -94,7 +95,7 @@ for (const phone of PHONES) {
     // Leg survived: start again and jump the clock to the leg's end.
     await page.tap('#over [data-again]');
     await page.waitForSelector('#title:not([hidden])');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.legTick = Math.round(s.data.leg.durationSec[s.leg - 1] * s.data.sim.tickHz) - 2; });
     await page.waitForSelector('#legend:not([hidden])');
@@ -109,7 +110,7 @@ for (const phone of PHONES) {
 for (const phone of PHONES.slice(0, 2)) {
   test(`${phone.name}: the Wheel's odds list can be read, nothing drawn over the names (TAV-5)`, async () => {
     const { context, page } = await open(phone, '?seed=1000&god=1');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 100; s.leg = 1; s.toPort = true; });
     await page.waitForSelector('#port:not([hidden])');
@@ -242,7 +243,7 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
   try {
     await page.goto(`http://localhost:${host.address().port}/`);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
-    await page.click('[data-leg="1"]'); await sleep(1200);
+    await setSail(page, { how: 'click' }); await sleep(1200);
     await page.click('#pausebtn'); await page.waitForSelector('#pause:not([hidden])');
     const tick = await page.evaluate(() => window.__game.sim.tick);
     old = false;
@@ -253,7 +254,7 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
     await until('the title never said so', async () => /A run is waiting.*An update comes when it is over/.test(await line()));
     await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run, now that the update is in');
     await context.setOffline(true); await page.reload(); assert.equal(await shown(), '0.0.1', 'offline too'); await context.setOffline(false);
-    await page.click('[data-leg="1"]'); await page.click('#keptgo'); await page.waitForSelector('#pause:not([hidden])');
+    await setSail(page, { how: 'click' }); await page.click('#keptgo'); await page.waitForSelector('#pause:not([hidden])');
     assert.ok(await page.evaluate(() => window.__game.sim.tick) >= tick, 'the same run goes on');
     await page.click('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 8000 });
     await sleep(500); await page.click('#over [data-again]');

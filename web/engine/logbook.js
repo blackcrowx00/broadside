@@ -1,6 +1,6 @@
 // The Captain's Log (LOG rules). Pure. In the save, once a run is banked, `log` is { foes: { type: sunk },
 // have: [itemId] (weapons, final forms, crew and cursed items sailed with), ships: { hullId: { runs, leg,
-// whirls, wins, storm } }, best: [run] }. The numbers are in web/data/logbook.js.
+// whirls, wins, storm } }, best: [run] }. `openRuns: [run]`, beside `log`, holds the Open Sea's own best runs (OSEA-12). The numbers are in web/data/logbook.js.
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 const counts = v => Object.fromEntries(Object.entries(plain(v)).map(([k, n]) => [k, count(n)]).filter(([, n]) => n));
@@ -8,7 +8,13 @@ const SHIP = ['runs', 'leg', 'whirls', 'wins', 'storm'], RUN = ['storm', 'leg', 
 
 // LOG-5: a win before a loss, then the higher Storm level, the further leg, the more gold and the shorter time.
 const better = (a, b) => (b.win - a.win) || b.storm - a.storm || b.leg - a.leg || b.gold - a.gold || a.sec - b.sec;
+// OSEA-12: on the Open Sea, a win, then the higher Storm level, then who lasted longest, then the gold.
+const lasted = (a, b) => (b.win - a.win) || b.storm - a.storm || b.sec - a.sec || b.gold - a.gold;
 const cleanRun = r => { const o = plain(r); return { win: o.win ? 1 : 0, ...Object.fromEntries(RUN.map(k => [k, count(o[k])])), hull: String(o.hull || ''), captain: String(o.captain || ''), day: /^\d{4}-\d\d-\d\d$/.test(o.day) ? o.day : '' }; };
+// OSEA-12: a key of its own in the save, because a game from before 1.4.13 keeps whole keys it doesn't know but drops what is new inside `log`.
+export const cleanOpenRuns = (data, v) => (Array.isArray(v) ? v : []).map(cleanRun).filter(r => r.leg).sort(lasted).slice(0, data.logbook.bestRuns);
+const entry = (r, sec, day) => ({ win: r.win, storm: r.storm, leg: r.leg, gold: r.goldAtSea, sec, level: r.level, sunk: r.foesSunk, hull: r.hull, captain: r.captain, day });
+export const addOpenRun = (data, v, r, day = '') => cleanOpenRuns(data, [...cleanOpenRuns(data, v), entry(r, r.lastedSec, day)]);
 export function cleanLog(data, v) {
   const o = plain(v);
   return {
@@ -23,7 +29,7 @@ export function addToLog(data, v, r, day = '') {
   for (const [id, n] of Object.entries(counts(r.sunkBy))) log.foes[id] = (log.foes[id] || 0) + n;
   log.have = [...new Set([...log.have, ...(r.aboard || [])])];
   if (r.hull) log.ships[r.hull] = { ...was, runs: was.runs + 1, leg: Math.max(was.leg, count(r.leg)), whirls: was.whirls + count(r.whirlsWon), wins: was.wins + (r.win ? 1 : 0), storm: Math.max(was.storm, r.win ? count(r.storm) : 0) };
-  return cleanLog(data, { ...log, best: [...log.best, { win: r.win, storm: r.storm, leg: r.leg, gold: r.goldAtSea, sec: r.timeAtSeaSec, level: r.level, sunk: r.foesSunk, hull: r.hull, captain: r.captain, day }] });
+  return r.openSea ? log : cleanLog(data, { ...log, best: [...log.best, entry(r, r.timeAtSeaSec, day)] });
 }
 // LOG-4: a ship's stars, each { words, got }. The minutes are the badge's own (BDG-1).
 export function shipStars(data, save, hull) {

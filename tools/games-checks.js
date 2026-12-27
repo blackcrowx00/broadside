@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
 const SAFE = ':root { --safe-l: 59px; --safe-r: 59px; --safe-t: 0px; --safe-b: 21px; }';
@@ -30,7 +31,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `games-${name.replaceAll(' ', '-')}-${size.width}.png`) });
     };
     const g = fn => page.evaluate(fn), mode = () => g(() => window.__game.flow.mode), open = async n => { await sleep(LOCK); await page.tap(`#tavgames .game:nth-child(${n})`); await sleep(LOCK); };
-    await page.waitForSelector('#title:not([hidden])'); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.waitForSelector('#title:not([hidden])'); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await g(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK);
     await look('tavernmenu', 'the menu with five games');
@@ -72,7 +73,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     await g(() => { const s = window.__game.sim, i = [...s.foes.uid].indexOf(s.wager.uid); s.ship.hull = s.ship.maxHull; s.foes.hp[i] = 0; });
     ok(await legend('Bet won'), `WAGE-4 and so is the win${at}`);
     // The Cursed Treasure (TREA-3 to TREA-5): announced, then the choice by taps, both curses.
-    await page.goto(`${base}?seed=9&god=1&leg=2`); await page.waitForSelector('#title:not([hidden])'); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await page.goto(`${base}?seed=9&god=1&leg=2`); await page.waitForSelector('#title:not([hidden])'); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await g(() => { const s = window.__game.sim; s.treasure.at = s.legTick + 5; }); ok(await legend('glows'), `TREA-5 the treasure is announced${at}`);
     for (const curse of ['hull', 'hunter']) {
       await page.evaluate(c => { const s = window.__game.sim; Object.assign(s.treasure, { state: 'afloat', at: s.legTick, curse: c }); s.ship.x = s.treasure.x; s.ship.y = s.treasure.y; }, curse);

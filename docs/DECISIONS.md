@@ -2,12 +2,21 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27 (the Open Sea, 1.4.13)
+
+- **A second kind of run, the Open Sea: 30 minutes with no legs; the run of three legs stays as it was.** Reason: the owner asked for a "see how long you can last" game beside the one we have. "Open Sea" is a working name.
+- **No port when the map changes, only the words "Tides are changing: Moonlit".** Reason: the owner's call and the owner's words.
+- **The harbor comes to the ship: the Floating Market, once in each 10 minutes, for 45 seconds, free to skip.** Reason: Corvin's pick from three ideas; the owner told us to build it. It works like the whirlpools, which players know.
+- **Only a whirlpool boss's chest gives a final form there, one a boss.** Reason: the owner wants boss fights to be what lets abilities merge.
+- **Inside, the three stretches of 10 minutes are legs 1 to 3 with numbers of their own (`web/data/opensea.js`).** Reason: every rule that goes by the leg works unchanged, and nothing about the Three Legs run can shift.
+- **Levels come slower, foes toughen by the minute, and a doubloon takes 15 gold there.** Reason: with the usual numbers the ship was full by minute 17 and one long run paid several times a normal one. Now the bot fills its ship between minutes 20 and 26, and the Sloop with no upgrades wins 11 of 18.
+- **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
 - **The start island gets two looks, Green and Rocky, with a button on the island to switch (ISLE-9); Green comes first.** Reason: the owner liked both sketches (B and C) and asked for a toggle between them. Green first is Corvin's pick.
 - **For the ships the owner picked sketch B, the "Working ship", for now.** Reason: their choice. It isn't in the game yet: all nine ships, their paint, flags and parts must be drawn in it.
 - **The looks are ready-made PNG pictures, about 180 KB, drawn by `art/tools/islands.js`.** Reason: they use many more colours than the 57 of the game's palette, so they can't be letter grids like the other sprites.
-- **This is 1.4.13; the redrawn people move to 1.4.14.** Reason: 1.4.12 went out with Google sign-in. The Open Sea (#111) still says 1.4.12 and needs a higher number too.
+- **The island's looks are 1.4.14; the redrawn people move to 1.4.15.** Reason: 1.4.12 went out with Google sign-in and 1.4.13 with the Open Sea.
 - **Google sign-in leaves the page and comes back, with plain `fetch` and no Google script.** Reason: a pop-up is unreliable from a Home Screen icon, and a script from Google would break the offline rule. The owner asked for the button on 2026-12-26.
 - **Google sends players straight back to the game's own address.** Reason: Firebase's own page in between is on another site, which iPhones may not let share anything with the game. It needs the address on a list in the Google project, once (`docs/ACCOUNTS.md`).
 - **An old gunner on the island tells all twelve weapon combos from the start, with what each does.** Reason: the owner asked for a page or someone on the island for them, and chose to show everything rather than keep a mystery. The Captain's Log still hides what wasn't found (LOG-3), as a record of what you did.

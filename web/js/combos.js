@@ -13,7 +13,7 @@ export function comboList(data, save) {
     return { id: r.becomes, name: data.evo[r.becomes].name, needs: `${data.weapons[r.weapon].name} + ${(data.weapons[r.with] || data.crew[r.crew]).name}`, both: !!r.with, does: blurb[0].toUpperCase() + blurb.slice(1), made: have.includes(r.becomes) };
   });
 }
-export const comboHow = data => `Get the weapon to level ${data.evo.weaponLevel} with its crew member aboard, or two weapons to level ${data.evo.unionLevel}. Then open a chest on leg ${data.evo.minLeg} or later.`;
+export const comboHow = data => `Get the weapon to level ${data.evo.weaponLevel} with its crew member aboard, or two weapons to level ${data.evo.unionLevel}. Then open a chest on leg ${data.evo.minLeg} or later, or a whirlpool boss's on the ${data.openSea.name}.`;
 export const comboCount = list => { const n = list.filter(c => c.made).length; return n === list.length ? `All ${n} made!` : `${n} of ${list.length} made`; };
 
 export function createCombosUI({ data, flow, getSave }) {

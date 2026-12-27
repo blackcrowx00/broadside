@@ -7,12 +7,12 @@
 // Spiky rocks live in the foe pool (MOVE.spikes), so every weapon can hit them; act 1 = still rising.
 import { rand } from './rng.js';
 import { hullBase } from './hulls.js';
-import { emit, EV, MOVE, spawnFoe, hitShip, legSec, isDiving, stopShip, tickHz } from './sim.js'; // used only when called
+import { foeMult, emit, EV, MOVE, spawnFoe, hitShip, legSec, isDiving, stopShip, tickHz } from './sim.js'; // used only when called
 import { pushOut, solidAt } from './terrain.js';
 
 const ticksOf = (s, sec) => Math.round(sec * tickHz(s));
 const TURN = 2 * Math.PI;
-const mult = s => s.data.leg.hpMult[s.leg - 1];
+const mult = s => foeMult(s);
 
 // WILD-1: this leg's dangers, drawn at its start. `s.wildSec` (a test option): the first of each comes then.
 export function planWild(s) {

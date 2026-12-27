@@ -26,6 +26,13 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   ok(words === 'Look: Green' && await page.getAttribute('#islelook', 'aria-label') === 'Look: Rocky' && green !== rocky, 'ISLE-9 the button changes the look at once');
   await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#ashore'); await home();
   ok(await page.getAttribute('#islelook', 'aria-label') === 'Look: Rocky', 'ISLE-9 and the save keeps it');
+  await page.keyboard.press('l'); ok(await page.getAttribute('#islelook', 'aria-label') === 'Look: Green', 'ISLE-9 L on a keyboard changes it too'); await page.keyboard.press('l');
+  { // ISLE-9: pictures that don't come: the plain tiles, and only a few tries
+    const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, serviceWorkers: 'block' }), q = await alone.newPage(); let asked = 0; await q.route('**/art/island/*.png', r => { asked++; return r.fulfill({ status: 404, body: '' }); });
+    await q.goto(base); await q.waitForFunction(() => window.__game); await q.tap('#ashore'); await q.waitForTimeout(3500);
+    const drawn = await q.evaluate(() => { const c = document.getElementById('game'); return new Set(c.getContext('2d').getImageData(0, c.height / 2 | 0, c.width, 1).data).size > 20; });
+    ok(asked > 0 && asked <= 9 && drawn, `ISLE-9 without its pictures the plain tiles show (${asked} requests)`); await alone.close();
+  }
   const cdp = await context.newCDPSession(page), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   const at = () => page.evaluate(() => [window.__game.island.me.x, window.__game.island.me.y]);
   const from = await at();

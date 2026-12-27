@@ -10,6 +10,7 @@ import { allRecipes } from '../../web/engine/sim.js';
 import { readFileSync } from 'node:fs';
 import { emptySave, bankRun, loadSave, changeIsle } from '../../web/js/save.js';
 import { isleLook, nextIsle } from '../../web/js/looks.js';
+import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
@@ -172,6 +173,16 @@ test('ISLE-9 two looks: Green first, the button goes on to the next, and the sav
   const kept = loadSave(storage, DATA); assert.equal(isleLook(DATA, kept), 'rocky'); assert.equal(kept.doubloons, 7, 'and nothing else changes');
   assert.equal(changeIsle(storage, DATA, 'pink').error, 'unknown'); assert.equal(loadSave(storage, DATA).isle, 'rocky');
   assert.equal(changeIsle({ getItem: () => null, setItem() { throw new Error('full'); } }, DATA, 'rocky').error, 'notSaved');
+});
+
+test('ISLE-9 ISLE-2 a look\'s palms, rocks and bushes stand only where the pirate can\'t walk', () => {
+  const m = createIsland(DATA).map, reach = steps(m, tileAt(m, I.start[0] * px, I.start[1] * px));
+  for (const [look, things] of Object.entries(THINGS)) { const feet = things.filter(t => t.foot); assert.ok(feet.length > 8); for (const { foot: [x, y] } of feet) assert.equal(reach[tileAt(m, x, y - (y % px ? 0 : 1))], -1, `${look} at ${x}, ${y}`); }
+});
+
+test('ISLE-9 pictures that don\'t come are asked for again later and later, never all the time', () => {
+  const r = createRetry(I.retrySec, I.retryMostSec); let asked = 0; for (let t = 0; t < 60; t += 1 / 60) if (r.may('rocky', t)) { asked++; r.failed('rocky', t); }
+  assert.ok(asked >= 4 && asked <= 6, `${asked} in a minute`); assert.ok(r.may('green', 0), 'the other look is not held back');
 });
 
 test('ISLE-9 each look has its pictures, every piece lies inside them, and every door can open', () => {

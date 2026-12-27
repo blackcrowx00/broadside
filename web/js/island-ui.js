@@ -16,6 +16,7 @@ import { coins } from './shipyard.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../art/island.js';
 import { isleLook, nextIsle } from './looks.js';
 import { wantsCalm } from './motion.js';
+import { createRetry } from './retry.js';
 
 const SHIP_DIR = 12; // moored with its bow to the beach (12 of 16 is north)
 
@@ -24,10 +25,11 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   const s = createIsland(data);
   let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null, look = '', calm = false;
   // ISLE-9: a look's pictures, fetched when it is first shown. Null until all are in.
-  const pics = {}, picsOf = id => { const p = pics[id] ||= load(id); return p.ready ? p : null; };
+  // A load that fails waits before the next try, longer each time.
+  const pics = {}, tries = createRetry(I.retrySec, I.retryMostSec), picsOf = id => { const p = pics[id] || (tries.may(id, time) ? (pics[id] = load(id)) : null); return p && p.ready ? p : null; };
   function load(id) {
     const p = { ready: false };
-    Promise.all(['ground', 'foam', 'things'].map(async n => { const i = p[n] = new Image(); i.src = new URL(`../art/island/${id}-${n}.png`, import.meta.url).href; await i.decode(); })).then(() => { p.ready = true; }, () => { delete pics[id]; });
+    Promise.all(['ground', 'foam', 'things'].map(async n => { const i = p[n] = new Image(); i.src = new URL(`../art/island/${id}-${n}.png`, import.meta.url).href; await i.decode(); })).then(() => { p.ready = true; }, () => { delete pics[id]; tries.failed(id, time); });
     return p;
   }
   const showLook = id => { look = id; $('islelook').dataset.look = id; $('islelook').setAttribute('aria-label', `Look: ${I.looks[id]}`); picsOf(id); };
@@ -48,7 +50,8 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   const doors = {};
   const act = () => { if (flow.mode !== 'island' || !near || s.enter) return; const id = near; input.reset(); if (shut(id) || !islandEnter(s, id)) open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
-  $('islelook').addEventListener('click', () => { if (flow.mode !== 'island') return; const id = nextIsle(data, look); setLook(id); showLook(id); $('islelook').blur(); }); // so Enter uses the place
+  const changeLook = () => { if (flow.mode !== 'island') return; const id = nextIsle(data, look); setLook(id); showLook(id); $('islelook').blur(); }; // so Enter uses the place
+  $('islelook').addEventListener('click', changeLook);
   $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
   onTap($('isledo'), act);
 
@@ -100,7 +103,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   return {
     get island() { return s; },
     resize() { if (view) view.resize(); },
-    key(e) { if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
+    key(e) { if (e.code === 'KeyL') { if (!e.repeat) changeLook(); return true; } if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
     show(mode) {
       const here = mode === 'island';
       $('isle').hidden = $('isleback').hidden = $('islelook').hidden = !here;

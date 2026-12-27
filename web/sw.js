@@ -163,6 +163,7 @@ const FILES = [
   'js/progress.js',
   'js/render.js',
   'js/results.js',
+  'js/retry.js',
   'js/save.js',
   'js/savecode.js',
   'js/seas.js',

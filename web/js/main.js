@@ -536,7 +536,7 @@ const museumUI = createMuseumUI({ data: DATA, flow, getSave: () => save }); // C
 const combosUI = createCombosUI({ data: DATA, flow, getSave: () => save }); // ISLE-8
 const catUI = createCatUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } }); // CAT-2
 const islandUI = createIslandUI({ data: DATA, flow, canvas: $('game'), input, getSave: () => save, getHull: () => opts.hull || save.hull,
-  setLook: id => { save = changeIsle(storage, DATA, id).save; }, sea: { draw: (g, x, y, w, h, sec, slow) => renderer.isleSea(g, x, y, w, h, sec, nextWater(), slow), free: renderer.freeIsleSea }, // ISLE-9
+  setLook: id => { const r = changeIsle(storage, DATA, id); save = r.save; showBank(); }, sea: { draw: (g, x, y, w, h, sec, slow) => renderer.isleSea(g, x, y, w, h, sec, nextWater(), slow), free: renderer.freeIsleSea }, // ISLE-9
   open: { sail: () => start(opts.leg), ships: () => shipsUI.open(), shipyard: () => shipyardUI.open(), voyage: () => flowEvent(flow, 'voyage'), museum: () => flowEvent(flow, 'museum'), gunner: () => flowEvent(flow, 'combos'), cat: () => { if (flowEvent(flow, 'cat') === 'cat') catUI.open(); }, cave: () => flowEvent(flow, cavesOpen() ? 'cave' : 'voyage') },
   shut: id => (id === 'cave' && !cavesOpen() ? `Opens at level ${featureOpensAt(DATA, 'caves')}` : '') });
 

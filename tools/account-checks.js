@@ -102,7 +102,8 @@ export async function checkAccount({ browser, base, ok, shotsDir, google = false
   for (let k = 0; k < 40 && await bank(a) < 5000 && !/holds other progress/.test(await a.textContent('#titleline')); k++) await a.waitForTimeout(200);
   ok(await bank(a) >= 5000 || /holds other progress/.test(await a.textContent('#titleline')), 'ACCT-5 and it is dealt with once the trip is over'); await a.reload(); await a.waitForFunction(() => window.__game);
   // Playtest mode
-  const n = a.sent; await a.tap('#version'); await a.tap('#testrich'); await a.tap('#testback'); await a.tap('#accountbtn'); ok(await a.isDisabled('#acctsync') && /Playtest mode is on/.test(await a.textContent('#acctmsg')) && a.sent === n, 'ACCT-5 playtest mode sends nothing');
+  for (let k = 0, was = -1; k < 20 && was !== a.sent; k++) { was = a.sent; await a.waitForTimeout(1000); } // the game looks at the account as it opens: let that finish
+  const n = a.sent; await a.tap('#version'); await a.tap('#testrich'); await a.waitForTimeout(3500); await a.tap('#testback'); await a.tap('#accountbtn'); ok(await a.isDisabled('#acctsync') && /Playtest mode is on/.test(await a.textContent('#acctmsg')) && a.sent === n, 'ACCT-5 playtest mode sends nothing');
   ok(!a.errors.filter(e => !/Failed to load resource/.test(e)).length && !b.errors.length, `ACCT no page errors ${a.errors.concat(b.errors).join(' | ').slice(0, 300)}`);
   await one.context.close(); await two.context.close();
 

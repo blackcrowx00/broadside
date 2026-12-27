@@ -7,6 +7,25 @@
 // art/README.md describes) and quarter-turned (the muzzle flashes).
 import { LEGEND, PALETTES } from '../art/palettes.js';
 
+// The enemies' pictures (LOOK-6) are in true colours, drawn for the sunny sea. For another palette they are shifted the way its
+// 57 colours are: for each of red, green and blue, the best fit of a * r + b * g + c * b + d over the palette,
+// plus what the nearest palette colours do beyond that (fire still glows by moonlight). Gives a function of one colour.
+export function tintOf(from, to) {
+  const fit = [0, 1, 2].map(ch => {
+    const m = Array.from({ length: 4 }, () => Array(5).fill(0));
+    from.forEach((p, k) => { const v = [...p, 1, to[k][ch]]; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) m[i][j] += v[i] * v[j]; });
+    for (let i = 0; i < 4; i++) { const r = m.slice(i).reduce((best, _, k) => (Math.abs(m[i + k][i]) > Math.abs(m[best][i]) ? i + k : best), i); [m[i], m[r]] = [m[r], m[i]]; for (let k = 0; k < 4; k++) if (k !== i) { const f = m[k][i] / m[i][i]; for (let j = i; j < 5; j++) m[k][j] -= f * m[i][j]; } }
+    return m.map((row, i) => row[4] / row[i]);
+  });
+  const line = c => fit.map(r => r[0] * c[0] + r[1] * c[1] + r[2] * c[2] + r[3]), off = from.map((c, k) => line(c).map((v, i) => to[k][i] - v)), known = new Map();
+  return (r, g, b) => {
+    const key = r << 16 | g << 8 | b; let out = known.get(key); if (out) return out;
+    let sum = 0; const add = [0, 0, 0];
+    from.forEach((p, k) => { const w = 1 / ((p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2 + 20) ** 2; sum += w; for (let i = 0; i < 3; i++) add[i] += w * off[k][i]; });
+    out = line([r, g, b]).map((v, i) => Math.max(0, Math.min(255, Math.round(v + add[i] / sum)))); known.set(key, out); return out;
+  };
+}
+
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -35,8 +54,25 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
   const own = PALETTES[paletteName].colors.map(hexToRgb), sunny = PALETTES.sunny.colors.map(hexToRgb);
   const cache = new Map(); // grid -> { p, f } (plain, flipped)
   let painted = 0;
+  const tint = paletteName === 'sunny' ? null : tintOf(sunny, own);
+
+  // One frame of a picture (foe-pics.js). Its shadow and foam are see-through, and stay out of the white hit flash.
+  function paintPic({ data, sw, x: X, y: Y, w, h }, flip, white) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h), px = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const s = ((Y + y) * sw + X + (flip ? w - 1 - x : x)) * 4, o = (y * w + x) * 4, a = data[s + 3];
+      if (!a || (white && a < 255)) continue;
+      const to = tint && !white ? tint(data[s], data[s + 1], data[s + 2]) : null;
+      for (let i = 0; i < 3; i++) px[o + i] = white ? 255 : to ? to[i] : data[s + i];
+      px[o + 3] = a;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
 
   function paint(rows, flip, white) {
+    if (rows.data) return paintPic(rows, flip, white);
     const h = rows.length, w = rows[0].length, rgb = steady.has(rows) ? sunny : own;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;

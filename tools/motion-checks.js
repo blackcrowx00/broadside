@@ -79,7 +79,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     const { context, page, errors } = await open('?seed=5&hull=sloop', calm), who = calm ? 'ANIM-8 Reduce Motion: ' : '';
     await setSail(page); await page.waitForFunction(() => window.__game.sim.foes.n > 0, null, { timeout: 15000 }); await page.tap('#pausebtn');
     const got = await page.evaluate(async calm => {
-      const { EV, foeTypes } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), E = await import('./art/sprites/enemies.js'), B = await import('./art/sprites/boss.js');
+      const { EV, foeTypes } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), { foeSprite } = await import('./js/foe-pics.js');
       const P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'), H = await import('./art/sprites/player.js');
       const s = window.__game.sim, p = s.ship, f = s.foes, defs = foeTypes(DATA).defs, out = {};
       const next = async () => { const raf = () => new Promise(r => requestAnimationFrame(r)); await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__ops.slice(); };
@@ -88,7 +88,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
       const away = (a, z) => a && z && [z[0] - a[0], z[1] - a[1]];
       f.n = 1; s.terrain.all = []; const base = await next(), ship = at(base, H.sloop);
       // A foe beside the ship, unhurt and then just hit; then the same for a boss.
-      const foe = async k => { f.type[0] = k; f.mv[0] = 0; f.act[0] = 0; f.x[0] = p.x + 60; f.y[0] = p.y; f.flash[0] = 0; const spr = (defs[k].boss ? B : E)[defs[k].sprite], a = at(await next(), spr); f.flash[0] = 0.1; const z = at(await next(), spr); f.flash[0] = 0; return away(a, z); };
+      const foe = async k => { f.type[0] = k; f.mv[0] = 0; f.act[0] = 0; f.x[0] = p.x + 60; f.y[0] = p.y; f.flash[0] = 0; const spr = foeSprite(defs[k].sprite), a = at(await next(), spr); f.flash[0] = 0.1; const z = at(await next(), spr); f.flash[0] = 0; return away(a, z); };
       out.flinch = await foe(defs.findIndex(d => d.sprite === 'rowboat')); out.bossFlinch = await foe(defs.findIndex(d => d.whirlHead)); f.n = 0;
       // Gems, coins, hearts.
       const n = async spr => pic(await next(), spr).length, more = async (type, spr) => { const was = await n(spr); put(type, p.x + 40); return await n(spr) - was; }, glints = o => o.filter(q => !q.pic && q.w === 5 && q.h === 1).length, g0 = glints(await next());

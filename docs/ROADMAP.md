@@ -198,8 +198,9 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.12 | done: sign in with Google (ACCT-8; was 1.4.10) | the owner, 2026-12-26; to be tried from the Home Screen icon |
 | 1.4.13 | done: the Open Sea, a 30-minute voyage with no legs, and its Floating Market (OSEA-1 to OSEA-12). Next: the owner plays it; then a balance pass | the owner, 2026-12-27 |
 | 1.4.14 | built, waiting for Jack: the island in two looks with a switch (ISLE-9) | the owner, 2026-12-27 |
-| 1.4.15 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
-| not numbered | A more detailed look to match the new sea. The owner picked the "Working ship" Sloop (B) for all ships, 2026-12-27; every sea enemy is sketched in both looks in `art/review/sketches/` | the owner's look at the enemies |
+| 1.4.15 | built, waiting for Jack: every enemy at sea redrawn in the look the owner picked for it (LOOK-6) | the owner, 2026-12-27 |
+| 1.4.16 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
+| not numbered | The nine ships redrawn like the "Working ship" Sloop (B), with their paint, flags and parts; then the small islands at sea | the owner picked B on 2026-12-27 |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

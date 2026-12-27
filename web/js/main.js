@@ -80,6 +80,7 @@ import { createCaveUI } from './cave-ui.js';
 import { createMuseumUI } from './museum.js';
 import { createCombosUI } from './combos.js';
 import { createCatUI } from './cat.js';
+import { loadFoePics } from './foe-pics.js';
 import { createIslandUI } from './island-ui.js';
 import { createFullscreenUI } from './fullscreen.js';
 import { createSound, wireSound } from './sound.js';
@@ -114,6 +115,7 @@ const $ = id => document.getElementById(id);
 const HZ = DATA.sim.tickHz;
 const flow = createFlow();
 const clock = createClock(HZ);
+await loadFoePics(); // LOOK-6
 const renderer = createRenderer($('game'), DATA);
 const storage = playtestStorage(browserStorage(), DATA); // the phone's, or a copy in memory (TEST-4)
 backUp(storage, DATA, VERSION, dayOf(new Date())); // SAFE-2: before anything else touches it

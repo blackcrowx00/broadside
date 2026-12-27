@@ -10,6 +10,12 @@ export async function newPage(browser, dsf = 2, viewport = { width: 844, height:
   page.on('pageerror', e => page.errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()); });
   page.on('request', r => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname)) page.remote.push(r.url()); });
+  // The title shows a moment before the game has started (LOOK-6: it waits for the enemies' pictures), and its buttons do
+  // nothing until then. So a page that is opened here has started. One that never does goes on, for its check to say so.
+  for (const how of ['goto', 'reload']) {
+    const go = page[how].bind(page);
+    page[how] = async (...q) => { const r = await go(...q); await page.waitForFunction(() => window.__game, null, { timeout: 15000 }).catch(() => {}); return r; };
+  }
   return { context, page };
 }
 

@@ -14,7 +14,7 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-27
 
 - **The owner picked a look for each of the 37 enemies on the sketch page: 18 in B, 19 in C (LOOK-6).** Reason: bright common enemies are easy to read, and old, mossy bosses look dangerous. The Shark, the Great White and the Whale got a light edge, because gray in C sinks into the sea.
-- **The enemies are one PNG sheet, and the page waits for it before it draws, up to 4 seconds.** Reason: like the island, they use too many colours for letter grids. The older grids stay as a fallback.
+- **The enemies are one PNG sheet, and the page waits for it before it draws, up to 2 seconds.** The sheet is asked for before the code (`preload`), so on most phones there is nothing left to wait for; the title's buttons don't work until the game has started. Reason: like the island, they use too many colours for letter grids. The older grids stay as a fallback.
 
 - **The start island gets two looks, Green and Rocky, with a button on the island to switch (ISLE-9); Green comes first.** Reason: the owner liked both sketches (B and C) and asked for a toggle between them. Green first is Corvin's pick.
 - **For the ships the owner picked sketch B, the "Working ship", for now.** Reason: their choice. It isn't in the game yet: all nine ships, their paint, flags and parts must be drawn in it.

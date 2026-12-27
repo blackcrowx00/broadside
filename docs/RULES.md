@@ -709,7 +709,7 @@ All drawing only: the simulation never reads them and the body radius never chan
 
 - **LOOK-4** (1.3.4) From Sailmaker level `look.fullSailsAtSailmaker` (4) the ship carries bigger sails (`fullSails`), with the emblem on them, in place of the `emblem` part.
 - **LOOK-5** (1.3.4) The flag at the masthead can have a colour of its own, any of the trim's, free like the rest. The save's `paint` holds it as `pennant` only while it differs from the trim; choosing the trim's colour makes the flag follow the trim again. A mast flag (BDG-4) has its own colours and flies in its place.
-- **LOOK-6** The enemies at sea are drawn in the looks the owner picked for each on 2026-12-27 (`PICKS` in `art/tools/foes.js`): most of the common ones and Fort Barnacle in the bright one (B), the other bosses, their crews and the old and gray ones in the weathered one (C). The Shark, the Great White and the Whale have a light edge, to stand out from the sea. Only the pictures change: where a foe can hit or be hit stays the same. In each leg's palette they are tinted like everything else (RUN-11). If the picture sheet can't be read within 4 seconds, the older drawings show and the game starts.
+- **LOOK-6** The enemies at sea are drawn in the looks the owner picked for each on 2026-12-27 (`PICKS` in `art/tools/foes.js`): most of the common ones and Fort Barnacle in the bright one (B), the other bosses, their crews and the old and gray ones in the weathered one (C). The Shark, the Great White and the Whale have a light edge, to stand out from the sea. Only the pictures change: where a foe can hit or be hit stays the same. In each leg's palette they are tinted like everything else (RUN-11). If the picture sheet isn't in 2 seconds after the game's code, the older drawings show and the game starts.
 
 ### Sailing badges (0.4.12)
 
@@ -1920,6 +1920,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foot.speedPxPerSec`, `foot.radiusPx`, `foot.reachPx` | 72, 5, 15 | `web/data/cave.js` |
 | `island.doorSec` | 0.25 | `web/data/island.js` |
 | `island.enterSec` | 0.45 | `web/data/island.js` |
+| `island.retrySec`, `island.retryMostSec` | 2, 60 | `web/data/island.js` |
 | `island.start`, `island.ship` | in tiles: as in the file | `web/data/island.js` |
 | `island.map`, `island.places` | as in the file | `web/data/island.js` |
 | `cat.gapPx`, `cat.startPx` | 20, 30 | `web/data/cat.js` |

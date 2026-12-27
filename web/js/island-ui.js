@@ -103,7 +103,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   return {
     get island() { return s; },
     resize() { if (view) view.resize(); },
-    key(e) { if (e.code === 'KeyL') { if (!e.repeat) changeLook(); return true; } if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
+    key(e) { if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) changeLook(); return true; } if (e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'Space') return false; if (!e.repeat) act(); return true; },
     show(mode) {
       const here = mode === 'island';
       $('isle').hidden = $('isleback').hidden = $('islelook').hidden = !here;

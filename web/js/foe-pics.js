@@ -5,7 +5,7 @@ import * as BOSS from '../art/sprites/boss.js';
 import * as SINKING from '../art/sprites/sinking.js';
 import { FOE_PICS, SHEET } from '../art/foes.js';
 
-const WAIT_MS = 4000;
+const WAIT_MS = 2000; // after the code is in; index.html has the sheet on its way before that
 let pics = null; // name -> sprite, once the sheet is in
 
 // `sheet`: { data, width } of the whole picture. A frame is { data, sw, x, y, w, h }; sprites.js paints it.

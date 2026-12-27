@@ -7,13 +7,17 @@ import * as FLAGS from '../art/sprites/flags.js';
 import { PATTERNS, TO_TRIM, goldCloth } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
 import { pennantOf } from './looks.js';
+import { shipArt, dressPics, boxOf } from './ship-pics.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
 
 // { ...the hull's sprite, frames, parts, white, jobs }. `white(rows)` is the grid the hit
 // flash is painted from: the drawing before paint, so one set of white pictures serves every
 // colour. `jobs`: [grid, flip, white] for everything this ship can draw (seas.js).
-export function dressShip(hull, paint) {
+// With the new pictures (LOOK-7) in, they are used; the letter grids below are for when they are not.
+// `water`: 'sailing', or 'moored' (no wake) or 'dry' (no shadow either).
+export function dressShip(hull, paint, water = 'sailing') {
+  if (shipArt(hull)) return dressPics(hull, paint, water, Object.hasOwn(FLAGS, paint.flag || '') ? FLAGS[paint.flag] : null);
   const spr = PLAYER[hull], flagDye = PLAYER.TRIM_DYES[pennantOf(paint)];
   // LOOK-5: the masthead's flag has codes of its own; undyed they are the trim's own blues.
   const dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim], ...Object.fromEntries(Object.entries(flagDye).map(([c, to]) => [PLAYER.FLAG_CODES[c], to])) };
@@ -47,14 +51,15 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
   const left = Math.round(x) - ship.anchor[0], top = Math.round(y) - ship.anchor[1];
   const cloth = ship.flag && flagAt(ship, dir);
   const pic = (rows, flip = false) => (white ? bank.get(ship.white(rows), flip, true) : bank.get(rows, flip));
-  ctx.drawImage(pic(ship.frames[dir][fr]), left, top);
+  const base = ship.frames[dir][fr], shown = white ? ship.white(base) : base;
+  ctx.drawImage(pic(base), left + (shown.x || 0), top + (shown.y || 0));
   const head = ship.bow && !look.includes('figurehead') && ship.bow[dir]; // the Iron Figurehead takes its place
   if (head) ctx.drawImage(pic(head.rows), left + head.x, top + head.y + ship.bob[fr]);
   for (const name of look) {
     const a = ship.parts[name][dir];
     if (a) ctx.drawImage(pic(a.rows), left + a.x, top + a.y + ship.bob[fr]);
   }
-  if (cloth) ctx.drawImage(pic(ship.flag.frames[fr], cloth.left), left + cloth.x, top + cloth.y + ship.bob[fr]);
+  if (cloth) ctx.drawImage(pic(ship.flag.frames[fr % ship.flag.frames.length], cloth.left), left + cloth.x, top + cloth.y + ship.bob[fr]);
 }
 
 // A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):
@@ -75,6 +80,15 @@ export function shipPicture(canvas, data, hull, paint, scale) {
   const key = paintKey(hull, paint);
   if (canvas.dataset.shown === key) return;
   canvas.dataset.shown = key;
+  canvas.setAttribute('aria-label', `${data.hulls[hull].name}, ${data.look.sails[paint.sail].toLowerCase()} sails, ${data.look.trims[paint.trim].toLowerCase()} trim, ${data.look.trims[pennantOf(paint)].toLowerCase()} flag`);
+  if (shipArt(hull)) { // LOOK-7: these are a quarter larger, so shown a little smaller to fit the same place
+    const ship = dressShip(hull, paint, 'dry'), at = ship.flag && flagAt(ship, POSE.dir), [x, y, w, h] = boxOf([ship.frames[POSE.dir][POSE.frame], ship.bow && ship.bow[POSE.dir], at && { ...at, w: ship.flag.w, h: ship.flag.h }]), dpr = devicePixelRatio || 1, k = Math.max(1, Math.round(scale * dpr / 1.25));
+    const art = document.createElement('canvas'); art.width = canvas.width = w; art.height = canvas.height = h;
+    drawShip(art.getContext('2d'), createSpriteBank('sunny'), ship, ship.anchor[0] - x, ship.anchor[1] - y, POSE.dir, POSE.frame, []);
+    canvas.width = w * k; canvas.height = h * k; canvas.style.width = `${w * k / dpr}px`; canvas.style.height = `${h * k / dpr}px`;
+    const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0, w * k, h * k);
+    return;
+  }
   const ship = dressShip(hull, paint), rows = withFlag(ship, POSE.dir, POSE.frame), k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
   const used = rows.map((r, y) => (/[^.]/.test(r) ? y : -1)).filter(y => y >= 0), top = used[0], h = used.at(-1) - top + 1;
   const left = Math.min(...rows.map(r => r.search(/[^.]/)).filter(x => x >= 0)), w = Math.max(...rows.map(r => r.search(/\.*$/))) - left;
@@ -84,5 +98,4 @@ export function shipPicture(canvas, data, hull, paint, scale) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.drawImage(art, left, top, w, h, 0, 0, w * k, h * k);
-  canvas.setAttribute('aria-label', `${data.hulls[hull].name}, ${data.look.sails[paint.sail].toLowerCase()} sails, ${data.look.trims[paint.trim].toLowerCase()} trim, ${data.look.trims[pennantOf(paint)].toLowerCase()} flag`);
 }

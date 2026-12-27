@@ -25,4 +25,5 @@ export const PATTERNS = {
 export const TO_TRIM = { c: 'p', s: 'P', S: 'P', E: 'l' };
 // CPT-9: golden sails, the whole cloth in gold with a bright sheen across it. None of these codes is a dye's, so sail paint leaves them be.
 const GOLD = { c: 'y', s: 'Y', S: 'u', E: 'F' }, SHEEN = { c: 'Y', s: 'u', S: 'F', E: 'F' };
-export const goldCloth = (c, x, y) => (mod(x + 2 * y, 13) < 4 ? SHEEN : GOLD)[c];
+export const shines = (x, y) => mod(x + 2 * y, 13) < 4;
+export const goldCloth = (c, x, y) => (shines(x, y) ? SHEEN : GOLD)[c];

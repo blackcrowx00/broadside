@@ -200,7 +200,8 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.14 | done: the island in two looks with a switch (ISLE-9) | the owner, 2026-12-27 |
 | 1.4.15 | done: every enemy at sea redrawn in the look the owner picked for it (LOOK-6) | the owner, 2026-12-27 |
 | 1.4.16 | done: the island in one look, Green; the switch is gone (ISLE-9) | the owner, 2026-12-27 |
-| 1.4.17 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
+| 1.4.17 | done: the nine ships redrawn in look B, "working ship" (LOOK-7) | the owner, 2026-12-27 |
+| 1.4.18 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | not numbered | The nine ships redrawn like the "Working ship" Sloop (B), with their paint, flags and parts; then the small islands at sea, in the island's Green look (B) | the owner picked B for both on 2026-12-27 |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 

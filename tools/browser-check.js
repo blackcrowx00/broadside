@@ -87,8 +87,9 @@ async function clearPicker(page) {
 const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const { PALETTES, LEGEND } = await import('./art/palettes.js');
   const { gemSmall, gemMedium, gemLarge } = await import('./art/sprites/pickups.js');
-  const { dressShip } = await import('./js/ship-sprites.js'), g = window.__game;
-  const grids = [...dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint).jobs.map(j => j[0]), ...[gemSmall, gemMedium, gemLarge].flatMap(s => s.frames)];
+  const { dressShip } = await import('./js/ship-sprites.js'), { WET } = await import('./art/ships.js'), g = window.__game;
+  const ship = dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint), { rgba } = ship.frames[0][0].look, grids = [gemSmall, gemMedium, gemLarge].flatMap(s => s.frames), inks = []; // LOOK-7: the ship's own colours
+  for (let v = WET + 1; v * 4 < rgba.length; v++) inks.push('#' + [...rgba.subarray(v * 4, v * 4 + 3)].map(x => x.toString(16).padStart(2, '0')).join(''));
   const steady = [...new Set(grids.flat().join(''))].filter(ch => ch !== '.').map(ch => PALETTES.sunny.colors[LEGEND[ch]]);
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
@@ -100,7 +101,11 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const water = hex([...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
   const palette = Object.keys(PALETTES).find(k => PALETTES[k].colors[LEGEND.B] === water) || '';
   let strange = 0;
-  if (palette) { const own = new Set([...PALETTES[palette].colors, ...steady, '#ffffff']); for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
+  if (palette) {
+    const own = new Set([...PALETTES[palette].colors, ...steady, ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    for (const c of PALETTES[palette].colors) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through; a shade more or less is rounding
+      const a = rgba[v * 4 + 3] / 255, mix = rgb(c).map((q, i) => Math.round(q * (1 - a) + rgba[v * 4 + i] * a)); for (let k = 0; k < 27; k++) own.add('#' + mix.map((q, i) => Math.max(0, Math.min(255, q + Math.floor(k / 3 ** i) % 3 - 1)).toString(16).padStart(2, '0')).join('')); }
+    for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
   return { palette, water, strange, info: window.__game.renderer.info };
 }, bare);
 // LOOK-6, RUN-11: a whale beside the ship, held still: how much of its picture's own colours, tinted for each palette, is on the screen.
@@ -605,13 +610,13 @@ if (part('seas')) for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3
   await context.close();
 }
 
-// LOOK-6: without the enemies' sheet, or with one that never comes, the game starts with the older drawings.
-if (part('seas')) for (const how of ['missing', 'never']) {
+// LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.
+if (part('seas')) for (const what of ['foes.png', 'ships.bin']) for (const how of ['missing', 'never']) {
   const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));
-  await page.route('**/art/foes.png', r => (how === 'missing' ? r.fulfill({ status: 404, body: '' }) : new Promise(() => {})));
-  await page.goto(`${base}?leg=1&god=1&seed=1000`, { waitUntil: 'commit' }); const up = await page.waitForFunction(() => window.__game, null, { timeout: 20000 }).then(() => true, () => false);
-  const old = up && await page.evaluate(async () => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); return foeSprite('shark') === E.shark; });
-  ok(up && old && !wrong.length, `LOOK-6 the enemies' sheet ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts, with the older drawings ${wrong.join(' | ')}`); await alone.close();
+  await page.route(`**/art/${what}`, r => (how === 'missing' ? r.fulfill({ status: 404, body: '' }) : new Promise(() => {})));
+  await page.goto(`${base}?leg=1&god=1&seed=1000`, { waitUntil: 'commit' }); const t0 = Date.now(), up = await page.waitForFunction(() => window.__game, null, { timeout: 20000 }).then(() => true, () => false);
+  const took = Date.now() - t0, old = up && await page.evaluate(async what => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); if (what === 'foes.png') return foeSprite('shark') === E.shark; const { shipArt } = await import('./js/ship-pics.js'); return !shipArt('sloop') && !shipArt('galleon'); }, what);
+  ok(up && old && took < 12000 && !wrong.length, `${what === 'foes.png' ? 'LOOK-6' : 'LOOK-7'} ${what} ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts in ${took} ms, with the older drawings ${wrong.join(' | ')}`); await alone.close();
 }
 
 // The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.
@@ -632,18 +637,20 @@ if (part('seas')) {
       at.forEach(([x, y], i) => { s.gems.x[i] = s.ship.x + x; s.gems.y[i] = s.ship.y + y; s.gems.val[i] = [G.small, G.medium, G.large][i]; });
       s.gems.n = 3;
       const draw = CanvasRenderingContext2D.prototype.drawImage;
-      CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (c.width <= 64 && c.height <= 64) ink.push(c); return draw.call(this, c, ...a); };
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (c.width <= 128 && c.height <= 128) ink.push(c); return draw.call(this, c, ...a); };
+      await new Promise(r => setTimeout(r, 1200));
       CanvasRenderingContext2D.prototype.drawImage = draw;
       const hex = d => '#' + [d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join('');
       const colours = new Set();
-      for (const c of new Set(ink)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) colours.add(hex(d.subarray(i, i + 3))); }
-      const sunny = new Set(PALETTES.sunny.colors);
-      return { drawn: new Set(ink).size, off: [...colours].filter(x => !sunny.has(x)).length, colours: [...colours].sort().join() };
+      for (const c of new Set(ink)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) colours.add(hex(d.subarray(i, i + 3))); }
+      const { COLORS } = await import('./art/ships.js'), sunny = new Set([...PALETTES.sunny.colors, ...COLORS.map(hex)]);
+      const { dressShip } = await import('./js/ship-sprites.js'), P = await import('./art/sprites/pickups.js'), sizes = new Set(ink.map(c => `${c.width}x${c.height}`)), g = window.__game; // each of the four must be there
+      const there = [dressShip(g.sim.hull, g.save.paint).frames.flat(), ...['gemSmall', 'gemMedium', 'gemLarge'].map(n => [P[n]])].filter(l => l.some(p => sizes.has(`${p.w}x${p.h}`))).length;
+      return { drawn: new Set(ink).size, there, off: [...colours].filter(x => !sunny.has(x)).length, colours: [...colours].sort().join() };
     });
     seen.push(got);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `steady-leg${leg}.png`) });
-    ok(got.drawn >= 4 && got.off === 0, `RUN-11 leg ${leg}: the ship and the three gems are in their sunny colours (${got.drawn} pictures, ${got.off} colours off)`);
+    ok(got.there === 4 && got.off === 0, `RUN-11 leg ${leg}: the ship and the three gems are in their sunny colours (${got.there} of 4 there, ${got.drawn} pictures, ${got.off} colours off)`);
     await context.close();
   }
   ok(seen.every(x => x.colours === seen[0].colours), 'RUN-11 the ship and the gems have the same colours on all three legs');

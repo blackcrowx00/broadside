@@ -7,9 +7,8 @@ import { steps, tileAt, blocked, downhill } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { comboList, comboHow, comboCount } from '../../web/js/combos.js';
 import { allRecipes } from '../../web/engine/sim.js';
-import { readFileSync } from 'node:fs';
-import { emptySave, bankRun, loadSave, changeIsle } from '../../web/js/save.js';
-import { isleLook, nextIsle } from '../../web/js/looks.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { emptySave, bankRun, loadSave } from '../../web/js/save.js';
 import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
 import { legToPrepare } from '../../web/js/seas.js';
@@ -163,32 +162,25 @@ test('ISLE-8 the gunner\'s button shows from in front of him, from behind and fr
   const s = createIsland(DATA); for (const at of [[9, 7.5], [9, 8.5], [7.5, 9], [7.5, 9.5], [9, 10.5]]) { [s.me.x, s.me.y] = at.map(v => v * px); assert.ok(!blocked(s.map, s.me.x, s.me.y)); assert.equal(islandNear(s), 'gunner', String(at)); }
 });
 
-test('ISLE-9 two looks: Green first, the button goes on to the next, and the save keeps it', () => {
-  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) }, fresh = emptySave(DATA);
-  assert.deepEqual(Object.keys(I.looks), ['green', 'rocky']);
-  assert.equal(isleLook(DATA, fresh), 'green'); assert.equal(isleLook(DATA, { isle: 'constructor' }), 'green', 'one it does not know');
-  assert.equal(nextIsle(DATA, 'green'), 'rocky'); assert.equal(nextIsle(DATA, 'rocky'), 'green');
-  bankRun(storage, DATA, 7);
-  assert.equal(changeIsle(storage, DATA, 'rocky').save.isle, 'rocky');
-  const kept = loadSave(storage, DATA); assert.equal(isleLook(DATA, kept), 'rocky'); assert.equal(kept.doubloons, 7, 'and nothing else changes');
-  assert.equal(changeIsle(storage, DATA, 'pink').error, 'unknown'); assert.equal(loadSave(storage, DATA).isle, 'rocky');
-  assert.equal(changeIsle({ getItem: () => null, setItem() { throw new Error('full'); } }, DATA, 'rocky').error, 'notSaved');
+test('ISLE-9 the island has one look, Green, also for a save that chose Rocky in 1.4.14, and nothing in that save is lost', () => {
+  const box = new Map([[DATA.save.key, JSON.stringify({ ...emptySave(DATA), doubloons: 7, isle: 'rocky' })]]), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
+  assert.deepEqual(Object.keys(THINGS), ['green']); assert.deepEqual(readdirSync(new URL('../../web/art/island/', import.meta.url)).sort(), ['green-foam.png', 'green-ground.png', 'green-things.png']);
+  const was = loadSave(storage, DATA); assert.deepEqual(was, { ...loadSave({ getItem: () => JSON.stringify({ ...emptySave(DATA), doubloons: 7 }), setItem() {} }, DATA), isle: 'rocky' }); assert.equal(was.doubloons, 7); bankRun(storage, DATA, 5); assert.equal(loadSave(storage, DATA).doubloons, 12);
 });
 
-test('ISLE-9 ISLE-2 a look\'s palms, rocks and bushes stand only where the pirate can\'t walk', () => {
+test('ISLE-9 ISLE-2 the island\'s palms, rocks and bushes stand only where the pirate can\'t walk', () => {
   const m = createIsland(DATA).map, reach = steps(m, tileAt(m, I.start[0] * px, I.start[1] * px));
   for (const [look, things] of Object.entries(THINGS)) { const feet = things.filter(t => t.foot); assert.ok(feet.length > 8); for (const { foot: [x, y] } of feet) assert.equal(reach[tileAt(m, x, y - (y % px ? 0 : 1))], -1, `${look} at ${x}, ${y}`); }
 });
 
 test('ISLE-9 pictures that don\'t come are asked for again later and later, never all the time', () => {
-  const r = createRetry(I.retrySec, I.retryMostSec); let asked = 0; for (let t = 0; t < 60; t += 1 / 60) if (r.may('rocky', t)) { asked++; r.failed('rocky', t); }
-  assert.ok(asked >= 4 && asked <= 6, `${asked} in a minute`); assert.ok(r.may('green', 0), 'the other look is not held back');
+  const r = createRetry(I.retrySec, I.retryMostSec); let asked = 0; for (let t = 0; t < 60; t += 1 / 60) if (r.may('one', t)) { asked++; r.failed('one', t); }
+  assert.ok(asked >= 4 && asked <= 6, `${asked} in a minute`); assert.ok(r.may('other', 0), 'another one is not held back');
 });
 
-test('ISLE-9 each look has its pictures, every piece lies inside them, and every door can open', () => {
+test('ISLE-9 the island has its pictures, every piece lies inside them, and every door can open', () => {
   const size = f => { const b = readFileSync(new URL(`../../web/art/island/${f}.png`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
   assert.deepEqual(SIZE, [I.map[0].length * px, I.map.length * px], 'as big as the map');
-  assert.deepEqual(Object.keys(THINGS), Object.keys(I.looks));
   const doors = Object.entries(I.places).filter(([, p]) => p.door && p.sprite !== 'caveMouth').map(([id]) => id).sort();
   for (const [look, things] of Object.entries(THINGS)) {
     const [W, H] = size(`${look}-things`);

@@ -86,9 +86,6 @@ export async function checkAccount({ browser, base, ok, shotsDir, google = false
   await setSail(b); await b.waitForTimeout(500); await b.tap('#pausebtn'); await b.tap('#quit'); await b.waitForSelector('#over:not([hidden])', { timeout: 8000 });
   const xp = () => b.evaluate(() => localStorage.getItem('broadside.save')); const was = [...fb.saves.values()][0].updateTime; await b.waitForFunction(() => true); for (let k = 0; k < 40 && [...fb.saves.values()][0].updateTime === was; k++) await b.waitForTimeout(200);
   ok([...fb.saves.values()][0].updateTime !== was, 'ACCT-3 a finished run is backed up by itself');
-  { const n = a.sent, look = [...fb.saves.values()][0].updateTime; await a.reload(); await a.waitForFunction(() => window.__game); await a.waitForTimeout(2500); const m = a.sent; await a.tap('#ashore'); await a.waitForSelector('#islelook:not([hidden])'); await a.tap('#islelook');
-    for (let k = 0; k < 40 && [...fb.saves.values()][0].updateTime === look; k++) await a.waitForTimeout(300);
-    ok(a.sent > m && m >= n && [...fb.saves.values()][0].updateTime !== look, 'ACCT-3 ISLE-9 a new island look is backed up by itself'); await a.tap('#islelook'); await a.tap('#isleback'); }
   await a.reload(); await a.waitForFunction(() => window.__game); const like = await xp(); for (let k = 0; k < 30 && await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) !== JSON.parse(like).voyages; k++) await a.waitForTimeout(100);
   ok(await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) === JSON.parse(like).voyages, 'ACCT-4 the other phone goes on from there');
   // In a cave: newer progress from the other phone waits, and comes when the trip is over.

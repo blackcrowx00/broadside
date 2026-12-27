@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.18: gems on the Open Sea (2026-12-27)
+
+- **Fixed:** late in an Open Sea voyage foes could stop dropping gems. They always drop them now.
+- The number of enemies no longer dips when the tide changes.
+
 ### 1.4.17: your nine ships redrawn (2026-12-27)
 
 - **All nine ships are drawn anew as working ships**, the look picked from the sketches: planked hulls, sewn sails, rope ladders, barrels, a lantern and a crew on deck. They are a quarter larger on the screen, but no easier to hit.

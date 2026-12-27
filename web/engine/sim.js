@@ -1440,13 +1440,30 @@ function updateFoeShots(s) {
 
 // --- Drops and pickups (FOE-5, FOE-16, XP rules, HEAL-1) ------------------
 
-function dropInto(pool, x, y, val) {
+// OSEA-13: with no port to clear the sea, a full one makes room for a new drop: the drop furthest from
+// the ship goes into the one nearest to it, value and all. False if the new one would lie further off still.
+function makeRoom(s, pool, x, y) {
+  const p = s.ship, far = (a, b) => (a - p.x) ** 2 + (b - p.y) ** 2;
+  let out = -1, fd = far(x, y);
+  for (let i = 0; i < pool.n; i++) { const d2 = far(pool.x[i], pool.y[i]); if (d2 > fd) { fd = d2; out = i; } }
+  if (out < 0) return false;
+  const gx = pool.x[out], gy = pool.y[out], val = pool.val[out];
+  removeAt(pool, out);
+  addToNearest(pool, gx, gy, val);
+  return true;
+}
+
+function dropInto(s, pool, x, y, val) {
+  if (s.openSea && pool.n >= pool.cap) makeRoom(s, pool, x, y);
   if (pool.n < pool.cap) {
     const i = pool.n++;
     pool.x[i] = x; pool.y[i] = y; pool.val[i] = val; pool.pull[i] = 0;
     return;
   }
-  // XP-3: full, so add the value to the nearest one; nothing is lost.
+  addToNearest(pool, x, y, val); // XP-3: full, so nothing is lost
+}
+
+function addToNearest(pool, x, y, val) {
   let best = 0, bd = Infinity;
   for (let i = 0; i < pool.n; i++) {
     const dx = pool.x[i] - x, dy = pool.y[i] - y, d2 = dx * dx + dy * dy;
@@ -1455,8 +1472,8 @@ function dropInto(pool, x, y, val) {
   pool.val[best] += val;
 }
 
-export function dropGem(s, x, y, val) { dropInto(s.gems, x, y, val); }
-export function dropCoin(s, x, y, val) { dropInto(s.coins, x, y, val); }
+export function dropGem(s, x, y, val) { dropInto(s, s.gems, x, y, val); }
+export function dropCoin(s, x, y, val) { dropInto(s, s.coins, x, y, val); }
 export function dropPack(s, x, y) {
   const p = s.packs;
   if (p.n >= p.cap) return;

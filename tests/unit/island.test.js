@@ -165,7 +165,7 @@ test('ISLE-8 the gunner\'s button shows from in front of him, from behind and fr
 test('ISLE-9 the island has one look, Green, also for a save that chose Rocky in 1.4.14, and nothing in that save is lost', () => {
   const box = new Map([[DATA.save.key, JSON.stringify({ ...emptySave(DATA), doubloons: 7, isle: 'rocky' })]]), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
   assert.deepEqual(Object.keys(THINGS), ['green']); assert.deepEqual(readdirSync(new URL('../../web/art/island/', import.meta.url)).sort(), ['green-foam.png', 'green-ground.png', 'green-things.png']);
-  assert.equal(loadSave(storage, DATA).doubloons, 7); bankRun(storage, DATA, 5); assert.equal(loadSave(storage, DATA).doubloons, 12);
+  const was = loadSave(storage, DATA); assert.deepEqual(was, { ...loadSave({ getItem: () => JSON.stringify({ ...emptySave(DATA), doubloons: 7 }), setItem() {} }, DATA), isle: 'rocky' }); assert.equal(was.doubloons, 7); bankRun(storage, DATA, 5); assert.equal(loadSave(storage, DATA).doubloons, 12);
 });
 
 test('ISLE-9 ISLE-2 the island\'s palms, rocks and bushes stand only where the pirate can\'t walk', () => {

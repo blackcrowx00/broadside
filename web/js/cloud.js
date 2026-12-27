@@ -41,7 +41,7 @@ export async function googleStart(back) {
 }
 export async function googleFinish(cameBackTo, sessionId, now = Date.now()) {
   const b = await auth('signInWithIdp', { requestUri: cameBackTo, sessionId, returnSecureToken: true, returnIdpCredential: false });
-  return b.error ? b : !b.idToken || !b.refreshToken ? { error: 'byPassword' } : { ...session(b, now), google: true };
+  return b.error ? b : !b.idToken || !b.refreshToken ? { error: 'byPassword' } : { ...session(b, now), google: true, isNew: !!b.isNewUser };
 }
 export const sendReset = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
 export const deleteUser = token => auth('delete', { idToken: token });

@@ -136,7 +136,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
       const who = me; // from here on nothing is sent: a save written now would be left behind
       const work = (async () => {
         const s = await (google ? cloud.googleFinish(google.url, google.session, now()) : cloud.signIn(who.email, password, now())); if (s.error) return s;
-        if (s.uid !== who.uid) return { error: 'otherGoogle' };
+        if (s.uid !== who.uid) { if (s.isNew) await cloud.deleteUser(s.token); return { error: 'otherGoogle' }; } // choosing it had just made an empty account for it
         const d = await cloud.deleteSave(s.uid, s.token); return d.error ? d : cloud.deleteUser(s.token);
       })();
       busy = work.catch(() => {}); let r; try { r = await work; } finally { busy = null; }

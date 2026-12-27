@@ -74,7 +74,7 @@ export function createAccountUI({ data, storage, cloud, flow, account, isTest, g
   $('acctdelform').addEventListener('submit', e => {
     e.preventDefault(); if (account.view().google) { google('delete'); return; }
     const p = again.value; if (!p) { said = 'Type your password.'; show(); return; }
-    work(async () => { const r = await account.remove(p); again.value = ''; return gone(r); });
+    work(async () => { const r = await account.remove(p); again.value = ''; return r.error === 'wrong' ? { said: 'That password isn\'t right. If you have used Google with this email since, sign out, sign in with Google, and delete it then.' } : gone(r); });
   });
   $('accountbtn').addEventListener('click', () => {
     if (flowEvent(flow, 'account') !== 'account') return;
@@ -85,7 +85,7 @@ export function createAccountUI({ data, storage, cloud, flow, account, isTest, g
   const gone = r => (r.error ? r : { said: 'Your account and its backup are deleted. Your progress stays on this phone.' });
   // What came back from Google (google.js), on the Account screen.
   function back(trip) {
-    flowEvent(flow, 'account');
+    flowEvent(flow, 'accountReturn');
     if (trip.error) { said = ACCOUNT_WORDS[trip.error]; show(); return; }
     work(async () => (trip.why === 'delete' ? gone(await account.remove('', trip)) : account.google(trip.url, trip.session)));
   }

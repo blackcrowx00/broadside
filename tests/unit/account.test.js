@@ -171,11 +171,18 @@ test('ACCT-8 the way back works once, for a trip from this phone, within the hou
 }));
 test('ACCT-8 deleting asks Google again, and only that same account is deleted', async () => run(async fb => {
   const p = phone(fb, S(50)); let t = cameBack(p.st, await trip(p, E), p.flags.now); await p.a.google(t.url, t.session);
-  t = cameBack(p.st, await trip(p, 'someone@else.co', 'delete'), p.flags.now); assert.equal(t.why, 'delete'); assert.equal((await p.a.remove('', t)).error, 'otherGoogle'); assert.ok(fb.accounts.has(E)); assert.equal(fb.saves.size, 1); assert.equal(p.a.view().state, 'ok');
+  t = cameBack(p.st, await trip(p, 'someone@else.co', 'delete'), p.flags.now); assert.equal(t.why, 'delete'); assert.equal((await p.a.remove('', t)).error, 'otherGoogle'); assert.ok(fb.accounts.has(E)); assert.equal(fb.accounts.size, 1, 'and no empty account is left for the other');
+  const o = phone(fb, S(7)); await o.a.signUp('has@one.co', P); t = cameBack(p.st, await trip(p, 'has@one.co', 'delete'), p.flags.now); assert.equal((await p.a.remove('', t)).error, 'otherGoogle'); assert.ok(fb.accounts.has('has@one.co'), 'one that was there stays'); assert.equal(fb.saves.size, 2); fb.accounts.delete('has@one.co'); fb.saves.delete([...fb.saves.keys()][1]); assert.equal(fb.saves.size, 1); assert.equal(p.a.view().state, 'ok');
   t = cameBack(p.st, await trip(p, E, 'delete'), p.flags.now); assert.deepEqual(await p.a.remove('', t), {}); assert.ok(!fb.accounts.has(E)); assert.equal(fb.saves.size, 0); assert.equal(p.a.view().state, 'out'); assert.equal(p.coins(), 50);
 }));
 test('ACCT-8 signed in or out in another window of the game: this one follows when it comes to the front', async () => run(async fb => {
   const p = phone(fb, S(50)), first = p.a; p.reopen(); const second = p.a; await second.signUp(E, P); assert.equal(first.view().state, 'out'); await first.look(); assert.equal(first.view().state, 'ok'); assert.equal(first.view().email, E);
   second.signOut(); await first.look(); assert.equal(first.view().state, 'out'); assert.equal(p.coins(), 50);
+  { const w = phone(fb, S(50)), one = w.a; await one.signIn(E, P); const busy = one.sync(); w.st.setItem('broadside.account', ''); const n = w.drawn; one.look(); assert.equal(one.view().email, E, 'not during a call'); assert.equal(w.drawn, n); await busy; }
+  { const w = phone(fb, S(50)); await w.a.signIn(E, P); w.st.setItem('broadside.account', ''); w.flags.off = true; await w.a.look(); assert.equal(w.a.view().email, E, 'not in playtest mode, which has a storage of its own'); }
   const q = phone(fb, S(9)); q.st.setItem = (k, v) => { if (k === 'broadside.account') throw new Error('full'); q.st.m.set(k, v); }; await q.a.signUp('q@b.co', P); await q.a.look(); assert.equal(q.a.view().state, 'ok', 'a full phone doesn\'t sign out');
 }));
+test('ACCT-8 back from Google with the phone held upright: the Account screen is there once it is turned', () => {
+  const f = createFlow(); flowEvent(f, 'portrait'); assert.equal(flowEvent(f, 'accountReturn'), 'rotate'); assert.equal(flowEvent(f, 'landscape'), 'account'); assert.equal(flowEvent(f, 'accountBack'), 'title');
+  assert.equal(flowEvent(f, 'accountReturn'), 'account'); const g = createFlow(); flowEvent(g, 'start'); flowEvent(g, 'portrait'); flowEvent(g, 'accountReturn'); assert.equal(flowEvent(g, 'landscape'), 'paused', 'never over a run');
+});

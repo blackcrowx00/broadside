@@ -16,7 +16,7 @@ export function fakeFirebase() {
         if (what === 'signInWithIdp') { // the code is the email of who chose it at Google; one email is one account
           const q = new URL(b.requestUri).searchParams, email = q.get('code'), had = accounts.get(email); if (!email || C.trips.get(q.get('state')) !== b.sessionId) return err(400, 'INVALID_IDP_RESPONSE : no'); C.trips.delete(q.get('state'));
           if (C.confirm) return { status: 200, body: { needConfirmation: true, email } };
-          const x = had || { uid: `u${++n}`, email }; x.password = null; accounts.set(email, x); return { status: 200, body: session(x) };
+          const x = had || { uid: `u${++n}`, email }; x.password = null; accounts.set(email, x); return { status: 200, body: { ...session(x), ...(had ? {} : { isNewUser: true }) } };
         }
         if (what === 'sendOobCode') return { status: 200, body: { email: b.email } };
         if (what === 'delete') { const x = tokens.get(b.idToken); if (!x) return err(400, 'INVALID_ID_TOKEN'); accounts.delete(x.email); for (const m of C.linger ? [refreshes] : [tokens, refreshes]) for (const [k, v] of m) if (v === x) m.delete(k); return { status: 200, body: {} }; }

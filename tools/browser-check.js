@@ -338,7 +338,8 @@ if (part('run')) {
   ok(pb.some(b => /Tavern/.test(b.text) && !b.disabled), 'the Tavern is open');
   const portLook = await seaLook(page);
   ok(portLook.palette === 'sunny', `RUN-11 in port after leg 1 the sea is still sunny (${portLook.water})`);
-  ok(await sim(page, () => window.__game.sim.ship.hull) === 50 + 0.2 * 100, 'the free repair on arrival');
+  const most = await sim(page, () => window.__game.sim.ship.maxHull), mended = Math.min(most, 50 + 0.2 * most); // the chest above may have held a cursed item, with a smaller hull
+  ok(await sim(page, () => window.__game.sim.ship.hull) === mended, `the free repair on arrival (${mended} of ${most})`);
   ok(await inside(page, 'port'), 'the port screen fits');
   ok(await page.evaluate(() => document.activeElement && document.activeElement.closest('#port') !== null), 'keyboard: a port button has focus');
   await sleep(300);
@@ -370,7 +371,7 @@ if (part('run')) {
   ok(spent.n === 4 && spent.off && /No buys left/.test(spent.text), `SHOP-7 four buys a port, then every Buy is off and it says so (${JSON.stringify(spent)})`);
   ok(await inside(page, 'shop'), 'the Shipwright still fits with that line');
   await page.tap('#repair');
-  ok(await sim(page, () => window.__game.sim.ship.hull) === 80, 'Repair adds 10 hull');
+  ok(await sim(page, () => window.__game.sim.ship.hull) === Math.min(most, mended + 10), 'Repair adds 10 hull');
   await page.tap('#shopback');
   // The tavern, by keyboard, with reduced motion (the Wheel shows its result at once).
   const LOCK = 450;

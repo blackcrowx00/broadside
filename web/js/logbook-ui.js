@@ -1,6 +1,5 @@
 // The Captain's Log screen (LOG rules), opened from the Voyage log. Reads the save only.
-import * as ENEMIES from '../art/sprites/enemies.js';
-import * as BOSS from '../art/sprites/boss.js';
+import { foeSprite } from './foe-pics.js';
 import { foeTypes } from '../engine/sim.js';
 import { flowEvent } from './flow.js';
 import { setIcon, iconFor } from './icons.js';
@@ -10,7 +9,7 @@ import { PAGES, logPage, pageCount } from './logbook.js';
 export function createLogUI({ data, flow, getSave }) {
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  const { types, defs } = foeTypes(data), sprites = Object.fromEntries(types.map((t, i) => [t, ENEMIES[defs[i].sprite] || BOSS[defs[i].sprite]]));
+  const { types, defs } = foeTypes(data), sprites = Object.fromEntries(types.map((t, i) => [t, foeSprite(defs[i].sprite)]));
   let page = 'ships';
   const tabs = Object.entries(PAGES).map(([id, name]) => {
     const b = el('button', '', name); b.dataset.page = id;

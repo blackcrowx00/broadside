@@ -51,6 +51,7 @@ export async function checkWeapons({ browser, base, ok, shotsDir, legs, only }) 
     await page.goto(`${base}?god=1&seed=1000&leg=${leg}&weapon=${start}`);
     // Held from its first moment until the crowd is there: on a slow start the sea would fill with foes first (every
     // shot then lands close by) or a level-up open, and the moment to look at might never come.
+    await page.waitForFunction(() => window.__game); // the page waits for the enemies' pictures first (LOOK-6)
     const mode = await page.evaluate(() => { document.querySelector('[data-leg="1"]').click(); const m = window.__game.flow.mode; window.__game.flow.mode = 'held'; return m; });
     ok(mode === 'play', `${id}: the run starts`);
     await page.waitForFunction(() => window.__game.renderer.info.ready);

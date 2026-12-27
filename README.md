@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.15: new enemies (2026-12-27)
+- Every enemy at sea is redrawn to match the new sea, in the look picked for each: bright common enemies, old and weathered bosses.
+- Fort Barnacle's towers break and burn as you wear it down.
+- The caves' creatures look as they did.
+
 ### 1.4.14: a new island, in two looks (2026-12-27)
 - The island is redrawn, with real light and shadows, waves that wash up the beach, and the game's own sea around it.
 - The "Look" button on the island switches between Green (grass and straw roofs) and Rocky (cliffs and slate roofs). The game remembers your choice.

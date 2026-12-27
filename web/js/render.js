@@ -21,14 +21,13 @@ import { MOTION, createWake, kick, flinch, wreck, wantsCalm, riseShare, omenDark
 import { rising, omenLeft } from '../engine/fort.js';
 import * as BOSS from '../art/sprites/boss.js';
 import * as PORT from '../art/sprites/port.js';
-import * as ENEMIES from '../art/sprites/enemies.js';
+import { foeSprite, sinkSprite } from './foe-pics.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
 import * as EFFECTS from '../art/sprites/effects.js';
 import * as TILES from '../art/sprites/tiles.js';
 import * as ARMS from '../art/sprites/weapons.js';
 import { treasureAfloat } from '../engine/treasure.js';
 import { marketHere } from '../engine/opensea.js';
-import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
 const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15, GLINT: 16, RISE: 17, LEVEL: 18, WRECK: 19 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
@@ -38,7 +37,6 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   // Heron's Content art: the harpoon's flight out and how long a hook with nothing to drag shows (seconds), its rope's slack,
   // a boarder's leap (seconds, height), and a flare's arc.
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
-const FORT_LOOKS = [BOSS.fortBarnacle, BOSS.fortBarnacle1, BOSS.fortBarnacle2]; // by stage (BOSS-19)
 const STILL = [0, 0];
 const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
 const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
@@ -53,10 +51,11 @@ export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
-  const foeSprites = foeTypes(data).defs.map(f => (f.boss ? BOSS[f.sprite] : ENEMIES[f.sprite]));
+  const foeSprites = foeTypes(data).defs.map(f => foeSprite(f.sprite)); // LOOK-6
+  const FORT_LOOKS = ['fortBarnacle', 'fortBarnacle1', 'fortBarnacle2'].map(foeSprite); // by stage (BOSS-19)
   const defs = foeTypes(data).defs;
-  const shutSprites = foeTypes(data).defs.map(f => ENEMIES[f.shutSprite] || null); // FOE-23
-  const sinkSprites = foeTypes(data).defs.map(f => SINKING[f.sprite] || null); // the boss has none: the run ends
+  const shutSprites = foeTypes(data).defs.map(f => foeSprite(f.shutSprite)); // FOE-23
+  const sinkSprites = foeTypes(data).defs.map(f => sinkSprite(f.sprite)); // the boss has none: the run ends
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
   // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
   const chainR = id => { const e = allRecipes(data).find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
@@ -710,7 +709,7 @@ export function createRenderer(canvas, data) {
   function drawSpikes(f, i) {
     const x = Math.round(f.x[i]), y = Math.round(f.y[i]), R = data.hazards.rocks, D = data.hazards.spikyRock;
     if (f.act[i]) { b.fillStyle = sea.red; ring(x, y, f.r[i] + 2, 1); drawTell({ shape: 'bubbles', x, y, r: f.r[i] }, Math.min(1, f.timer[i] / R.riseSec)); return; }
-    const spr = ENEMIES[D.sprite], up = Math.min(1, (f.timer[i] - R.riseSec) * 6), left = R.riseSec + R.staySec - f.timer[i];
+    const spr = foeSprite(D.sprite), up = Math.min(1, (f.timer[i] - R.riseSec) * 6), left = R.riseSec + R.staySec - f.timer[i];
     if (left < 2 && Math.floor(time * 8) % 2) b.globalAlpha = 0.5; // about to go
     bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.3)], x, y + Math.round((1 - up) * 6), false, f.flash[i] > 0);
     b.globalAlpha = 1;

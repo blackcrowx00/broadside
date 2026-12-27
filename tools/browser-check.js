@@ -604,6 +604,15 @@ if (part('seas')) for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3
   await context.close();
 }
 
+// LOOK-6: without the enemies' sheet, or with one that never comes, the game starts with the older drawings.
+if (part('seas')) for (const how of ['missing', 'never']) {
+  const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));
+  await page.route('**/art/foes.png', r => (how === 'missing' ? r.fulfill({ status: 404, body: '' }) : new Promise(() => {})));
+  await page.goto(`${base}?leg=1&god=1&seed=1000`, { waitUntil: 'commit' }); const up = await page.waitForFunction(() => window.__game, null, { timeout: 20000 }).then(() => true, () => false);
+  const old = up && await page.evaluate(async () => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); return foeSprite('shark') === E.shark; });
+  ok(up && old && !wrong.length, `LOOK-6 the enemies' sheet ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts, with the older drawings ${wrong.join(' | ')}`); await alone.close();
+}
+
 // The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.
 if (part('seas')) {
   const seen = [];

@@ -30,7 +30,7 @@ import { treasureAfloat } from '../engine/treasure.js';
 import { marketHere } from '../engine/opensea.js';
 
 const FX_MAX = 160;
-const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15, GLINT: 16, RISE: 17, LEVEL: 18, WRECK: 19 }, ARM_PIECES = [BOSS.armPiece0, BOSS.armPiece1, BOSS.armPiece2, BOSS.armPiece3];
+const FX = { FLASH: 1, SMOKE: 2, HIT: 3, SPLASH: 4, BLAST: 5, SHELL_BLAST: 6, SINK: 7, CRATE: 8, HOOK: 9, HOME: 10, PATCH_OUT: 11, BOLT: 12, WHIP: 13, STAR: 14, CRIT: 15, GLINT: 16, RISE: 17, LEVEL: 18, WRECK: 19 }, armPieces = () => [0, 1, 2, 3].map(k => foeSprite(`armPiece${k}`)); // LOOK-6, KRAK-2
 // Drawing-only settings for Heron's pass 3 sprites (kegs, parrots, shells,
 // blasts, the chest, the storm wall, sinking foes).
 const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, shellArcPx: 26, stormAlpha: 0.62, stormPuffGapPx: 11, stormPuffBackPx: 4, lightningEverySec: 2.3,
@@ -51,6 +51,7 @@ export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
   const b = buf.getContext('2d', { alpha: false });
+  const arms = armPieces();
   const foeSprites = foeTypes(data).defs.map(f => foeSprite(f.sprite)); // LOOK-6
   const FORT_LOOKS = ['fortBarnacle', 'fortBarnacle1', 'fortBarnacle2'].map(foeSprite); // by stage (BOSS-19)
   const defs = foeTypes(data).defs;
@@ -116,7 +117,7 @@ export function createRenderer(canvas, data) {
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
-  for (const spr of [BOSS.whirlpool, ...ARM_PIECES]) need(spr); // WHIRL-2, KRAK-2
+  for (const spr of [BOSS.whirlpool, ...arms]) need(spr); // WHIRL-2, KRAK-2
   const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
   let style = data.look.waters[0], seaSec = 0;
   const seas = createSeas(makeSea, jobs, () => performance.now());
@@ -760,9 +761,11 @@ export function createRenderer(canvas, data) {
   function drawDownArm(s, i) {
     const f = s.foes, a = f.hy[i], len = data.whirlBosses[s.arena.boss].reachPx, white = f.flash[i] > 0;
     const c = Math.cos(a), n = Math.sin(a);
-    for (let pass = 0; pass < 2; pass++) for (let d = len - 3; d >= 0; d -= 3) {
-      const u = d / len, spr = ARM_PIECES[Math.min(3, Math.floor(u * 4))], side = Math.sin(d * 0.13 + time * 5) * 2.4 * u;
-      bank.draw(b, spr, spr.frames[pass ? 1 + (Math.round(d / 3) % 3 === 0 ? 1 : 0) : 0], f.x[i] + c * d - n * side, f.y[i] + n * d + c * side, false, white);
+    const last = arms[0].frames[0].data ? 2 : 1; // the pictures (LOOK-6) have their barnacles on a frame of their own, on top of all the rest
+    for (let pass = 0; pass <= last; pass++) for (let d = len - 3; d >= 0; d -= 3) {
+      const third = Math.round(d / 3) % 3 === 0; if (pass === 2 && !third) continue;
+      const u = d / len, spr = arms[Math.min(3, Math.floor(u * 4))], side = Math.sin(d * 0.13 + time * 5) * 2.4 * u;
+      bank.draw(b, spr, spr.frames[last === 2 ? pass : pass && third ? 2 : pass], f.x[i] + c * d - n * side, f.y[i] + n * d + c * side, false, white);
     }
   }
 

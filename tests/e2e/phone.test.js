@@ -251,6 +251,7 @@ test('SAFE-1 an update waits for the run in progress, and starts when it is over
     for (let k = 0; k < 2; k++) { await sleep(500); await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run'); }
     assert.doesNotMatch(await line(), /An update comes/); letIn(); // it arrives while the title is open
     await until('the title never said so', async () => /A run is waiting.*An update comes when it is over/.test(await line()));
+    await page.reload(); assert.equal(await shown(), '0.0.1', 'still the version of the run, now that the update is in');
     await context.setOffline(true); await page.reload(); assert.equal(await shown(), '0.0.1', 'offline too'); await context.setOffline(false);
     await page.click('[data-leg="1"]'); await page.click('#keptgo'); await page.waitForSelector('#pause:not([hidden])');
     assert.ok(await page.evaluate(() => window.__game.sim.tick) >= tick, 'the same run goes on');

@@ -38,7 +38,7 @@ export function chestText(data, reveal) {
 
 // What an evolution does, in words, from its data (EVO-5, EVO-6, EVO-8 to EVO-14).
 const TIMES = { 2: 'twice', 3: 'three times', 4: 'four times' };
-function evoBlurb(e) {
+export function evoBlurb(e) {
   const out = [];
   if (e.extraShots) out.push(`+${e.extraShots} shot${e.extraShots === 1 ? '' : 's'}`);
   if (e.ringEvery) out.push(`every ${e.ringEvery === 1 ? '' : ordinal(e.ringEvery) + ' '}volley a ring of ${e.ringShots} balls all around`);

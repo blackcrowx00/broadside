@@ -25,9 +25,9 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
   await sleep(60); const now = await at(); await sleep(200);
   ok(now[0] > from[0] + 8 && JSON.stringify(await at()) === JSON.stringify(now), 'a thumb walks the pirate, and lifting it stops');
   const stand = async id => { await page.evaluate(id => { const s = window.__game.island, p = s.data.island.places[id]; [s.me.x, s.me.y] = p.at.map(v => v * 16); }, id); await page.waitForFunction(id => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === window.__game.island.data.island.places[id].button; }, id); };
-  for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback'], ['museum', 'museum', 'museumback']]) {
+  for (const [id, screen, back] of [['ships', 'ships', 'shipsback'], ['shipyard', 'shipyard', 'yardback'], ['voyage', 'voyage', 'voyageback'], ['cave', 'cavestart', 'caveback'], ['museum', 'museum', 'museumback'], ['gunner', 'combos', 'combosback']]) {
     await stand(id); const was = await page.evaluate(id => { const p = window.__game.island.data.island.places[id]; return [(p.door || p.at[0]) * 16, p.at[1] * 16]; }, id);
-    ok(await page.textContent('#isledo') === (id === 'voyage' ? 'Read the Voyage log' : 'Go inside'), `ISLE-6 ${id}: its button`);
+    ok(await page.textContent('#isledo') === (id === 'voyage' ? 'Read the Voyage log' : id === 'gunner' ? 'Ask about combos' : 'Go inside'), `ISLE-6 ${id}: its button`);
     await page.tap('#isledo'); await page.waitForSelector(`#${screen}:not([hidden])`);
     ok(await page.isHidden('#isle') && await page.isHidden('#isledo'), `${id} opens its screen`);
     await page.tap(`#${back}`); await home();
@@ -82,6 +82,8 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     await page.tap('#ashore'); await page.waitForSelector('#isleback:not([hidden])'); await sleep(100);
     const signs = await page.evaluate(() => [...document.querySelectorAll('.islesign')].filter(e => { const r = e.getBoundingClientRect(), t = document.getElementById('isleback').getBoundingClientRect(); return (r.right > t.left && r.left < t.right && r.top < t.bottom) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
     ok(!signs.length, `${w} x ${h}: every sign shows from the start ${signs.join(', ')}`);
+    const met = await page.evaluate(() => { const R = [...document.querySelectorAll('.islesign')].map(e => [e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.width); return R.flatMap(([a, p], i) => R.slice(i + 1).filter(([, q]) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom).map(([b]) => `${a} on ${b}`)).filter(m => /gunner/.test(m)).join(', '); });
+    ok(!met, `ISLE-8 ${w} x ${h}: the gunner's sign lies on no other ${met}`);
     const board = await page.evaluate(() => { // CAVE-20: the board across the cave's mouth, there only while it is shut
       const e = document.querySelector('.islesign.board'); if (e.hidden || !e.offsetParent) return '';
       const s = window.__game.island, a = e.getBoundingClientRect(), n = document.querySelector('[data-sign="cave"]').getBoundingClientRect();
@@ -89,7 +91,7 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     });
     ok(board === (shut ? 'Opens at level 3|true' : ''), `${w} x ${h}: ${shut ? 'a board on the cave says when it opens' : 'no board on an open cave'} ${board}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `island-${w}${shut ? '-shut' : ''}.png`) });
-    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'museum']) {
+    for (const id of ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'gunner', 'museum']) {
       await page.evaluate(id => { const s = window.__game.island; [s.me.x, s.me.y] = s.data.island.places[id].at.map(v => v * 16); }, id);
       await page.waitForFunction(([id, shut]) => { const b = document.getElementById('isledo'); return !b.hidden && b.textContent === (shut && id === 'cave' ? 'Opens at level 3' : window.__game.island.data.island.places[id].button); }, [id, shut]);
       const bad = await page.evaluate(([side, low]) => {
@@ -109,6 +111,14 @@ export async function checkIsland({ browser, base, ok, shotsDir }) {
     const m = await fits('museum'); ok(!m.length, `${w} x ${h}: the museum fits ${m.join(', ')}`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `museum-${w}.png`) });
     await page.tap('#museumback'); await page.waitForSelector('#isleback:not([hidden])');
+    // ISLE-8: the old gunner's twelve recipes, whole cards, the last one by scrolling.
+    await page.evaluate(() => { const s = window.__game.island; window.__game.save.log = { have: ['grapeshot', 'scrapStorm'] }; [s.me.x, s.me.y] = s.data.island.places.gunner.at.map(v => v * 16); });
+    await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Ask about combos'); if (shotsDir) { await sleep(200); await page.screenshot({ path: join(shotsDir, `gunner-${w}.png`) }); }
+    await page.tap('#isledo'); await page.waitForSelector('#combos:not([hidden])'); const g = await fits('combos');
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `combos-${w}.png`) });
+    const recipes = await page.evaluate(() => { const L = document.getElementById('combolist'), all = [...L.children], box = L.getBoundingClientRect(), cut = all.filter(e => e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('span, b')].some(x => x.scrollWidth > x.clientWidth + 1)).length; L.scrollTop = 1e5; const r = all.at(-1).getBoundingClientRect(); return [all.length, all.filter(e => e.matches('.made')).map(e => e.dataset.combo).join(), cut, r.bottom <= box.bottom + 1 && r.top >= box.top - 1 && box.height > 90].join(); });
+    ok(recipes === '12,scrapStorm,0,true' && !g.length, `ISLE-8 ${w} x ${h}: the gunner's recipes fit and scroll (${recipes}) ${g.join(', ')}`);
+    await page.tap('#combosback'); await page.waitForSelector('#isleback:not([hidden])');
     // CAT-2, CAT-3: the cat's screen: all on the screen and big enough to tap; try on, buy, take off, and the cat wears it on the island.
     await page.evaluate(() => { const s = window.__game.island; window.__game.save.doubloons = 65; localStorage.setItem('broadside.save', JSON.stringify(window.__game.save)); [s.me.x, s.me.y] = s.data.island.places.cat.at.map(v => v * 16); });
     await page.waitForFunction(() => document.getElementById('isledo').textContent === 'Dress the cat'); await page.tap('#isledo'); await page.waitForSelector('#cat:not([hidden])'); await sleep(450);

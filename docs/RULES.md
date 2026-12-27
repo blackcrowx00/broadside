@@ -1152,6 +1152,7 @@ Asked for by the owner on 2026-12-26: "people to not lose their progress every t
 - **SAFE-3** "Earlier saves" on the "Move progress" screen lists them, with the save that a code or a backup last replaced, each with its level, doubloons and ships. "Put back" asks once more, then puts it in place; what was there is kept aside as in CODE-4, so it can be undone. Not in playtest mode.
 - **SAFE-4** Every release opens the saves of the versions before it with everything in them, and a test proves it with saves written by those versions. The fresh start of CPT-8 was the last.
 - **SAFE-5** The game asks the phone to keep its storage when space runs low. The phone may say no.
+- **SAFE-6** If one of the game's files is cut off while it opens, so that it can't start, the page loads itself again, at most twice in a row. After that, or if the game hasn't started after 15 seconds, a "Try again" button shows and the page does nothing more by itself. A game that only starts slowly goes on, and the button goes away. Nothing saved is touched, and a run's own version (SAFE-1) is not let go by it.
 
 ## Accounts and the cloud save (1.4.9)
 

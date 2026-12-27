@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.18: no more stuck openings (2026-12-27)
+
+- Once in a while the game could stay stuck on the title while opening. Now it notices and loads itself again. If that doesn't help, a "Try again" button shows. Your progress is safe either way.
+
 ### 1.4.17: your nine ships redrawn (2026-12-27)
 
 - **All nine ships are drawn anew as working ships**, the look picked from the sketches: planked hulls, sewn sails, rope ladders, barrels, a lantern and a crew on deck. They are a quarter larger on the screen, but no easier to hit.

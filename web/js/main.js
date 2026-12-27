@@ -770,6 +770,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // MID-5: a run kept by another version of the game can't go on: it is ended and banked.
 { const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }
 release(); hold.started(); // SAFE-1
+if (window.__start) window.__start.started(); // SAFE-6
 account.look(); // ACCT-3
 { const trip = cameBack(storage, location.href); if (trip) { history.replaceState(null, '', location.pathname); accountUI.back(trip); } } // ACCT-8: the address is only good once
 

@@ -12,7 +12,29 @@
 <link rel="icon" type="image/png" href="./art/icons/icon-192.png">
 <link rel="apple-touch-icon" href="./art/icons/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css">
+<script>
+/* SAFE-6: if a file of the game is cut off while the page loads, the game can't start: the page loads itself again, twice at most.
+   After that, or when it is only slow, a "Try again" button shows. In the page itself, so that it can't be cut off too, and it only
+   counts here: js/main.js calls started(). Two, because SAFE-1 lets a run's version go after three openings that don't start. */
+(function () {
+  var KEY = 'broadside.stuck', AGAIN = 2, SLOW = 15000, up = false, going = false, broken = false;
+  function count(n) { try { if (n === undefined) return Number(sessionStorage.getItem(KEY)) || 0; sessionStorage.setItem(KEY, String(n)); return Number(sessionStorage.getItem(KEY)); } catch (e) { return AGAIN; } }
+  function show(on) { var box = document.getElementById('stuck'); if (box) box.style.display = on ? 'flex' : 'none'; }
+  window.__start = {
+    failed: function () {
+      if (up || going) return;
+      broken = true; var n = count();
+      if (n < AGAIN && count(n + 1) === n + 1) { going = true; setTimeout(function () { location.reload(); }, 300 * (n + 1)); }
+      else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(!up); });
+      else show(true);
+    },
+    started: function () { if (broken) return; up = true; count(0); show(false); }, // without its styles the game runs, but can't be played
+    again: function () { count(0); location.reload(); }
+  };
+  setTimeout(function () { if (!up && !going) show(true); }, SLOW);
+})();
+</script>
+<link rel="stylesheet" href="./styles.css" onerror="__start.failed()">
 <link rel="preload" as="image" href="./art/foes.png">
 <link rel="preload" as="fetch" crossorigin href="./art/ships.bin">
 </head>
@@ -466,6 +488,10 @@
 </section>
 
 <canvas id="pad" aria-hidden="true"></canvas>
-<script type="module" src="./js/main.js"></script>
+<div id="stuck" role="alert" style="display:none;position:fixed;left:0;right:0;top:0;z-index:60;align-items:center;justify-content:center;gap:16px;padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:#1f1220;color:#fff3d8;font:17px/1.4 system-ui,-apple-system,sans-serif">
+  <span>The game hasn't started yet. Your progress is safe.</span>
+  <button type="button" onclick="__start.again()" style="min-height:48px;min-width:120px;font:inherit;font-weight:700;color:#1f1220;background:#ffe066;border:3px solid #fff3d8;border-radius:8px">Try again</button>
+</div>
+<script type="module" src="./js/main.js" onerror="__start.failed()"></script>
 </body>
 </html>

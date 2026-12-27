@@ -13,6 +13,9 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
+- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.18.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Twice, because a run's version is let go after three openings that don't start (SAFE-1).
+- **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
+
 - **All nine ships are redrawn in look B, the "Working ship", a quarter larger, as 1.4.17 (LOOK-7).** Reason: the owner picked it from the Sloop sketches and then said to start on the nine. The size is only drawn: the target stays the same. The redrawn people move to 1.4.18.
 - **A pixel of the new ships is a number, not a colour, kept in one packed file of about 330 KB (`web/art/ships.bin`), read without a canvas.** Reason: paint, patterns and golden sails then only change what the numbers mean, so no mix is drawn twice; and some browsers change the pixels a page reads back from a picture, which would spoil the numbers. Safari older than 16.4 can't unpack it and shows the older ships, as does a phone where the file isn't in after 2 seconds.
 - **The figurehead is always drawn in front of the jib, except when the ship sails away from us.** Reason: at this size the sail hid it, and it is a prize.

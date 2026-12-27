@@ -41,7 +41,7 @@ const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
 // process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
 //   npm run check:browser -- --only run,seas   (just those)
-const PARTS = ['run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
+const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
 if (!only) {
@@ -608,6 +608,24 @@ if (part('seas')) for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3
   ok(late === 0, `RUN-11 leg ${leg}: nothing is painted late, in play (${late} sprites)`);
   ok(page.errors.length === 0, `leg ${leg} colours: no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   await context.close();
+}
+
+// SAFE-6: files cut off while the game opens, as when the offline copy takes over halfway.
+if (part('open')) for (const file of ['js/render.js', 'js/main.js', 'styles.css']) for (const times of [1, 2, 99]) {
+  const alone = await browser.newContext({ viewport: { width: 667, height: 375 }, serviceWorkers: 'block' }), page = await alone.newPage(); let cut = 0, opened = 0;
+  await page.route(`**/${file}`, r => (cut < times ? (cut++, r.abort()) : r.continue())); page.on('request', r => { if (r.isNavigationRequest()) opened++; });
+  await page.goto(base, { waitUntil: 'commit' });
+  if (times < 99) {
+    await page.waitForFunction(n => window.__game && performance.getEntriesByType('navigation')[0].type === 'reload' && document.styleSheets.length > 0 && n, 1, { timeout: 20000 }).catch(() => {}); await sleep(1000);
+    ok(opened === times + 1 && await page.evaluate(() => !!window.__game && sessionStorage.getItem('broadside.stuck') === '0' && getComputedStyle(document.querySelector('.screen')).position === 'fixed') && await page.isHidden('#stuck'), `SAFE-6 ${file} cut off ${times === 1 ? 'once' : 'twice'}: the game starts by itself, opened ${opened} times`);
+  } else {
+    await page.waitForSelector('#stuck', { state: 'visible', timeout: 20000 }).catch(() => {}); await sleep(1500); const b = await page.locator('#stuck button').boundingBox();
+    ok(opened === 3 && b && b.height >= 44 && b.x >= 0 && b.x + b.width <= 667, `SAFE-6 ${file} always cut off: opened ${opened} times, then "Try again" shows`);
+    if (shotsDir) await page.screenshot({ path: join(shotsDir, `stuck-${file.replace(/\W/g, '-')}.png`) });
+    cut = -1e9; await page.unroute(`**/${file}`); await page.click('#stuck button', { timeout: 3000 }).catch(() => {});
+    ok(await page.waitForFunction(() => window.__game, null, { timeout: 15000 }).then(() => true, () => false) && await page.isHidden('#stuck'), `SAFE-6 ${file}: "Try again" starts the game`);
+  }
+  await alone.close();
 }
 
 // LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.

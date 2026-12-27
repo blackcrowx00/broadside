@@ -1,4 +1,4 @@
-// SAFE-1 to SAFE-5: an update never takes progress away.
+// SAFE-1 to SAFE-6: an update never takes progress away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -126,3 +126,29 @@ test('SAFE-4 the full 1.4.13 save has something in every part a save can have', 
   for (const k of ['trip', 'relics', 'day']) assert.ok(full.cave[k]); assert.ok(full.fittings.on.length && full.bottle.on && full.guns.some(Boolean));
 });
 test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });
+
+// SAFE-6: the page's own small script, run on a pretend page.
+const opened = (session, state = 'complete') => {
+  const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), code = html.match(/<script>([\s\S]*?)<\/script>/)[1], timers = [], box = { style: { display: 'none' } }, page = { reloads: 0, box, timers };
+  const world = { window: {}, sessionStorage: session, document: { readyState: state, getElementById: () => box, addEventListener: (_, f) => timers.push([0, f]) }, location: { reload: () => { page.reloads++; } }, setTimeout: (f, ms) => timers.push([ms, f]), Number, String };
+  vm.runInNewContext(code, world); page.start = world.window.__start; page.wait = ms => { for (const [at, f] of timers.splice(0)) if (at <= ms) f(); }; return page;
+};
+const tab = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, v); } }; };
+
+test('SAFE-6 a file cut off while opening: the page loads itself again twice at most, then "Try again" shows; a start begins the count again', () => {
+  const s = tab();
+  for (let k = 0; k < 2; k++) { const p = opened(s); p.start.failed(); p.start.failed(); p.wait(2000); assert.equal(p.reloads, 1); assert.equal(p.box.style.display, 'none'); }
+  const p = opened(s); p.start.failed(); p.wait(2000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex');
+  p.start.again(); assert.equal(p.reloads, 1);
+  const q = opened(s); q.start.failed(); q.wait(2000); assert.equal(q.reloads, 1, 'the button gives it both tries again');
+  const r = opened(s); r.start.started(); r.start.failed(); r.wait(20000); assert.equal(r.reloads, 0, 'never once it plays'); assert.equal(r.box.style.display, 'none');
+  const t = opened(s); t.start.failed(); t.wait(2000); assert.equal(t.reloads, 1);
+});
+
+test('SAFE-6 a slow opening shows the button after 15 seconds and is not loaded again; without storage the page never loops', () => {
+  const p = opened(tab()); assert.equal(p.timers[0][0], 15000); p.wait(15000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex'); p.start.started(); assert.equal(p.box.style.display, 'none');
+  for (const broken of [undefined, { getItem: () => null, setItem() { throw new Error('off'); } }, { getItem: () => null, setItem() {} }]) { const q = opened(broken); q.start.failed(); q.wait(2000); assert.equal(q.reloads, 0); assert.equal(q.box.style.display, 'flex'); }
+  const c = tab(); let n = 0; for (let k = 0; k < 6; k++) { const q = opened(c); q.start.failed(); q.start.started(); q.wait(2000); n += q.reloads; if (k > 1) assert.equal(q.box.style.display, 'flex'); }
+  assert.equal(n, 2, 'the styles never come: the code starts each time, and still it is only loaded again twice');
+  const l = opened({ getItem: () => '2', setItem() {} }, 'loading'); l.start.failed(); assert.equal(l.box.style.display, 'none'); l.wait(0); assert.equal(l.box.style.display, 'flex', 'cut off before the page is read to its end');
+});

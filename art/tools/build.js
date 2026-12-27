@@ -407,6 +407,7 @@ writeFile('foot.js', 'On foot: the pirate, and the cave (CAVE rules).', [
   ...['catSouth', 'catNorth', 'catEast', 'catSit'].map(n => [n, { w: 20, h: 18, anchor: [10, 16], fps: n === 'catSit' ? 1 : 9, wear: FT.CAT_WEAR[n], frames: FT[n]() }, "The Ship's Cat (CAT-1). `wear`: where a hat's brim and a bow's knot go (CAT-3)."]),
   ...Object.entries(FT.CAT_THINGS).map(([n, [g, at]]) => [n, one(g[0].length, g.length, at, [g.map(r => r.join(''))]), 'For the cat to wear (CAT-3).']),
   ['catBasket', one(24, 18, [12, 15], FT.catBasket()), "The cat's basket on the start island (CAT-2)."],
+  ['oldGunner', one(32, 22, [16, 15], FT.oldGunner()), 'The old gunner and his gun, 32 x 22 (ISLE-8).'],
   ['pier', one(16, 16, [0, 0], FT.pier()), "The pier's planks."],
   ['pierPost', one(5, 9, [2, 4], FT.pierPost()), 'A post at its side.'],
   ['barrel', one(14, 14, [7, 9], FT.barrel()), 'A barrel.'],

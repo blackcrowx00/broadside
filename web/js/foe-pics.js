@@ -18,6 +18,13 @@ export function cutFoes(sheet, table = FOE_PICS) {
   return out;
 }
 
+// False for a sheet that broke off on its way: its lowest picture is then empty.
+export function whole(cut) {
+  const f = Object.values(cut).flatMap(s => s.frames.flat()).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.data[((f.y + y) * f.sw + f.x + x) * 4 + 3]) return true;
+  return false;
+}
+
 export async function loadFoePics() {
   const img = new Image(); let timer = 0;
   img.src = new URL('../art/foes.png', import.meta.url).href;
@@ -25,7 +32,7 @@ export async function loadFoePics() {
     await Promise.race([img.decode(), new Promise((_, no) => { timer = setTimeout(() => no(new Error('slow')), WAIT_MS); })]);
     const c = document.createElement('canvas'); [c.width, c.height] = SHEET;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-    pics = cutFoes(g.getImageData(0, 0, ...SHEET)); c.width = c.height = 0;
+    const cut = cutFoes(g.getImageData(0, 0, ...SHEET)); c.width = c.height = 0; pics = whole(cut) ? cut : null;
   } catch { pics = null; } finally { clearTimeout(timer); }
   return !!pics;
 }

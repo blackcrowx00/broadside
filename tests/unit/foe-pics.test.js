@@ -6,7 +6,7 @@ import { DATA } from '../../web/data/index.js';
 import { foeTypes } from '../../web/engine/sim.js';
 import { FOE_PICS, SHEET } from '../../web/art/foes.js';
 import { PALETTES } from '../../web/art/palettes.js';
-import { cutFoes, foeSprite, sinkSprite } from '../../web/js/foe-pics.js';
+import { cutFoes, whole, foeSprite, sinkSprite } from '../../web/js/foe-pics.js';
 import { tintOf } from '../../web/js/sprites.js';
 import * as ENEMIES from '../../web/art/sprites/enemies.js';
 import * as BOSS from '../../web/art/sprites/boss.js';
@@ -19,6 +19,7 @@ test('LOOK-6 every enemy has its new picture, with a shut shell, a way down and 
     const was = ENEMIES[d.sprite] || BOSS[d.sprite]; assert.equal(FOE_PICS[d.sprite].dirs, was.dirs, `${d.sprite}: as many directions`);
   }
   assert.ok(FOE_PICS.fortBarnacle1 && FOE_PICS.fortBarnacle2);
+  for (const k of [0, 1, 2, 3]) assert.equal(FOE_PICS[`armPiece${k}`].at.length, BOSS[`armPiece${k}`].frames.length, 'a Kraken arm that is down (KRAK-2)');
 });
 
 test('LOOK-6 every frame lies inside the sheet, and its spot on the water lies inside the frame', () => {
@@ -33,6 +34,11 @@ test('LOOK-6 a ship seen from every side has a row of frames for each, and the r
   const cut = cutFoes({ data: [], width: SHEET[0] });
   assert.equal(cut.pirateSloop.frames.length, 8); assert.ok(cut.pirateSloop.frames.every(row => row.length === 4)); assert.equal(cut.shark.frames.length, 4);
   assert.deepEqual([cut.shark.frames[1].x, cut.shark.frames[1].y], FOE_PICS.shark.at[1]);
+});
+
+test('LOOK-6 a sheet that broke off on its way is not used', () => {
+  const data = new Uint8Array(SHEET[0] * SHEET[1] * 4).fill(255), sheet = { data, width: SHEET[0] }; assert.ok(whole(cutFoes(sheet)));
+  data.fill(0, SHEET[0] * Math.round(SHEET[1] * 0.6) * 4); assert.equal(whole(cutFoes(sheet)), false);
 });
 
 test('LOOK-6 without the sheet the older drawings show', () => {

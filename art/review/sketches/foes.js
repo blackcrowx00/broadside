@@ -178,9 +178,10 @@ function turtleM(M, p, C, k, old, shut) {
 const SIZE = id => { const d = FOES[id] || PARTS[id], k = d.s || 1, low = (d.view || 55) > 40 ? 1.15 : 0.95; return { w: Math.ceil(d.w * k), h: Math.ceil(d.h * k), ax: Math.round((d.w * k) / 2 - 1), ay: Math.round((d.h - (d.boss ? 17 : 11) * low) * k) }; };
 export { SIZE as foeSize };
 // For the game: `n` frames in a turn, `look` (a shell shut, how broken the fort is, the Leviathan's head alone), `heading` for a ship
-// seen from every side, `sink` from 0 to 1 as it goes under, `rim` for a light edge on the ones as grey as the sea.
-export function foeCell(pic, X, Y, id, kind, f, { n: turn = FRAMES, look, heading, sink = 0, rim } = {}) {
-  const d = { ...(FOES[id] || PARTS[id]), ...SIZE(id) }, C = kind === 'C', p = 2 * PI * f / turn, M = new Mesh(), { ax, ay } = d; if (heading !== undefined) BRACE = bracedFor(heading); d.m(M, p, C, look); BRACE = -0.75; const tall = Math.max(...M.t.flatMap(t => t.p.map(q => q[2]))) * (d.s || 1);
+// seen from every side, `sink` from 0 to 1 as it goes under, `rim` for a light edge on the ones as grey as the sea,
+// `room` for more rows below, so that nothing low in the water is cut off.
+export function foeCell(pic, X, Y, id, kind, f, { n: turn = FRAMES, look, heading, sink = 0, rim, room = 0 } = {}) {
+  const d = { ...(FOES[id] || PARTS[id]), ...SIZE(id) }; d.h += room; const C = kind === 'C', p = 2 * PI * f / turn, M = new Mesh(), { ax, ay } = d; if (heading !== undefined) BRACE = bracedFor(heading); d.m(M, p, C, look); BRACE = -0.75; const tall = Math.max(...M.t.flatMap(t => t.p.map(q => q[2]))) * (d.s || 1);
   const ship = d.ship, m = turned(M, { heading: heading ?? d.h0 ?? 0, roll: ship ? 0.045 * sin(p) : 0, pitch: (ship ? 0.03 * cos(p) : 0) + 0.4 * sink * sink, scale: d.s || 1, at: [0, 0, 0.5 * sin(p) - 0.2 - (tall + 1) * sink ** 1.6] });
   if (sink) m.ropes = m.ropes.filter(q => q.a[2] > 0 && q.b[2] > 0);
   const img = render(m, { w: d.w, h: d.h, ax, ay, view: d.view || 55, sun: SUN, mats: mats(C), outline: 1, lines: 1.4, amb: C ? 0.27 : 0.33, dif: C ? 0.62 : 0.66 }), u = hex(UNDER).join(), at = (x, y) => x < 0 || y < 0 || x >= d.w || y >= d.h ? null : img.col[y * d.w + x], body = c => c && c.join() !== u;

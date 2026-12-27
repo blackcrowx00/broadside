@@ -5,6 +5,9 @@ import { DATA } from '../../web/data/index.js';
 import { createIsland, islandStep, islandNear, islandEnter, islandLeave, islandDoors } from '../../web/engine/island.js';
 import { steps, tileAt, blocked, downhill } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
+import { comboList, comboHow, comboCount } from '../../web/js/combos.js';
+import { allRecipes } from '../../web/engine/sim.js';
+import { emptySave } from '../../web/js/save.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
@@ -81,7 +84,7 @@ test('ISLE-6 a door opens as the pirate comes near and shuts behind them, and ev
   const s = createIsland(DATA), open = {}, wait = sec => { for (let t = 0; t < sec; t += 1 / 60) islandDoors(s, open, 1 / 60); };
   wait(1); assert.ok(Object.values(open).every(v => v === 0), 'all shut at the start');
   for (const [id, p] of Object.entries(I.places)) {
-    if (!p.door) { assert.ok(['sail', 'voyage', 'cat'].includes(id)); continue; }
+    if (!p.door) { assert.ok(['sail', 'voyage', 'cat', 'gunner'].includes(id)); continue; }
     assert.equal(p.button, 'Go inside'); assert.ok(id === 'cave' || FOOT[p.sprite].frames.length === 3, 'shut, half open, open');
     [s.me.x, s.me.y] = p.at.map(v => v * px); wait(I.doorSec / 2); assert.ok(open[id] > 0.3 && open[id] < 0.8, 'on its way'); wait(I.doorSec);
     assert.equal(open[id], 1); for (const o in open) if (o !== id) assert.equal(open[o], 0, `${o} is shut again`);
@@ -103,7 +106,7 @@ test('ISLE-7 "Go inside" walks the pirate to the door and in, and coming back th
 
 test('ISLE-3 every place can be walked to in a few seconds, shows its own button there, and none shows at the start', () => {
   assert.equal(islandNear(createIsland(DATA)), null);
-  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'museum']);
+  assert.deepEqual(Object.keys(I.places), ['sail', 'ships', 'shipyard', 'voyage', 'cave', 'cat', 'gunner', 'museum']);
   for (const [id, p] of Object.entries(I.places)) {
     const t = walkTo(createIsland(DATA), id);
     assert.ok(t < 5, `${p.name}: ${t.toFixed(1)} s`);
@@ -135,4 +138,23 @@ test('ISLE-5 what was opened on the island goes back there, and so does a run or
   const f = createFlow(); // the last way in counts
   for (const ev of ['island', 'start', 'runOver', 'home', 'title', 'start', 'runOver', 'home']) flowEvent(f, ev);
   assert.equal(f.mode, 'title');
+});
+
+test('ISLE-8 the old gunner tells every recipe from the start, what it does, and ticks the ones made', () => {
+  const f = createFlow(); assert.equal(flowEvent(f, 'combos'), 'title', 'from the island only');
+  flowEvent(f, 'island'); assert.equal(flowEvent(f, 'combos'), 'combos'); assert.equal(canTick(f), false); assert.equal(flowEvent(f, 'combosBack'), 'island');
+  const save = emptySave(DATA), list = comboList(DATA, save);
+  assert.deepEqual(list.map(c => c.id), allRecipes(DATA).map(r => r.becomes));
+  assert.equal(list.length, DATA.evo.recipes.length + DATA.evo.unions.length);
+  for (const c of list) { assert.ok(c.name && c.needs.includes(' + ') && !/undefined|\?/.test(c.name + c.needs + c.does), c.id); assert.ok(!/a new weapon/i.test(c.does), `${c.id} says what it does`); assert.equal(c.made, false); }
+  const scrap = list.find(c => c.id === 'scrapStorm'); assert.equal(scrap.needs, 'Grapeshot + Salvager'); assert.equal(scrap.does, 'Every blast fires 3 ways at once.');
+  assert.equal(list.find(c => c.id === 'firebird').needs, 'Parrot Familiar + Signal Flares');
+  assert.equal(comboCount(list), `0 of ${list.length} made`);
+  const some = comboList(DATA, { ...save, log: { have: ['scrapStorm', 'grapeshot'] } }); assert.deepEqual(some.filter(c => c.made).map(c => c.id), ['scrapStorm']); assert.equal(comboCount(some), `1 of ${list.length} made`);
+  assert.equal(comboCount(comboList(DATA, { ...save, log: { have: list.map(c => c.id) } })), `All ${list.length} made!`);
+  const other = structuredClone(DATA); other.evo.weaponLevel = 5; other.evo.unionLevel = 4; other.evo.minLeg = 3;
+  assert.match(comboHow(DATA), /level 6 .*level 6\. .*leg 2 /); assert.match(comboHow(other), /level 5 .*level 4\. .*leg 3 /);
+});
+test('ISLE-8 the gunner\'s button shows from in front of him, from behind and from either side', () => {
+  const s = createIsland(DATA); for (const at of [[9, 7.5], [9, 8.5], [7.5, 9], [7.5, 9.5], [9, 10.5]]) { [s.me.x, s.me.y] = at.map(v => v * px); assert.ok(!blocked(s.map, s.me.x, s.me.y)); assert.equal(islandNear(s), 'gunner', String(at)); }
 });

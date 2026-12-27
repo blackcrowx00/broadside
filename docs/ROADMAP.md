@@ -194,9 +194,10 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.7 | done: the Ship's Cat walks behind the pirate on the island, and wears hats and bows (CAT-1 to CAT-4) | the owner, 2026-12-25 |
 | 1.4.8 | done: updates never take progress away: they wait for the run, a backup before each, earlier saves to put back (SAFE-1 to SAFE-5) | the owner, 2026-12-26 |
 | 1.4.9 | done: accounts with email and password, and the progress backed up in the cloud (ACCT-1 to ACCT-7) | the owner, 2026-12-26 |
-| 1.4.10 | Sign in with Google | after 1.4.9 works on the owner's iPhone |
-| 1.4.11 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
-| not numbered | A more detailed island and ships, to match the new sea. Sketched only (Today, A, B and C of each, in `art/review/sketches/`); nothing in the game has changed | the owner's pick of an island and a ship, then a go-ahead |
+| 1.4.11 | done: the old gunner on the island tells all twelve weapon combos (ISLE-8); out before 1.4.10 | the owner, 2026-12-27 |
+| 1.4.12 | Sign in with Google (was 1.4.10): built and waiting in broadside #108, to be numbered above 1.4.11 | Google taking the game's address |
+| 1.4.13 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
+| not numbered | A more detailed look to match the new sea. The owner picked the "Working ship" Sloop (B) and wants a switch between islands B (Green island) and C (Rocky cove), 2026-12-27; every sea enemy is sketched in both looks in `art/review/sketches/` | the owner's look at the enemies |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

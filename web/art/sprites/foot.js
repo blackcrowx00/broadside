@@ -8965,6 +8965,34 @@ export const catBasket = { w: 24, h: 18, anchor: [12,15], fps: 1, frames: [
   ],
 ] };
 
+// The old gunner and his gun, 32 x 22 (ISLE-8).
+export const oldGunner = { w: 32, h: 22, anchor: [16,15], fps: 1, frames: [
+  [
+    '......OOOO......................',
+    '....OORRRROO....................',
+    '...ORRqqRRRROO..................',
+    '...ORRRRRRRRRrO.................',
+    '...OKKKKKKKKOrrO................',
+    '...OKOKKKKOKOOO.................',
+    '...OEKKKKKKEO...................',
+    '..OEEEKkkKEEEO..................',
+    '..OEEEEEEEEEEO..................',
+    '...OsEEEEEEsOO..................',
+    '..OWWsEEEEsWWwO.................',
+    '.OWWWWsEEsWWWWwO.........O......',
+    '.OWwWWSssSWWwWwO..OOOOOOO5O.O...',
+    '.OWwWWSSSSWWwWwO.OM55555565O5O..',
+    '.OKKwWSSSSWWwKKO.O5nnnnnnn6O6O..',
+    '.OKkwyyuuyywwkkO.O5555555555O5O.',
+    '..OOwWWWwWWWwOO..OM444444445O4O.',
+    '...OpPPpOpPPpO....OhWWWWWWWwOO..',
+    '...OpPPO.OPPpO....OWWWWWWWWwO...',
+    '...OdddO.OdddO....OOnOOOOnOO....',
+    '..OddddO.OddddO....OOO..OOO.....',
+    '...OOOO...OOOO......O....O......',
+  ],
+] };
+
 // The pier's planks.
 export const pier = { w: 16, h: 16, anchor: [0,0], fps: 1, frames: [
   [

@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 export async function checkSound({ browser, base, ok, shotsDir }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -23,7 +24,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     ok((await now(page)).state === '', 'nothing sounds before a touch (SND-2)');
     await page.tap('#title h1');
     ok(await tune(page, 'harbour'), 'the first touch starts the harbour tune');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     ok(await tune(page, 'sea'), 'at sea it is the jig');
     await page.waitForFunction(() => window.__game.sound.now.last.shot > 0, null, { timeout: 20000 });
     ok((await now(page)).last.includes('tap'), 'a button and the cannons are heard');
@@ -47,7 +48,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   }
   { // the boss, then the cave
     const { context, page } = await open('?boss=1&god=1');
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     ok(await tune(page, 'boss'), 'Fort Barnacle has the boss tune (SND-4)');
     await page.tap('#pausebtn'); await page.tap('#quit');
     await page.waitForFunction(() => window.__game.sound.now.tune === '' && window.__game.sound.now.last.lose >= 0);
@@ -61,14 +62,14 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   }
   { // a browser without any
     const { context, page } = await open('', { init: () => { delete window.AudioContext; delete window.webkitAudioContext; } });
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.tick > 30);
+    await setSail(page); await page.waitForFunction(() => window.__game.sim.tick > 30);
     ok((await now(page)).state === '', 'with no sound in the browser the game sails on (SND-10)');
     clean(page, 'no sound engine'); await context.close();
   }
   { // the tavern: what a result sounds like, and never before it is on screen
     const { context, page } = await open('?god=1&seed=7');
     const heard = () => page.evaluate(() => { const n = window.__game.sound.now.last; const was = Object.keys(n); for (const k of was) delete n[k]; return was.filter(k => k !== 'tap').join(); });
-    await page.tap('[data-leg="1"]');
+    await setSail(page);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await page.waitForSelector('#port:not([hidden])');
     ok(await tune(page, 'harbour'), 'the port has the harbour tune');
@@ -104,7 +105,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   }
   for (const breaks of ['createBuffer', 'createBufferSource', 'start']) { // SND-10: the browser's sound goes wrong once it is running
     const { context, page } = await open('?god=1', { init: `(${name => { const P = name === 'start' ? AudioBufferSourceNode : BaseAudioContext; P.prototype[name] = () => { throw new Error('broken sound'); }; }})('${breaks}')` });
-    await page.tap('[data-leg="1"]'); await page.waitForTimeout(700);
+    await setSail(page); await page.waitForTimeout(700);
     const drawn = () => page.evaluate(() => [window.__game.stats.frames, window.__game.sim.tick]), a = await drawn();
     await page.waitForTimeout(400); const b = await drawn();
     await page.tap('#pausebtn');
@@ -138,7 +139,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
       await fit('title', 'the title in playtest mode');
       await page.reload(); await page.waitForFunction(() => window.__game);
     }
-    await page.tap('[data-leg="1"]'); await page.tap('#pausebtn'); await fit('pause', 'the pause screen');
+    await setSail(page); await page.tap('#pausebtn'); await fit('pause', 'the pause screen');
     await page.goto(`${base}?cave=2&seed=5&god=1`); await page.waitForFunction(() => window.__game && window.__game.cave);
     await page.tap('#pausebtn'); await fit('cavepause', 'the cave\'s pause screen');
     await context.close();

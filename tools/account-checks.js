@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
 import { toCode } from '../web/js/savecode.js';
 import { fakeFirebase } from '../tests/unit/cloud-kit.js';
+import { setSail } from './set-sail.js';
 
 const RICH = { version: 3, captainXp: 8830, hull: 'galleon', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 1234 };
 const E = 'a.rather.long.name.for.a.pirate@example.com', P = 'secret123';
@@ -62,7 +63,7 @@ export async function checkAccount({ browser, base, ok, shotsDir }) {
   const two = await open(null), b = two.page; await enter(b, '#acctform button'); ok(await msg(b, /from your account is here/) && await bank(b) === 1234, 'ACCT-4 a new phone gets the progress'); await b.tap('#accountback');
   ok(/1234/.test(await b.textContent('#bank')), 'ACCT-4 and the title shows it');
   // A run at sea is backed up when it is over, and taken by the other phone when it is opened.
-  await b.tap('#title [data-leg]'); await b.waitForTimeout(500); await b.tap('#pausebtn'); await b.tap('#quit'); await b.waitForSelector('#over:not([hidden])', { timeout: 8000 });
+  await setSail(b); await b.waitForTimeout(500); await b.tap('#pausebtn'); await b.tap('#quit'); await b.waitForSelector('#over:not([hidden])', { timeout: 8000 });
   const xp = () => b.evaluate(() => localStorage.getItem('broadside.save')); const was = [...fb.saves.values()][0].updateTime; await b.waitForFunction(() => true); for (let k = 0; k < 40 && [...fb.saves.values()][0].updateTime === was; k++) await b.waitForTimeout(200);
   ok([...fb.saves.values()][0].updateTime !== was, 'ACCT-3 a finished run is backed up by itself');
   await a.reload(); await a.waitForFunction(() => window.__game); const like = await xp(); for (let k = 0; k < 30 && await a.evaluate(() => JSON.parse(localStorage.getItem('broadside.save')).voyages) !== JSON.parse(like).voyages; k++) await a.waitForTimeout(100);

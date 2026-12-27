@@ -12,7 +12,7 @@ import { fittedNames } from './fittings.js';
 
 // A run started with a test option (?god=1, ?auto=1, ?leg=2 or 3, ?target=, ?weapon=, ?hull=, ?boss=, ?whirl=, ?whirlboss=, ?bounty=, ?wild=, ?fit=, ?captain=, ?keep=, ?storm=)
 // or in playtest mode never banks doubloons into the family's save. ?seed and ?debug still bank.
-export const isTestRun = o => !!(o.playtest || o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull || o.bossAge != null || o.whirl != null || o.whirlBoss || o.bounty != null || o.wild != null || o.fittings || o.captain || o.keepsake || o.storm);
+export const isTestRun = o => !!(o.playtest || o.openSea || o.god || o.auto || (o.leg || 1) !== 1 || o.target > 0 || o.weapons || o.hull || o.bossAge != null || o.whirl != null || o.whirlBoss || o.bounty != null || o.wild != null || o.fittings || o.captain || o.keepsake || o.storm);
 
 // ?weapon=chainShot:8 (or a list, swivelGun:3,mortar): start with these weapons at these
 // levels instead of the Deck Cannons. An evolution's name (?weapon=stormParrot) starts with
@@ -51,10 +51,10 @@ const round = v => Math.round(v).toLocaleString('en');
 // The results screen's title and lines.
 export function resultText(data, r, save, banked = true, saved = true) {
   const title = r.ending === 'victory' ? 'Victory!' : r.ending === 'quit' ? 'Run over' : 'Ship sunk';
-  const how = r.ending === 'victory' ? `${data.boss.name} sunk` : r.ending === 'quit' ? `Left on leg ${r.leg}` : `Sank on leg ${r.leg}`;
+  const how = r.ending === 'victory' ? `${data.boss.name} sunk` : r.openSea ? `${r.ending === 'quit' ? 'Left' : 'Sank'} after ${fmtTime(r.lastedSec)} of the ${data.openSea.name}` : r.ending === 'quit' ? `Left on leg ${r.leg}` : `Sank on leg ${r.leg}`;
   return {
     title,
-    line: `${how} · ${fmtTime(r.timeAtSeaSec)} at sea · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
+    line: `${how}${r.openSea && !r.win ? '' : ` · ${fmtTime(r.timeAtSeaSec)} at sea`} · level ${r.level} · ${round(r.foesSunk)} foes sunk`,
     gold: `Gold earned at sea ${round(r.goldAtSea)} · Tavern net ${r.tavernNet >= 0 ? '+' : '−'}${round(Math.abs(r.tavernNet))}`,
     doubloons: `+${r.doubloons} doubloons${r.win ? ` (×${data.meta.winMult} for the win)` : ''}${r.bounty ? `, ${r.bounty} for the bounty` : ''} · ${r.already ? 'banked before' : !banked ? 'test run, not banked' : saved ? `${save ? save.doubloons : r.doubloons} banked` : 'not saved: this phone\'s storage is full or blocked'}`,
     seed: `Run seed ${r.seed}${data.hulls[r.hull] ? ` · ${data.hulls[r.hull].name}${r.hullLevel ? ` level ${r.hullLevel}` : ''}` : ''}${r.captain && r.captain !== Object.keys(data.captains.list)[0] ? ` · ${data.captains.list[r.captain].name}` : ''}${r.storm ? ` · Storm level ${r.storm}` : ''}${r.keepsake ? ` · keepsake: ${(data.weapons[r.keepsake] || data.crew[r.keepsake]).name}` : ''}${r.fittings.length ? ` · ${fittedNames(data, r.fittings)}` : ''}${r.guns.some(Boolean) ? ` · chosen: ${r.guns.filter(Boolean).map(id => data.weapons[id].name).join(' and ')}` : ''}`, // HULL-6, SHIP-7, FIT-3

@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
+import { setSail } from './set-sail.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), LOCK = 500;
 const SAVE = { version: 3, doubloons: 5000, captainXp: 8830, bossWins: 1, hull: 'sloop', hulls: ['junkyardRaft', 'sloop'] };
@@ -45,7 +46,7 @@ export async function checkGamepad({ browser, base, ok, shotsDir }) {
     await press(1); ok(await mode() === 'title', `back at the title${at}`);
 
     // A run: steer, pause, a level-up while steering, a chest, the port and the tavern's slider.
-    await reach('#title [data-leg]'); await press(0); await until('play'); await stick(1, 0); await sleep(700); const v = await page.evaluate(() => [window.__game.sim.ship.vx, window.__game.sim.ship.vy, window.__awake]); ok(v[0] > 40 && Math.abs(v[1]) < 5, `GPAD-1 the stick steers (${v[0].toFixed(0)} px a second)${at}`); ok(v[2] === 1, `GPAD-7 the screen is kept on${at}`);
+    await reach('#title [data-leg]'); await press(0); await until('sail'); await sleep(LOCK); await all('sail'); ok(await reach('#sailopen'), `GPAD-3 OSEA-1 the Open Sea can be reached${at}`); await press(1); await until('title'); await sleep(LOCK); await reach('#title [data-leg]'); await press(0); await until('sail'); await sleep(LOCK); await reach('#saillegs'); await press(0); await until('play'); await stick(1, 0); await sleep(700); const v = await page.evaluate(() => [window.__game.sim.ship.vx, window.__game.sim.ship.vy, window.__awake]); ok(v[0] > 40 && Math.abs(v[1]) < 5, `GPAD-1 the stick steers (${v[0].toFixed(0)} px a second)${at}`); ok(v[2] === 1, `GPAD-7 the screen is kept on${at}`);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.xp = s.ship.xpNext; const f = s.gems; f.n = f.n; }); await page.evaluate(async () => { const { dropGem } = await import('./engine/sim.js'); const s = window.__game.sim; dropGem(s, s.ship.x, s.ship.y, 5); });
     await until('levelUp'); const card = await on(); await sleep(900); ok(await on() === card && card, `GPAD-3 a stick still held doesn't move the choice (${card.slice(0, 14)})${at}`); await shot('levelup'); await all('the level-up');
     await stick(0, 0); await frames(3); await press(15); ok(await on() !== card, `then it moves${at}`); await press(1); ok(await mode() === 'levelUp', `GPAD-4 B doesn't skip a level-up${at}`); await press(0); await frames(3); ok(await mode() === 'play' || (await mode()) === 'levelUp', `A picks the card${at}`);
@@ -79,7 +80,7 @@ export async function checkGamepad({ browser, base, ok, shotsDir }) {
   // MOVE-1: a phone that never says it was turned is seen all the same.
   const { context, page } = await newPage(browser, 1, { width: 667, height: 375 });
   await page.addInitScript(() => { MediaQueryList.prototype.addEventListener = MediaQueryList.prototype.addListener = () => {}; });
-  await page.goto(base); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.goto(base); await page.waitForFunction(() => window.__game); await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.setViewportSize({ width: 375, height: 667 }); await sleep(200); ok(await page.evaluate(() => window.__game.flow.mode) === 'rotate', 'MOVE-1 turned upright without a word: "Turn your phone" shows');
   await page.setViewportSize({ width: 667, height: 375 }); await sleep(200); ok(await page.evaluate(() => window.__game.flow.mode) === 'paused', 'MOVE-1 and back: paused, until Continue');
   await context.close();

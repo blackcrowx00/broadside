@@ -31,7 +31,7 @@ export function whirlNotice(data, s) {
     const name = data.whirlBosses[s.arena.boss].name;
     return { key: `in${s.whirls.length}`, title: `${name}!`, text: `Red water shows where it will strike. Sink it within ${data.whirl.fightSec} seconds to win the treasure.`, icon: 'boss', boss: true };
   }
-  if (s.whirl && s.whirl.open) return { key: `open${s.leg}`, title: 'Whirlpool!', text: 'A boss waits inside with everything it swallows. Sail in if you dare: losing there won\'t sink you.', icon: 'storm', boss: false };
+  if (s.whirl && s.whirl.open) return { key: `open${s.leg}${s.openSea ? `.${s.whirlNth}` : ''}`, title: 'Whirlpool!', text: s.openSea ? 'A boss waits inside. Only its chest can turn a weapon into its final form. Losing there won\'t sink you.' : 'A boss waits inside with everything it swallows. Sail in if you dare: losing there won\'t sink you.', icon: 'storm', boss: false };
   const last = s.whirls.at(-1);
   if (!last || last.leg !== s.leg) return null;
   const name = data.whirlBosses[last.boss].name;
@@ -68,6 +68,15 @@ export function omenNotice(data, s) {
 export function treasureNotice(s) {
   if (s.treasure && s.treasure.state === 'afloat') return { key: `treasure${s.leg}`, title: 'Something glows on the water', text: 'A cursed treasure. Follow the arrow to see what it holds and what it costs.' };
   return s.hunter ? { key: `hunter${s.leg}`, title: 'You are hunted!', text: `Sink it, or keep away for ${s.data.treasure.huntSec} seconds.` } : null;
+}
+
+// OSEA-3, OSEA-6: the banners of the Open Sea: the tide has just turned, or the Floating Market is here. Or null.
+export function openSeaNotice(data, s) {
+  if (!s.openSea) return null;
+  const O = data.openSea, m = O.market;
+  if (s.market && s.market.state === 'here') return { key: `market${s.leg}`, title: `${m.name}!`, text: `Repair, shop and play. Follow the arrow and sail up to it within ${m.staySec} seconds, or let it pass.`, icon: 'shipwright' };
+  if (s.leg > 1 && s.phase === 'waves' && s.legTick < O.sayTideSec * data.sim.tickHz) return { key: `tide${s.leg}`, title: `Tides are changing: ${O.tides[s.leg - 1]}`, text: `${s.leg * 10 - 10} minutes at sea. New foes are coming, and they are tougher.`, icon: 'hudClock' };
+  return null;
 }
 
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):

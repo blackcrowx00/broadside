@@ -23,12 +23,13 @@
 // ranks and costs live in shipyard.js, the hull classes in hulls.js, and the
 // seaweed, rocks and islands (TERR rules) in terrain.js.
 import { makeStreams, rand, randInt, pickWeighted } from './rng.js';
-import { withTier, tierOf, maybeCurse, curseIds } from './rarity.js';
+import { withTier, tierOf, maybeCurse, curseIds, runSec } from './rarity.js';
 import { wagerElite, wagerHull, wagerSunk, wagerEnd, mixWager } from './games.js';
 import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './tavern.js'; // tavern.js uses the pool and upgrades below, only when called
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
 import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } from './treasure.js';
+import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket } from './opensea.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -139,7 +140,7 @@ export const SEA_POOLS = ['foes', 'shots', 'foeShots', 'gems', 'coins', 'packs',
 export function seaPools(data) {
   const L = data.limits;
   return {
-    foes: makePool(L.foes, [['x', F64], ['y', F64], ['hp', F64], ['r', F32], ['cr', F32], ['spd', F32], ['dmg', F32],
+    foes: makePool(L.foes, [['x', F64], ['y', F64], ['hp', F64], ['full', F64], ['r', F32], ['cr', F32], ['spd', F32], ['dmg', F32],
       ['type', U8], ['mv', U8], ['uid', I32], ['flash', F32], ['touchCd', F64], ['timer', F64], ['act', U8],
       ['hx', F64], ['hy', F64], ['mvx', F32], ['mvy', F32], ['wob', F64], ['aux', F64], ['gone', U8],
       ['slowPct', F64], ['slowLeft', F64], // GUN-14
@@ -173,9 +174,10 @@ export function seaPools(data) {
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
+// openSea (the Open Sea instead of three legs, OSEA-1; `leg` is then the tide);
 // wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (calm seas, CPT-4).
 export function createRun(plain, opts = {}) {
-  const stormLevel = cleanStorm(plain, opts.storm), data = stormData(plain, stormLevel); // DIAL-1
+  const stormLevel = cleanStorm(plain, opts.storm), openSea = !!opts.openSea, data = stormData(openSea ? openSeaData(plain) : plain, stormLevel); // DIAL-1, OSEA-2
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
   const leg = Math.min(Math.max(1, opts.leg | 0 || 1), data.run.legs);
@@ -195,7 +197,8 @@ export function createRun(plain, opts = {}) {
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
-    data, seed, leg, stormLevel, stormHit: stormHitPct(plain, stormLevel), // DIAL-1
+    data, seed, leg, openSea, whirlNth: 0, market: null, // OSEA rules: the whirlpools planned this tide, and its Floating Market (opensea.js)
+    stormLevel, stormHit: stormHitPct(plain, stormLevel), // DIAL-1
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
     fittings: cleanFitted(data, opts.fittings), fitBonus: fittingBonus(data, opts.fittings), // FIT-3, FIT-4
@@ -262,7 +265,7 @@ export function createRun(plain, opts = {}) {
   refreshTerrain(s);
   planWhirl(s);
   s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
-  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s);
+  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s); if (openSea) planMarket(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0) + (s.captainBonus.rerolls || 0) + s.crew.reduce((n, c) => n + (data.crew[c.id].rerollsPerLevel || 0) * (keepsake === c.id ? c.level : 0), 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -279,6 +282,9 @@ export function createRun(plain, opts = {}) {
 }
 
 // RUN-3: how long a leg's sea phase lasts. A single number (tests) means every leg.
+// RUN-4, OSEA-4: how many times its own hit points a foe has that comes now.
+export const foeMult = s => s.data.leg.hpMult[s.leg - 1] * (1 + ((s.data.leg.hpGrowPerMin || [])[s.leg - 1] || 0) * s.legTick / (60 * tickHz(s)));
+
 export const legSec = (data, leg) => { const v = data.leg.durationSec; return Array.isArray(v) ? v[Math.min(leg, v.length) - 1] : v; };
 
 // --- Stats (CREW-2 to CREW-4) -----------------------------------------------
@@ -586,7 +592,7 @@ export function spawnFoe(s, type, x, y) {
   if (def.move !== 'nest') [x, y] = clearAway(s, x, y, def.radiusPx); // TERR-6; FOE-24: a nest sits on its island
   const i = f.n++;
   f.x[i] = x; f.y[i] = y;
-  f.hp[i] = def.boss ? def.hp : def.hp * s.data.leg.hpMult[legIndex(s)]; // RUN-4; BOSS-2: the boss's own hit points
+  f.hp[i] = f.full[i] = def.boss ? def.hp : def.hp * foeMult(s); // RUN-4; BOSS-2: the boss's own hit points
   f.r[i] = def.radiusPx; f.cr[i] = def.coverRadiusPx;
   f.spd[i] = def.speedPxPerSec; f.dmg[i] = def.touchDamage;
   f.type[i] = ti; f.mv[i] = MOVE[def.move] ?? MOVE.chase;
@@ -1471,8 +1477,10 @@ export function dropChest(s, x, y) {
 // instead; otherwise one upgrade from the level-up pool (loot stream), or gold.
 function openChest(s) {
   const d = s.data, id = ++s.chestsOpened;
-  const r = s.leg >= d.evo.minLeg ? readyRecipe(s) : null;
+  // OSEA-5: on the Open Sea only a whirlpool boss's loot does it, once a boss.
+  const may = s.openSea ? !!(s.arena && s.arena.over && !s.arena.formed) : s.leg >= d.evo.minLeg, r = may ? readyRecipe(s) : null;
   if (r) {
+    if (s.openSea) s.arena.formed = true;
     evolve(s, r);
     s.reveals.push({ id, kind: 'evolution', from: r.weapon, ...(r.with ? { with: r.with } : { crew: r.crew }), becomes: r.becomes });
     return;
@@ -1750,6 +1758,7 @@ export function offerInfo(s, k) {
 function castOff(s) {
   settleTavern(s); // PORT-4: an unfinished High Tide pot or Free Upgrade is never lost
   s.tavern = null;
+  if (s.openSea) { leaveMarket(s); return; } // OSEA-9
   s.leg++;
   s.legTick = 0;
   s.phase = 'waves'; s.storm = null;
@@ -1848,11 +1857,11 @@ export function results(s) {
     damage.push({ id, name: def.name || id, total, perSec: total / (s.dmgTicks[k] / hz) });
   });
   return {
-    ending: s.ending, win, leg: s.leg,
+    ending: s.ending, win, leg: s.leg, openSea: s.openSea, lastedSec: runSec(s), // OSEA-11
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk, sunkBy: Object.fromEntries(s.types.map((t, i) => [t, s.sunkBy[i]]).filter(([, n]) => n)), // LOG-2
     aboard: [...new Set([...s.weapons.flatMap(w => [w.id, w.from, w.also]), ...s.crew.map(c => c.id), ...s.curses].filter(Boolean))], // LOG-3
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
-    legsDone: win ? d.run.legs : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
+    legsDone: win ? d.run.legs : s.openSea ? s.leg - 1 : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: stormPay(d, s.stormLevel, doubloonsFor(d, s.goldEarned, win)) + bountyWon(s), storm: s.stormLevel, bounty: bountyWon(s), // BNTY-5
     seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
   };
@@ -1961,8 +1970,9 @@ export function step(s, input) {
   if (s.bossSunk) { endRun(s, 'win', 'victory'); return; } // RUN-5
   // RUN-3, STORM-1, BOSS-1: the leg's sea phase ends at leg.durationSec.
   if (s.phase === 'waves' && s.legTick >= Math.round(legSec(d, s.leg) * tickHz(s))) {
-    if (s.leg < d.run.legs) startStorm(s); else meetBoss(s);
+    if (s.leg >= d.run.legs) meetBoss(s); else if (s.openSea) turnTide(s); else startStorm(s); // OSEA-3
   } else if (s.phase === 'storm' && Math.hypot(s.ship.x - s.storm.bx, s.ship.y - s.storm.by) <= d.storm.buoyRadiusPx) endLeg(s); // STORM-6
+  if (s.openSea && sea && updateMarket(s)) s.toPort = true; // OSEA-8
   // CHEST-4: play pauses for a reveal (a level-up waits behind it); LVL-1: then the picker. A leg
   // that just ended at the buoy shows them first, then goes to port (PORT-1).
   if (s.reveals.length) s.mode = 'chest';
@@ -2004,7 +2014,7 @@ export function fingerprint(s) {
   mixWhirl(s, mix); mixWager(s, mix);
   if (s.bounty) { mix(s.bounty.state.length); mix(s.bounty.at); mix(s.bounty.until); }
   mixBoss(s, mix);
-  mixWild(s, mix); mixTreasure(s, mix);
+  mixWild(s, mix); mixTreasure(s, mix); mixMarket(s, mix);
   if (s.shop) for (const o of s.shop.offers) mix(o ? o.id.length + o.kind.length * 31 : -1);
   if (s.tavern) {
     const t = s.tavern;

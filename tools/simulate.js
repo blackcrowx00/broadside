@@ -27,7 +27,9 @@ const HZ = DATA.sim.tickHz;
 const cycle = Math.round((DATA.wave.surgeSec + DATA.wave.lullSec) * HZ);
 // The longest a whole run may take before it counts as stuck: every leg, a
 // generous storm, and a long boss fight (BOSS-6 makes it end).
-const LIMIT = (DATA.run.legs * (Math.max(...DATA.leg.durationSec) + 120) + 900) * HZ;
+const LEGS_LIMIT = (DATA.run.legs * (Math.max(...DATA.leg.durationSec) + 120) + 900) * HZ;
+// The Open Sea: its three tides, six whirlpool fights and the last one (OSEA rules).
+const SEA_LIMIT = (DATA.openSea.change.leg.durationSec.reduce((a, b) => a + b) + 6 * DATA.whirl.fightSec + 1200) * HZ;
 const exempt = new Set([DATA.boss.id, 'spikyRock', ...Object.keys(DATA.foes).filter(t => DATA.foes[t].elite || DATA.foes[t].everySec || Object.values(DATA.foes).some(f => f.splitsInto === t))]);
 
 function check(s) {
@@ -52,8 +54,8 @@ function check(s) {
   return null;
 }
 
-function runOne({ seed, god, start }) {
-  const s = createRun(DATA, { seed, god, leg: start });
+function runOne({ seed, god, start, openSea }) {
+  const s = createRun(DATA, { seed, god, leg: start, openSea }), LIMIT = openSea ? SEA_LIMIT : LEGS_LIMIT;
   const legs = {};
   let err = null, calls = 0, bossAt = -1, portCalls = 0;
   const leg = () => (legs[s.leg] ||= { maxCover: 0, sumCover: 0, ticks: 0, maxFoes: 0, lullMisses: [], levelAtEnd: 0 });
@@ -80,7 +82,7 @@ function runOne({ seed, god, start }) {
   if (!err && running(s)) err = `never ended (still going after ${s.tick} ticks, leg ${s.leg}, ${s.mode}, ${s.phase})`;
   if (!err && s.ending !== 'victory' && s.ending !== 'sunk') err = `ended as "${s.ending}"`;
   const r = results(s);
-  return { seed, god, err, ending: s.ending, leg: s.leg, sec: s.tick / HZ, level: s.ship.level, sunk: s.ship.sunk,
+  return { seed, god, openSea, lasted: r.lastedSec, err, ending: s.ending, leg: s.leg, sec: s.tick / HZ, level: s.ship.level, sunk: s.ship.sunk,
     gold: r.goldAtSea, doubloons: r.doubloons, ports: s.ports, bossSec: bossAt >= 0 ? (s.tick - bossAt) / HZ : null, legs };
 }
 
@@ -93,6 +95,7 @@ if (!isMainThread) {
   const start = Number(arg('start', 1));
   const jobs = [];
   for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) jobs.push({ seed: 1000 + k * 7919, god, start });
+  for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) if (start === 1) jobs.push({ seed: 1000 + k * 7919, god, start, openSea: true });
   const t0 = Date.now();
   const out = [];
   await new Promise(done => {
@@ -107,6 +110,8 @@ if (!isMainThread) {
     }
   });
   const key = r => `${r.seed}:${r.god}`;
+  const seas = out.filter(r => r.openSea).sort((a, b) => a.seed - b.seed);
+  for (const r of seas) out.splice(out.indexOf(r), 1);
   const byKey = new Map(out.map(r => [key(r), r]));
   const pct = v => `${(100 * v).toFixed(1)}%`;
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -128,6 +133,12 @@ if (!isMainThread) {
   const covers = out.filter(r => r.god && !r.err), coverWins = covers.filter(r => r.ending === 'victory').length;
   console.log(`\nHow runs end: play ${wins} Victory, ${plays.length - wins} sunk (${plays.map(r => r.ending === 'victory' ? 'V' : r.leg).join(' ')}); unsinkable ${coverWins} of ${covers.length} sank the boss.`);
   console.log(`${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
+  if (seas.length) {
+    let bad = 0;
+    for (const r of seas) if (r.err) { bad++; stuck++; console.log(`  STUCK Open Sea seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`); }
+    const of = god => seas.filter(r => !r.err && r.god === god), won = l => l.filter(r => r.ending === 'victory').length;
+    console.log(`The Open Sea: play ${won(of(false))} of ${of(false).length} won (${of(false).map(r => `${r.ending === 'victory' ? 'V ' : ''}${fmt(r.lasted)} lvl ${r.level} ${r.doubloons} dbl`).join(' · ')}); unsinkable ${won(of(true))} of ${of(true).length} sank the boss; ${bad} stuck.`);
+  }
   // The cave (CAVE rules): every trip must end within 25 minutes of play.
   let lost = 0, trips = 0;
   const outs = [];

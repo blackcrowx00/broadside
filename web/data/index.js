@@ -24,6 +24,7 @@ import { captains } from './captains.js';
 import { logbook } from './logbook.js';
 import { tempest } from './tempest.js';
 import { shop } from './shop.js';
+import { openSea } from './opensea.js';
 import { treasure } from './treasure.js';
 import { tavern, highTide, wheel, bones, kegs, wager } from './tavern.js';
 import { meta, save, playtest } from './meta.js';
@@ -44,7 +45,7 @@ export const DATA = {
   slots: { ...weaponSlots, ...crewSlots },
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
-  whirl, arena, whirlBosses, bounty, hazards, fittings, captains, tempest, logbook,
+  whirl, arena, whirlBosses, bounty, hazards, fittings, captains, tempest, logbook, openSea,
   treasure, shop, tavern, highTide, wheel, bones, kegs, wager, meta, save, playtest, account, captain,
   foot, cave, island, cat, sound,
 };

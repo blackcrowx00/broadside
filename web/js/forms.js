@@ -11,7 +11,7 @@ export function formLine(data, run, id, level) {
 
   if (level < E.weaponLevel) needs.push(`level ${E.weaponLevel}`);
   if (!aboard) needs.push(data.crew[r.crew].name);
-  const what = needs.length ? `needs ${needs.join(' and ')}` : run.leg < E.minLeg ? `in a chest from leg ${E.minLeg}` : 'open a chest';
+  const what = needs.length ? `needs ${needs.join(' and ')}` : run.openSea ? 'beat a whirlpool boss' : run.leg < E.minLeg ? `in a chest from leg ${E.minLeg}` : 'open a chest';
   return `${E[r.becomes].name}: ${what}`;
 }
 // The line on a card: a weapon's own final form, or the one a new crew member is for.

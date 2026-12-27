@@ -35,6 +35,7 @@ import { checkAccount } from './account-checks.js';
 import { checkSound } from './sound-checks.js';
 import { checkMotion } from './motion-checks.js';
 import { checkBoss, checkAdmiral, checkStrikers } from './boss-checks.js';
+import { setSail } from './set-sail.js';
 
 const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
@@ -114,7 +115,7 @@ if (part('play')) {
   await page.waitForSelector('#title:not([hidden])');
   const sizes = await page.$$eval('button', bs => bs.filter(b => b.offsetParent).map(b => [b.textContent.trim(), b.offsetWidth, b.offsetHeight]));
   ok(sizes.length >= 1 && sizes.every(([, w, h]) => w >= 44 && h >= 44), `title buttons at least 44 px: ${sizes.map(s => `${s[0]} ${s[1]}×${s[2]}`).join(', ')}`);
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   const scale = await page.evaluate(() => [document.getElementById('game').width, document.getElementById('game').height]);
   ok(scale[0] === 1688 && scale[1] === 780, `canvas fills the screen in device pixels (${scale.join(' × ')})`);
@@ -285,7 +286,7 @@ if (part('run')) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?seed=1000`);
   await page.evaluate(() => localStorage.clear());
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   // The Storm Front: a banner, play goes on, the Port Buoy and its arrow.
   await toLegEnd(page);
@@ -450,7 +451,7 @@ if (part('run')) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
   await page.goto(`${base}?seed=4242`);
   await page.evaluate(() => localStorage.clear());
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { window.__game.sim.leg = window.__game.sim.data.run.legs; });
   await toLegEnd(page);
@@ -591,7 +592,7 @@ if (part('seas')) {
   for (const leg of [1, 2, 3]) {
     const { context, page } = await newPage(2);
     await page.goto(`${base}?leg=${leg}&god=1&seed=1000`);
-    await page.click('[data-leg="1"]');
+    await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
     const got = await page.evaluate(async () => {
       const { PALETTES, LEGEND } = await import('./art/palettes.js');
@@ -640,7 +641,7 @@ if (part('seas')) {
 if (part('seas')) for (const leg of [1, 2, 3]) {
   const { context, page } = await newPage(2);
   await page.goto(`${base}?leg=${leg}&god=1&seed=1000`);
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
   for (const kind of ['seaweed', 'rocks', 'island']) {
     const got = await page.evaluate(async kind => {
@@ -691,7 +692,7 @@ if (shotsDir && part('misc')) {
   for (const [name, leg, sec] of [['leg2-play', 2, 165], ['leg2-shoal', 2, 197.5], ['leg2-storm', 2, 270.2], ['leg3-play', 3, 140], ['leg3-fleet', 3, 152.5], ['leg3-boss', 3, 281]]) {
     const wall = name === 'leg2-storm'; // no autopilot here: the ship lies still until the storm wall is close
     await page.goto(`${base}?god=1&seed=1000${wall ? '' : '&auto=1'}`);
-    if (wall) await page.click('[data-leg="1"]');
+    if (wall) await setSail(page, { how: 'click' });
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await sailTo(page, leg, sec);
     await sleep(500);
@@ -713,7 +714,7 @@ if (part('misc')) {
   await page.reload();
   await page.waitForSelector('#title:not([hidden])', { timeout: 5000 }).catch(() => {});
   const shown = await page.isVisible('#title');
-  if (shown) await page.click('[data-leg="1"]');
+  if (shown) await setSail(page, { how: 'click' });
   await sleep(1500);
   const ticks = await sim(page, () => window.__game && window.__game.sim.tick).catch(() => 0);
   ok(shown && ticks > 30, `plays offline after the first visit (${ticks} ticks)`);
@@ -725,7 +726,7 @@ if (part('misc')) {
 if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852, height: 393 }]) {
   const { context, page } = await newPage(2, size);
   await page.goto(`${base}?god=1&seed=1000`);
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 5);
   await page.evaluate(() => { const s = window.__game.sim; s.waves = false; s.foes.n = 0; s.ship.xpNext = 1e9; }); // no level-up of its own in the way
   const W = ['swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew', 'signalFlares'], C = ['spyglass', 'ironFigurehead', 'quartermaster', 'shipsCat'];
@@ -818,7 +819,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
 // --- EVO-16: the shop with a final form named on all four offers: every button whole on the smallest phones ---
 if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 341 }]) {
   const { context, page } = await newPage(2, size);
-  await page.goto(`${base}?god=1&seed=9`); await page.click('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+  await page.goto(`${base}?god=1&seed=9`); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
   await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; }); await page.waitForSelector('#port:not([hidden])');
   await page.evaluate(() => { const s = window.__game.sim, o = s.shop.offers[0], of = i => (o.item ? { ...o, item: i } : { ...o, ...i }); s.shop.offers = [{ kind: 'weaponLevel', id: 'deckCannons', level: 6, tier: 1 }, { kind: 'newWeapon', id: 'powderKegs', tier: 1 }, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 2 }, { kind: 'newWeapon', id: 'harpoonLine', tier: 0 }].map(of); });
   await page.tap('#shipwright'); await page.waitForSelector('#shop:not([hidden])');
@@ -833,7 +834,7 @@ if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667,
 if (part('misc')) for (const want of [8, 12, 14]) {
   const { context, page } = await newPage(2, { width: 667, height: 375 });
   await page.goto(`${base}?god=1&weapon=${want === 8 ? 'deckCannons:6,powderKegs:6,mortar,chainShot,grapeshot,swivelGun' : 'deckCannons:6,powderKegs:6,harpoonLine:6,chainShot:6,boardingCrew:6,signalFlares:6'}${want === 14 ? ',grapeshot:6&hull=galleon' : ''}`);
-  await page.click('[data-leg="1"]');
+  await setSail(page, { how: 'click' });
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.tick > 10);
   await page.evaluate(async n => {
     const { recomputeStats } = await import('./engine/sim.js');

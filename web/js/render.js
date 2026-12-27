@@ -27,6 +27,7 @@ import * as EFFECTS from '../art/sprites/effects.js';
 import * as TILES from '../art/sprites/tiles.js';
 import * as ARMS from '../art/sprites/weapons.js';
 import { treasureAfloat } from '../engine/treasure.js';
+import { marketHere } from '../engine/opensea.js';
 import * as SINKING from '../art/sprites/sinking.js';
 
 const FX_MAX = 160;
@@ -47,6 +48,7 @@ const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'she
 const blastSprite = (kind, radius) => BLASTS[kind].map(n => ARMS[n]).reduce((a, c) => (Math.abs(c.r - radius) < Math.abs(a.r - radius) ? c : a));
 
 const TREASURE_GLOW = '#c79bff';
+const MARKET_GLOW = 'rgba(255, 214, 107, .85)'; // OSEA-6: a ring of lamplight on the water
 export function createRenderer(canvas, data) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const buf = document.createElement('canvas');
@@ -111,7 +113,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.parrot, { flip: true });
   need(ARMS.boarder, { flip: true });
   need(ARMS.boarderLeap, { flip: true });
-  for (const spr of [PORT.portBuoy, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
+  for (const spr of [PORT.portBuoy, PORT.marketShip, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
@@ -142,7 +144,7 @@ export function createRenderer(canvas, data) {
   const order = new Int32Array(data.limits.foes);
   const DEEP = '#0b1626';
   let rumbleAt = Infinity; // BOSS-26: the next tremble
-  let hurtFlash = 0, hpLeg = 0; // hpLeg: the leg's place in leg.hpMult, for the rocks' health bars
+  let hurtFlash = 0;
 
   function pushFx(kind, x, y, v = 0) {
     const i = fxNext; fxNext = (fxNext + 1) % FX_MAX; if (fx.n < FX_MAX) fx.n++;
@@ -228,7 +230,7 @@ export function createRenderer(canvas, data) {
     bank = sea.bank;
     drainEvents(s);
     const p = s.ship;
-    lastShipX = p.x; hpLeg = s.leg - 1;
+    lastShipX = p.x;
     let camX = Math.round(p.x - bufW / 2), camY = Math.round(p.y - bufH / 2);
     if (calm) shake = 0; // ANIM-8
     if (shake > 0) { shake -= frameDt; camX += Math.round(Math.sin(shake * 90) * 2); camY += Math.round(Math.cos(shake * 70) * 2); }
@@ -405,6 +407,8 @@ export function createRenderer(canvas, data) {
       bank.draw(b, by, by.frames[bank.frameAt(by, time)], s.storm.bx, s.storm.by);
     }
 
+    if (marketHere(s)) { const mk = PORT.marketShip; const X = Math.round(s.market.x), Y = Math.round(s.market.y), r = 32 + Math.round(2 * Math.sin(time * 3)); b.fillStyle = MARKET_GLOW; for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14 + time * 0.3; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y - 2 + Math.round(Math.sin(a) * r * 0.55) - 1, 2, 2); } bank.draw(b, mk, mk.frames[bank.frameAt(mk, time)], s.market.x, s.market.y); } // OSEA-6
+
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
     drawShots(s.shots, false);
     const fs = s.foeShots, hot = ARMS.bossShot, tar = ARMS.foeBall;
@@ -513,7 +517,7 @@ export function createRenderer(canvas, data) {
     // The same arrow points to an open whirlpool (WHIRL-2), or else to the Bounty Captain.
     const bi2 = bountyIndex(s); // BNTY-6
     arrowAt = null;
-    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : treasureAfloat(s) ? s.treasure : null; // TREA-5
+    const goal = s.storm ? { x: s.storm.bx, y: s.storm.by } : s.whirl && s.whirl.open ? s.whirl : marketHere(s) ? s.market : bi2 >= 0 ? { x: f.x[bi2], y: f.y[bi2] } : treasureAfloat(s) ? s.treasure : null; // TREA-5
     if (goal && s.mode !== 'over') {
       if (time - safeAt > 0.5 || time < safeAt) { safeAt = time; readSafe(); } // the safe areas can change (rotation, page styles)
       const k = dpr / scale; // game px per CSS px
@@ -710,7 +714,7 @@ export function createRenderer(canvas, data) {
     if (left < 2 && Math.floor(time * 8) % 2) b.globalAlpha = 0.5; // about to go
     bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, f.uid[i] * 0.3)], x, y + Math.round((1 - up) * 6), false, f.flash[i] > 0);
     b.globalAlpha = 1;
-    const w = 20, top = y - spr.anchor[1] - 5, hp = f.hp[i] / (D.hp * data.leg.hpMult[hpLeg]);
+    const w = 20, top = y - spr.anchor[1] - 5, hp = f.hp[i] / f.full[i];
     b.fillStyle = sea.ink; b.fillRect(x - w / 2 - 1, top - 1, w + 2, 4);
     b.fillStyle = sea.red; b.fillRect(x - w / 2, top, Math.max(1, Math.round(w * Math.min(1, hp))), 2);
   }

@@ -1,6 +1,7 @@
 // Browser checks for the movement that is only drawn (ANIM rules). Part `motion` of tools/browser-check.js.
 // A spy counts what the canvases draw, so the checks don't depend on how a picture looks.
 import { join } from 'node:path';
+import { setSail } from './set-sail.js';
 
 const SPY = () => {
   const P = CanvasRenderingContext2D.prototype, rect = P.fillRect, clip = P.clip; window.__drawn = { dabs: 0, gold: 0, clips: 0 };
@@ -23,7 +24,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
 
   const sea = async calm => {
     const { context, page, errors, shot } = await open('', calm), who = calm ? 'Reduce Motion: ' : '';
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     if (!calm) {
       const still = await during(page, 250); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); const going = await during(page, 250); await shot('wake');
       ok(going.dabs > still.dabs + 10, `ANIM-1 a sailing ship leaves a wake (${still.dabs} dabs at rest, ${going.dabs} under way)`);
@@ -45,14 +46,14 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
       await page.waitForSelector('#over:not([hidden])', { timeout: 6000 }); ok(await page.evaluate(() => document.activeElement.closest('#over') !== null), 'ANIM-6 then the results come, ready for the keys');
       const after = await during(page, 200); ok(after.clips === 0, 'and the sunk ship stays gone');
     }
-    await page.tap('[data-again]'); await page.waitForFunction(() => window.__game.flow.mode === 'title'); await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.tap('#pausebtn'); await page.tap('#quit');
+    await page.tap('[data-again]'); await page.waitForFunction(() => window.__game.flow.mode === 'title'); await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.tap('#pausebtn'); await page.tap('#quit');
     await page.waitForFunction(() => window.__game.flow.mode === 'over', null, { polling: 20 }); await page.waitForTimeout(60);
     ok(await page.isVisible('#over'), `${who}ANIM-6 quitting goes straight to the results`);
     ok(!errors.length, `${who}no page errors at sea ${errors.join(' | ')}`); await context.close();
   };
   const fort = async () => {
     const { context, page, errors, shot } = await open('?seed=5&leg=3&boss=5&god=1');
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.boss);
+    await setSail(page); await page.waitForFunction(() => window.__game.sim.boss);
     await page.evaluate(() => { const s = window.__game.sim, i = [...Array(s.foes.n).keys()].find(i => s.foes.mv[i] === 7); s.ship.x = s.foes.x[i] - 70; s.ship.y = s.foes.y[i] + 20; s.foes.hp[i] = 0.01; });
     await page.waitForFunction(() => window.__game.sim.ending === 'victory', null, { timeout: 9000, polling: 20 });
     const hidden = await page.evaluate(() => document.getElementById('over').hidden), seen = await during(page, 300); await shot('fort');
@@ -62,7 +63,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
   };
   const whirl = async () => { // every whirlpool boss's wreck can be drawn, whatever its picture is like
     const { context, page, errors } = await open('?seed=5&god=1');
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play');
+    await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     const seen = await page.evaluate(async () => {
       const { foeTypes, EV } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), s = window.__game.sim, out = [];
       for (const [k, d] of foeTypes(DATA).defs.entries()) if (d.whirlHead) {
@@ -76,7 +77,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
   // One thing at a time, held still: the game is paused, one event is put in, and the next picture is read.
   const spots = async calm => {
     const { context, page, errors } = await open('?seed=5&hull=sloop', calm), who = calm ? 'ANIM-8 Reduce Motion: ' : '';
-    await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.sim.foes.n > 0, null, { timeout: 15000 }); await page.tap('#pausebtn');
+    await setSail(page); await page.waitForFunction(() => window.__game.sim.foes.n > 0, null, { timeout: 15000 }); await page.tap('#pausebtn');
     const got = await page.evaluate(async calm => {
       const { EV, foeTypes } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), E = await import('./art/sprites/enemies.js'), B = await import('./art/sprites/boss.js');
       const P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'), H = await import('./art/sprites/player.js');
@@ -97,7 +98,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
       return { ...out, ship };
     }, calm);
     const shove = async (type, v) => { // on a clean run each time, so one doesn't hide the other
-      await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('[data-leg="1"]'); await page.waitForTimeout(500); await page.tap('#pausebtn');
+      await page.reload(); await page.waitForFunction(() => window.__game); await setSail(page); await page.waitForTimeout(500); await page.tap('#pausebtn');
       return page.evaluate(async ([type, v]) => {
         const { EV } = await import('./engine/sim.js'), H = await import('./art/sprites/player.js'), s = window.__game.sim, raf = () => new Promise(r => requestAnimationFrame(r));
         const ship = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); const o = window.__ops.filter(o => o.pic && o.w === H.sloop.w && o.h === H.sloop.h).at(-1); return [o.x, o.y]; };
@@ -117,7 +118,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
   // ANIM-8: with Reduce Motion the end is drawn as done, and nothing of it is left for the next run. The second also holds without it.
   const ends = async calm => {
     const { context, page, errors, shot } = await open('?seed=5&leg=3&boss=5&god=1', calm), who = calm ? 'ANIM-8 Reduce Motion: ' : '';
-    const go = async () => { await page.tap('[data-leg="1"]'); await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.boss && window.__game.sim.mode === 'sea'); };
+    const go = async () => { await setSail(page); await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.sim.boss && window.__game.sim.mode === 'sea'); };
     await go(); // quit in the middle of a wreck
     await page.evaluate(async () => { const { EV, foeTypes } = await import('./engine/sim.js'), { DATA } = await import('./data/index.js'), s = window.__game.sim, i = s.ev.n++; s.ev.type[i] = EV.SINK; s.ev.x[i] = s.ship.x + 60; s.ev.y[i] = s.ship.y; s.ev.k[i] = foeTypes(DATA).defs.findIndex(d => d.whirlHead); });
     const mid = await during(page, 100); await page.tap('#pausebtn'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])'); await page.tap('[data-again]'); await page.waitForFunction(() => window.__game.flow.mode === 'title');

@@ -123,7 +123,7 @@ export function createGamesUI({ data, getSim, flow, focusFirst, lock, nowSec, he
   function renderWager() {
     const s = getSim(), d = data.wager, half = `${Math.round(100 * d.hullShare)}%`;
     $('wagertext').textContent = goldLine();
-    $('wagersay').textContent = `Bet that you will sink the first elite of leg ${s.leg + 1} without your hull ever being under ${half} while it is there. Win, and the tavern pays ${d.pays} times your stake at once. If the hull falls under ${half}, or the elite gets away, the stake is lost. One bet a port.`;
+    $('wagersay').textContent = `Bet that you will sink ${s.openSea ? 'the next elite to come' : `the first elite of leg ${s.leg + 1}`} without your hull ever being under ${half} while it is there. Win, and the tavern pays ${d.pays} times your stake at once. If the hull falls under ${half}, or the elite gets away, the stake is lost. One bet a port.`;
     $('wagerstake').hidden = !!over; $('wagerover').hidden = !over; if (over) $('wagerover').textContent = gameOverWords(data, over); else paintStake('wager');
   }
 

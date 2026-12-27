@@ -1009,6 +1009,23 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 - **CODE-4** The save it replaces is kept aside on the phone (`save.replacedKey`, the last one only). If the phone can't write, nothing changes.
 - **CODE-5** Nothing can be moved while playtest mode is on (TEST-4).
 
+## The Open Sea (1.4.10)
+
+The other way to set sail (asked for by the owner on 2026-12-27): one long voyage with no legs. Everything not named here is as on the three legs. "A tide" is one of its three stretches of 10 minutes; wherever a rule speaks of leg 1, 2 or 3, on the Open Sea it means tide 1, 2 or 3.
+
+- **OSEA-1** Set sail, on the title and on the island, asks which voyage: **Three Legs** (the run of RUN-1, unchanged) or the **Open Sea**. A run that is waiting comes first (MID-3).
+- **OSEA-2** An Open Sea run uses the same ships, foes, weapons, crew and upgrades. Only the numbers under `openSea.change` differ, and only in its own runs. The Storm level's steps (DIAL-1) are laid over them.
+- **OSEA-3** It lasts three tides of 10 minutes (`openSea.change.leg.durationSec`). At 10:00 and 20:00 the tide turns: the map changes to the next look (`leg.palette`: Sunny, Moonlit, Dusk), and a banner says "Tides are changing: Moonlit" (`openSea.tides`). There is no storm, no port and no stop: the ship, the foes, the loot and the islands already near stay as they are.
+- **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute. Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`). Levels take more XP than on the legs (`xp.curve`).
+- **OSEA-5** Two whirlpools open each tide, each at a drawn time in its window (`whirl.windows`), and are as free to skip as ever. Only the chest of a sunk whirlpool boss can turn a weapon into its final form, one a boss; every other chest gives ordinary upgrades. The six bosses' hit points are `whirl.bossHp`, by whirlpool.
+- **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, clear of rocks and islands. A banner says so, and the arrow points to it.
+- **OSEA-7** It stays `openSea.market.staySec` (45) seconds, then sails off. Missing it costs nothing. The clock stands still in a boss's arena, as for all the sea.
+- **OSEA-8** Coming within `openSea.market.touchPx` (26) of it stops play and opens it. It is a port in everything (PORT, SHOP, TAV rules): the free repair, the Shipwright and the tavern, with fresh offers and limits each time.
+- **OSEA-9** Cast Off goes back to the same sea at the same moment. Foes near the ship are pushed out of its way and nothing hurts it for a moment, as after a whirlpool (WHIRL-17). A wager taken there is on the next elite (WAGE rules).
+- **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has `openSea.change.boss.hp` hit points there.
+- **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
+- **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest.
+
 ## Playtest mode (0.4.6)
 
 For the owner's own testing (asked for on 2026-12-23).
@@ -1017,7 +1034,7 @@ For the owner's own testing (asked for on 2026-12-23).
 - **TEST-2** "Can't sink": nothing takes hull from the ship. Time limits still count (the whirlpool's 105 seconds).
 - **TEST-3** "Unlimited money": `playtest.doubloons` (99999) to spend in the Shipyard and on ships, and every port opens with at least `playtest.gold` (9999) gold. The other limits stay (4 buys and 1 reroll a port). Every badge is full (BDG-3).
 - **TEST-4** While anything on it is on, the game uses a copy of the save kept in memory. The real save is never written: nothing is banked, bought or painted in it. Turning everything off, or closing the game, brings the real save back as it was. Switching "Unlimited money" on or off starts a fresh copy, so ships bought in the last copy are gone.
-- **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns.
+- **TEST-5** A run can start at leg 1, 2 or 3, or at Fort Barnacle, with the ship's starting guns. On the Open Sea those are minute 0, 10, 20 and 30.
 - **TEST-7** "Everything open": the copy of the save is at the top captain level and has a won run (HULL-14), so every ship and upgrade can be bought. Every badge is full too (BDG-3), and a cave trip can start anywhere (CAVE-22). Switching it starts a fresh copy, like "Unlimited money".
 - **TEST-6** While it is on, the title says so, and the results say "test run, not banked".
 
@@ -1118,7 +1135,7 @@ One level for the player, kept between runs (the owner's idea and go-ahead, 2026
 
 - **MID-1** A run put away and taken up again is the same run: ship, foes, shots, gold, shop, chests, tavern games and luck, and it plays on exactly as it would have.
 - **MID-2** It is written whenever the pause menu or the port opens, and when the app goes to the background, on any screen of the run. There is one, under its own key (`save.runKey`), so it isn't in the save and doesn't move with a progress code. A test run or playtest mode keeps none.
-- **MID-3** While a run is waiting the title says so, and Set sail, there or on the island, asks: go on with it, or end it and start anew. At sea it opens paused; in port it opens there, with a tavern game still going.
+- **MID-3** While a run is waiting the title says so, and Set sail, there or on the island, asks: go on with it, or end it and start anew (then OSEA-1 asks which voyage). At sea it opens paused; in port it opens there, with a tavern game still going.
 - **MID-4** Ending it is quitting it (RUN-7): it banks what it had earned when it was kept. A run that ends, any way, is no longer kept. The save remembers the last `save.runsPaid` paid runs, written together with their pay, so none is ever banked twice, not even with the game open in two windows. If the phone can't keep a waiting run's pay, the game says so and the run goes on waiting. A run that ends at sea on such a phone is lost, and the results say "not saved" (RUN-8).
 - **MID-5** (since 1.4.8 an update waits for the run, SAFE-1) After a game update a waiting run can't go on, because the rules it was sailed under are gone. It is ended and banked as in MID-4, and the title says how much. A damaged one is dropped.
 
@@ -1172,6 +1189,14 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `storm.damagePerSec` | 10 | `web/data/run.js` |
 | `storm.pullsChests` | true (balance pass 2, 2026-12-22; was false) | `web/data/run.js` |
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
+| `openSea.tides` | ["Sunny", "Moonlit", "Dusk"] | `web/data/opensea.js` |
+| `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 26 | `web/data/opensea.js` |
+| `openSea.change.leg.durationSec` | [600, 600, 600] | `web/data/opensea.js` |
+| `openSea.change.leg.hpMult` | [1, 2.1, 3.5] | `web/data/opensea.js` |
+| `openSea.change.leg.hpGrowPerMin` | [0.12, 0.07, 0.06] | `web/data/opensea.js` |
+| `openSea.change.xp.curve`, `openSea.change.boss.hp`, `openSea.change.meta.goldPerDoubloon` | 0.46, 60000, 15 | `web/data/opensea.js` |
+| `openSea.change.whirl.windows` | [[150, 210], [450, 510]] | `web/data/opensea.js` |
+| `openSea.change.whirl.bossHp` | [1000, 2200, 4000, 6500, 9500, 13000] | `web/data/opensea.js` |
 | `sim.tickHz` | 60 | `web/data/sim.js` |
 | `view.refW`, `view.refH` | 360, 165 | `web/data/sim.js` |
 | `spawn.ringMarginPx` | 24 | `web/data/sim.js` |

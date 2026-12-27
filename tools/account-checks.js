@@ -9,7 +9,7 @@ import { fakeFirebase } from '../tests/unit/cloud-kit.js';
 const RICH = { version: 3, captainXp: 8830, hull: 'galleon', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 1234 };
 const E = 'a.rather.long.name.for.a.pirate@example.com', P = 'secret123';
 
-export async function checkAccount({ browser, base, ok, shotsDir }) {
+export async function checkAccount({ browser, base, ok, shotsDir, google = false }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
   const fb = fakeFirebase();
   const open = async (save, size = { width: 852, height: 393 }, safe = [0, 0]) => {
@@ -45,6 +45,26 @@ export async function checkAccount({ browser, base, ok, shotsDir }) {
     }, [side, foot]);
     ok(!bad.length, `ACCT ${name} fits ${bad.join(', ')}`);
   };
+
+  // ACCT-8: to a pretend Google page and back, twice: signing in, then deleting. And turned back at the door.
+  if (google) {
+    const G = 'g.pirate@example.com', { context, page } = await open(RICH); let who = G, seen = '', upright = false;
+    await context.route(/accounts\.google\.com/, route => { const u = new URL(route.request().url()); seen = u.searchParams.get('redirect_uri'); return route.fulfill({ status: 200, contentType: 'text/html', body: `<script>const go = () => { location.href = ${JSON.stringify(`${seen}?state=${u.searchParams.get('state')}&${who ? `code=${encodeURIComponent(who)}` : 'error=access_denied'}`)}; }; if (${upright}) onresize = () => { if (innerHeight > innerWidth) go(); }; else go();</script>` }); });
+    const back = async re => { await page.waitForFunction(s => window.__game && window.__game.flow.mode === 'account' && new RegExp(s).test(document.getElementById('acctmsg').textContent), re.source, { timeout: 10000 }).catch(() => {}); return re.test(await page.textContent('#acctmsg')); };
+    who = ''; await page.tap('#accountbtn'); await page.tap('#acctgoogle'); ok(await back(/didn't finish/) && !fb.accounts.has(G), 'ACCT-8 turned back at Google, and it says so');
+    who = G; await page.tap('#acctgoogle'); ok(await back(/backed up/) && await page.textContent('#acctwho') === G && fb.accounts.has(G), 'ACCT-8 signed in with Google, on the Account screen');
+    ok(!/[?]/.test(page.url()) && new URL(seen).search === '' && seen.endsWith('/'), 'ACCT-8 the address is clean again'); await page.reload(); await page.waitForFunction(() => window.__game); ok(await page.evaluate(() => window.__game.flow.mode) === 'title', 'ACCT-8 and opening it again starts at the title');
+    await page.tap('#accountbtn'); await page.tap('#acctdelete'); ok(await page.isHidden('#acctdelpass') && /Google/.test(await page.textContent('#acctdelgo')), 'ACCT-8 deleting asks Google, not for a password'); await fits(page, 'deleting with Google');
+    await page.tap('#acctdelgo'); ok(await back(/are deleted/) && !fb.accounts.has(G) && await bank(page) === 1234, 'ACCT-8 deleted after Google, the progress stays');
+    for (const [w, re] of [['', /didn't finish/], [G, /backed up/]]) { // Google's page held upright, and the phone turned only after coming back
+      who = w; upright = true;
+      await page.tap('#acctgoogle'); await page.waitForURL(/accounts/); await page.setViewportSize({ width: 393, height: 852 }); await page.waitForFunction(() => window.__game && window.__game.flow.mode === 'rotate' && !document.getElementById('rotate').hidden && !location.search, null, { timeout: 10000 }); await page.waitForTimeout(500);
+      await page.setViewportSize({ width: 852, height: 393 }); ok(await back(re), `ACCT-8 back from Google held upright, then turned: ${w ? 'signed in' : 'not finished'}, on the Account screen`);
+    }
+    await page.tap('#acctdelete'); await page.tap('#acctdelgo'); await page.waitForURL(/accounts/); await page.setViewportSize({ width: 393, height: 852 }); for (let k = 0; k < 50 && fb.accounts.has(G); k++) await page.waitForTimeout(100); await page.waitForTimeout(300); await page.setViewportSize({ width: 852, height: 393 }); ok(await back(/are deleted/) && !fb.accounts.has(G), 'ACCT-8 and deleted, held upright');
+    await page.goto(`${base}?state=x&code=thief%40b.co`); ok(await back(/didn't work out/) && !fb.accounts.has('thief@b.co'), 'ACCT-8 a link from someone else signs nobody in'); await context.close();
+    return;
+  }
 
   const one = await open(RICH), a = one.page;
   await a.waitForTimeout(400); ok(a.sent === 0 && !a.remote.length, 'ACCT-1 without an account nothing leaves the phone');

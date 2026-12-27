@@ -7,8 +7,9 @@ Newest first. Each entry: date, decision, reason.
 - **The start island gets two looks, Green and Rocky, with a button on the island to switch (ISLE-9); Green comes first.** Reason: the owner liked both sketches (B and C) and asked for a toggle between them. Green first is Corvin's pick.
 - **For the ships the owner picked sketch B, the "Working ship", for now.** Reason: their choice. It isn't in the game yet: all nine ships, their paint, flags and parts must be drawn in it.
 - **The looks are ready-made PNG pictures, about 180 KB, drawn by `art/tools/islands.js`.** Reason: they use many more colours than the 57 of the game's palette, so they can't be letter grids like the other sprites.
-- **This is 1.4.13.** Reason: the Open Sea (#111) and Google sign-in (#108) both wait with 1.4.12. Whichever merges later takes a higher number.
-
+- **This is 1.4.13; the redrawn people move to 1.4.14.** Reason: 1.4.12 went out with Google sign-in. The Open Sea (#111) still says 1.4.12 and needs a higher number too.
+- **Google sign-in leaves the page and comes back, with plain `fetch` and no Google script.** Reason: a pop-up is unreliable from a Home Screen icon, and a script from Google would break the offline rule. The owner asked for the button on 2026-12-26.
+- **Google sends players straight back to the game's own address.** Reason: Firebase's own page in between is on another site, which iPhones may not let share anything with the game. It needs the address on a list in the Google project, once (`docs/ACCOUNTS.md`).
 - **An old gunner on the island tells all twelve weapon combos from the start, with what each does.** Reason: the owner asked for a page or someone on the island for them, and chose to show everything rather than keep a mystery. The Captain's Log still hides what wasn't found (LOG-3), as a record of what you did.
 - **He stands where a barrel was, a step from the boat shed's door.** Reason: closer, he crowded the door and the cat.
 - **This is 1.4.11, out before Google sign-in, which becomes 1.4.12; the redrawn people move to 1.4.13.** Reason: 1.4.10 waits for Google. Phones take only a newer number as an update (SAFE-1), so nothing numbered 1.4.10 may go out after this.

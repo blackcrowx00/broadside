@@ -71,6 +71,7 @@ import { createHold } from './hold.js';
 import { createBackupsUI } from './backups.js';
 import { createAccount } from './account.js';
 import { createAccountUI, accountLine } from './account-ui.js';
+import { cameBack } from './google.js';
 import * as cloud from './cloud.js';
 import { paintIcons, setIcon, iconFor, kindOf, setTier } from './icons.js';
 import { createCaveUI } from './cave-ui.js';
@@ -501,7 +502,7 @@ createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getS
 // Accounts (ACCT rules). A test run or playtest mode sends and takes nothing; in a cave nothing is taken.
 account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !caveMode(),
   onSave: s => { save = s; showBank(); }, onChange: () => { showBank(); accountUI.show(); } });
-accountUI = createAccountUI({ data: DATA, flow, account, isTest: () => !!opts.playtest, getSave: () => save });
+accountUI = createAccountUI({ data: DATA, storage, cloud, flow, account, isTest: () => !!opts.playtest, getSave: () => save });
 addEventListener('online', () => account.look());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) account.look(); });
 
@@ -739,6 +740,7 @@ requestAnimationFrame(frame);
 // Offline: keep a copy of every file (web/sw.js).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', lookForUpdate); // SAFE-1: one that arrives while the game is open is noticed too
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // SAFE-5
 }
 
@@ -746,6 +748,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 { const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }
 release(); hold.started(); // SAFE-1
 account.look(); // ACCT-3
+{ const trip = cameBack(storage, location.href); if (trip) { history.replaceState(null, '', location.pathname); accountUI.back(trip); } } // ACCT-8: the address is only good once
 
 // Bots and stress tests start sailing at once.
 if (opts.cave) caveUI.go();

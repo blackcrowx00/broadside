@@ -134,6 +134,7 @@ const FILES = [
   'js/gamepad-ui.js',
   'js/gamepad.js',
   'js/games-ui.js',
+  'js/google.js',
   'js/hauls-ui.js',
   'js/hold.js',
   'js/hud.js',

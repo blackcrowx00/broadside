@@ -196,6 +196,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.9 | done: accounts with email and password, and the progress backed up in the cloud (ACCT-1 to ACCT-7) | the owner, 2026-12-26 |
 | 1.4.10 | Sign in with Google | after 1.4.9 works on the owner's iPhone |
 | 1.4.11 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
+| not numbered | A more detailed island and ships, to match the new sea. Sketched only (Today, A, B and C of each, in `art/review/sketches/`); nothing in the game has changed | the owner's pick of an island and a ship, then a go-ahead |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broadside island and ship sketches</title>
+<meta name="claude:search" content="Moving pixel art sketches for the pirate phone game Broadside: the start island and the Sloop as they are today, next to three more realistic versions of each. Pick an island and a ship and see them the way the game would show them.">
+<style>/*FONTS*/
+:root{color-scheme:light dark;--sea:#0d4f7c;--deep:#0a3a5e;--paper:light-dark(#fff3d8,#1d1a2c);--ink:light-dark(#1f1220,#fbeed2);--soft:light-dark(#5b4650,#cdbfae);--gold:#ffe066}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 OD,Verdana,sans-serif;overflow-x:clip}
+h1,h2{font-family:PS,monospace;font-weight:400;line-height:1.35;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(20px,4.4vw,34px)}h2{font-size:clamp(17px,3vw,24px)}h3{font-size:18px;margin:12px 0 2px}p{margin:0 0 12px;max-width:66ch}
+.in{max-width:1180px;margin:auto;padding:28px 16px}.sea{background:var(--sea);color:#fff}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#1272a8}
+.phone{border:10px solid #14101c;border-radius:26px;overflow:hidden;background:#14101c}.phone canvas{border-radius:14px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+button{font:inherit;line-height:1.25;min-height:48px;padding:6px 4px;border-radius:8px;border:2px solid #14101c;background:#fff3d8;color:#1f1220;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);box-shadow:inset 0 0 0 2px #14101c;text-decoration:underline;text-underline-offset:4px}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:20px}figure{margin:0}figure canvas{border-radius:10px}figcaption p{margin:0;font-size:16px}
+@media(max-width:700px){.four{grid-template-columns:minmax(0,1fr)}.phone{border-width:6px;border-radius:18px}}
+ul{margin:0 0 12px;padding-inline-start:22px;max-width:66ch}li{margin-bottom:6px}
+</style></head><body>
+<header class="sea"><div class="in"><h1>A more realistic island</h1><p>Tap a letter. This is as much as the phone shows at once, on the real map, with the game's own new sea around it.</p>
+<div class="phone"><canvas id="isleview" width="338" height="156" role="img" aria-label="The start island as the game would show it"></canvas></div><div class="pick" id="islepick" role="group" aria-label="Island"></div><p id="islesay" aria-live="polite"></p></div></header>
+<main><section class="in"><h2>The whole island, side by side</h2><p>Every building stands where it stands today, so nothing about walking around has to change.</p><div class="four" id="isles"></div></section>
+<section class="sea"><div class="in"><h2>The Sloop at sea</h2><p>Same sea and same enemies as the game has now. Only the ship changes.</p>
+<div class="phone"><canvas id="seaview" width="338" height="156" role="img" aria-label="The Sloop sailing among enemies"></canvas></div><div class="pick" id="shippick" role="group" aria-label="Ship"></div><p id="shipsay" aria-live="polite"></p></div></section>
+<section class="in"><h2>The Sloop up close</h2><p>Zoomed in, turning through all 16 directions.</p><div class="four" id="ships"></div></section>
+<section class="in"><h2>Corvin's pick</h2><p><b>Island B and Ship B.</b> The green breaks up the big empty stretch of sand. Ship B gets the most new detail and still looks like your Sloop.</p>
+<p>You can mix: "island C, but with the red and blue roofs from A" works fine.</p>
+<ul><li><b>If you like one,</b> the other eight ships and the small islands at sea would get the same treatment, so everything matches.</li><li><b>These are sketches.</b> Nothing in the game has changed. Doors opening, sail colors, flags and upgrade parts still have to be drawn in the new style.</li><li><b>Not tried in the game yet.</b> Whether it stays smooth on the iPhone late in a busy run has to be checked.</li></ul></section></main>
+<script>{
+/*WATER*/
+/*DATA*/
+const $=i=>document.getElementById(i),mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,K=['T','A','B','C'];
+const ISLE={T:['Today','One flat sand color with a repeating dot, no shadows, and the old water.'],A:['A: Sunny beach','The same island in better light. Dunes, wind ripples, wet sand, footprints, foam that washes in and out. Red and blue roofs stay, and everything throws a shadow.'],B:['B: Green island','Grass, worn paths between the doors, flowers, bushes and more palms. Straw roofs, gray weathered wood, a striped awning and a skiff by the boat shed.'],C:['C: Rocky cove','Mossy cliffs behind the buildings and rocks in the shallows. Paler sand, stonework, slate roofs with moss, blue and red kept on the doors and shutters.']};
+const SHIP={T:['Today','Two shades on the sails, a thick black outline, a small wake, and no shadow on the water.'],A:['A: New light','The same ship at the same size. Rounded sails, a softer outline, a shadow on the water, foam at the hull and a real wake.'],B:['B: Working ship','A quarter larger. Planks, sewn sailcloth, rope ladders, barrels, a stern lantern and a crew of two. The hull rocks with the waves.'],C:['C: Old salt','Also a quarter larger, with the sails a real sloop has: one big sail behind the mast and two in front. Gray wood, a patched sail, a crew of three, and it leans over.']};
+const img={};const load=Promise.all(Object.entries(ART).map(([k,s])=>{const i=new Image();i.src=s;img[k]=i;return i.decode()}));
+const sea=createWater(mk,()=>performance.now()),tiles={};let ready=false;
+const seaAt=(g,x,y,w,h,t)=>{if(ready)sea.draw(g,x,y,w,h,t,'alive',M.sea,tiles,calm);else{g.fillStyle=M.sea.B;g.fillRect(0,0,w,h)}};
+const slow=calm?.25:1;
+function isle(g,k,cx,cy,w,h,t){t*=slow;
+ if(k==='T'){const f=Math.floor(t*3)%6;g.drawImage(img.today,f%2*M.W+cx,(f>>1)*M.H+cy,w,h,0,0,w,h)}
+ else{seaAt(g,cx,cy,w,h,t);g.drawImage(img['ground'+k],-cx,-cy);const f=Math.floor(t*3.2)%M.WF;g.drawImage(img['wash'+k],f%2*M.W+cx,(f>>1)*M.H+cy,w,h,0,0,w,h);g.drawImage(img['top'+k],-cx,-cy)}
+ const c=M.cell[k],n=k==='T'?3:M.SF,f=Math.floor(t*(k==='T'?2:4))%n;g.drawImage(img['moor'+k],f*c,k==='T'?12*c:0,c,c,Math.round(M.ship[0]-c/2-cx),Math.round(M.ship[1]-c/2-(k==='T'?4:8)-cy),c,c)}
+function ship(g,k,x,y,d,t){const c=M.cell[k],f=Math.floor(t*slow*(k==='T'?6:7))%(k==='T'?3:M.SF);g.drawImage(img['ship'+k],f*c,d*c,c,c,Math.round(x-c/2),Math.round(y-c/2-(k==='T'?4:8)),c,c)}
+const pos={x:900,y:700,a:0},foes=[['pirateSloop',60,40,-9,0],['shark',230,120,-15,1],['rowboat',300,30,-7,2],['rowboat',130,150,-6,-2],['shark',20,100,-13,0]];let last=0;
+function battle(g,k,t,dt){pos.a=1.5*Math.sin(t*.16*slow)+.2*Math.sin(t*.4*slow);const v=24*slow;pos.x+=Math.cos(pos.a)*v*dt;pos.y+=Math.sin(pos.a)*v*dt*.85;const cx=Math.round(pos.x),cy=Math.round(pos.y),w=338,h=156;seaAt(g,cx,cy,w,h,t);
+ const mod=(a,n)=>(a%n+n)%n;for(const [n,x,y,vx,vy]of foes){const s=M.foes[n],X=mod(x+vx*t*slow-cx,w+100)-50,Y=mod(y+vy*t*slow-cy,h+80)-40;if(Math.hypot(X-169,(Y-78)*1.3)<34)continue;g.drawImage(img[n],Math.floor(t*slow*s.fps)%s.n*s.w,0,s.w,s.h,Math.round(X-s.ax),Math.round(Y-s.ay),s.w,s.h)}
+ ship(g,k,169,82,((Math.round(pos.a/(Math.PI/8))%16)+16)%16,t)}
+const now={isle:'B',ship:'B'};
+function chips(id,say,map,key){$(id).innerHTML=K.map(k=>`<button type="button" data-k="${k}">${k==='T'?'Today':k}</button>`).join('');const set=k=>{now[key]=k;for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===k);const [n,p]=map[k];$(say).innerHTML=`<b>${n}.</b> ${p}`};$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.k)});set(now[key])}
+chips('islepick','islesay',ISLE,'isle');chips('shippick','shipsay',SHIP,'ship');
+const cards=(id,map,w,h)=>{$(id).innerHTML=K.map(k=>`<figure><canvas id="${id}${k}" width="${w}" height="${h}" role="img" aria-label="${map[k][0]}"></canvas><figcaption><h3>${map[k][0]}</h3><p>${map[k][1]}</p></figcaption></figure>`).join('')};
+cards('isles',ISLE,M.W,M.H);cards('ships',SHIP,130,86);
+const seen=new Set(),io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?seen.add(e.target.id):seen.delete(e.target.id)),{rootMargin:'80px'});
+const draws={isleview:(g,t)=>isle(g,now.isle,Math.max(0,Math.round(M.start[0]-169)),Math.min(M.H-156,Math.round(M.start[1]-78)),338,156,t),seaview:(g,t,dt)=>battle(g,now.ship,t,dt)};
+for(const k of K){draws['isles'+k]=(g,t)=>isle(g,k,0,0,M.W,M.H,t);draws['ships'+k]=(g,t)=>{seaAt(g,700+Math.round(t*8*slow),300,130,86,t);ship(g,k,65,50,Math.floor(t*slow/1.4)%16,t)}}
+const G=Object.fromEntries(Object.keys(draws).map(i=>[i,$(i).getContext('2d')]));for(const i in draws)io.observe($(i));
+load.then(()=>{let drawn=0;const tick=ms=>{requestAnimationFrame(tick);if(!ready){ready=sea.prepare('swell',performance.now()+7)||ready}if(ms-drawn<48)return;const t=ms/1000,dt=Math.min(.1,(ms-drawn)/1000);drawn=ms;for(const i of seen)draws[i](G[i],t,dt)};requestAnimationFrame(tick)});
+}</script></body></html>

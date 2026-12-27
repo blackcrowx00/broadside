@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.13: a new island, in two looks (2026-12-27)
+- The island is redrawn, with real light and shadows, waves that wash up the beach, and the game's own sea around it.
+- The "Look" button on the island switches between Green (grass and straw roofs) and Rocky (cliffs and slate roofs). The game remembers your choice.
+
 ### 1.4.11: the old gunner tells the combos (2026-12-27)
 - An old gunner stands on the island, by the boat shed. Tap "Ask about combos" to see all twelve weapon combos: what each needs, what it does, and a tick on the ones you've made.
 

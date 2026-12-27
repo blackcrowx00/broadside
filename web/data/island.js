@@ -20,6 +20,7 @@ export const island = {
     '............................',
     '............................',
   ],
+  looks: { green: 'Green', rocky: 'Rocky' }, // ISLE-9: the island's looks; the first is what a new save has
   start: [13.5, 7.7], // in tiles, like everything here
   ship: [16.4, 13.4],
   doorSec: 0.25, // ISLE-6: a door opens, or shuts, in this time

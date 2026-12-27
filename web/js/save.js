@@ -10,6 +10,7 @@
 //     log: the Captain's Log (once a run is banked, LOG-1; web/engine/logbook.js),
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
 //     cat: { own: [thingId], hat, bow } (only once something is bought, CAT-4),
+//     isle: the start island's look (once one is chosen, ISLE-9),
 //     voyages: runs banked, for the next one's sea (SEA-1),
 //     salvage: ['flag:id', 'pattern:id'] (only once one is hauled up, HAUL-2),
 //     paint: { sail, trim, and `flag` and `pattern` when one is on (BDG-5) }, paid: { ranks: { upgradeId: [doubloons paid for each rank] }, hulls: { hullId: doubloons } } }
@@ -213,6 +214,14 @@ export function changeCat(storage, data, cmd, id) {
   if (r.error) return { ...r, save: before };
   if (!writeSave(storage, data, r.bank)) return { error: 'notSaved', save: before };
   return { ...r, save: r.bank };
+}
+
+// ISLE-9: the start island's look.
+export function changeIsle(storage, data, isle) {
+  const before = loadSave(storage, data);
+  if (!Object.hasOwn(data.island.looks, isle)) return { error: 'unknown', save: before };
+  const save = { ...before, isle };
+  return writeSave(storage, data, save) ? { save } : { error: 'notSaved', save: before };
 }
 
 // CAPN-2, KEEP-1, KEEP-3, KEEP-4, DIAL-2: one change to the runs to come: 'pick' a captain, set the 'storm' level, or 'stow', 'buy' or 'take' a keepsake.

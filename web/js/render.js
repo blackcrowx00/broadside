@@ -879,5 +879,10 @@ export function createRenderer(canvas, data) {
   // SEA-1: the sea to draw from now on, and the one to work out ahead.
   const setWater = name => { style = name; };
   const prepareWater = (name, budgetMs) => waves.prepare(name, budgetMs);
-  return { draw, resize, prepare, setWater, prepareWater, cover: px => { covered = px; }, get info() { return { seaSec, time, water: style, waterReady: waves.ready(style), arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
+  // ISLE-9: the same waves round the start island, always in the sunny colours. False until they are worked out.
+  let isleTiles = {};
+  const isleColors = Object.fromEntries(['B', 'b', 'a', 'A', 'L'].map(c => [c, PALETTES.sunny.colors[LEGEND[c]]]));
+  const isleSea = (g, x, y, w, h, sec, name, slow) => waves.ready(name) && (waves.draw(g, x, y, w, h, sec, name, isleColors, isleTiles, slow), true);
+  const freeIsleSea = () => { for (const t of Object.values(isleTiles)) for (const c of t) if (c) c.width = c.height = 0; isleTiles = {}; }; // Safari is slow to free them by itself (RUN-11)
+  return { draw, resize, prepare, setWater, prepareWater, isleSea, freeIsleSea, cover: px => { covered = px; }, get info() { return { seaSec, time, water: style, waterReady: waves.ready(style), arrow: arrowAt, scale, bufW, bufH, palette: seas.current, held: seas.names, ready: seas.ready(seas.current), jobs: jobs.length, ship: dressed, painted: bank ? bank.painted : 0 }; } };
 }

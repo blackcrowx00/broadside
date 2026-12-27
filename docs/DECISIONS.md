@@ -4,6 +4,11 @@ Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-27
 
+- **The start island gets two looks, Green and Rocky, with a button on the island to switch (ISLE-9); Green comes first.** Reason: the owner liked both sketches (B and C) and asked for a toggle between them. Green first is Corvin's pick.
+- **For the ships the owner picked sketch B, the "Working ship", for now.** Reason: their choice. It isn't in the game yet: all nine ships, their paint, flags and parts must be drawn in it.
+- **The looks are ready-made PNG pictures, about 180 KB, drawn by `art/tools/islands.js`.** Reason: they use many more colours than the 57 of the game's palette, so they can't be letter grids like the other sprites.
+- **This is 1.4.13.** Reason: the Open Sea (#111) and Google sign-in (#108) both wait with 1.4.12. Whichever merges later takes a higher number.
+
 - **An old gunner on the island tells all twelve weapon combos from the start, with what each does.** Reason: the owner asked for a page or someone on the island for them, and chose to show everything rather than keep a mystery. The Captain's Log still hides what wasn't found (LOG-3), as a record of what you did.
 - **He stands where a barrel was, a step from the boat shed's door.** Reason: closer, he crowded the door and the cat.
 - **This is 1.4.11, out before Google sign-in, which becomes 1.4.12; the redrawn people move to 1.4.13.** Reason: 1.4.10 waits for Google. Phones take only a newer number as an update (SAFE-1), so nothing numbered 1.4.10 may go out after this.

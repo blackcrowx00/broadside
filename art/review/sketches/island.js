@@ -116,7 +116,12 @@ function house(M, { w, d, wall, ridge, roof, walls, eave = 2.6, base = 'stone', 
   M.group().surf((u, v) => [-E + 2 * E * u, -eave - 0.05, low - sag * Math.sin(Math.PI * u) - 1.6 * (1 - v)], 12, 1, roof === 'thatch' ? 'thatch' : trim, (u, v) => [u * 2 * E, v]);
   M.group().tube([[-E + 0.6, d / 2, ridge + 0.2], [0, d / 2, ridge + 0.2 - sag], [E - 0.6, d / 2, ridge + 0.2]], roof === 'thatch' ? 1.5 : 0.9, roof === 'thatch' ? 'thatch' : trim);
 }
-const door = (M, x, w, h, m = 'door', trim = 'beam') => { M.group().box(x - w / 2 - 1.2, x + w / 2 + 1.2, -1, 0.2, 2, h + 1.4, trim); M.group().box(x - w / 2, x + w / 2, -1.2, 0, 2, h, m); };
+let OPEN = 0; // 0 to 1: how far the doors stand open (ISLE-6); each leaf folds back to its own side
+const door = (M, x, w, h, m = 'door', trim = 'beam') => {
+  M.group().box(x - w / 2 - 1.2, x + w / 2 + 1.2, -1, 0.2, 2, h + 1.4, trim); const k = 1 - 0.82 * OPEN, right = x > 0;
+  if (OPEN) M.group().box(x - w / 2, x + w / 2, -1.1, 0, 2, h, 'dark');
+  M.group().box(right ? x + w / 2 - w * k : x - w / 2, right ? x + w / 2 : x - w / 2 + w * k, -1.2 - 1.6 * OPEN, 0, 2, h, m);
+};
 const win = (M, x, z, trim = 'beam') => { M.group().box(x - 3.6, x + 3.6, -1, 0, z - 3.6, z + 3.6, trim); M.group().box(x - 2.6, x + 2.6, -1.15, 0, z - 2.6, z + 2.6, 'glass'); M.group().box(x - 0.45, x + 0.45, -1.4, 0, z - 2.6, z + 2.6, trim); M.box(x - 2.6, x + 2.6, -1.4, 0, z - 0.45, z + 0.45, trim); M.group().box(x - 4, x + 4, -2, 0, z - 4.6, z - 3.6, trim); };
 const barrel = (M, x, y, z = 0, k = 1) => { M.group().surf((u, v) => { const r = (4.4 + 1.1 * Math.sin(Math.PI * v)) * k, a = u * 2 * Math.PI; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + v * 11 * k]; }, 16, 6, 'barrel'); M.surf((u, v) => [x + Math.cos(u * 2 * Math.PI) * 4.3 * k * v, y + Math.sin(u * 2 * Math.PI) * 4.3 * k * v, z + 10.6 * k], 12, 1, 'lid'); };
 const crate = (M, x, y, s, z = 0) => { M.group().box(x, x + s, y, y + s, z, z + s * 0.9, 'plank'); for (const q of [0, s - 1.2]) M.group().box(x + q, x + q + 1.2, y - 0.4, y + 0.2, z, z + s * 0.9, 'beam'); };
@@ -155,7 +160,7 @@ const BUILD = {
     for (const [x, y, r, q] of [[-19, -2, 3, 8], [18, -3, 2.6, 9], [23, -1, 1.8, 10]]) { M.group(); R(x, y, 1, [r * 1.3, r, r], q, 0.3); } if (k !== 'A') { bush(M, -21, -2, 4, 3); bush(M, 26, -1, 3.4, 4); }
   },
   museum(M, k) {
-    for (let i = 0; i < 3; i++) M.group().box(-21 + i * 1.3, 21 - i * 1.3, -5 + i * 1.6, 18, i * 1.3, i * 1.3 + 1.3, 'step'); M.group().box(-16, 16, 4.4, 17, 3.6, 24, 'marble'); door(M, 0, 9, 18, 'door', 'marble'); for (const t of M.t.slice(-24)) { t.p = t.p.map(p => [p[0], p[1] + 4.4, p[2] + 1.6]); }
+    for (let i = 0; i < 3; i++) M.group().box(-21 + i * 1.3, 21 - i * 1.3, -5 + i * 1.6, 18, i * 1.3, i * 1.3 + 1.3, 'step'); M.group().box(-16, 16, 4.4, 17, 3.6, 24, 'marble'); const from = M.t.length; door(M, 0, 9, 18, 'door', 'marble'); for (const t of M.t.slice(from)) { t.p = t.p.map(p => [p[0], p[1] + 4.4, p[2] + 1.6]); }
     for (const x of [-15, -8, 8, 15]) { M.group().tube([[x, 0.6, 4], [x, 0.6, 14], [x, 0.6, 24]], t => 2.3 - 0.35 * t, 'marble', 10); M.group().box(x - 2.8, x + 2.8, -2.2, 3.4, 3.8, 5.2, 'marble'); M.group().box(x - 2.8, x + 2.8, -2.2, 3.4, 23, 24.6, 'marble'); }
     M.group().box(-19.4, 19.4, -3, 17, 24.4, 27.4, 'marble'); M.group().tri([[-19.6, -3, 27.4], [19.6, -3, 27.4], [0, -3, 37]], 'step'); for (const s of [-1, 1]) M.group().quad([0, -4, 38.2], [s * 21, -4, 27.6], [s * 21, 18, 27.6], [0, 18, 38.2], { A: 'marble', B: 'thatch', C: 'slate' }[k], [[0, 0], [22, 0], [22, 29], [0, 29]].map(([a, b]) => [b, a])); M.group().ball([0, -3.4, 30.6], [2.6, 0.8, 1.7], 'gold', 0, 0, 6); for (const s of [-1, 1]) M.group().ball([s * 3.6, -3.4, 32.4], [1, 0.7, 1.2], 'gold', 0, 0, 5);
     if (k === 'B') { bush(M, -22, -4, 3.6, 7); bush(M, 22, -4, 3.6, 8); }
@@ -169,10 +174,12 @@ function palm(k, tall = 1, flip = 1) {
 }
 function boulders(k, n, r) { const M = new Mesh(); for (let i = 0; i < n; i++) { M.group().ball([(hash(k, i, 1) - 0.5) * r * 2.6, (hash(k, i, 2) - 0.5) * r * 1.3, r * 0.2], [r * (0.55 + 0.5 * hash(k, i, 3)), r * (0.5 + 0.3 * hash(k, i, 4)), r * (0.5 + 0.6 * hash(k, i, 5))], 'rock', 0.4, k * 7 + i, 12); } return M; }
 
-export function islandLayers(kind) {
+// `parts`: for the game, everything that stands on the island by itself (art/tools/islands.js)
+export function islandLayers(kind, parts = false) {
   const top = new Pic(W, H), sd = shore(kind === 'C' ? 0.42 : 0.3), pic = ground(kind, sd), mats = materials(kind), items = [], O = { mats, view: VIEW, sun: SUN, lines: 2, amb: 0.27, dif: 0.6 };
   const add = (mesh, x, y, w = 100, h = 96, heading = 0) => items.push({ x, y, img: render(heading ? turned(mesh, { heading }) : mesh, { w, h, ax: w / 2, ay: h - 16, ...O }) });
-  for (const [id, p] of Object.entries(I.places)) if (BUILD[p.sprite]) { const M = new Mesh(); BUILD[p.sprite](M, kind); add(M, (p.solid[0] + p.solid[2] / 2) * PX, p.base * PX - (id === 'cat' ? 2 : 1), 116, 112); }
+  for (const [id, p] of Object.entries(I.places)) if (BUILD[p.sprite]) { const M = new Mesh(); BUILD[p.sprite](M, kind); add(M, (p.solid[0] + p.solid[2] / 2) * PX, p.base * PX - (id === 'cat' ? 2 : 1), 116, 112);
+    if (parts && p.door && id !== 'cave') { const it = items.at(-1); it.id = id; it.imgs = [it.img, ...[0.35, 0.7, 1].map(o => { OPEN = o; const N = new Mesh(); BUILD[p.sprite](N, kind); OPEN = 0; return render(N, { w: 116, h: 112, ax: 58, ay: 96, ...O }); })]; } }
   I.map.forEach((row, ty) => [...row].forEach((c, tx) => { const x = (tx + 0.5) * PX, y = (ty + 0.5) * PX; if (c === 'T') add(palm(tx, 1 + 0.1 * (tx % 3), tx < 12 ? 1 : -1), x, y + 6); else if (c === 'o') add(boulders(3, kind === 'A' ? 1 : 3, 8), x, y + 4); else if (c === 'b') { const M = new Mesh(); barrel(M, 0, 4); if (kind !== 'A' && tx > 12) { barrel(M, 9, 7, 0, 0.86); } add(M, x, y + 7); } }));
   // extra scenery, only where nobody can walk or where it can't get in the way
   if (kind === 'B') { for (const [x, y, t] of [[74, 62, 1.25], [366, 62, 1.2], [214, 52, 1.1], [396, 96, 1]]) add(palm(x, t, x < 200 ? 1 : -1), x, y); for (const [x, y, r] of [[92, 58, 5], [150, 54, 6], [212, 58, 5], [262, 56, 6], [344, 66, 6], [386, 104, 5], [58, 100, 5], [330, 60, 4]]) { const M = new Mesh(); bush(M, 0, 0, r, x); add(M, x, y); } }
@@ -186,6 +193,7 @@ export function islandLayers(kind) {
   const shade = new Uint8Array(W * H); // every shadow once, so they don't pile up where they cross
   for (const { x, y, img } of items) for (let j = 0; j < img.h; j++) for (let i = 0; i < img.w; i++) if (img.shadow[j * img.w + i]) { const X = Math.round(x) - img.ax + i, Y = Math.round(y) - img.ay + j; if (X >= 0 && Y >= 0 && X < W && Y < H) shade[Y * W + X] = 1; }
   for (let i = 0; i < W * H; i++) if (shade[i]) pic.set(i % W, i / W | 0, [46, 22, 66], sd[i] > 0 ? 0.36 : 0.26);
+  if (parts) return { pic, items, wash: wash(kind, sd) };
   for (const { x, y, img } of items.filter(q => q.z)) top.put(img, x, y);
   const stand = (spr, k, x, y, flip) => { const img = { ...spritePic(spr.frames[k], flip), ax: spr.anchor[0], ay: spr.anchor[1] }; items.push({ x, y, img, soft: true }); };
   stand(FOOT.pirateSouth, 0, I.start[0] * PX, I.start[1] * PX + 8); stand(FOOT.catSit, 0, I.start[0] * PX - 15, I.start[1] * PX + 10);

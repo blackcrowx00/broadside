@@ -7,7 +7,10 @@ import { steps, tileAt, blocked, downhill } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { comboList, comboHow, comboCount } from '../../web/js/combos.js';
 import { allRecipes } from '../../web/engine/sim.js';
-import { emptySave } from '../../web/js/save.js';
+import { readFileSync } from 'node:fs';
+import { emptySave, bankRun, loadSave, changeIsle } from '../../web/js/save.js';
+import { isleLook, nextIsle } from '../../web/js/looks.js';
+import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
 
@@ -157,4 +160,29 @@ test('ISLE-8 the old gunner tells every recipe from the start, what it does, and
 });
 test('ISLE-8 the gunner\'s button shows from in front of him, from behind and from either side', () => {
   const s = createIsland(DATA); for (const at of [[9, 7.5], [9, 8.5], [7.5, 9], [7.5, 9.5], [9, 10.5]]) { [s.me.x, s.me.y] = at.map(v => v * px); assert.ok(!blocked(s.map, s.me.x, s.me.y)); assert.equal(islandNear(s), 'gunner', String(at)); }
+});
+
+test('ISLE-9 two looks: Green first, the button goes on to the next, and the save keeps it', () => {
+  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) }, fresh = emptySave(DATA);
+  assert.deepEqual(Object.keys(I.looks), ['green', 'rocky']);
+  assert.equal(isleLook(DATA, fresh), 'green'); assert.equal(isleLook(DATA, { isle: 'constructor' }), 'green', 'one it does not know');
+  assert.equal(nextIsle(DATA, 'green'), 'rocky'); assert.equal(nextIsle(DATA, 'rocky'), 'green');
+  bankRun(storage, DATA, 7);
+  assert.equal(changeIsle(storage, DATA, 'rocky').save.isle, 'rocky');
+  const kept = loadSave(storage, DATA); assert.equal(isleLook(DATA, kept), 'rocky'); assert.equal(kept.doubloons, 7, 'and nothing else changes');
+  assert.equal(changeIsle(storage, DATA, 'pink').error, 'unknown'); assert.equal(loadSave(storage, DATA).isle, 'rocky');
+  assert.equal(changeIsle({ getItem: () => null, setItem() { throw new Error('full'); } }, DATA, 'rocky').error, 'notSaved');
+});
+
+test('ISLE-9 each look has its pictures, every piece lies inside them, and every door can open', () => {
+  const size = f => { const b = readFileSync(new URL(`../../web/art/island/${f}.png`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  assert.deepEqual(SIZE, [I.map[0].length * px, I.map.length * px], 'as big as the map');
+  assert.deepEqual(Object.keys(THINGS), Object.keys(I.looks));
+  const doors = Object.entries(I.places).filter(([, p]) => p.door && p.sprite !== 'caveMouth').map(([id]) => id).sort();
+  for (const [look, things] of Object.entries(THINGS)) {
+    const [W, H] = size(`${look}-things`);
+    assert.deepEqual(size(`${look}-ground`), SIZE); assert.deepEqual(size(`${look}-foam`), [SIZE[0] * 2, SIZE[1] * FOAM_FRAMES / 2]);
+    for (const t of things) for (const [x, y, w, h] of t.frames) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= W && y + h <= H, `${look} ${t.door || t.y}`);
+    assert.deepEqual(things.filter(t => t.door).map(t => t.door).sort(), doors); assert.ok(things.filter(t => t.door).every(t => t.frames.length > 2));
+  }
 });

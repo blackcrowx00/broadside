@@ -985,6 +985,7 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 - **ISLE-6** Doors: the boat shed, the hut and the museum have doors that open as the pirate comes near (in `island.doorSec`) and shut behind them. The button of every place with a way in, the cave too, says "Go inside".
 - **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
 - **ISLE-8** The old gunner stands on the beach by the boat shed, and from any side of him the button says "Ask about combos". His screen lists every final form (evolutions, then unions), from the start and whatever was found: its two parts and what it does, with a tick on those a finished run has had (LOG-3) and how many that is. One line on top says how it is done, from `evo.weaponLevel`, `evo.unionLevel` and `evo.minLeg`. "Back" goes back to the island.
+- **ISLE-9** The island has the looks in `island.looks`: Green (grass and straw roofs, what a new save has) and Rocky (cliffs and slate roofs). The "Look" button on the island goes on to the next one at once, and the save keeps the choice. A look changes only the pictures: every place, wall and door is where it was, the doors still open (ISLE-6), and the sea round the island is the next run's (SEA-1). Until a look's pictures are in, the plain tiles show.
 
 ## The Ship's Cat (1.4.7)
 

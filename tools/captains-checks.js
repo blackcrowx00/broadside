@@ -93,6 +93,10 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
       for (const p of await page.$$eval('#logtabs button', b => b.map(x => x.dataset.page))) {
         await page.click(`#logtabs [data-page="${p}"]`); await look('log', `the ${what} log ${p}`);
         ok(await page.$$eval('#logpage canvas', c => c.every(x => !x.hidden && x.width > 0)), `LOG-6 every ${p} entry has its picture${at}`);
+        if (p === 'foes') { // the page's own entries, not what the last page left behind, and really drawn (LOOK-6)
+          const [all, cards, drawn] = await page.evaluate(() => [Number(document.getElementById('logcount').textContent.split(' of ')[1]), document.querySelectorAll('#logpage .entry').length, [...document.querySelectorAll('#logpage canvas')].filter(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v)).length]);
+          ok(all > 30 && cards === all && drawn === all, `LOG-6 LOOK-6 the ${what} log lists every foe, ${drawn} of ${all} drawn${at}`);
+        }
       }
     }
     await page.tap('#logback'); await sleep(200); await page.tap('#voyageback'); await sleep(200); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play'); await page.evaluate(() => { window.__game.sim.ship.hull = 0; });

@@ -53,7 +53,7 @@ export function setIcon(c, name, sprite = ICONS[name]) {
   c.width = spr.w * k; c.height = spr.h * k;
   c.style.width = `${spr.w * scale}px`; c.style.height = `${spr.h * scale}px`;
   const g = c.getContext('2d');
-  const rows = Array.isArray(spr.frames[0][0]) ? spr.frames[0][0] : spr.frames[0]; // a ship drawn in several directions: the first
+  const rows = spr.dirs ? spr.frames[0][0] : spr.frames[0]; // a ship drawn in several directions: the first
   if (rows.data) { // an enemy's picture (LOOK-6)
     const p = createSpriteBank('sunny').get(rows); g.imageSmoothingEnabled = false; g.drawImage(p, 0, 0, c.width, c.height); p.width = p.height = 0; return;
   }

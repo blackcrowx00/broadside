@@ -1,5 +1,5 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
-import * as FOOT from '../art/sprites/foot.js';
+import { FOOT, pirateLook, lyingFlat } from './foot-art.js';
 import * as ICONS from '../art/sprites/icons.js';
 import { hit, smoke } from '../art/sprites/effects.js';
 import { kegBlast34, powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
@@ -7,7 +7,6 @@ import { healthPack } from '../art/sprites/pickups.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
-import { pirateLook } from './foot-view.js';
 import { createHurt, barWide } from './hurt.js';
 import { MOTION, tumble, wantsCalm } from './motion.js';
 import { middle, WATER } from '../engine/walk.js';
@@ -21,7 +20,7 @@ const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOO
 const TAU = Math.PI * 2, SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
-export function createCaveRenderer(view, data) {
+export function createCaveRenderer(view, data, getWho = () => '') { // getWho: the captain chosen
   const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b, SIGNS = data.cave.puzzle.signs;
   const foeBars = createHurt();
   let fx = [], time = 0, shake = 0, calm = false, dustAt = 0;
@@ -139,11 +138,11 @@ export function createCaveRenderer(view, data) {
       shadow(f.x, f.y + 2, f.r);
       put(FOOT[f.kind], frame, f.x, f.y + 2 - up, f.face < 0, s.tick - f.hitAt < 5);
     } });
-    const [spr, flip] = pirateLook(FOOT, s.tick - me.swingAt < 12 ? me.swingFace : me.face);
+    const [spr, flip] = pirateLook(s.tick - me.swingAt < 12 ? me.swingFace : me.face, getWho());
     const hurt = s.tick - me.hurtAt, blink = me.hurtAt > s.levelAt && hurt < data.cave.safeSec * hz;
     // The sword in the hand (CAVE-15): it rests pointing ahead and up, and follows the swing round.
     const since = s.tick - me.swingAt, swinging = since < SWING, W = weaponOf(s), pike = W.kind === 'pike', blade = FOOT[W.art];
-    const eighth = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, north = spr === FOOT.pirateNorth, east = spr === FOOT.pirateEast;
+    const eighth = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, ahead = pirateLook(s.tick - me.swingAt < 12 ? me.swingFace : me.face)[0], north = ahead === FOOT.pirateNorth, east = ahead === FOOT.pirateEast;
     const aim = swinging ? me.swingFace + (pike ? 0 : (since / SWING - 0.5) * W.arcDeg * Math.PI / 180) : 0, out = pike ? 6 + Math.sin(since / SWING * Math.PI) * 11 : 7; // a pike is thrust
     const side = east ? (flip ? -1 : 1) : north ? 1 : -1, bob = me.moving && !swinging ? Math.floor(sec * 8) % 2 : 0;
     const sword = () => (swinging ? put(blade, eighth(aim), me.x + Math.cos(aim) * out, me.y - 3 + Math.sin(aim) * (out - 1)) : put(blade, side > 0 ? 7 : 5, me.x + side * (east ? 5 : 7), me.y - 3 + bob));
@@ -151,7 +150,7 @@ export function createCaveRenderer(view, data) {
       shadow(me.x, me.y + 4, 6);
       const seen = s.ending !== 'dead' && (!blink || Math.floor(hurt / 4) % 2 === 0), behind = swinging ? Math.sin(aim) < -0.3 : north;
       if (seen && behind) sword();
-      if (s.ending === 'dead') put(FOOT.pirateFlat, 0, me.x, me.y);
+      if (s.ending === 'dead') put(lyingFlat(getWho()), 0, me.x, me.y);
       else if (!blink || Math.floor(hurt / 4) % 2 === 0) put(spr, me.moving ? Math.floor(sec * 8) % 4 : 0, me.x, me.y + 4, flip, blink && hurt < 5);
       if (seen && !behind) sword();
     } });
@@ -181,7 +180,7 @@ export function createCaveRenderer(view, data) {
     for (const f of s.foes) {
       const left = foeBars.share(f.id, f.hp);
       if (left >= 1 || data.cave.foes[f.kind].boss) continue;
-      const w = barWide(f.r), x = Math.round(f.x - cx - w / 2), y = Math.round(f.y - cy) - FOOT[f.kind].frames[0].length - 2;
+      const w = barWide(f.r), x = Math.round(f.x - cx - w / 2), y = Math.round(f.y - cy) - FOOT[f.kind].anchor[1] - 2;
       b.fillStyle = color('O'); b.fillRect(x - 1, y - 1, w + 2, 4); b.fillStyle = color('q'); b.fillRect(x, y, Math.max(1, Math.round(w * left)), 2);
     }
     foeBars.done();

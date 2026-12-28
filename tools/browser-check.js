@@ -678,12 +678,12 @@ if (part('open')) {
 }
 
 // LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.
-if (part('seas')) for (const what of ['foes.png', 'ships.bin']) for (const how of ['missing', 'never']) {
+if (part('seas')) for (const what of ['foes.png', 'ships.bin', 'people.png']) for (const how of ['missing', 'never']) {
   const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));
   await page.route(`**/art/${what}`, r => (how === 'missing' ? r.fulfill({ status: 404, body: '' }) : new Promise(() => {})));
   await page.goto(`${base}?leg=1&god=1&seed=1000`, { waitUntil: 'commit' }); const t0 = Date.now(), up = await page.waitForFunction(() => window.__game, null, { timeout: 20000 }).then(() => true, () => false);
-  const took = Date.now() - t0, old = up && await page.evaluate(async what => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); if (what === 'foes.png') return foeSprite('shark') === E.shark; const { shipArt } = await import('./js/ship-pics.js'); return !shipArt('sloop') && !shipArt('galleon'); }, what);
-  ok(up && old && took < 12000 && !wrong.length, `${what === 'foes.png' ? 'LOOK-6' : 'LOOK-7'} ${what} ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts in ${took} ms, with the older drawings ${wrong.join(' | ')}`); await alone.close();
+  const took = Date.now() - t0, old = up && await page.evaluate(async what => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); if (what === 'foes.png') return foeSprite('shark') === E.shark; if (what === 'people.png') return (await import('./js/foot-art.js')).FOOT.pirateSouth === (await import('./art/sprites/foot.js')).pirateSouth; const { shipArt } = await import('./js/ship-pics.js'); return !shipArt('sloop') && !shipArt('galleon'); }, what);
+  ok(up && old && took < 12000 && !wrong.length, `${{ 'foes.png': 'LOOK-6', 'ships.bin': 'LOOK-7' }[what] || 'LOOK-9'} ${what} ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts in ${took} ms, with the older drawings ${wrong.join(' | ')}`); await alone.close();
 }
 
 // The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.

@@ -70,7 +70,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
       s = createCave(data, { seed: day ? daySeed(day) : o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || (day ? 1 : from), start: !o.cave, god: o.god, relics: mine().relics, day });
     }
     keep();
-    if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data); }
+    if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data, () => getSave().skipper); }
     view.resize();
     clock.acc = 0; taps = 0; held = false; sayLeft = 0;
     input.reset();

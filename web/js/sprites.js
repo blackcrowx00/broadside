@@ -6,6 +6,7 @@
 // left), white (the hit flash: every coloured pixel set to white, as
 // art/README.md describes) and quarter-turned (the muzzle flashes).
 import { LEGEND, PALETTES } from '../art/palettes.js';
+import { isRelit, relight } from './relight.js';
 
 // The enemies' pictures (LOOK-6) are in true colours, drawn for the sunny sea. For another palette they are shifted the way its
 // 57 colours are: for each of red, green and blue, the best fit of a * r + b * g + c * b + d over the palette,
@@ -94,6 +95,11 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
     const g = c.getContext('2d');
     const img = g.createImageData(w, h);
     const px = img.data;
+    if (!white && isRelit(rows)) { // LOOK-9
+      if (flip) { const p = get(rows); g.translate(w, 0); g.scale(-1, 1); g.drawImage(p, 0, 0); return c; } // the light stays with the thing
+      relight(rows, rgb, (x, y, r, gg, b) => { const o = (y * w + x) * 4; px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; });
+      g.putImageData(img, 0, 0); return c;
+    }
     for (let y = 0; y < h; y++) {
       const row = rows[y];
       for (let x = 0; x < w; x++) {

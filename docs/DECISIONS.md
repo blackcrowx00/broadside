@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (everything in the new look, 1.4.22)
+
+- **Everything on the model sheet that was still in the older look follows the new one, in one release (LOOK-9).** Reason: the owner, "Model sheet - please update everything to the new theme". That word also covers the caves' creatures and bosses.
+- **People and creatures are drawn anew; the small things keep their drawings and get the new light.** Reason: at 16 pixels an icon has to be known at a glance, and the players know these. The light is worked out in the game, so it adds nothing to download.
+- **The captain you chose walks on the island and in the caves, and the pirate everyone knows is Captain Pip.** Reason: the roadmap promised the captains figures of their own; a new player still sees the same pirate.
+- **The figures have their own sheet, `web/art/people.png`, about 40 KB.** Reason: a figure can be redrawn without making the whole sea sheet again. It has the same 2-second limit and older drawings to fall back on.
+
 ## 2026-12-28 (swarms on the Open Sea, 1.4.19)
 
 - **A swarm every 3 minutes on the Open Sea, 30 to 40 of one foe from all sides, and a chest for sinking 80% of it in 50 seconds (OSEA-14 to OSEA-16).** Reason: the owner's idea, "more enemies come in every few minutes", and the owner said yes to this plan. They take the place of WAVE-13's small, unannounced ones there. Three Legs stays as it was.

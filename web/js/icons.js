@@ -5,6 +5,8 @@
 import * as ICONS from '../art/sprites/icons.js';
 import { LEGEND, PALETTES } from '../art/palettes.js';
 import { createSpriteBank } from './sprites.js';
+import { isRelit } from './relight.js';
+import { faceOf } from './foot-art.js';
 
 const COLORS = PALETTES.sunny.colors;
 
@@ -42,7 +44,7 @@ export function setTier(card, item, word) {
 }
 
 // Paint `name` into the canvas `c` (or clear it if there is no such icon).
-export function setIcon(c, name, sprite = ICONS[name]) {
+export function setIcon(c, name, sprite = faceOf(name || '') || ICONS[name]) {
   if (!c || c.dataset.shown === name) return;
   c.dataset.shown = name;
   const spr = sprite;
@@ -54,7 +56,7 @@ export function setIcon(c, name, sprite = ICONS[name]) {
   c.style.width = `${spr.w * scale}px`; c.style.height = `${spr.h * scale}px`;
   const g = c.getContext('2d');
   const rows = spr.dirs ? spr.frames[0][0] : spr.frames[0]; // a ship drawn in several directions: the first
-  if (rows.data) { // an enemy's picture (LOOK-6)
+  if (rows.data || isRelit(rows)) { // a picture (LOOK-6), or a small thing in the new light (LOOK-9)
     const p = createSpriteBank('sunny').get(rows); g.imageSmoothingEnabled = false; g.drawImage(p, 0, 0, c.width, c.height); p.width = p.height = 0; return;
   }
   for (let y = 0; y < spr.h; y++) for (let x = 0; x < spr.w; x++) {

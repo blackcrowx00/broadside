@@ -34,9 +34,3 @@ export function createFootView(canvas, data) {
     show() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(buf, 0, 0, w, h, 0, 0, w * scale, h * scale); },
   };
 }
-
-// The pirate's picture for the way it faces: [sprite, flipped].
-export function pirateLook(FOOT, face) {
-  const c = Math.cos(face), s = Math.sin(face);
-  return Math.abs(c) >= Math.abs(s) * 0.9 ? [FOOT.pirateEast, c < 0] : [s < 0 ? FOOT.pirateNorth : FOOT.pirateSouth, false];
-}

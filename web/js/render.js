@@ -19,10 +19,8 @@ import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js'
 import { createLookWatch } from './looks.js';
 import { MOTION, createWake, kick, flinch, wreck, wantsCalm, riseShare, omenDark } from './motion.js';
 import { rising, omenLeft } from '../engine/fort.js';
-import { ARMS, BOSS, EFFECTS, TILES } from './sea-art.js';
-import * as PORT from '../art/sprites/port.js';
+import { ARMS, BOSS, EFFECTS, PICKUPS, PORT, TILES } from './sea-art.js';
 import { foeSprite, sinkSprite } from './foe-pics.js';
-import * as PICKUPS from '../art/sprites/pickups.js';
 import { treasureAfloat } from '../engine/treasure.js';
 import { marketHere } from '../engine/opensea.js';
 
@@ -36,7 +34,7 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
 const STILL = [0, 0];
 const PATCH = () => [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = () => [ARMS.flarePatchOut18, ARMS.flarePatchOut22]; // asked for when drawn: their pictures come later (LOOK-10)
-const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = () => [ARMS.starBlast18, ARMS.starBlast22];
+const CHAINS = () => [ARMS.chain8, ARMS.chain12], STARS = () => [ARMS.starBlast18, ARMS.starBlast22];
 const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
@@ -57,7 +55,7 @@ export function createRenderer(canvas, data) {
   const shellBlast = dmgIdsOf(data).map(id => weaponKind(data, id) === 'mortar'); // by a blast event's source (k)
   // Which picture a weapon's shots get, by a shot's source (src). A chain's is the one nearest its size (EVO-10).
   const chainR = id => { const e = allRecipes(data).find(x => x.becomes === id); return e ? evolvedStats(data, e.weapon, id).shotRadiusPx : data.weapons[id].shotRadiusPx; };
-  const SHOT = { swivel: () => ARMS.swivelBall, grapeshot: () => ARMS.grapePellet, chain: id => nearestR(CHAINS, chainR(id)) }; // the rest fire cannonballs
+  const SHOT = { swivel: () => ARMS.swivelBall, grapeshot: () => ARMS.grapePellet, chain: id => nearestR(CHAINS(), chainR(id)) }; // the rest fire cannonballs
   const shotSprites = dmgIdsOf(data).map(id => { const pick = SHOT[weaponKind(data, id)]; return pick ? pick(id) : PICKUPS.cannonball; });
   const bossShot = foeTypes(data).defs.map(f => !!f.boss); // by a foe shot's kind
   // The safe areas in CSS px (STORM-8), read from the page's --safe-* variables.
@@ -112,7 +110,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, PORT.marketShip, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS(), ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH(), ...PATCH_OUT(), ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS(), EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS(), ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH(), ...PATCH_OUT(), ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of terrainSprites()) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...arms]) need(spr); // WHIRL-2, KRAK-2
   const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
@@ -784,7 +782,7 @@ export function createRenderer(canvas, data) {
   function drawShots(sh, chains) {
     for (let i = 0; i < sh.n; i++) {
       const spr = shotSprites[sh.src[i]];
-      if (CHAINS.includes(spr) !== chains) continue;
+      if (CHAINS().includes(spr) !== chains) continue;
       bank.draw(b, spr, spr.frames[spr.frames.length > 1 ? bank.frameAt(spr, time, i * 0.7) : 0], sh.x[i], sh.y[i] - 3);
     }
   }

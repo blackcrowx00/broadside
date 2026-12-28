@@ -129,3 +129,4 @@ export const CREATURES = {
 };
 export const VIEW = 17;
 export function figure(d, f, { shadow = d.cast || 0 } = {}) { const p = new Pic(d.w, d.h), img = render(d.m(f), { w: d.w, h: d.h, ax: d.ax, ay: d.ay, view: d.view || VIEW, sun: SUN, mats: MATS, outline: 1, lines: 1.2, amb: 0.36, dif: 0.64 }); p.put(img, d.ax, d.ay, { shadow: shadow || undefined, tint: [22, 24, 50] }); return p; }
+export { mat, MATS, limb, ball, dome, disc, glow, dot, SUN, GOLD, IRON, BONE, CRYSTAL }; // for art/tools/things.js

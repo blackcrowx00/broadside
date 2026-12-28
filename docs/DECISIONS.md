@@ -20,6 +20,7 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-12-27
 
 - **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.19.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
+- **A page the offline copy doesn't answer within 4 seconds comes from the internet (SAFE-6).** Reason: now and then the browser's cache stops answering altogether (caught in a check run on 2026-12-28; older than this version). The page then stayed blank, so neither the reload nor the button could help. A run held in an older version (SAFE-1) may then open in the newest one and be banked (MID-5): better than a blank page.
 - **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
 
 - **All nine ships are redrawn in look B, the "Working ship", a quarter larger, as 1.4.17 (LOOK-7).** Reason: the owner picked it from the Sloop sketches and then said to start on the nine. The size is only drawn: the target stays the same. The redrawn people move to 1.4.18.

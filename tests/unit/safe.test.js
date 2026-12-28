@@ -38,17 +38,17 @@ test('SAFE-1 a run holds its version until it is over, in the order things happe
 // The real web/sw.js, with pretend caches. `ship(v)` is a release arriving; `open()` is what the phone opens, or 'broken'.
 function phone() {
   const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
-  let on = {}, online = true, shut = false;
+  let on = {}, online = true, shut = false, hung = false;
   const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); }, delete: async f => m.delete(name(f)), addAll: async l => { for (const f of l) m.set(name(f), on.v); } });
   const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
-    match: async (f, { cacheName: n }) => { if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
   const fire = async (type, e = {}) => { let p; on[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
   const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
-  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; },
+  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; },
     async ship(v) {
       on = { v };
       vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
-        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
+        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async () => { if (!online) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
       await fire('install'); await fire('activate');
     },
     async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
@@ -127,6 +127,13 @@ test('SAFE-4 the full 1.4.13 save has something in every part a save can have', 
 });
 test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });
 
+test('SAFE-6 the service worker: when the phone\'s cache stops answering, the page and all its files come from the internet, until it answers again', async () => {
+  const p = phone(); await p.ship('1.4.8'); assert.equal(await p.open(false), '1.4.8');
+  p.hang(true); assert.equal(await p.open(false), 'network');
+  p.hang(false); assert.equal(await p.open(false), '1.4.8', 'the cache answers again');
+  p.hang(true); p.offline(); const first = await Promise.race([p.open(false).then(() => 'opened', () => 'gave up'), new Promise(r => setTimeout(r, 200, 'waits'))]);
+  assert.notEqual(first, 'opened', 'no cache and no internet: nothing to open');
+});
 // SAFE-6: the page's own small script, run on a pretend page.
 const opened = (session, state = 'complete', caches) => {
   const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), code = html.match(/<script>([\s\S]*?)<\/script>/)[1], timers = [], box = { style: { display: 'none' } }, page = { reloads: 0, box, timers };

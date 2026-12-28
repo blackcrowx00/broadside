@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (the last older drawings, 1.4.23)
+
+- **The new rock piles stay (LOOK-8).** Reason: the owner, "Keep the new rock piles".
+- **What wasn't on the model sheet gets the new look too: seaweed, whirlpools, blasts and smoke at sea, and the caves' water, rails, spikes and fires (LOOK-10).** Reason: the owner, "redraw the leftovers".
+- **They have a sheet of their own, `web/art/bits.png`, about 40 KB, with the same 2-second limit and older drawings to fall back on.** Reason: the same as for the figures (LOOK-9).
+- **Cannon flashes, sparks, sword strokes, lightning and the storm wall keep their drawings.** Reason: they are light and weather, show for a moment, and already match.
+- **The whirlpool's three deepest blues have a set shade for each palette (`DEEP_WATER` in `web/js/sprites.js`).** Reason: no palette colour is near them, and the tint made the eye brown on the moonlit and dusk seas.
+
 ## 2026-12-28 (everything in the new look, 1.4.22)
 
 - **Everything on the model sheet that was still in the older look follows the new one, in one release (LOOK-9).** Reason: the owner, "Model sheet - please update everything to the new theme". That word also covers the caves' creatures and bosses.

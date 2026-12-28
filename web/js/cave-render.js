@@ -1,8 +1,9 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
 import { FOOT, pirateLook, lyingFlat } from './foot-art.js';
 import * as ICONS from '../art/sprites/icons.js';
-import { hit, smoke } from '../art/sprites/effects.js';
-import { kegBlast34, powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
+import { hit } from '../art/sprites/effects.js';
+import { powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
+import { ARMS, EFFECTS } from './sea-art.js';
 import { healthPack } from '../art/sprites/pickups.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
@@ -169,7 +170,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       } else if (f.k === 'tumble') { const [ax, ay, up] = tumble(t, f.dx, f.dy); put(FOOT[f.kind], 0, f.x + ax, f.y + 2 + ay - up, f.dx > 0, Math.floor(t * 20) % 2 === 0); }
       else if (f.k === 'fleck') { b.fillStyle = color(Math.floor(t * 14) % 2 ? 'Y' : 'E'); b.fillRect(Math.round(f.x - cx + f.vx * t), Math.round(f.y - cy + f.vy * t + 140 * t * t), 2, 2); }
       else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
-      else { const spr = f.k === 'blast' ? kegBlast34 : f.k === 'hit' ? hit : smoke; put(spr, n(spr), f.x, f.y - 3); }
+      else { const spr = f.k === 'blast' ? ARMS.kegBlast34 : f.k === 'hit' ? hit : EFFECTS.smoke; put(spr, n(spr), f.x, f.y - 3); }
     }
     if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
     // Seen even in the dark: what is about to hit you.

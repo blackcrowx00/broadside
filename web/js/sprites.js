@@ -27,6 +27,15 @@ export function tintOf(from, to) {
   };
 }
 
+// LOOK-10: the whirlpool's three deepest blues. No palette colour is near them, so the tint would guess a brown.
+export const DEEP_WATER = { moonlit: { 0x041d33: [2, 5, 13], 0x07304f: [5, 11, 23], 0x0b4570: [8, 17, 33] }, dusk: { 0x041d33: [5, 12, 18], 0x07304f: [9, 22, 30], 0x0b4570: [14, 32, 42] } };
+// The tint of a picture for one palette; null for the sunny one, which it is drawn in.
+export function tintFor(name) {
+  if (name === 'sunny') return null;
+  const tint = tintOf(...['sunny', name].map(n => PALETTES[n].colors.map(hexToRgb))), deep = DEEP_WATER[name] || {};
+  return (r, g, b) => deep[r << 16 | g << 8 | b] || tint(r, g, b);
+}
+
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -55,7 +64,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
   const own = PALETTES[paletteName].colors.map(hexToRgb), sunny = PALETTES.sunny.colors.map(hexToRgb);
   const cache = new Map(); // grid -> { p, f } (plain, flipped)
   let painted = 0;
-  const tint = paletteName === 'sunny' ? null : tintOf(sunny, own);
+  const tint = tintFor(paletteName);
 
   // One frame of a picture (foe-pics.js). Its shadow and foam are see-through, and stay out of the white hit flash.
   function paintPic({ data, sw, x: X, y: Y, w, h }, flip, white) {

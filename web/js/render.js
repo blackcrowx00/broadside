@@ -19,13 +19,10 @@ import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js'
 import { createLookWatch } from './looks.js';
 import { MOTION, createWake, kick, flinch, wreck, wantsCalm, riseShare, omenDark } from './motion.js';
 import { rising, omenLeft } from '../engine/fort.js';
-import * as BOSS from '../art/sprites/boss.js';
+import { ARMS, BOSS, EFFECTS, TILES } from './sea-art.js';
 import * as PORT from '../art/sprites/port.js';
 import { foeSprite, sinkSprite } from './foe-pics.js';
 import * as PICKUPS from '../art/sprites/pickups.js';
-import * as EFFECTS from '../art/sprites/effects.js';
-import * as TILES from '../art/sprites/tiles.js';
-import * as ARMS from '../art/sprites/weapons.js';
 import { treasureAfloat } from '../engine/treasure.js';
 import { marketHere } from '../engine/opensea.js';
 
@@ -38,8 +35,8 @@ const LOOK = { shadow: { sunny: 'rgba(20, 10, 30, 0.35)' }, shadowAlpha: 0.45, s
   // a boarder's leap (seconds, height), and a flare's arc.
   hookFlySec: 0.08, hookHoldSec: 0.22, ropeSagPx: 7, hookUpPx: 8, leapSec: 0.25, leapUpPx: 22, flareArcPx: 30 };
 const STILL = [0, 0];
-const PATCH = [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = [ARMS.flarePatchOut18, ARMS.flarePatchOut22];
-const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = [ARMS.starBlast18, ARMS.starBlast22];
+const PATCH = () => [ARMS.flarePatch18, ARMS.flarePatch22], PATCH_OUT = () => [ARMS.flarePatchOut18, ARMS.flarePatchOut22]; // asked for when drawn: their pictures come later (LOOK-10)
+const CHAINS = [ARMS.chain8, ARMS.chain12], STARS = () => [ARMS.starBlast18, ARMS.starBlast22];
 const nearestR = (list, r) => list.reduce((a, c) => (Math.abs(c.r - r) < Math.abs(a.r - r) ? c : a));
 const BLASTS = { keg: ['kegBlast26', 'kegBlast34'], shell: ['shellBlast26', 'shellBlast34'] };
 // The blast sprite drawn nearest the blast's radius.
@@ -115,7 +112,7 @@ export function createRenderer(canvas, data) {
   need(ARMS.boarderLeap, { flip: true });
   for (const spr of [PORT.portBuoy, PORT.marketShip, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
-    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
+    ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS(), ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH(), ...PATCH_OUT(), ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
   for (const spr of terrainSprites()) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...arms]) need(spr); // WHIRL-2, KRAK-2
   const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
@@ -261,12 +258,12 @@ export function createRenderer(canvas, data) {
     const fl = s.flares;
     for (let i = 0; i < fl.n; i++) {
       if (s.tick < fl.land[i]) continue;
-      const spr = nearestR(PATCH, fl.r[i]);
+      const spr = nearestR(PATCH(), fl.r[i]);
       bank.draw(b, spr, spr.frames[bank.frameAt(spr, time, fl.num[i] * 1.7)], fl.x[i], fl.y[i]); // each at its own point in the loop
     }
     for (let i = 0; i < fx.n; i++) {
       if (fx.kind[i] !== FX.PATCH_OUT) continue;
-      const spr = nearestR(PATCH_OUT, fx.v[i]), fr = Math.floor(fx.age[i] * spr.fps);
+      const spr = nearestR(PATCH_OUT(), fx.v[i]), fr = Math.floor(fx.age[i] * spr.fps);
       if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
     }
 
@@ -495,7 +492,7 @@ export function createRenderer(canvas, data) {
     for (let i = 0; i < fx.n; i++) {
       const k = fx.kind[i];
       if (k !== FX.WHIP && k !== FX.STAR && k !== FX.BOLT) continue;
-      const spr = k === FX.WHIP ? ARMS.whipBlast28 : k === FX.STAR ? nearestR(STARS, fx.v[i]) : EFFECTS.stormBolt, fr = Math.floor(fx.age[i] * spr.fps);
+      const spr = k === FX.WHIP ? ARMS.whipBlast28 : k === FX.STAR ? nearestR(STARS(), fx.v[i]) : EFFECTS.stormBolt, fr = Math.floor(fx.age[i] * spr.fps);
       if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i]);
     }
 

@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.23: the sea and the caves, down to the last splash (2026-12-28)
+
+- Whirlpools, explosions, smoke, splashes, burning oil and seaweed are redrawn to match the ships and the sea.
+- In the caves, the water, rails, spikes, torches and pits are redrawn too, and torches give off a glow. Nothing changes in how you play.
+
 ### 1.4.22: everyone in the new look (2026-12-28)
 
 - The pirate, the captains, the trader, the old gunner, the ship's cat and every creature and boss in the caves are redrawn to match the ships and the sea.

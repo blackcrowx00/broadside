@@ -1,7 +1,7 @@
 // How seaweed patches, rock piles and islands are put together from tiles
 // (TERR rules; web/art/sprites/tiles.js). Drawing only: the simulation knows each
 // as a circle, and the picture fills that circle. No DOM, so Node tests it.
-import * as TILES from '../art/sprites/tiles.js';
+import { TILES } from './sea-art.js';
 import { foeSprite } from './foe-pics.js';
 
 export const ISLANDS = { 24: TILES.island24, 40: TILES.island40 }; // by radius (terrain.island.radiiPx; a test checks)

@@ -5,6 +5,8 @@ import * as ICONS from '../art/sprites/icons.js';
 import { LEGEND, PALETTES } from '../art/palettes.js';
 import { sliceAngles } from './tavern.js';
 import { relight } from './relight.js';
+import { FINE } from './menu-art.js';
+import { createSpriteBank } from './sprites.js';
 
 const COLORS = PALETTES.sunny.colors;
 const rgb = code => { const n = parseInt(COLORS[LEGEND[code]].slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -22,10 +24,13 @@ export const lookOf = id => SLICE_LOOK[id] || PLAIN;
 export const sliceColor = id => COLORS[LEGEND[lookOf(id).fill]];
 
 export const WHEEL_SIZE = 90; // art pixels
+let bank = null, small = null; // LOOK-12: the wheel at its own size, and the finer icons laid over it
 export function drawWheel(canvas, slices, turn) {
   const N = WHEEL_SIZE, c = N / 2, top = 5, R = c - top;
-  if (canvas.width !== N) { canvas.width = N; canvas.height = N; }
-  const g = canvas.getContext('2d'), img = g.createImageData(N, N), px = img.data, angles = sliceAngles(slices);
+  const fine = Object.hasOwn(FINE, 'fairWind'), W = fine ? 2 * N : N, over = [];
+  if (canvas.width !== W) { canvas.width = W; canvas.height = W; }
+  if (fine && !small) { small = document.createElement('canvas'); small.width = small.height = N; }
+  const g = (fine ? small : canvas).getContext('2d'), img = g.createImageData(N, N), px = img.data, angles = sliceAngles(slices);
   const put = (x, y, code, own) => { const o = (y * N + x) * 4, [r, gg, b] = own || rgb2[code] || (rgb2[code] = rgb(code)); px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
@@ -47,10 +52,14 @@ export function drawWheel(canvas, slices, turn) {
     if (!spr) return;
     const a = ((angles[k].from + angles[k].to) / 2 + turn) * 2 * Math.PI, r = R * 0.62;
     const ox = Math.round(c + Math.sin(a) * r - spr.w / 2), oy = Math.round(c - Math.cos(a) * r - spr.h / 2);
+    if (fine) { over.push([FINE[lookOf(s.id).icon], 2 * ox, 2 * oy]); return; }
     relight(spr.frames[0], SUNNY, (x, y, ...lit) => put(ox + x, oy + y, '', lit)); // LOOK-9
   });
   // The pointer: a gold arrowhead over the rim, always at the top.
   for (let y = 0; y < 13; y++) { const w = Math.floor((13 - y) / 2); for (let x = -w; x <= w; x++) put(Math.floor(c) + x, y, y === 0 || Math.abs(x) === w ? 'O' : x < 0 ? 'u' : 'Y'); }
   g.putImageData(img, 0, 0);
+  if (!fine) return;
+  const big = canvas.getContext('2d'); bank ||= createSpriteBank('sunny'); big.imageSmoothingEnabled = false; big.drawImage(small, 0, 0, W, W);
+  for (const [pic, x, y] of over) big.drawImage(bank.get(pic.frames[0]), x, y);
 }
 const rgb2 = {};

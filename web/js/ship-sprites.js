@@ -4,6 +4,7 @@
 // is painted ahead with the hull (`jobs`), and changing the look never stutters.
 import * as PLAYER from '../art/sprites/player.js';
 import * as FLAGS from '../art/sprites/flags.js';
+import { FLAG_ART } from './menu-art.js';
 import { PATTERNS, TO_TRIM, goldCloth } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
 import { pennantOf } from './looks.js';
@@ -17,7 +18,7 @@ export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `p
 // With the new pictures (LOOK-7) in, they are used; the letter grids below are for when they are not.
 // `water`: 'sailing', or 'moored' (no wake) or 'dry' (no shadow either).
 export function dressShip(hull, paint, water = 'sailing') {
-  if (shipArt(hull)) return dressPics(hull, paint, water, Object.hasOwn(FLAGS, paint.flag || '') ? FLAGS[paint.flag] : null);
+  if (shipArt(hull)) return dressPics(hull, paint, water, Object.hasOwn(FLAG_ART, paint.flag || '') ? FLAG_ART[paint.flag] : null);
   const spr = PLAYER[hull], flagDye = PLAYER.TRIM_DYES[pennantOf(paint)];
   // LOOK-5: the masthead's flag has codes of its own; undyed they are the trim's own blues.
   const dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim], ...Object.fromEntries(Object.entries(flagDye).map(([c, to]) => [PLAYER.FLAG_CODES[c], to])) };

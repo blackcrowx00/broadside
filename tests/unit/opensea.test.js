@@ -1,4 +1,5 @@
 // The Open Sea and its Floating Market (OSEA rules).
+import { BIT_PICS } from '../../web/art/bits.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
@@ -249,6 +250,11 @@ test('OSEA-14 the ordinary foes keep coming while a swarm is on, and none outlas
 test('OSEA-16 a swarm half beaten is still half beaten in a run taken up again', () => {
   const s = go(swarmAt(2), W.warnSec + 8); s.foes.hp.fill(1e6, 0, s.foes.n); sinkOne(s); const t = unpackRun(s.data === DATA ? DATA : quiet(), JSON.parse(JSON.stringify(packRun(s))));
   assert.deepEqual(t.swarm, s.swarm); go(s, 20); go(t, 20); assert.equal(fingerprint(t), fingerprint(s));
+});
+
+test('OSEA-8 LOOK-13 the market opens at the ends of its piers, and not before', () => {
+  const s = sea(); at(s, O.market.atSec); s.foes.n = 0; s.ship.x = s.market.x + O.market.touchPx + 4; s.ship.y = s.market.y; step(s, STILL); assert.equal(s.mode, 'sea');
+  s.ship.x = s.market.x + O.market.touchPx - 1; step(s, STILL); assert.equal(s.mode, 'port'); const half = BIT_PICS.marketShip.w / 2; assert.ok(O.market.touchPx < half && O.market.touchPx > half * 0.6, 'the ship stops at the piers');
 });
 
 test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {

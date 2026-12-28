@@ -402,7 +402,7 @@ export function createRenderer(canvas, data) {
       bank.draw(b, by, by.frames[bank.frameAt(by, time)], s.storm.bx, s.storm.by);
     }
 
-    if (marketHere(s)) { const mk = PORT.marketShip; const X = Math.round(s.market.x), Y = Math.round(s.market.y), r = 32 + Math.round(2 * Math.sin(time * 3)); b.fillStyle = MARKET_GLOW; for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14 + time * 0.3; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y - 2 + Math.round(Math.sin(a) * r * 0.55) - 1, 2, 2); } bank.draw(b, mk, mk.frames[bank.frameAt(mk, time)], s.market.x, s.market.y); } // OSEA-6
+    if (marketHere(s)) { const mk = PORT.marketShip; const X = Math.round(s.market.x), Y = Math.round(s.market.y), r = 72 + Math.round(2 * Math.sin(time * 3)); b.fillStyle = MARKET_GLOW; for (let k = 0; k < 56; k++) { const a = k * Math.PI / 28 + time * 0.15; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y - 6 + Math.round(Math.sin(a) * r * 0.78) - 1, 2, 2); } bank.draw(b, mk, mk.frames[bank.frameAt(mk, time)], s.market.x, s.market.y); } // OSEA-6
 
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
     drawShots(s.shots, false);

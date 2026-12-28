@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.27: menu pictures, a real Floating Market and new cave creatures (2026-12-28)
+
+- The pictures of weapons, crew, relics and captains in the menus have twice the detail, and the mast flags are redrawn.
+- The Floating Market is now a shop on a dock, with stalls and piers. It opens when your ship reaches the piers.
+- Explosions and the creatures in the caves are drawn again to match the rest.
+
 ### 1.4.26: treasure, shots and caves redrawn (2026-12-28)
 
 - Treasure, crates, the Floating Market, cannonballs and every other shot, flashes and lightning are drawn anew to match the ships.

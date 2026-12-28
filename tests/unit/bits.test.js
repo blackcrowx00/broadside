@@ -25,7 +25,7 @@ test('LOOK-10 every picture lies inside the sheet and has the older drawing\'s f
   for (const n of ['whirlpool', 'smoke', 'splash', 'seaweed', 'kegBlast26', 'kegBlast34', 'shellBlast26', 'shellBlast34', 'starBlast18', 'starBlast22', 'flarePatch18', 'flarePatch22', 'caveWater', 'caveShore', 'rails', 'spikes', 'torch', 'flame', 'hole', 'crack']) assert.ok(BIT_PICS[n], n);
   for (const [n, p] of Object.entries(BIT_PICS)) {
     const o = OLD[n]; assert.ok(o, n); assert.deepEqual([p.at.length, p.fps, p.dirs], [o.frames.length, o.fps, o.dirs], n);
-    if (n !== 'torch' && n !== 'flame') assert.deepEqual([p.w, p.h, p.anchor], [o.w, o.h, o.anchor], n);
+    if (n === 'marketShip') assert.ok(p.w > 2 * o.w && p.w <= 140, 'LOOK-13: a dock with piers, larger than the older ship'); else if (n !== 'torch' && n !== 'flame') assert.deepEqual([p.w, p.h, p.anchor], [o.w, o.h, o.anchor], n);
     for (const [x, y] of p.at) assert.ok(x >= 0 && y >= 0 && x + p.w <= BITS_SHEET[0] && y + p.h <= BITS_SHEET[1], n);
   }
 });

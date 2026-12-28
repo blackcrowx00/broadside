@@ -14,7 +14,7 @@ import { PALETTES, LEGEND } from '../art/palettes.js';
 import { pixelScale, dirIndex, screenOf, misfits } from './view.js';
 import { buoyArrow } from './hud.js';
 import { bountyIndex } from '../engine/bounty.js';
-import { TERRAIN_SPRITES, layout } from './terrain-art.js';
+import { terrainSprites, OVERHANG, layout } from './terrain-art.js';
 import { dressShip, drawShip as drawDressed, paintKey } from './ship-sprites.js';
 import { createLookWatch } from './looks.js';
 import { MOTION, createWake, kick, flinch, wreck, wantsCalm, riseShare, omenDark } from './motion.js';
@@ -116,7 +116,7 @@ export function createRenderer(canvas, data) {
   for (const spr of [PORT.portBuoy, PORT.marketShip, EFFECTS.smoke, EFFECTS.splash, EFFECTS.hit, EFFECTS.crateOpen, EFFECTS.stormPuff, EFFECTS.lightning,
     PICKUPS.gemSmall, PICKUPS.gemMedium, PICKUPS.gemLarge, PICKUPS.doubloon, PICKUPS.healthPack, PICKUPS.chest, PICKUPS.crate, PICKUPS.cannonball,
     ARMS.swivelBall, ARMS.grapePellet, ...CHAINS, EFFECTS.slowed, EFFECTS.stopped, EFFECTS.dazed, EFFECTS.stormBolt, ARMS.whipBlast28, ...STARS, ARMS.harpoon, ARMS.rope, ARMS.flare, ...PATCH, ...PATCH_OUT, ARMS.powderKeg, ARMS.mortarShell, ARMS.bossShot, ARMS.foeBall, ...Object.values(BLASTS).flat().map(n => ARMS[n])]) need(spr);
-  for (const spr of TERRAIN_SPRITES) need(spr); // TERR rules
+  for (const spr of terrainSprites()) need(spr); // TERR rules
   for (const spr of [BOSS.whirlpool, ...arms]) need(spr); // WHIRL-2, KRAK-2
   const waves = createWater((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, () => performance.now()); // SEA rules
   let style = data.look.waters[0], seaSec = 0;
@@ -248,7 +248,7 @@ export function createRenderer(canvas, data) {
 
     // Seaweed, rocks and islands (TERR rules): the ground everything else is drawn over.
     for (const t of s.terrain.all) {
-      const far = t.r + 16;
+      const far = t.r + OVERHANG;
       if (t.x + far < camX || t.x - far > camX + bufW || t.y + far < camY || t.y - far > camY + bufH) continue;
       for (const q of layout(t)) bank.draw(b, q.spr, q.spr.frames[q.sway ? q.at + Math.floor(time * q.spr.fps + q.sway) % 2 : q.at < 0 ? bank.frameAt(q.spr, time) : q.at], t.x + q.x, t.y + q.y);
     }

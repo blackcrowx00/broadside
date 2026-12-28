@@ -83,7 +83,7 @@ async function clearPicker(page) {
 // it is, and how many pixels are in none of that palette's colours. Allowed besides: white (the hit flash)
 // and the sunny colours of the ship and the gems, which never change (RUN-11). A Mortar shell's see-through
 // shadow mixes two colours into a new one, so it waits until none is in the air.
-// `bare`: with no enemy in it, whose pictures have colours of their own (LOOK-6; foeLook checks those).
+// `bare`: with no enemy, island or rock pile in it: their pictures have colours of their own (LOOK-6, LOOK-8; foeLook checks those).
 const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const { PALETTES, LEGEND } = await import('./art/palettes.js');
   const { gemSmall, gemMedium, gemLarge } = await import('./art/sprites/pickups.js');
@@ -93,8 +93,10 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const steady = [...new Set(grids.flat().join(''))].filter(ch => ch !== '.').map(ch => PALETTES.sunny.colors[LEGEND[ch]]);
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
-  if (bare) for (let k = 0; k < 42; k++) { g.sim.foes.n = 0; await frame(); } // long enough for one going down to be gone
+  if (bare) for (let k = 0; k < 42; k++) { g.sim.foes.n = 0; g.sim.terrain.all = g.sim.terrain.all.filter(t => t.kind === 'seaweed'); await frame(); } // long enough for one going down to be gone
+  const mode = g.flow.mode; if (bare) { g.flow.mode = 'held'; g.sim.foes.n = 0; await frame(); await frame(); } // time stands still: a foe that came up at the edge on the last tick is gone too
   const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
+  g.flow.mode = mode;
   const n = new Map();
   for (const v of px) n.set(v, (n.get(v) || 0) + 1);
   const hex = v => '#' + [v & 255, (v >> 8) & 255, (v >> 16) & 255].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -108,21 +110,21 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
     for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
   return { palette, water, strange, info: window.__game.renderer.info };
 }, bare);
-// LOOK-6, RUN-11: a whale beside the ship, held still: how much of its picture's own colours, tinted for each palette, is on the screen.
-const foeLook = page => page.evaluate(async () => {
+// LOOK-6, LOOK-8, RUN-11: a whale, an island or a rock pile beside the ship, held still: how much of its picture's own colours, tinted for each palette, is on the screen.
+const foeLook = (page, land = null) => page.evaluate(async land => {
   const { foeSprite } = await import('./js/foe-pics.js'), { tintOf } = await import('./js/sprites.js'), { PALETTES } = await import('./art/palettes.js'), { foeTypes } = await import('./engine/sim.js');
-  const g = window.__game, s = g.sim, f = s.foes, k = foeTypes(s.data).types.indexOf('whale'), spr = foeSprite('whale'), rgb = n => PALETTES[n].colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const g = window.__game, s = g.sim, f = s.foes, k = foeTypes(s.data).types.indexOf('whale'), there = land && { ...land, x: Math.round(s.ship.x) + 80, y: Math.round(s.ship.y) }, spr = land ? (await import('./js/terrain-art.js')).layout(there)[0].spr : foeSprite('whale'), rgb = n => PALETTES[n].colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   const mode = g.flow.mode; g.flow.mode = 'held';
-  f.n = 1; f.type[0] = k; f.mv[0] = 0; f.act[0] = 0; f.r[0] = 18; f.hp[0] = f.full[0] = 1e6; f.flash[0] = 0; f.slowLeft[0] = 0; f.x[0] = s.ship.x + 70; f.y[0] = s.ship.y; f.mvx[0] = 1; f.mvy[0] = 0;
+  const lands = s.terrain.all; if (land) s.terrain.all = [there]; f.n = land ? 0 : 1; f.type[0] = k; f.mv[0] = 0; f.act[0] = 0; f.r[0] = 18; f.hp[0] = f.full[0] = 1e6; f.flash[0] = 0; f.slowLeft[0] = 0; f.x[0] = s.ship.x + 70; f.y[0] = s.ship.y; f.mvx[0] = 1; f.mvy[0] = 0;
   for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));
   const c = document.getElementById('game'), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, on = new Set(); for (let i = 0; i < px.length; i += 4) on.add(px[i] << 16 | px[i + 1] << 8 | px[i + 2]);
-  f.n = 0; g.flow.mode = mode; const out = {};
+  f.n = 0; s.terrain.all = lands; g.flow.mode = mode; const out = {};
   for (const name of Object.keys(PALETTES)) {
     const tint = name === 'sunny' ? (...q) => q : tintOf(rgb('sunny'), rgb(name));
     out[name] = Math.max(...spr.frames.map(({ data, sw, x, y, w, h }) => { const own = new Set(); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = ((y + j) * sw + x + i) * 4; if (data[o + 3] === 255) { const [a, b, d] = tint(data[o], data[o + 1], data[o + 2]); own.add(a << 16 | b << 8 | d); } } return [...own].filter(v => on.has(v)).length / own.size; }));
   }
   return out;
-});
+}, land);
 // Give the ship just enough XP for one level-up; the picker opens on the next tick.
 const forceLevelUp = page => page.evaluate(async () => {
   const { dropGem } = await import('./engine/sim.js');
@@ -593,13 +595,19 @@ if (part('seas')) for (const [leg, palette] of [[1, 'sunny'], [2, 'moonlit'], [3
   const { context, page } = await newPage(2);
   await page.goto(`${base}?leg=${leg}&auto=1&god=1&seed=1000`);
   await page.waitForFunction(() => window.__game.flow.mode === 'play' && window.__game.renderer.info.ready);
+  await sim(page, () => { const r = window.__game.renderer; r.later = r.prepareWater; r.prepareWater = () => true; }); // the detailed waves (SEA-1) have shades in between: not until the look is over
   const late0 = await sim(page, () => window.__game.renderer.info.painted);
   await fastForward(page, 26 * 60); // leg 1 starts slowly: long enough for a few foes
-  const foes = await sim(page, () => window.__game.sim.foes.n), look = await seaLook(page, true); // 0.7 s on, and before the detailed waves (SEA-1) with their shades in between are in
+  const foes = await sim(page, () => window.__game.sim.foes.n), look = await seaLook(page, true);
+  await sim(page, () => { const r = window.__game.renderer; r.prepareWater = r.later; });
   ok(look.palette === palette && look.info.palette === palette && foes > 3, `RUN-11 ?leg=${leg} is ${palette} (water ${look.water}, ${foes} foes)`);
   ok(look.strange === 0, `RUN-11 leg ${leg}: every pixel of the sea and what's on it is a ${palette} colour, or the ship's or a gem's own (${look.strange} are not)`);
   const own = await foeLook(page), wrong = Math.max(...Object.keys(own).filter(k => k !== palette).map(k => own[k]));
   ok(own[palette] > 0.95 && wrong < 0.5, `LOOK-6 RUN-11 leg ${leg}: an enemy's picture is in the ${palette} colours (${Math.round(own[palette] * 100)}%, at most ${Math.round(wrong * 100)}% in another's)`);
+  for (const land of [{ kind: 'rocks', r: 12 }, { kind: 'island', r: 24 }, { kind: 'island', r: 40 }]) {
+    const has = await foeLook(page, land), other = Math.max(...Object.keys(has).filter(k => k !== palette).map(k => has[k]));
+    ok(has[palette] > 0.9 && other < 0.6, `LOOK-8 RUN-11 leg ${leg}: ${land.kind} of ${land.r} px in the ${palette} colours (${Math.round(has[palette] * 100)}%, at most ${Math.round(other * 100)}% in another's)`);
+  }
   const hudCss = await page.evaluate(() => ['hull', 'gold', 'pausebtn'].map(id => getComputedStyle(document.getElementById(id))).map(c => c.color + c.backgroundImage + c.backgroundColor).join());
   ok(leg === 1 ? !!(sunnyHud = hudCss) : hudCss === sunnyHud, `RUN-11 leg ${leg}: the HUD's colours are the sunny ones`);
   await sailTo(page, leg, 200);

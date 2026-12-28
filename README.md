@@ -10,13 +10,18 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 1.4.20: new small islands (2026-12-28)
+### 1.4.21: new small islands (2026-12-28)
 
 - The small islands at sea now match your Green home island: grass, flowers, palms and moving surf, in six different pictures. The rock piles are redrawn too. They are as big as before, so nothing changes in how you sail around them.
 
-### 1.4.19: no more stuck openings (2026-12-27)
+### 1.4.20: no more stuck openings (2026-12-27)
 
 - Once in a while the game could stay stuck on the title while opening. Now it notices and loads itself again. If that doesn't help, a "Try again" button shows. Your progress is safe either way.
+
+### 1.4.19: swarms on the Open Sea (2026-12-28)
+
+- **A swarm every 3 minutes**, nine in a voyage: 30 to 40 of one kind of foe, closing in from every side. "Swarm! Sharks!"
+- **Sink most of them in time and a chest floats up.** The count at the top left shows how you're doing. Fall short and you lose nothing.
 
 ### 1.4.18: gems on the Open Sea (2026-12-27)
 

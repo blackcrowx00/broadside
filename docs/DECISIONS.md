@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (swarms on the Open Sea, 1.4.19)
+
+- **A swarm every 3 minutes on the Open Sea, 30 to 40 of one foe from all sides, and a chest for sinking 80% of it in 50 seconds (OSEA-14 to OSEA-16).** Reason: the owner's idea, "more enemies come in every few minutes", and the owner said yes to this plan. They take the place of WAVE-13's small, unannounced ones there. Three Legs stays as it was.
+- **The chest gives ordinary upgrades only.** Reason: final forms stay the bosses' prize (OSEA-5).
+- **The redrawn people become 1.4.20.** Reason: they still wait for the owner's marks.
+
 ## 2026-12-27 (gems on the Open Sea, 1.4.18)
 
 - **On a full Open Sea the furthest gems stack up, instead of new ones going into them (OSEA-13); Three Legs keeps XP-3 as it was.** Reason: the owner stopped getting gems at about minute 15. The sea holds 400, no port clears it there, and new gems went into old ones far behind.
@@ -19,9 +25,9 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
-- **The small islands and the rock piles are redrawn to match the Green start island, as 1.4.20 (LOOK-8).** Reason: the owner picked Green ("we will likely need to update all islands") and said to do them now. The rock piles come along because they lie beside the islands; seaweed stays. Three pictures a size is Corvin's pick, so that the sea doesn't repeat itself.
+- **The small islands and the rock piles are redrawn to match the Green start island, as 1.4.21 (LOOK-8).** Reason: the owner picked Green ("we will likely need to update all islands") and said to do them now. The rock piles come along because they lie beside the islands; seaweed stays. Three pictures a size is Corvin's pick, so that the sea doesn't repeat itself.
 - **They go in the enemies' sheet, not a file of their own.** Reason: one wait and one fallback for all of it. The sheet grows from 194 to about 280 KB.
-- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.19.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
+- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.20.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
 - **A page the offline copy doesn't answer within 4 seconds comes from the internet (SAFE-6).** Reason: now and then the browser's cache stops answering altogether (caught in a check run on 2026-12-28; older than this version). The page then stayed blank, so neither the reload nor the button could help. A run held in an older version (SAFE-1) may then open in the newest one and be banked (MID-5): better than a blank page. This can also happen with a cache that is only slow. The page and its files always come from the same place, so they are of one version; the known limit is a phone that stops the service worker between the two.
 - **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
 

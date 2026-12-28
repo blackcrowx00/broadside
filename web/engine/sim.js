@@ -1441,16 +1441,15 @@ function updateFoeShots(s) {
 // --- Drops and pickups (FOE-5, FOE-16, XP rules, HEAL-1) ------------------
 
 // OSEA-13: with no port to clear the sea, a full one makes room for a new drop: the drop furthest from
-// the ship goes into the one nearest to it, value and all. False if the new one would lie further off still.
+// the ship goes into the one nearest to it, value and all. Nothing moves if the new one would lie further off still.
 function makeRoom(s, pool, x, y) {
   const p = s.ship, far = (a, b) => (a - p.x) ** 2 + (b - p.y) ** 2;
   let out = -1, fd = far(x, y);
   for (let i = 0; i < pool.n; i++) { const d2 = far(pool.x[i], pool.y[i]); if (d2 > fd) { fd = d2; out = i; } }
-  if (out < 0) return false;
+  if (out < 0) return;
   const gx = pool.x[out], gy = pool.y[out], val = pool.val[out];
   removeAt(pool, out);
   addToNearest(pool, gx, gy, val);
-  return true;
 }
 
 function dropInto(s, pool, x, y, val) {

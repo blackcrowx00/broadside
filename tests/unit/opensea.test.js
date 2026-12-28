@@ -158,6 +158,19 @@ test('OSEA-13 a sea full of gems left behind still gets a new one where the foe 
   }
 });
 
+test('OSEA-13 it is the gem furthest from the ship that goes, into the gem nearest to it; every other one stays as it was', () => {
+  for (const [pool, drop, max] of [['gems', dropGem, DATA.gems.max], ['coins', dropCoin, DATA.coins.max]]) {
+    const s = sea(), g = s[pool]; s.ship.x = 700; s.ship.y = 400; // not at 0, 0: the distance is from the ship
+    for (let i = 0; i < max; i++) { // number 120 lies furthest, 77 is nearest to it, 40 lies by the ship
+      const [x, y] = i === 120 ? [-9000, 400] : i === 77 ? [-8900, 400] : i === 40 ? [705, 400] : [2000 + i * 3, 400];
+      drop(s, x, y, i + 1);
+    }
+    const list = () => [...Array(g.n).keys()].map(i => `${g.x[i]},${g.y[i]},${g.val[i]}`).sort(), want = list().filter(t => !t.startsWith('-9000,') && !t.startsWith('-8900,'));
+    drop(s, 760, 410, 5);
+    assert.deepEqual(list(), [...want, `-8900,400,${78 + 121}`, '760,410,5'].sort(), pool);
+  }
+});
+
 test('OSEA-4 the spawn rate never falls when the tide turns', () => {
   for (const [a, b] of [['leg1', 'leg2'], ['leg2', 'leg3']]) assert.ok(D.waves[b].ratePerMin[0] >= D.waves[a].ratePerMin.at(-1));
 });

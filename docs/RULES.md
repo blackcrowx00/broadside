@@ -1030,7 +1030,7 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
 - **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
 
-- **OSEA-13** With no port to clear it, the sea fills with gems left behind. At the cap (XP-3) the gem furthest from the ship goes into the gem nearest to it, value and all, and the new one lies where the foe sank. So foes always drop their gems and no XP is lost. Coins do the same.
+- **OSEA-13** With no port to clear it, the sea fills with gems left behind. At the cap (XP-3) the gem furthest from the ship goes into the gem nearest to it, value and all, and the new one lies where the foe sank. If the new one would lie further off than all the rest, it joins its nearest instead. So foes near the ship always drop their gems, and no XP is lost. Coins do the same.
 
 ## Playtest mode (0.4.6)
 

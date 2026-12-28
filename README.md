@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.28: the cave bosses redrawn (2026-12-28)
+
+- All five cave bosses have new pictures to match the new creatures. They move and fight as before.
+
 ### 1.4.27: menu pictures, a real Floating Market and new cave creatures (2026-12-28)
 
 - The pictures of weapons, crew, relics and captains in the menus have twice the detail, and the mast flags are redrawn.

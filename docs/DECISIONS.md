@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (cave bosses redrawn, 1.4.28)
+
+- **The caves' five bosses are redrawn to match the new creatures (LOOK-14).** Reason: the owner, "yes please redraw cave bosses".
+- **Each keeps its main colours, shape and poses.** Reason: players know them by these, and the poses warn of a strike.
+
 ## 2026-12-28 (menu pictures, flags, and three things drawn again, 1.4.27)
 
 - **The menus' pictures and the flags are redrawn, the pictures twice as fine (LOOK-12).** Reason: the owner, "Redraw everything else please"; the menus show them large, so there is room for detail.

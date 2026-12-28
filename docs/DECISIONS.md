@@ -6,7 +6,8 @@ Newest first. Each entry: date, decision, reason.
 
 - **The menus' pictures and the flags are redrawn, the pictures twice as fine (LOOK-12).** Reason: the owner, "Redraw everything else please"; the menus show them large, so there is room for detail.
 - **The Floating Market is a shop on a dock with piers, larger than before (LOOK-13).** Reason: the owner on the model sheet: "shouldnt be a ship - think a small floating shop - with docks for ships to park". This takes back 1.4.26's choice; the one-eyed cat is now the shop's sign.
-- **The market opens at 44 px, not 26 (OSEA-8).** Reason: at 26 a ship would sail over the piers before it stopped. The owner was told on the model sheet.
+- **The market opens at 66 px, not 26 (OSEA-8), and rocks stay that far away too (OSEA-6).** Reason: at 26 a ship would sail over the piers before it stopped, and rocks could lie under the dock (Jack found both at 44). The owner was told of a longer reach on the model sheet.
+- **The market is drawn under the ship, the foes and the loot.** Reason: the larger dock would hide them.
 - **Blasts are drawn again as shaded puffs, the water blast too.** Reason: the owner said the explosion "doesnt look close to the theme"; the water blast was drawn the same way.
 - **The caves' common creatures are drawn again (LOOK-13).** Reason: the owner said they don't match the theme. The mark covered five that couldn't be told apart, so all eleven are done. The five bosses wait for the owner's word.
 

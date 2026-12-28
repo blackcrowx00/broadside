@@ -20,7 +20,7 @@ import { PALETTES } from '../../web/art/palettes.js';
 
 const OLD = { ...SHOTS, ...SPARKS, ...GROUND, ...BIG, ...GRIDS, ...HARBOR, ...LOOT, parrotFly: SHOTS.parrot }; // two parrots: the one that flies, and the one that sits on the island
 
-test('LOOK-10 every picture lies inside the sheet and has the older drawing\'s frames and speed; only a fire\'s light makes one bigger', () => {
+test('LOOK-10 LOOK-13 every picture lies inside the sheet and has the older drawing\'s frames and speed; only a fire\'s light makes one bigger', () => {
   const png = readFileSync(new URL('../../web/art/bits.png', import.meta.url)); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], BITS_SHEET); assert.ok(png.length < 80 * 1024);
   for (const n of ['whirlpool', 'smoke', 'splash', 'seaweed', 'kegBlast26', 'kegBlast34', 'shellBlast26', 'shellBlast34', 'starBlast18', 'starBlast22', 'flarePatch18', 'flarePatch22', 'caveWater', 'caveShore', 'rails', 'spikes', 'torch', 'flame', 'hole', 'crack']) assert.ok(BIT_PICS[n], n);
   for (const [n, p] of Object.entries(BIT_PICS)) {
@@ -30,7 +30,7 @@ test('LOOK-10 every picture lies inside the sheet and has the older drawing\'s f
   }
 });
 
-test('LOOK-10 without the sheet the older drawings stay; with it the new ones show, and how far a blast reaches stays the same', () => {
+test('LOOK-10 LOOK-13 without the sheet the older drawings stay; with it the new ones show, and how far a blast reaches stays the same', () => {
   assert.equal(useBits(null), false); assert.equal(TILES.seaweed, GROUND.seaweed); assert.equal(FOOT.rails, GRIDS.rails);
   const pics = cutFoes({ data: new Uint8Array(BITS_SHEET[0] * BITS_SHEET[1] * 4).fill(255), width: BITS_SHEET[0] }, BIT_PICS); assert.ok(whole(pics)); assert.equal(useBits(pics), true);
   for (const [set, was] of [[ARMS, SHOTS], [EFFECTS, SPARKS], [TILES, GROUND], [BOSS, BIG], [PORT, HARBOR], [PICKUPS, LOOT], [FOOT, GRIDS]]) for (const n in was) { const pic = pics[was === SHOTS && n === 'parrot' ? 'parrotFly' : n]; if (pic) assert.ok(set[n].frames === pic.frames, n); else assert.ok(set[n] === was[n], n); assert.equal(set[n].r, was[n].r, n); }

@@ -17,7 +17,7 @@ import { isRelit, relight, RELIT } from '../../web/js/relight.js';
 const SUNNY = PALETTES.sunny.colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 const cut = () => cutFoes({ data: new Uint8Array(PEOPLE_SHEET[0] * PEOPLE_SHEET[1] * 4).fill(255), width: PEOPLE_SHEET[0] }, PEOPLE_PICS);
 
-test('LOOK-9 the pirate, the trader, the gunner, the cat and every creature in the caves has its new picture, frame for frame', () => {
+test('LOOK-9 LOOK-13 the pirate, the trader, the gunner, the cat and every creature in the caves has its new picture, frame for frame', () => {
   const names = ['pirateSouth', 'pirateEast', 'pirateNorth', 'pirateFlat', 'trader', 'oldGunner', 'catSit', 'catEast', 'catSouth', 'catNorth', ...Object.keys(DATA.cave.foes)];
   assert.ok(names.length > 20);
   const pics = { ...PEOPLE_PICS, mimic: BIT_PICS.mimic }; // the chest that bites lies with the real chest (CAVE-33)

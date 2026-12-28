@@ -1028,9 +1028,9 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-3** It lasts three tides of 10 minutes (`openSea.change.leg.durationSec`). At 10:00 and 20:00 the tide turns: the map changes to the next look (`leg.palette`: Sunny, Moonlit, Dusk), and a banner says "Tides are changing: Moonlit" (`openSea.tides`). There is no storm, no port and no stop: the ship, the foes, the loot and the islands already near stay as they are.
 - **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute. Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`), and the rate never falls when the tide turns. Levels take more XP than on the legs (`xp.curve`).
 - **OSEA-5** Two whirlpools open each tide, each at a drawn time in its window (`whirl.windows`), and are as free to skip as ever. Only the chest of a sunk whirlpool boss can turn a weapon into its final form, one a boss; every other chest gives ordinary upgrades. The six bosses' hit points are `whirl.bossHp`, by whirlpool.
-- **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, clear of rocks and islands. A banner says so, and the arrow points to it.
+- **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, its whole dock clear of rocks and islands (`openSea.market.touchPx`). It is drawn under all that floats. A banner says so, and the arrow points to it.
 - **OSEA-7** It stays `openSea.market.staySec` (45) seconds, then sails off. Missing it costs nothing. The clock stands still in a boss's arena, as for all the sea.
-- **OSEA-8** Coming within `openSea.market.touchPx` (44, the ends of its piers) of it stops play and opens it. It is a port in everything (PORT, SHOP, TAV rules): the free repair, the Shipwright and the tavern, with fresh offers and limits each time.
+- **OSEA-8** Coming within `openSea.market.touchPx` (66, just past the ends of its piers) of it stops play and opens it. It is a port in everything (PORT, SHOP, TAV rules): the free repair, the Shipwright and the tavern, with fresh offers and limits each time.
 - **OSEA-9** Cast Off goes back to the same sea at the same moment. Foes near the ship are pushed out of its way and nothing hurts it for a moment, as after a whirlpool (WHIRL-17). A wager taken there is on the next elite. It lasts over the turn of the tide, until the next market or the end of the run; WAGE-3's end of a leg doesn't lose it.
 - **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has `openSea.change.boss.hp` hit points there.
 - **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
@@ -1210,7 +1210,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `storm.pullsChests` | true (balance pass 2, 2026-12-22; was false) | `web/data/run.js` |
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
 | `openSea.tides` | ["Sunny", "Moonlit", "Dusk"] | `web/data/opensea.js` |
-| `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 44 | `web/data/opensea.js` |
+| `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 66 | `web/data/opensea.js` |
 | `openSea.swarms.everySec`, `openSea.swarms.warnSec`, `openSea.swarms.comeSec`, `openSea.swarms.beatSec`, `openSea.swarms.beatShare` | 180, 4, 20, 50, 0.8 | `web/data/opensea.js` |
 | `openSea.change.leg.durationSec` | [600, 600, 600] | `web/data/opensea.js` |
 | `openSea.change.leg.hpMult` | [1, 2.1, 3.5] | `web/data/opensea.js` |

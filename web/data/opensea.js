@@ -13,7 +13,7 @@ export const openSea = {
     atSec: 330,       // of each tide
     distPx: 150,      // how far from the ship it drops anchor
     staySec: 45,
-    touchPx: 44,      // its reach: the ends of its piers
+    touchPx: 66,      // its reach: the ends of its piers
   },
   // OSEA-14 to OSEA-16: the swarms, one every `everySec` of the voyage. `list` is in order: whose, how many, and what the banner calls them.
   swarms: {

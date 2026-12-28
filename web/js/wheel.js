@@ -59,6 +59,7 @@ export function drawWheel(canvas, slices, turn) {
   for (let y = 0; y < 13; y++) { const w = Math.floor((13 - y) / 2); for (let x = -w; x <= w; x++) put(Math.floor(c) + x, y, y === 0 || Math.abs(x) === w ? 'O' : x < 0 ? 'u' : 'Y'); }
   g.putImageData(img, 0, 0);
   if (!fine) return;
+  const dots = canvas.clientWidth * (globalThis.devicePixelRatio || 1) / W; canvas.style.imageRendering = dots % 1 ? 'auto' : ''; // LOOK-12: no uneven dots
   const big = canvas.getContext('2d'); bank ||= createSpriteBank('sunny'); big.imageSmoothingEnabled = false; big.drawImage(small, 0, 0, W, W);
   for (const [pic, x, y] of over) big.drawImage(bank.get(pic.frames[0]), x, y);
 }

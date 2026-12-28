@@ -28,6 +28,11 @@ export const openSea = {
       { foe: 'raider', count: 37, name: 'Rowboat Raiders' }, { foe: 'shark', count: 38, name: 'Sharks' }, { foe: 'fireShip', count: 40, name: 'Fire Ships' },
     ],
   },
+  // OSEA-17, OSEA-18: the rogue wave and the spiky rocks, at every captain level (the owner, 2026-12-28)
+  wild: {
+    waveGapSec: [300, 420], // from the start to the first wave, and from each to the next: somewhere in between
+    rocksFromTide: 2,       // from the first turn of the tide on, as often and as many as hazards.rocks says
+  },
   change: {
     leg: {
       durationSec: [600, 600, 600],

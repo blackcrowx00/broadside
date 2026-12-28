@@ -10,14 +10,14 @@ import { addOpenRun, cleanOpenRuns } from '../../web/engine/logbook.js';
 import { botInput } from '../../web/engine/bot.js';
 import { bankRun, loadSave } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
-import { openSeaNotice, tideWords, whirlNotice } from '../../web/js/hud.js';
+import { openSeaNotice, tideWords, whirlNotice, wildNotice } from '../../web/js/hud.js';
 import { resultText } from '../../web/js/results.js';
 import { keptWords } from '../../web/js/midrun.js';
 import { logPage, PAGES } from '../../web/js/logbook.js';
 import { legToPrepare } from '../../web/js/seas.js';
 
 const O = DATA.openSea, D = openSeaData(DATA), HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
-const quiet = () => { const d = structuredClone(DATA); d.xp.first = 1e9; for (const w of Object.values(d.openSea.change.waves)) { w.ratePerMin = w.ratePerMin.map(() => 0); w.elitesAtSec = []; delete w.swarm; } return d; };
+const quiet = () => { const d = structuredClone(DATA); d.xp.first = 1e9; d.hazards.enabled = false; for (const w of Object.values(d.openSea.change.waves)) { w.ratePerMin = w.ratePerMin.map(() => 0); w.elitesAtSec = []; delete w.swarm; } return d; };
 const sea = (o = {}, d = quiet()) => createRun(d, { seed: 5, openSea: true, god: true, noWild: true, noBounty: true, ...o });
 const go = (s, sec) => { for (let k = 0; k < sec * HZ; k++) { step(s, STILL); s.ev.n = 0; } return s; };
 const at = (s, sec) => { s.legTick = Math.round(sec * HZ) - 1; step(s, STILL); s.ev.n = 0; return s; };
@@ -265,4 +265,57 @@ test('OSEA-3 MID-1 an Open Sea run put away and taken up again plays on exactly 
     }
     assert.ok(start === 580 ? a.leg === 2 : seen.has('port')); assert.deepEqual(b.terrain.grid, a.terrain.grid);
   }
+});
+
+// --- The rogue wave and the spiky rocks ---------------------------------------
+const wildData = () => { const d = quiet(); d.hazards.enabled = true; return d; }, wildSea = (o = {}) => sea(o, wildData());
+// Every rogue wave and every set of spiky rocks of a voyage, in seconds of the voyage.
+const wildTimes = o => {
+  const s = wildSea(o), waves = [], rocks = [], twists = [];
+  for (let tide = 1; tide <= 3; tide++) {
+    const t0 = (tide - 1) * 600;
+    waves.push(...s.wild.waves.map(q => t0 + q.at / HZ)); rocks.push(...s.wild.rocks.map(q => t0 + q.at / HZ)); twists.push(...s.wild.twists);
+    if (tide < 3) { s.wild.waves = []; s.wild.rocks = []; s.wild.twists = []; at(s, 600); assert.equal(s.leg, tide + 1); }
+  }
+  return { waves, rocks, twists };
+};
+
+test('OSEA-17 a rogue wave every 5 to 7 minutes of the voyage, at random, the first no sooner than 5:00, at every captain level', () => {
+  assert.deepEqual(O.wild.waveGapSec, [300, 420]);
+  const gaps = [];
+  for (const noWild of [true, false]) for (let seed = 1; seed <= 40; seed++) {
+    const { waves } = wildTimes({ seed, noWild }), W = DATA.hazards.wave;
+    assert.ok(waves.length >= 4 && waves.length <= 5, `${waves.length}`);
+    [0, ...waves].forEach((t, k, all) => { if (k) { const g = t - all[k - 1]; gaps.push(g); assert.ok(g > 299.9 && g < 420.1, `${g}`); } });
+    assert.ok(waves.at(-1) + W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec <= 1800.1, 'over before the last fight');
+  }
+  assert.ok(Math.min(...gaps) < 315 && Math.max(...gaps) > 405, 'the whole range is used');
+});
+
+test('OSEA-17 the wave comes at its time with a banner of its own each time, and rolls on over the turn of the tide', () => {
+  const s = wildSea(), first = s.wild.waves[0].at / HZ; at(s, first - 1); assert.equal(s.wild.wave, null);
+  go(s, 1.1); assert.ok(s.wild.wave); const key = wildNotice(s).key; assert.match(wildNotice(s).title, /Rogue wave/);
+  s.wild.wave = null; s.wild.waves = [{ at: 599 * HZ, a: 0 }]; at(s, 599); go(s, 0.1); assert.notEqual(wildNotice(s).key, key);
+  const q = s.wild.wave, own = wildNotice(s).key; go(s, 2); assert.equal(s.leg, 2); assert.equal(s.wild.wave, q); assert.equal(wildNotice(s).key, own, 'and is told of once');
+  go(s, 8); assert.equal(s.wild.wave, null);
+});
+
+test('OSEA-18 no spiky rocks before the first turn of the tide, then as often as WILD-4 says, at every captain level', () => {
+  assert.equal(O.wild.rocksFromTide, 2);
+  for (const noWild of [true, false]) for (let seed = 1; seed <= 20; seed++) {
+    const { rocks } = wildTimes({ seed, noWild }), R = DATA.hazards.rocks;
+    assert.ok(rocks[0] >= 600 + R.fromSec - 0.1 && rocks[0] <= 600 + R.fromSec + R.jitterSec + 0.1, `${rocks[0]}`);
+    assert.ok(rocks.length >= 26, `${rocks.length}`);
+  }
+});
+
+test('OSEA-19 tornadoes still wait for captain level 10, and Three Legs keeps its own wild seas', () => {
+  assert.equal(wildTimes({ noWild: true }).twists.length, 0); assert.ok(wildTimes({ noWild: false }).twists.length > 0);
+  const legs = noWild => createRun(DATA, { seed: 5, noWild }).wild;
+  assert.equal(legs(true), null); assert.ok(legs(false).waves[0].at / HZ < 71 && legs(false).rocks.length);
+});
+
+test('OSEA-17 MID-1 a voyage put away keeps its next rogue wave', () => {
+  const s = wildSea(), t = unpackRun(wildData(), JSON.parse(JSON.stringify(packRun(s))));
+  assert.deepEqual(t.wild, s.wild); at(s, 600); at(t, 600); assert.deepEqual(t.wild, s.wild); assert.equal(fingerprint(t), fingerprint(s));
 });

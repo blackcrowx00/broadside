@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.24: rogue waves and spiky rocks on the Open Sea, for everyone (2026-12-28)
+
+- **A rogue wave every 5 to 7 minutes on the Open Sea**, at random, the first between 5:00 and 7:00. You no longer need captain level 10 for it.
+- **Spiky rocks from 10:00**, when the tide first changes, at every captain level too.
+- Tornadoes still wait for captain level 10, and Three Legs stays as it was.
+
 ### 1.4.23: the sea and the caves, down to the last splash (2026-12-28)
 
 - Whirlpools, explosions, smoke, splashes, burning oil and seaweed are redrawn to match the ships and the sea.

@@ -3,7 +3,8 @@
 // the run changes. Pure.
 //
 // s.wild: { waves: [{ at, x, y, a }], rocks: [{ at, spots: [[a, dist]] }], wave: the one on the water or null,
-//   twists: [{ at, a, aim, turn }], twister: the tornado on the water or null }
+//   twists: [{ at, a, aim, turn }], twister: the tornado on the water or null,
+//   nextSec: on the Open Sea, when its next rogue wave comes, in seconds of the voyage (OSEA-17) }
 // Spiky rocks live in the foe pool (MOVE.spikes), so every weapon can hit them; act 1 = still rising.
 import { rand } from './rng.js';
 import { hullBase } from './hulls.js';
@@ -17,8 +18,9 @@ const mult = s => foeMult(s);
 // WILD-1: this leg's dangers, drawn at its start. `s.wildSec` (a test option): the first of each comes then.
 export function planWild(s) {
   const h = s.data.hazards, r = s.rng.wild, end = legSec(s.data, s.leg);
+  const open = s.openSea ? s.data.openSea.wild : null, was = open && s.wild; // OSEA-17: the last tide's
   s.wild = null;
-  if (!h.enabled || !s.waves || s.noWild) return;
+  if (!h.enabled || !s.waves || (s.noWild && !open)) return;
   const times = (d, takes) => {
     const out = [];
     for (let from = d.fromSec; from + d.jitterSec + takes <= end; from += d.everySec) out.push(from + rand(r) * d.jitterSec);
@@ -26,13 +28,21 @@ export function planWild(s) {
     return out.map(sec => ticksOf(s, sec));
   };
   const W = h.wave, R = h.rocks, N = h.tornado;
-  const waves = times(W, W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec).map(at => ({ at, a: rand(r) * TURN }));
-  const rocks = times(R, R.riseSec).map(at => {
+  const takes = W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec;
+  let nextSec = null, waveTimes;
+  if (open) { // OSEA-17: by the voyage's clock, from one tide into the next
+    const [least, most] = open.waveGapSec, gap = () => least + rand(r) * (most - least), last = s.leg >= s.data.run.legs;
+    let start = 0; for (let k = 1; k < s.leg; k++) start += legSec(s.data, k);
+    waveTimes = [];
+    for (nextSec = was ? was.nextSec : start + (s.wildSec ?? gap()); nextSec - start + (last ? takes : 0) < end; nextSec += gap()) waveTimes.push(ticksOf(s, nextSec - start));
+  } else waveTimes = times(W, takes);
+  const waves = waveTimes.map(at => ({ at, a: rand(r) * TURN }));
+  const rocks = (open && s.leg < open.rocksFromTide ? [] : times(R, R.riseSec)).map(at => {
     const a = rand(r) * TURN, n = R.count[s.leg - 1];
     return { at, spots: Array.from({ length: n }, (_, k) => [a + k * TURN / n, R.minDistPx + rand(r) * (R.maxDistPx - R.minDistPx)]) };
   });
-  const twists = times(N, N.formSec + N.staySec).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 }));
-  s.wild = { waves, rocks, twists, wave: null, twister: null };
+  const twists = (s.noWild ? [] : times(N, N.formSec + N.staySec)).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 }));
+  s.wild = { waves, rocks, twists, wave: was ? was.wave : null, twister: null, nextSec }; // a wave on the water rolls on over the turn of the tide
 }
 
 // WILD-3, WILD-5: a hit by the sea itself. No weapon is credited with it.
@@ -63,7 +73,7 @@ export function updateWild(s) {
 // WILD-2: its path, the middle of it where the ship is now.
 function startWave(s, { a }) {
   const W = s.data.hazards.wave, p = s.ship;
-  s.wild.wave = { x: p.x - Math.cos(a) * W.lengthPx / 2, y: p.y - Math.sin(a) * W.lengthPx / 2, a, len: W.lengthPx, wide: W.widePx, age: 0, ticks: ticksOf(s, W.warnSec), at: -W.thickPx / 2, hit: [], hitShip: false };
+  s.wild.wave = { x: p.x - Math.cos(a) * W.lengthPx / 2, y: p.y - Math.sin(a) * W.lengthPx / 2, a, len: W.lengthPx, wide: W.widePx, age: 0, born: s.tick, ticks: ticksOf(s, W.warnSec), at: -W.thickPx / 2, hit: [], hitShip: false };
   emit(s, EV.WAVE, p.x, p.y, a);
 }
 

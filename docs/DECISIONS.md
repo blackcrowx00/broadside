@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (rogue waves and rocks on the Open Sea, 1.4.24)
+
+- **On the Open Sea a rogue wave comes every 5 to 7 minutes, at random, the first after 5:00, and spiky rocks come after the first turn of the tide at 10:00; neither waits for a captain level (OSEA-17, OSEA-18).** Reason: the owner asked for it.
+- **Only the Open Sea changes.** Reason: Corvin's reading; the owner spoke of the switch after the first 10 minutes, and only the Open Sea has one.
+- **Tornadoes keep captain level 10 (OSEA-19).** Reason: the owner didn't name them.
+- **No other number changes.** Reason: the bot in a plain Sloop won 10 of 18 voyages, below level 10 and above it; before, it won 7 below and 9 above.
+
 ## 2026-12-28 (the last older drawings, 1.4.23)
 
 - **The new rock piles stay (LOOK-8).** Reason: the owner, "Keep the new rock piles".

@@ -1,5 +1,5 @@
 // Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike. They open at
-// captain level 10. Skua owns these numbers (docs/RULES.md).
+// captain level 10; the Open Sea has its own times for the wave and the rocks (openSea.wild in opensea.js). Skua owns these numbers (docs/RULES.md).
 export const hazards = {
   enabled: true,
   // WILD-2, WILD-3: the rogue wave

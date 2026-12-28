@@ -93,7 +93,8 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const { relight, isRelit } = await import('./js/relight.js'), P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'); // LOOK-9: the exact shades the new light gives a drawing in one palette
   const lit = (list, name) => { const to = PALETTES[name].colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), out = []; for (const f of list) if (isRelit(f)) relight(f, to, (x, y, ...q) => out.push('#' + q.map(v => v.toString(16).padStart(2, '0')).join(''))); return out; };
   const { ARMS, BOSS, EFFECTS, TILES } = await import('./js/sea-art.js'), { tintFor } = await import('./js/sprites.js');
-  const pics = name => { const to = tintFor(name), out = new Set(); for (const s of [ARMS, BOSS, EFFECTS, TILES].flatMap(Object.values)) for (const { data, sw, x, y, w, h } of s.frames ? s.frames.flat().filter(f => f.data) : []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * sw + i) * 4, c = data.subarray(o, o + 3); if (data[o + 3]) out.add('#' + [...(to ? to(...c) : c)].map(v => v.toString(16).padStart(2, '0')).join('')); } return [...out]; }; // LOOK-10: the exact shades of its pictures at sea
+  const all = [ARMS, BOSS, EFFECTS, TILES].flatMap(Object.values), under = [EFFECTS.smoke, EFFECTS.splash, TILES.seaweed, ARMS.flarePatch18, ARMS.flarePatch22, ARMS.flarePatchOut18, ARMS.flarePatchOut22]; // under: what is drawn beneath the ship
+  const pics = (name, list = all) => { const to = tintFor(name), out = new Set(); for (const s of list) for (const { data, sw, x, y, w, h } of s.frames ? s.frames.flat().filter(f => f.data) : []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * sw + i) * 4, c = data.subarray(o, o + 3); if (data[o + 3]) out.add('#' + [...(to ? to(...c) : c)].map(v => v.toString(16).padStart(2, '0')).join('')); } return [...out]; }; // LOOK-10: the exact shades of its pictures at sea
   const steady = lit(grids, 'sunny'), small = [...Object.values(P), EFFECTS.crateOpen, EFFECTS.dazed, EFFECTS.slowed, EFFECTS.stopped, (await import('./art/sprites/port.js')).portArrow, ...Object.values(W).filter(w => w.frames)].flatMap(s => (s.dirs ? s.frames.flat() : s.frames)); // what may float or fly there: crates, coins and every weapon's shots
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
@@ -110,7 +111,7 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   let strange = 0;
   if (palette) {
     const own = new Set([...PALETTES[palette].colors, ...steady, ...lit(small, palette), ...pics(palette), ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-    for (const c of PALETTES[palette].colors) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through; a shade more or less is rounding
+    for (const c of new Set([...PALETTES[palette].colors, ...pics(palette, under)])) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through, and the smoke, splashes, weed and fire on it; a shade more or less is rounding
       const a = rgba[v * 4 + 3] / 255, mix = rgb(c).map((q, i) => Math.round(q * (1 - a) + rgba[v * 4 + i] * a)); for (let k = 0; k < 27; k++) own.add('#' + mix.map((q, i) => Math.max(0, Math.min(255, q + Math.floor(k / 3 ** i) % 3 - 1)).toString(16).padStart(2, '0')).join('')); }
     for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
   return { palette, water, strange, info: window.__game.renderer.info };

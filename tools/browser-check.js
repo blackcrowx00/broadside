@@ -95,7 +95,8 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const steady = lit(grids, 'sunny'), small = [...Object.values(P), ...Object.values(W).filter(w => w.frames)].flatMap(s => (s.dirs ? s.frames.flat() : s.frames)); // what may float or fly there: crates, coins and every weapon's shots
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
-  if (bare) for (let k = 0; k < 42; k++) { g.sim.foes.n = 0; g.sim.terrain.all = g.sim.terrain.all.filter(t => t.kind === 'seaweed'); await frame(); } // long enough for one going down to be gone
+  // 42 frames of play are long enough for a foe going down to be gone, and the see-through ring of a new level (ANIM); a new level in that time starts the count again.
+  if (bare) for (let k = 0, quiet = 0, level = g.sim.ship.level; k < 900 && quiet < 42; k++) { g.sim.foes.n = 0; g.sim.terrain.all = g.sim.terrain.all.filter(t => t.kind === 'seaweed'); await frame(); if (g.sim.ship.level !== level) { level = g.sim.ship.level; quiet = 0; } else if (g.flow.mode === 'play') quiet++; }
   const mode = g.flow.mode; if (bare) { g.flow.mode = 'held'; g.sim.foes.n = 0; await frame(); await frame(); } // time stands still: a foe that came up at the edge on the last tick is gone too
   const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
   g.flow.mode = mode;

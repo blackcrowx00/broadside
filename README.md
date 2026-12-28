@@ -10,10 +10,22 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 1.4.26: tornadoes for everyone, but later (2026-12-28)
+### 1.4.29: tornadoes for everyone, but later (2026-12-28)
 
 - **On Three Legs tornadoes come on leg 3 only.** On the Open Sea they come after 15:00.
 - They no longer wait for captain level 10, which still opens the Fittings and two Shipyard ranks.
+
+### 1.4.27: menu pictures, a real Floating Market and new cave creatures (2026-12-28)
+
+- The pictures of weapons, crew, relics and captains in the menus have twice the detail, and the mast flags are redrawn.
+- The Floating Market is now a shop on a dock, with stalls and piers. It opens when your ship reaches the piers.
+- Explosions and the creatures in the caves are drawn again to match the rest.
+
+### 1.4.26: treasure, shots and caves redrawn (2026-12-28)
+
+- Treasure, crates, the Floating Market, cannonballs and every other shot, flashes and lightning are drawn anew to match the ships.
+- So are the caves' floors and walls, the things that stand about in them, and the weapons in your hand.
+- The chest that bites looks just like a real one again until its eyes peep out.
 
 ### 1.4.25: rogue waves and spiky rocks on Three Legs, for everyone (2026-12-28)
 

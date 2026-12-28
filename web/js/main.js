@@ -83,6 +83,7 @@ import { createCatUI } from './cat.js';
 import { loadFoePics } from './foe-pics.js';
 import { loadPeoplePics } from './foot-art.js';
 import { loadBitPics } from './sea-art.js';
+import { FINE, loadMenuPics } from './menu-art.js';
 import { loadShipPics } from './ship-pics.js';
 import { createIslandUI } from './island-ui.js';
 import { createFullscreenUI } from './fullscreen.js';
@@ -118,7 +119,7 @@ const $ = id => document.getElementById(id);
 const HZ = DATA.sim.tickHz;
 const flow = createFlow();
 const clock = createClock(HZ);
-await Promise.all([loadFoePics(), loadShipPics(), loadPeoplePics(), loadBitPics()]); // LOOK-6, LOOK-7, LOOK-9, LOOK-10
+await Promise.all([loadFoePics(), loadShipPics(), loadPeoplePics(), loadBitPics(), loadMenuPics()]); // LOOK-6, LOOK-7, LOOK-9, LOOK-10, LOOK-12
 const renderer = createRenderer($('game'), DATA);
 const storage = playtestStorage(browserStorage(), DATA); // the phone's, or a copy in memory (TEST-4)
 backUp(storage, DATA, VERSION, dayOf(new Date())); // SAFE-2: before anything else touches it
@@ -531,7 +532,7 @@ let caveNews = false; // CAVE-20: this run opened the caves, and the card hasn't
 let cardTried = false; // once a visit at most
 const cardShown = mark => cavesCard(storage, mark);
 const cardDue = () => cavesOpen() && !save.cave && levelAt(DATA, xpNow()) < DATA.captain.cavesCardBelow && !cardShown();
-function paintNews() { const c = $('newspic'), f = caveMouth.frames[0]; if (c.width === f[0].length) return; c.width = f[0].length; c.height = f.length; c.getContext('2d').drawImage(createSpriteBank().get(f), 0, 0); }
+function paintNews() { const c = $('newspic'), s = FINE.caveMouth || caveMouth, f = s.frames[0]; if (c.width === s.w) return; c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(createSpriteBank().get(f), 0, 0); }
 $('newsgo').addEventListener('click', () => flowEvent(flow, 'newsGo')); $('newslater').addEventListener('click', () => flowEvent(flow, 'newsBack'));
 const cavesOpen = () => featureOpen(DATA, xpNow(), 'caves'); // CAVE-20
 // The start island (ISLE rules): each place opens the screen the title's buttons do.

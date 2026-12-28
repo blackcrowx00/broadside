@@ -1,10 +1,7 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
 import { FOOT, pirateLook, lyingFlat } from './foot-art.js';
-import * as ICONS from '../art/sprites/icons.js';
-import { hit } from '../art/sprites/effects.js';
-import { powderKeg, swivelBall, grapePellet, parrot } from '../art/sprites/weapons.js';
-import { ARMS, EFFECTS } from './sea-art.js';
-import { healthPack } from '../art/sprites/pickups.js';
+import { RELIC_ART } from './menu-art.js';
+import { ARMS, EFFECTS, PICKUPS } from './sea-art.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
 import { createSpriteBank } from './sprites.js';
@@ -16,8 +13,8 @@ import { cartSpot } from '../engine/cavesites.js';
 import { WALL, CRACK } from '../engine/cavegen.js';
 import { weaponOf, trapNow, throwLines } from '../engine/cave.js';
 
-const THINGS = { rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2], ore: [FOOT.caveOre, 0], gem: [FOOT.caveGem, 0], crack: [null, 0] }; // and which shard
-const DROPS = { gold: FOOT.coins, pack: healthPack, meat: FOOT.meat, powder: FOOT.powder, bread: FOOT.bread, ore: FOOT.ore, gem: FOOT.gem, bomb: FOOT.bomb, gift: FOOT.caveChest };
+const THINGS = () => ({ rock: [FOOT.caveRock, 0], crate: [FOOT.caveCrate, 1], pot: [FOOT.cavePot, 2], ore: [FOOT.caveOre, 0], gem: [FOOT.caveGem, 0], crack: [null, 0] }); // and which shard
+const DROPS = () => ({ gold: FOOT.coins, pack: PICKUPS.healthPack, meat: FOOT.meat, powder: FOOT.powder, bread: FOOT.bread, ore: FOOT.ore, gem: FOOT.gem, bomb: FOOT.bomb, gift: FOOT.caveChest }); // asked for when drawn: the pictures come later
 const TAU = Math.PI * 2, SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
@@ -40,7 +37,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       if (e.k === 'beaten' && FOOT[e.kind]) add('tumble', MOTION.tumbleSec, { kind: e.kind, dx: e.x - s.me.x, dy: e.y - s.me.y }); // ANIM-7
       if (e.k === 'chest') for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (dice(i) - 0.5) * 2.2, v = 50 + dice(i + 5) * 40; add('fleck', 0.55, { vx: Math.cos(a) * v, vy: Math.sin(a) * v }); }
       if (e.k === 'ouch' || e.k === 'blast') shake = Math.max(shake, 0.15); else if (e.k === 'bossBeaten') shake = 0.5;
-      if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS[e.kind][1] }); }
+      if (e.k === 'smash') for (let i = 0; i < 7; i++) { const a = dice(e.x + e.y * 3 + i) * 6.28, v = 25 + dice(i + e.x) * 35; add('shard', 0.4, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, n: THINGS()[e.kind][1] }); }
     }
     s.ev.length = 0;
     fx = fx.filter(f => time - f.at < f.sec);
@@ -98,7 +95,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
     for (const o of s.traps) put(FOOT.spikes, { down: 0, warn: 1, up: 2 }[trapNow(s, o)], ...at(o.t)); // CAVE-25
     if (s.puzzle) for (const o of s.puzzle.stones) put(FOOT.plate, o.filled ? 1 : 0, ...at(o.plate));
     put(FOOT.ladderUp, 0, ...at(s.up));
-    if (s.arm0) { const W = weaponOf(s, s.arm0.kind), [x, y] = at(s.arm0.t); put(FOOT[W.art], 7, x - 6, y + 6); if (sec % 1.6 < 0.3) put(hit, 0, x + 3, y - 5); } // CAVE-24: it glints
+    if (s.arm0) { const W = weaponOf(s, s.arm0.kind), [x, y] = at(s.arm0.t); put(FOOT[W.art], 7, x - 6, y + 6); if (sec % 1.6 < 0.3) put(EFFECTS.hit, 0, x + 3, y - 5); } // CAVE-24: it glints
     if (s.way) put(s.way.falls ? FOOT.hole : FOOT.hatch, 0, ...at(s.way.t));
     // What a snake or a skeleton is about to do, on the floor (CAVE-9).
     b.save(); b.translate(-cx, -cy); b.strokeStyle = color('q'); b.globalAlpha = 0.45;
@@ -120,7 +117,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
     for (const f of fx) if (f.k === 'dust') { const k = (time - f.at) / f.sec; b.fillStyle = color('E'); b.globalAlpha = 0.6 * (1 - k); for (const side of [-1, 1]) b.fillRect(Math.round(f.x - cx + side * (2 + 3 * k)), Math.round(f.y - cy - 2 * k), 2, 1); b.globalAlpha = 1; }
 
     // Everything that stands, from the back to the front.
-    const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
+    const all = s.things.map(o => { const [x, y] = at(o.t); return { y, draw: () => put(THINGS()[o.kind][0], 0, x + (s.tick - o.hitAt < 6 ? (s.tick % 2 ? 1 : -1) : 0), y) }; });
     if (s.chest.t >= 0) { const [x, y] = at(s.chest.t); all.push({ y, draw: () => put(FOOT.caveChest, s.chest.open ? 1 : 0, x, y) }); }
     if (s.spot) { const [x, y] = at(s.spot.t), lit = s.spot.kind === 'shrine' ? (s.deal ? 0 : 1) : Math.floor(sec * 1.5) % 2; all.push({ y: y - 3, draw: () => { shadow(x, y + 5, 7); put(FOOT[s.spot.kind], lit, x, y + 5); } }); } // CAVE-31, CAVE-32
     if (s.puzzle) { // CAVE-39
@@ -130,13 +127,13 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       for (const o of P.stones) if (!o.down) { const [x1, y1] = at(o.t), [x0, y0] = at(o.from), k = Math.min(1, (s.tick - o.at) / 8); all.push({ y: y0 + (y1 - y0) * k, draw: () => put(FOOT.pushStone, 0, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k) }); }
     }
     if (s.cart) { const [x, y] = cartSpot(s), i = Math.floor(s.cart.at), [r0, r1] = [s.cart.rails[Math.max(0, i - (i ? 1 : 0))], s.cart.rails[i ? i : 1]]; all.push({ y: y + 0.5, draw: () => put(FOOT.cart, Math.abs(r1 - r0) > 1 ? 1 : 0, x, y + 3 + (s.aboard === 'cart' ? s.tick % 4 < 2 ? 1 : 0 : 0)) }); } // CAVE-42: in front of whoever rides
-    if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(ICONS[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
-    for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
+    if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(RELIC_ART[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(EFFECTS.hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
+    for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS()[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
     for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });
     for (const f of s.foes) all.push({ y: f.y, draw: () => {
       const slimy = f.kind === 'slime' || f.kind === 'slimelet' || f.kind === 'fireSlime', hop = slimy && f.phase === 'go' && f.awake ? Math.sin(Math.PI * Math.min(1, f.left / Math.round(data.cave.foes[f.kind].goSec * hz))) : 0;
       const [frame, up] = slimy ? [hop > 0.3 ? 2 : f.phase === 'rest' && f.left < 9 ? 1 : 0, hop * 7] : pose(f, sec);
-      shadow(f.x, f.y + 2, f.r);
+      if (f.kind !== 'mimic' || f.awake) shadow(f.x, f.y + 2, f.r); // CAVE-33: a real chest has none
       put(FOOT[f.kind], frame, f.x, f.y + 2 - up, f.face < 0, s.tick - f.hitAt < 5);
     } });
     const [spr, flip] = pirateLook(s.tick - me.swingAt < 12 ? me.swingFace : me.face, getWho());
@@ -155,11 +152,11 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       else if (!blink || Math.floor(hurt / 4) % 2 === 0) put(spr, me.moving ? Math.floor(sec * 8) % 4 : 0, me.x, me.y + 4, flip, blink && hurt < 5);
       if (seen && !behind) sword();
     } });
-    { const o = s.bird; all.push({ y: o.y + 6, draw: () => { shadow(o.x, o.y + 4, 3); put(parrot, Math.floor(sec * 12) % parrot.frames.length, o.x, o.y - 13 + Math.sin(sec * 5) * 1.5, o.face < 0); } }); } // CAVE-35
+    { const o = s.bird; all.push({ y: o.y + 6, draw: () => { shadow(o.x, o.y + 4, 3); put(ARMS.parrot, Math.floor(sec * 12) % ARMS.parrot.frames.length, o.x, o.y - 13 + Math.sin(sec * 5) * 1.5, o.face < 0); } }); } // CAVE-35
     all.sort((a, z) => a.y - z.y);
     for (const o of all) o.draw();
 
-    for (const o of s.balls) if (o.mine) put(o.blast ? powderKeg : s.gun === 'swivel' ? swivelBall : grapePellet, 0, o.x, o.y - 4 - (o.blast ? 6 : 0));
+    for (const o of s.balls) if (o.mine) put(o.blast ? ARMS.powderKeg : s.gun === 'swivel' ? ARMS.swivelBall : ARMS.grapePellet, 0, o.x, o.y - 4 - (o.blast ? 6 : 0));
     for (const f of fx) {
       if (time < f.at) continue;
       const t = time - f.at, k = t / f.sec, n = spr => Math.min(spr.frames.length - 1, Math.floor(k * spr.frames.length));
@@ -170,7 +167,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       } else if (f.k === 'tumble') { const [ax, ay, up] = tumble(t, f.dx, f.dy); put(FOOT[f.kind], 0, f.x + ax, f.y + 2 + ay - up, f.dx > 0, Math.floor(t * 20) % 2 === 0); }
       else if (f.k === 'fleck') { b.fillStyle = color(Math.floor(t * 14) % 2 ? 'Y' : 'E'); b.fillRect(Math.round(f.x - cx + f.vx * t), Math.round(f.y - cy + f.vy * t + 140 * t * t), 2, 2); }
       else if (f.k === 'shard') put(FOOT.shard, f.n, f.x + f.vx * t, f.y + f.vy * t + 160 * t * t);
-      else { const spr = f.k === 'blast' ? ARMS.kegBlast34 : f.k === 'hit' ? hit : EFFECTS.smoke; put(spr, n(spr), f.x, f.y - 3); }
+      else { const spr = f.k === 'blast' ? ARMS.kegBlast34 : f.k === 'hit' ? EFFECTS.hit : EFFECTS.smoke; put(spr, n(spr), f.x, f.y - 3); }
     }
     if (dark) view.dark(me.x - cx, me.y - cy, ...dark, 0.95); else view.dark(me.x - cx, me.y - cy, 75, 190, 0.6);
     // Seen even in the dark: what is about to hit you.

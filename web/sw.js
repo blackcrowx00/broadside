@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.26';
+const VERSION = '1.4.29';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -20,6 +20,8 @@ const FILES = [
   'art/island/green-ground.png',
   'art/island/green-things.png',
   'art/island.js',
+  'art/menu.js',
+  'art/menu.png',
   'art/palettes.js',
   'art/people.js',
   'art/people.png',
@@ -157,6 +159,7 @@ const FILES = [
   'js/looks.js',
   'js/loop.js',
   'js/main.js',
+  'js/menu-art.js',
   'js/midrun.js',
   'js/motion.js',
   'js/museum.js',

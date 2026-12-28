@@ -29,10 +29,12 @@ export function tintOf(from, to) {
 
 // LOOK-10: the whirlpool's three deepest blues. No palette colour is near them, so the tint would guess a brown.
 export const DEEP_WATER = { moonlit: { 0x041d33: [2, 5, 13], 0x07304f: [5, 11, 23], 0x0b4570: [8, 17, 33] }, dusk: { 0x041d33: [5, 12, 18], 0x07304f: [9, 22, 30], 0x0b4570: [14, 32, 42] } };
+// LOOK-11: the rim of treasure and of your own shots. It stays dark on every sea. The rim of the foes' shots glows on the later ones, as it always did (RUN-11).
+export const RIMS = { moonlit: { 0x17122b: [4, 6, 14], 0x1f1224: [255, 106, 74] }, dusk: { 0x17122b: [28, 14, 34], 0x1f1224: [240, 96, 60] } };
 // The tint of a picture for one palette; null for the sunny one, which it is drawn in.
 export function tintFor(name) {
   if (name === 'sunny') return null;
-  const tint = tintOf(...['sunny', name].map(n => PALETTES[n].colors.map(hexToRgb))), deep = DEEP_WATER[name] || {};
+  const tint = tintOf(...['sunny', name].map(n => PALETTES[n].colors.map(hexToRgb))), deep = { ...DEEP_WATER[name], ...RIMS[name] };
   return (r, g, b) => deep[r << 16 | g << 8 | b] || tint(r, g, b);
 }
 
@@ -43,6 +45,7 @@ function hexToRgb(hex) {
 
 // Rotate a square grid a quarter turn clockwise, `turns` times.
 export function rotateGrid(rows, turns) {
+  if (rows.data) return turnPic(rows, ((turns % 4) + 4) % 4);
   let g = rows;
   for (let t = 0; t < ((turns % 4) + 4) % 4; t++) {
     const h = g.length, w = g[0].length, out = [];
@@ -56,6 +59,16 @@ export function rotateGrid(rows, turns) {
   return g;
 }
 
+// The same for a square frame of a picture sheet.
+function turnPic({ data, sw, x: X, y: Y, w, h }, turns) {
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let i = x, j = y; for (let t = 0; t < turns; t++) [i, j] = [w - 1 - j, i]; // where this pixel ends up
+    const s = ((Y + y) * sw + X + x) * 4; out.set(data.subarray(s, s + 4), (j * w + i) * 4);
+  }
+  return { data: out, sw: w, x: 0, y: 0, w, h };
+}
+
 // The white (hit flash) canvases are the same in every palette, so all banks share them.
 const whites = new Map(); // grid -> { pw, fw }
 
@@ -67,13 +80,14 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
   const tint = tintFor(paletteName);
 
   // One frame of a picture (foe-pics.js). Its shadow and foam are see-through, and stay out of the white hit flash.
-  function paintPic({ data, sw, x: X, y: Y, w, h }, flip, white) {
+  function paintPic(frame, flip, white) {
+    const { data, sw, x: X, y: Y, w, h } = frame, plain = steady.has(frame);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), img = g.createImageData(w, h), px = img.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const s = ((Y + y) * sw + X + (flip ? w - 1 - x : x)) * 4, o = (y * w + x) * 4, a = data[s + 3];
       if (!a || (white && a < 255)) continue;
-      const to = tint && !white ? tint(data[s], data[s + 1], data[s + 2]) : null;
+      const to = tint && !white && !plain ? tint(data[s], data[s + 1], data[s + 2]) : null;
       for (let i = 0; i < 3; i++) px[o + i] = white ? 255 : to ? to[i] : data[s + i];
       px[o + 3] = a;
     }

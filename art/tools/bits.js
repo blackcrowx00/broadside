@@ -11,6 +11,9 @@ import * as SHOTS from '../../web/art/sprites/weapons.js';
 import * as EFFECTS from '../../web/art/sprites/effects.js';
 import * as TILES from '../../web/art/sprites/tiles.js';
 import * as BOSS from '../../web/art/sprites/boss.js';
+import * as PICKUPS from '../../web/art/sprites/pickups.js';
+import * as PORT from '../../web/art/sprites/port.js';
+import { things } from './things.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), SHEET = 512, TAU = Math.PI * 2, { sin, cos, hypot, abs, floor, max, min } = Math;
 const roll = (a, b, c = 0) => { let n = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(c + 3, 974634777); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -25,29 +28,32 @@ const FIRE = ['#fffdf0', '#fff2b0', '#ffdc62', '#ffb43a', '#f98328', '#e2502a', 
 
 const bits = [];
 // at(x, y, f): a colour, [a colour, how solid], or nothing. More: another size than the older drawing's.
-const add = (name, old, at, more = {}) => { const d = { ...old, ...more }; bits.push({ name, d, cells: Array.from({ length: old.frames.length }, (_, f) => { const p = new Pic(d.w, d.h); for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const c = at(x, y, f); if (c) p.set(x, y, hex([].concat(c)[0]), [].concat(c)[1] ?? 1); } return p; }) }); };
+const add = (name, old, at, more = {}) => { const d = { ...old, ...more }; bits.push({ name, d, cells: Array.from({ length: old.dirs || old.frames.length }, (_, f) => { const p = new Pic(d.w, d.h); for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const c = at(x, y, f); if (c) p.set(x, y, hex([].concat(c)[0]), [].concat(c)[1] ?? 1); } return p; }) }); };
 // how far out and how far in the older drawing's frame reaches
 const reach = (old, f) => { let far = 0, near = 1e9; old.frames[f].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { const d = hypot(x - old.anchor[0], y - old.anchor[1]); far = max(far, d); near = min(near, d); } })); return [far, near]; };
 
 // ---------- blasts ----------
-for (const [name, cold] of [['kegBlast26', 0], ['kegBlast34', 0], ['shellBlast26', 1], ['shellBlast34', 1]]) {
-  const old = SHOTS[name], [cx, cy] = old.anchor, out = old.frames.map((_, f) => reach(old, f));
+// Round puffs, each shaded like a ball lit from the upper left, with one dark line around the whole cloud: the look of the ships
+// and the islands. puffs(f): [x, y, radius, ramp, how hot (0 the ramp's first colour)] from back to front, in shares of the reach.
+const BALLFIRE = ['#fffbe0', '#ffe88a', '#ffc53c', '#fb9428', '#e8602a', '#b83a34', '#7c2a40'], BALLSMOKE = ['#d8dbe4', '#b4bacb', '#8f96ae', '#6d7391', '#535875'], BLASTLINE = '#5a2a44', PUFFLINE = '#454a68';
+const BLAST = [
+  () => [...Array.from({ length: 8 }, (_, i) => [cos(i / 8 * TAU + 0.3) * 0.62, sin(i / 8 * TAU + 0.3) * 0.62, i % 2 ? 0.3 : 0.38, BALLFIRE, 0.3]), [0, 0, 0.62, BALLFIRE, 0.02]],
+  () => [...Array.from({ length: 9 }, (_, i) => [cos(i / 9 * TAU) * 0.66, sin(i / 9 * TAU) * 0.66, i % 3 ? 0.31 : 0.34, BALLFIRE, 0.52]), ...Array.from({ length: 6 }, (_, i) => [cos(i / 6 * TAU + 0.5) * 0.36, sin(i / 6 * TAU + 0.5) * 0.36, 0.33, BALLFIRE, 0.27]), [-0.04, -0.06, 0.36, BALLFIRE, 0]],
+  () => [...Array.from({ length: 10 }, (_, i) => [cos(i / 10 * TAU + 0.2) * 0.72, sin(i / 10 * TAU + 0.2) * 0.72, i % 2 ? 0.27 : 0.23, i % 5 === 3 ? BALLSMOKE : BALLFIRE, i % 5 === 3 ? 0.35 : 0.62]), ...Array.from({ length: 7 }, (_, i) => [cos(i / 7 * TAU) * 0.45, sin(i / 7 * TAU) * 0.45, 0.28, BALLFIRE, 0.42]), ...Array.from({ length: 4 }, (_, i) => [cos(i / 4 * TAU + 0.6) * 0.18, sin(i / 4 * TAU + 0.6) * 0.18, 0.27, BALLFIRE, 0.18])],
+  () => [...Array.from({ length: 10 }, (_, i) => [cos(i / 10 * TAU) * 0.73, sin(i / 10 * TAU) * 0.73, 0.15 + (i * 7 % 4) * 0.027, BALLSMOKE, 0.2]), ...[0.4, 1.7, 3.1, 4.4, 5.5].map((a, i) => [cos(a) * 0.5, sin(a) * 0.5, 0.17 - i % 2 * 0.04, i % 2 ? BALLFIRE : BALLSMOKE, i % 2 ? 0.5 : 0.4])],
+  () => [0.2, 1.1, 2.3, 3.2, 4.1, 5.0, 5.8].map((a, i) => [cos(a) * 0.84, sin(a) * 0.84, i % 2 ? 0.09 : 0.13, BALLSMOKE, 0.1]),
+];
+// a shell in the water: a dome of foam, a crown that runs out, and drops that fall
+const BALLFOAM = ['#ffffff', '#e2fbff', '#a8edf6', '#66d2e8', '#36a8d2'], ring = (n, at, r, r2, hot, a0 = 0) => Array.from({ length: n }, (_, i) => [cos(i / n * TAU + a0) * at, sin(i / n * TAU + a0) * at, i % 2 ? r : r2, BALLFOAM, hot]);
+const SPLASH = [() => [...ring(9, 0.6, 0.3, 0.38, 0.2), [0, 0, 0.6, BALLFOAM, 0]], () => [...ring(13, 0.76, 0.22, 0.17, 0.15), ...ring(8, 0.42, 0.26, 0.2, 0.3, 0.3), [0, 0, 0.3, BALLFOAM, 0]], () => [...ring(18, 0.84, 0.15, 0.11, 0.15), ...ring(7, 0.5, 0.1, 0.06, 0.3, 0.5)], () => [...ring(20, 0.89, 0.08, 0.05, 0.2), ...ring(6, 0.66, 0.05, 0.035, 0.3, 0.2)], () => ring(14, 0.92, 0.05, 0.03, 0.3, 0.1)];
+for (const name of ['kegBlast26', 'kegBlast34', 'shellBlast26', 'shellBlast34']) {
+  const wet = name.startsWith('shell'), old = SHOTS[name], [cx, cy] = old.anchor, out = old.frames.map((_, f) => reach(old, f)[0] + 0.4), list = (wet ? SPLASH : BLAST).map(b => b());
+  const inside = (x, y, f) => { const u = (x - cx) / out[f], v = (y - cy) / out[f]; if (hypot(u, v) > 1) return null; return list[f].findLast(([a, b, r]) => hypot(u - a, v - b) < r) || null; };
   add(name, old, (x, y, f) => {
-    const [far, near] = out[f], dx = x - cx, dy = y - cy, d = hypot(dx, dy), a = Math.atan2(dy, dx), n = noise(x / 5.5, y / 5.5, f * 0.8, 1e6, 1e6, 1e6, cold) * 0.65 + noise(x / 2.4, y / 2.4, f, 1e6, 1e6, 1e6, 5) * 0.35, lobe = noise((a / TAU + 1) * 13, f * 0.6, 0, 13) * 0.6 + noise((a / TAU + 1) * 23, f, 0, 23) * 0.4, R = far + 0.4 - lobe * far * 0.13;
-    if (d > R) return null; const t = d / R, lit = (-dx - dy) / R * 0.12; // lit from the upper left
-    if (!cold) {
-      if (f === 0) return of(FIRE, (t * 0.75 + (n - 0.5) * 0.3) * 0.42);
-      if (f === 1) return of(FIRE, t * 0.6 + (n - 0.5) * 0.62 - lit);
-      if (f === 2) return of(FIRE, 0.22 + t * 0.62 + (n - 0.5) * 0.95 - lit);
-      const hole = near + (n - 0.5) * 5; if (d < hole) return null;
-      if (f === 3) return n > 0.66 && t < 0.9 ? of(FIRE, 0.75 - n * 0.4) : n < 0.44 ? null : of(SMOKE, 0.95 - n * 0.75 - lit * 2.4);
-      return n < 0.5 ? null : of(SMOKE, 0.85 - (n - 0.5) * 1.2 - lit * 2);
-    }
-    if (f === 0) return of(FOAM, (t * 0.7 + (n - 0.5) * 0.3) * 0.6);
-    if (f === 1) return of(FOAM, abs(t - 0.86) < 0.13 ? 0.1 + n * 0.25 : 0.12 + t * 0.6 + (n - 0.5) * 0.9);
-    const w = [0, 0, 0.18, 0.065, 0.05][f], rim = abs(t - (1 - w)) < w; // a ring that runs out over the water, and drops that fall in it
-    if (rim) return f === 4 && n < 0.5 || f === 3 && n < 0.32 ? null : of(FOAM, n * 0.75 - lit * 1.5 + (f - 2) * 0.12);
-    return f === 2 && n > 0.6 ? of(FOAM, 0.55 - (n - 0.6)) : f === 3 && n > 0.73 ? FOAM[3] : null;
+    const hit = inside(x, y, f); if (!hit) return null;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => !inside(x + i, y + j, f))) return wet ? '#2a94c4' : f < 3 ? BLASTLINE : PUFFLINE;
+    const [a, b, r, ramp, hot] = hit, u = ((x - cx) / out[f] - a) / r, v = ((y - cy) / out[f] - b) / r, w = Math.sqrt(max(0, 1 - u * u - v * v)), lit = (-u * 0.5 - v * 0.62 + w * 0.62);
+    return of(ramp, hot + (0.72 - lit) * (ramp === BALLFIRE ? 0.42 : 0.62));
   });
 }
 for (const name of ['starBlast18', 'starBlast22']) {
@@ -125,6 +131,8 @@ add('splash', EFFECTS.splash, (x, y, f) => {
   add('crack', FOOT.crack, (x, y) => (ink(FOOT.crack, x, y) !== '.' ? '#140b1a' : ink(FOOT.crack, x - 1, y - 1) !== '.' || ink(FOOT.crack, x, y - 1) !== '.' ? ['#ffe9c0', 0.4] : ink(FOOT.crack, x + 1, y) !== '.' ? ['#140b1a', 0.35] : null));
 }
 
+things(add, { PICKUPS, PORT, SHOTS, EFFECTS, FOOT, BOSS }); // LOOK-11
+
 let x = 0, y = 0, tall = 0; // the tallest first, row by row
 for (const s of [...bits].sort((a, b) => b.d.h - a.d.h)) s.at = s.cells.map(() => { if (x + s.d.w > SHEET) { x = 0; y += tall; tall = 0; } const p = [x, y]; x += s.d.w; tall = max(tall, s.d.h); return p; });
 const sheet = new Pic(SHEET, y + tall);
@@ -133,6 +141,6 @@ sheet.save(path.join(root, 'bits.png'));
 fs.writeFileSync(path.join(root, 'bits.js'), `// Generated by art/tools/bits.js; never edit by hand. Where each frame lies in web/art/bits.png (LOOK-10).
 // Names, frames and their order are the older drawings' in web/art/sprites/, and so is all that isn't here (how far a blast reaches).
 export const BITS_SHEET = [${SHEET}, ${sheet.h}];
-export const BIT_PICS = {\n${bits.map(s => `  ${s.name}: ${JSON.stringify({ w: s.d.w, h: s.d.h, anchor: s.d.anchor, fps: s.d.fps, at: s.at })},`).join('\n')}\n};\n`);
+export const BIT_PICS = {\n${bits.map(s => `  ${s.name}: ${JSON.stringify({ w: s.d.w, h: s.d.h, dirs: s.d.dirs, anchor: s.d.anchor, fps: s.d.fps, at: s.at })},`).join('\n')}\n};\n`);
 console.log(`${bits.length} sprites, sheet ${SHEET} x ${sheet.h}, ${Math.round(fs.statSync(path.join(root, 'bits.png')).size / 1024)} KB`);
 if (process.argv[2]) { const p = new Pic(SHEET, sheet.h); for (let i = 0; i < p.d.length; i += 4) p.d.set([18, 114, 168, 255], i); for (let j = 0; j < sheet.h; j++) for (let i = 0; i < SHEET; i++) { const o = (j * SHEET + i) * 4; if (sheet.d[o + 3]) p.set(i, j, [...sheet.d.subarray(o, o + 3)], sheet.d[o + 3] / 255); } p.big(3).save(process.argv[2]); }

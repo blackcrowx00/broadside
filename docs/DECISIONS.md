@@ -2,12 +2,31 @@
 
 Newest first. Each entry: date, decision, reason.
 
-## 2026-12-28 (when tornadoes come, 1.4.26)
+## 2026-12-28 (when tornadoes come, 1.4.29)
 
 - **Tornadoes come on leg 3 of Three Legs, and from 15:00 on the Open Sea (WILD-8, OSEA-19).** Reason: the owner, "Tornados - leg 3, and after 15 minutes for open sea please".
 - **They no longer wait for captain level 10 either; it opens the Fittings and two Shipyard ranks.** Reason: Corvin's reading; the owner had just dropped that level for the waves and rocks, and gave these times in place of it. So nothing is left of the "calm run" option (`noWild`), and it is gone from the code.
 - **Four spots in the browser check are steadier, and none is looser.** Reason: they failed by chance, on 1.4.25 too. A chest with 3 or 5 prizes shows for 9 seconds, not 3; a level-up just as Fort Barnacle comes lets go of the held key; a level-up or chest can stop play over the crate; and an icon's freed canvas has no size.
+- **This is 1.4.29.** Reason: the redrawings went out first as 1.4.26 and 1.4.27, and the cave bosses are waiting as 1.4.28.
 - **No other number changes.** Reason: the bot in a plain Sloop won 15 of 24 runs of Three Legs (before: 14, below level 10 and above it) and 4 of 8 voyages (before, below level 10: 3).
+
+## 2026-12-28 (menu pictures, flags, and three things drawn again, 1.4.27)
+
+- **The menus' pictures and the flags are redrawn, the pictures twice as fine (LOOK-12).** Reason: the owner, "Redraw everything else please"; the menus show them large, so there is room for detail.
+- **The Floating Market is a shop on a dock with piers, larger than before (LOOK-13).** Reason: the owner on the model sheet: "shouldnt be a ship - think a small floating shop - with docks for ships to park". This takes back 1.4.26's choice; the one-eyed cat is now the shop's sign.
+- **The market opens at 66 px, not 26 (OSEA-8), and rocks stay that far away too (OSEA-6).** Reason: at 26 a ship would sail over the piers before it stopped, and rocks could lie under the dock (Jack found both at 44). The owner was told of a longer reach on the model sheet.
+- **The market is drawn under the ship, the foes and the loot.** Reason: the larger dock would hide them.
+- **Blasts are drawn again as shaded puffs, the water blast too.** Reason: the owner said the explosion "doesnt look close to the theme"; the water blast was drawn the same way.
+- **The caves' common creatures are drawn again (LOOK-13).** Reason: the owner said they don't match the theme. The mark covered five that couldn't be told apart, so all eleven are done. The five bosses wait for the owner's word.
+
+## 2026-12-28 (treasure, shots and caves redrawn, 1.4.26)
+
+- **All that is seen while playing is redrawn, flashes and lightning too (LOOK-11).** Reason: the owner, "Redraw everything else please". This takes back LOOK-10's choice to leave light and weather alone.
+- **The menus' pictures and the flags follow in a release of their own.** Reason: about 110 more drawings; two smaller releases are easier to check. Buttons and menus stay as they are: Corvin's reading of "everything else".
+- **The Floating Market keeps its one-eyed cat on the bow.** Reason: it is how players know the ship.
+- **The chest that bites is drawn from the real chest's own model, and has no shadow while it sleeps, as a real chest has none (CAVE-33).** Reason: since 1.4.22 it looked different, and its shadow gave it away even before; Jack found the first.
+- **They share the sheet of LOOK-10, now about 70 KB.** Reason: one file fewer to wait for.
+- **Two rim colours are fixed for the later seas: dark for treasure and your own shots, glowing red for the foes' shots.** Reason: the tint gave every dark rim the foes' red, and dimmed their shots (RUN-11).
 
 ## 2026-12-28 (rogue waves and rocks on Three Legs, 1.4.25)
 

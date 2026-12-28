@@ -7,6 +7,7 @@ import * as GRIDS from '../../web/art/sprites/foot.js';
 import * as ICONS from '../../web/art/sprites/icons.js';
 import * as EFFECTS from '../../web/art/sprites/effects.js';
 import { gemSmall } from '../../web/art/sprites/pickups.js';
+import { BIT_PICS } from '../../web/art/bits.js';
 import { PEOPLE_PICS, PEOPLE_SHEET } from '../../web/art/people.js';
 import { LEGEND, PALETTES } from '../../web/art/palettes.js';
 import { cutFoes, whole } from '../../web/js/foe-pics.js';
@@ -16,10 +17,11 @@ import { isRelit, relight, RELIT } from '../../web/js/relight.js';
 const SUNNY = PALETTES.sunny.colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 const cut = () => cutFoes({ data: new Uint8Array(PEOPLE_SHEET[0] * PEOPLE_SHEET[1] * 4).fill(255), width: PEOPLE_SHEET[0] }, PEOPLE_PICS);
 
-test('LOOK-9 the pirate, the trader, the gunner, the cat and every creature in the caves has its new picture, frame for frame', () => {
+test('LOOK-9 LOOK-13 the pirate, the trader, the gunner, the cat and every creature in the caves has its new picture, frame for frame', () => {
   const names = ['pirateSouth', 'pirateEast', 'pirateNorth', 'pirateFlat', 'trader', 'oldGunner', 'catSit', 'catEast', 'catSouth', 'catNorth', ...Object.keys(DATA.cave.foes)];
   assert.ok(names.length > 20);
-  for (const n of names) { assert.ok(PEOPLE_PICS[n], n); assert.equal(PEOPLE_PICS[n].at.length, GRIDS[n].frames.length, n); assert.equal(PEOPLE_PICS[n].fps, GRIDS[n].fps, n); assert.deepEqual(Object.keys(PEOPLE_PICS[n].wear || {}).sort(), Object.keys(GRIDS[n].wear || {}).sort(), n); }
+  const pics = { ...PEOPLE_PICS, mimic: BIT_PICS.mimic }; // the chest that bites lies with the real chest (CAVE-33)
+  for (const n of names) { assert.ok(pics[n], n); assert.equal(pics[n].at.length, GRIDS[n].frames.length, n); assert.equal(pics[n].fps, GRIDS[n].fps, n); assert.deepEqual(Object.keys(pics[n].wear || {}).sort(), Object.keys(GRIDS[n].wear || {}).sort(), n); }
 });
 
 test('LOOK-9 every frame lies inside the sheet, with its feet inside the frame', () => {

@@ -1,4 +1,5 @@
 // The Open Sea and its Floating Market (OSEA rules).
+import { BIT_PICS } from '../../web/art/bits.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
@@ -101,7 +102,7 @@ test('OSEA-6 the Floating Market comes once a tide at its time, near the ship an
   for (const leg of each) for (const seed of [1, 2, 3, 4]) {
     const s = sea({ leg, seed }); assert.equal(s.market.state, 'waits'); at(s, O.market.atSec - 1); assert.equal(s.market.state, 'waits');
     at(s, O.market.atSec); assert.equal(s.market.state, 'here'); const d = Math.hypot(s.market.x - s.ship.x, s.market.y - s.ship.y); assert.ok(d >= O.market.distPx - 60 && d < O.market.distPx + 120, `${d}`);
-    for (const b of s.terrain.all.filter(q => q.kind !== 'seaweed')) assert.ok(Math.hypot(b.x - s.market.x, b.y - s.market.y) >= b.r);
+    for (const b of s.terrain.all.filter(q => q.kind !== 'seaweed')) assert.ok(Math.hypot(b.x - s.market.x, b.y - s.market.y) >= b.r + O.market.touchPx - 1, 'the whole dock is clear');
     assert.match(openSeaNotice(DATA, s).title, /Floating Market/);
   }
   assert.equal(createRun(DATA, { seed: 1 }).market, null, 'none on the legs');
@@ -249,6 +250,15 @@ test('OSEA-14 the ordinary foes keep coming while a swarm is on, and none outlas
 test('OSEA-16 a swarm half beaten is still half beaten in a run taken up again', () => {
   const s = go(swarmAt(2), W.warnSec + 8); s.foes.hp.fill(1e6, 0, s.foes.n); sinkOne(s); const t = unpackRun(s.data === DATA ? DATA : quiet(), JSON.parse(JSON.stringify(packRun(s))));
   assert.deepEqual(t.swarm, s.swarm); go(s, 20); go(t, 20); assert.equal(fingerprint(t), fingerprint(s));
+});
+
+test('OSEA-8 LOOK-13 the market opens just past the ends of its piers, on every side, and not before', () => {
+  const T = O.market.touchPx, { w, h, anchor: [ax, ay] } = BIT_PICS.marketShip;
+  for (const [ux, uy, reach] of [[1, 0, w - ax], [-1, 0, ax], [0, 1, h - ay], [0, -1, ay]]) {
+    assert.ok(T >= reach, `the ship's middle stops outside the dock: ${T} and ${reach}`); assert.ok(T <= reach + 14, 'yet close enough to touch it');
+    const s = sea(); at(s, O.market.atSec); s.foes.n = 0; s.ship.x = s.market.x + ux * (T + 4); s.ship.y = s.market.y + uy * (T + 4); step(s, STILL); assert.equal(s.mode, 'sea');
+    s.ship.x = s.market.x + ux * (T - 1); s.ship.y = s.market.y + uy * (T - 1); step(s, STILL); assert.equal(s.mode, 'port');
+  }
 });
 
 test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {

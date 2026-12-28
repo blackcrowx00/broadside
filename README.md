@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.19: new small islands (2026-12-28)
+
+- The small islands at sea now match your Green home island: grass, flowers, palms and moving surf, in six different pictures. The rock piles are redrawn too. They are as big as before, so nothing changes in how you sail around them.
+
 ### 1.4.18: no more stuck openings (2026-12-27)
 
 - Once in a while the game could stay stuck on the title while opening. Now it notices and loads itself again. If that doesn't help, a "Try again" button shows. Your progress is safe either way.

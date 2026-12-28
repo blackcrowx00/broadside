@@ -13,6 +13,8 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
+- **The small islands and the rock piles are redrawn to match the Green start island, as 1.4.19 (LOOK-8).** Reason: the owner picked Green ("we will likely need to update all islands") and said to do them now. The rock piles come along because they lie beside the islands; seaweed stays. Three pictures a size is Corvin's pick, so that the sea doesn't repeat itself.
+- **They go in the enemies' sheet, not a file of their own.** Reason: one wait and one fallback for all of it. The sheet grows from 194 to about 280 KB.
 - **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.18.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Twice, because a run's version is let go after three openings that don't start (SAFE-1).
 - **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
 

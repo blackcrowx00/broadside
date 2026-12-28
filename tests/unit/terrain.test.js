@@ -6,7 +6,10 @@ import { createRun, step, legSec, spawnFoe, fingerprint, command, EV, MOVE, isDi
 import { terrainAt, refreshTerrain, solidAt, clearAway } from '../../web/engine/terrain.js';
 import { botInput } from '../../web/engine/bot.js';
 import { hullBase } from '../../web/engine/hulls.js';
-import { layout, ISLANDS } from '../../web/js/terrain-art.js';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { layout, ISLANDS, PICTURES, OVERHANG } from '../../web/js/terrain-art.js';
+import { FOE_PICS, SHEET } from '../../web/art/foes.js';
 import { run, data, ticks, foeIndex, countEvents, near, sailToPort, IDLE } from './helpers.js';
 
 const T = DATA.terrain, HZ = DATA.sim.tickHz, DT = 1 / HZ, R = DATA.ship.radiusPx, LEGS = [1, 2, 3];
@@ -229,4 +232,31 @@ test('MOVE-11 TERR-4 pressed against an island the ship gets no carried speed: s
     assert.ok(Math.hypot(s.ship.vx, s.ship.vy) <= top * along + top * 0.1, `tick ${k}: ${Math.hypot(s.ship.vx, s.ship.vy)} of ${top * along}`);
   }
   assert.ok(touched > 2 * HZ, `it was held for ${touched} ticks`);
+});
+
+// The sheet's pixels: our own files are one or more IDAT chunks of rows without a filter.
+function pixels() {
+  const png = readFileSync(new URL('../../web/art/foes.png', import.meta.url)), parts = []; for (let o = 8; o < png.length;) { const n = png.readUInt32BE(o); if (png.toString('latin1', o + 4, o + 8) === 'IDAT') parts.push(png.subarray(o + 8, o + 8 + n)); o += n + 12; }
+  const raw = inflateSync(Buffer.concat(parts)), row = SHEET[0] * 4 + 1; for (let y = 0; y < SHEET[1]; y++) assert.equal(raw[y * row], 0);
+  return (x, y) => raw.subarray(y * row + 1 + x * 4, y * row + 5 + x * 4);
+}
+
+test('LOOK-8 TERR-7 the new islands and rocks fill the circle that stops ships, in every frame, and nothing reaches past what is looked for on the screen', () => {
+  const at = pixels(); assert.deepEqual(Object.keys(PICTURES).map(Number), [...T.rocks.radiiPx, ...T.island.radiiPx], 'every size is drawn');
+  for (const [r, names] of Object.entries(PICTURES)) for (const name of names) {
+    const p = FOE_PICS[name], rock = T.rocks.radiiPx.includes(+r); assert.equal(p.at.length, 6, name); let moved = 0;
+    for (const [X, Y] of p.at) {
+      assert.ok(Math.max(p.anchor[0], p.anchor[1], p.w - p.anchor[0], p.h - p.anchor[1]) <= +r + OVERHANG, `${name}: seen as soon as any of it is on the screen`);
+      const dirs = new Array(16).fill(0); let over = 0;
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+        const [R, G, B, A] = at(X + x, Y + y); if (A < 255) continue; const dx = x - p.anchor[0] + 0.5, dy = y - p.anchor[1] + 0.5, d = Math.hypot(dx, dy);
+        const k = Math.floor((Math.atan2(dy, dx) / (2 * Math.PI) + 1) * 16) % 16, sand = R > B + 20 && R > G; if (Math.min(R, G, B) > 215) continue; // surf
+        if (!rock && d > +r + 1.5) { if (sand) over++; continue; } dirs[k] = Math.max(dirs[k], d); // a palm may hide the shore, or lean out over the water
+      }
+      assert.ok(over < 12, `${name}: ${over} pixels of land outside`); // a palm's trunk or a flower may be that colour
+      const [lo, hi] = rock ? [6, 4] : [4, 1.5]; dirs.forEach((d, k) => assert.ok(d >= +r - lo && d <= +r + hi, `${name}, direction ${k}: ${d.toFixed(1)}`));
+    }
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (Buffer.compare(at(p.at[0][0] + x, p.at[0][1] + y), at(p.at[3][0] + x, p.at[3][1] + y))) moved++; assert.ok(moved > 20, `${name}: its surf moves`);
+  }
+  assert.equal(new Set(Object.values(PICTURES).flat()).size, 9);
 });

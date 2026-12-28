@@ -2,9 +2,14 @@
 // (TERR rules; web/art/sprites/tiles.js). Drawing only: the simulation knows each
 // as a circle, and the picture fills that circle. No DOM, so Node tests it.
 import * as TILES from '../art/sprites/tiles.js';
+import { foeSprite } from './foe-pics.js';
 
 export const ISLANDS = { 24: TILES.island24, 40: TILES.island40 }; // by radius (terrain.island.radiiPx; a test checks)
-export const TERRAIN_SPRITES = [...Object.values(ISLANDS), TILES.palm, TILES.rocks, TILES.seaweed];
+// LOOK-8: islands and rock piles in the start island's look, each a whole picture with its surf, in the enemies' sheet.
+// Without the sheet the tiles below are put together instead.
+export const PICTURES = { 12: ['rocksA', 'rocksB', 'rocksC'], 24: ['isle24a', 'isle24b', 'isle24c'], 40: ['isle40a', 'isle40b', 'isle40c'] };
+export const OVERHANG = 24; // how far a picture may reach past its circle, in pixels (a test checks)
+export const terrainSprites = () => [...new Set([...Object.values(PICTURES).flat().map(foeSprite).filter(Boolean), ...Object.values(ISLANDS), TILES.palm, TILES.rocks, TILES.seaweed])];
 
 const WEED = { dx: 11, dy: 9, edge: 6, jitter: 2 };
 const ROCKS = [[0, 1, 1], [-5, 6, 0], [4, 7, 0]]; // x, y, shape: back to front
@@ -19,7 +24,8 @@ function noise(x, y, k) {
 }
 
 function make(t) {
-  const out = [];
+  const out = [], names = t.kind === 'seaweed' ? null : PICTURES[t.r], pic = names && foeSprite(names[Math.floor(noise(t.x, t.y, 5) * names.length)]);
+  if (pic) return [{ spr: pic, at: -1, x: 0, y: 0 }];
   if (t.kind === 'seaweed') {
     const tuft = (x, y) => {
       const px = Math.round(x + (noise(t.x + x, t.y + y, 1) * 2 - 1) * WEED.jitter), py = Math.round(y + (noise(t.x + x, t.y + y, 2) * 2 - 1) * WEED.jitter);

@@ -24,12 +24,12 @@ function shore(rough) {
 }
 
 // ---------- the ground ----------
-const SAND = { A: ['#a8713f', '#c08a50', '#d3a062', '#e2b375', '#edc48a', '#f6d6a0', '#fde8bd'], B: ['#a67545', '#bd8d57', '#d0a46b', '#dfb77f', '#ebc994', '#f4d9ab', '#fcebc9'], C: ['#8f7358', '#a68a6b', '#baa080', '#cbb394', '#d9c4a6', '#e6d5ba', '#f3e7d2'] };
-const WET = { A: ['#8a5c3c', '#9c6c46', '#b07e54'], B: ['#8a6040', '#9c704c', '#b08460'], C: ['#6f5c4e', '#80705e', '#948470'] };
-const GRASS = ['#2c5f35', '#3b7a3c', '#4f9343', '#69aa4c', '#8abf5a', '#b0d472'], DIRT = ['#9c7044', '#b08452', '#c49a64', '#d4ae78', '#e2c08c'];
+export const SAND = { A: ['#a8713f', '#c08a50', '#d3a062', '#e2b375', '#edc48a', '#f6d6a0', '#fde8bd'], B: ['#a67545', '#bd8d57', '#d0a46b', '#dfb77f', '#ebc994', '#f4d9ab', '#fcebc9'], C: ['#8f7358', '#a68a6b', '#baa080', '#cbb394', '#d9c4a6', '#e6d5ba', '#f3e7d2'] };
+export const WET = { A: ['#8a5c3c', '#9c6c46', '#b07e54'], B: ['#8a6040', '#9c704c', '#b08460'], C: ['#6f5c4e', '#80705e', '#948470'] };
+export const GRASS = ['#2c5f35', '#3b7a3c', '#4f9343', '#69aa4c', '#8abf5a', '#b0d472'], DIRT = ['#9c7044', '#b08452', '#c49a64', '#d4ae78', '#e2c08c'];
 const paths = [[[104, 118], [150, 124], [214, 126], [250, 122], [296, 118]], [[214, 126], [216, 160], [214, 196]], [[250, 124], [300, 140], [330, 164]], [[104, 118], [108, 106]], [[184, 122], [184, 106]], [[240, 124], [240, 108]], [[296, 118], [296, 106]]];
 const toPath = (x, y) => { let d = 999; for (const p of paths) for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return d; };
-const pick = (r, v) => hex(r[Math.max(0, Math.min(r.length - 1, Math.floor(v * r.length)))]);
+export const pick = (r, v) => hex(r[Math.max(0, Math.min(r.length - 1, Math.floor(v * r.length)))]);
 
 function ground(kind, sd) {
   const pic = new Pic(W, H), grass = new Float32Array(W * H), hgt = (x, y) => fbm(x / 34, y / 22, 11) * 9 + fbm(x / 9, y / 7, 21) * 1.5;
@@ -90,7 +90,7 @@ const thatch = (u, v) => (noise(u * 1.1, v / 9, 5) - 0.5) * 0.5 + (lines(v + noi
 const ROOF = { blue: ['#16234f', '#213674', '#2f4e9c', '#4269bd', '#6189d6', '#8fb0ea'], red: ['#4c1524', '#74202c', '#9c3134', '#bd4a3e', '#d86c50', '#ee9a72'], slate: ['#20283c', '#303c54', '#44526c', '#5c6c86', '#7a8aa2', '#a2b0c2'], thatch: ['#5a4020', '#7c5a2a', '#a07a38', '#c09a4c', '#d9b866', '#efd68c'] };
 const TIMBER = ['#3a2018', '#573020', '#77452a', '#965e38', '#b57b4a', '#d39c64', '#ecc08a'], PALE = ['#4a3a34', '#675248', '#856c5c', '#a28872', '#bca48a', '#d5c0a4', '#ebdcc2'], ROCK = ['#282c40', '#3b4258', '#535b72', '#6f778c', '#8e95a6', '#b0b5c0', '#d2d5d9'], MARBLE = ['#7a6f78', '#9c9090', '#bcb0a6', '#d6cbba', '#eae1cf', '#f8f2e4', '#ffffff'];
 const LEAF = ['#12382f', '#1b5136', '#2a703c', '#439046', '#6cb04e', '#a4d064'];
-function materials(kind) {
+export function materials(kind) {
   const wall = kind === 'A' ? TIMBER : PALE;
   return {
     wall: { ramp: wall, tex: boards(true) }, plank: { ramp: wall, tex: boards(false) }, beam: { ramp: kind === 'C' ? TIMBER.slice(0, 6) : wall }, pier: { ramp: kind === 'A' ? TIMBER : PALE, tex: (u, v) => { const r = Math.floor(v / 4); return (lines(v, 4, 0.36) ? -0.3 : 0.02) + (hash(r, 4) - 0.5) * 0.2 + (noise(u / 6, r * 2.3, 6) - 0.5) * 0.2 + (Math.abs(Math.abs(u) - 13) < 0.6 && lines(v + 2, 4, 0.26) ? -0.2 : 0); } },
@@ -126,11 +126,11 @@ const door = (M, x, w, h, m = 'door', trim = 'beam') => {
   M.group().box(right ? x + w / 2 - w * k : x - w / 2, right ? x + w / 2 : x - w / 2 + w * k, -1.2 - 1.6 * OPEN, 0, 2, h, m);
 };
 const win = (M, x, z, trim = 'beam') => { M.group().box(x - 3.6, x + 3.6, -1, 0, z - 3.6, z + 3.6, trim); M.group().box(x - 2.6, x + 2.6, -1.15, 0, z - 2.6, z + 2.6, 'glass'); M.group().box(x - 0.45, x + 0.45, -1.4, 0, z - 2.6, z + 2.6, trim); M.box(x - 2.6, x + 2.6, -1.4, 0, z - 0.45, z + 0.45, trim); M.group().box(x - 4, x + 4, -2, 0, z - 4.6, z - 3.6, trim); };
-const barrel = (M, x, y, z = 0, k = 1) => { M.group().surf((u, v) => { const r = (4.4 + 1.1 * Math.sin(Math.PI * v)) * k, a = u * 2 * Math.PI; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + v * 11 * k]; }, 16, 6, 'barrel'); M.surf((u, v) => [x + Math.cos(u * 2 * Math.PI) * 4.3 * k * v, y + Math.sin(u * 2 * Math.PI) * 4.3 * k * v, z + 10.6 * k], 12, 1, 'lid'); };
-const crate = (M, x, y, s, z = 0) => { M.group().box(x, x + s, y, y + s, z, z + s * 0.9, 'plank'); for (const q of [0, s - 1.2]) M.group().box(x + q, x + q + 1.2, y - 0.4, y + 0.2, z, z + s * 0.9, 'beam'); };
+export const barrel = (M, x, y, z = 0, k = 1) => { M.group().surf((u, v) => { const r = (4.4 + 1.1 * Math.sin(Math.PI * v)) * k, a = u * 2 * Math.PI; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + v * 11 * k]; }, 16, 6, 'barrel'); M.surf((u, v) => [x + Math.cos(u * 2 * Math.PI) * 4.3 * k * v, y + Math.sin(u * 2 * Math.PI) * 4.3 * k * v, z + 10.6 * k], 12, 1, 'lid'); };
+export const crate = (M, x, y, s, z = 0) => { M.group().box(x, x + s, y, y + s, z, z + s * 0.9, 'plank'); for (const q of [0, s - 1.2]) M.group().box(x + q, x + q + 1.2, y - 0.4, y + 0.2, z, z + s * 0.9, 'beam'); };
 const lantern = (M, x, y, z) => { M.group().tube([[x, y + 2, z + 2], [x, y - 0.6, z + 2]], 0.35, 'iron'); M.group().ball([x, y - 0.8, z], 1.1, 'lamp', 0, 0, 5); };
 const coil = (M, x, y) => M.group().tube(Array.from({ length: 40 }, (_, i) => [x + Math.cos(i / 2) * 3, y + Math.sin(i / 2) * 3, 0.6 + i * 0.05]), 0.6, 'rope', 5);
-const bush = (M, x, y, r, k = 0) => { M.group(); for (let i = 0; i < 4; i++) M.ball([x + (hash(i, k, 1) - 0.5) * r * 1.6, y + (hash(i, k, 2) - 0.5) * r, r * 0.55], [r * 0.8, r * 0.7, r * 0.75], 'bush', 0.25, k + i, 8); };
+export const bush = (M, x, y, r, k = 0) => { M.group(); for (let i = 0; i < 4; i++) M.ball([x + (hash(i, k, 1) - 0.5) * r * 1.6, y + (hash(i, k, 2) - 0.5) * r, r * 0.55], [r * 0.8, r * 0.7, r * 0.75], 'bush', 0.25, k + i, 8); };
 const awning = (M, x0, x1, z, m) => { M.group().surf((u, v) => [x0 + (x1 - x0) * u, -0.6 - 8 * v, z - 3.6 * v - 0.5 * Math.sin(Math.PI * v)], 8, 4, m, u => [u * (x1 - x0), 0]); for (const x of [x0 + 0.5, x1 - 0.5]) M.group().tube([[x, -8.2, 0], [x, -8.2, z - 3.8]], 0.5, 'beam'); };
 
 const BUILD = {
@@ -170,12 +170,12 @@ const BUILD = {
   },
   catBasket(M) { M.group().surf((u, v) => { const a = u * 2 * Math.PI, r = 0.78 + 0.22 * v; return [Math.cos(a) * 11.6 * r, 7 + Math.sin(a) * 7.8 * r, 5.4 * v]; }, 20, 3, 'wicker'); M.group().tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i / 12 * Math.PI) * 11.6, 7 + Math.sin(i / 12 * Math.PI) * 7.8, 5.4]), 1, 'wicker', 6); M.group().ball([0, 7, 2.6], [9.8, 6.4, 3], 'red2', 0.12, 3, 10); },
 };
-function palm(k, tall = 1, flip = 1) {
+export function palm(k, tall = 1, flip = 1) {
   const M = new Mesh(), h = 27 * tall, bend = 7 * flip, P = t => [bend * t * t, -1 * t, h * t]; M.group().tube(Array.from({ length: 12 }, (_, i) => P(i / 11)), t => 1.9 - 0.8 * t, 'trunk', 7);
   const c = P(1), N = 8; for (let i = 0; i < N; i++) { const a = (i + 0.35 * (hash(i, k, 6) - 0.5)) / N * 2 * Math.PI + k * 0.7, l = 16 + 4 * hash(i, k, 2), up = 6 + 3 * hash(i, k, 3), dx = Math.cos(a), dy = Math.sin(a); M.group().surf((u, v) => { const q = (v - 0.5) * 5.6 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.14)) ** 0.8, r = l * Math.sin(u * 1.5); return [c[0] + dx * r - dy * q, c[1] + dy * r + dx * q, c[2] + up * Math.sin(Math.PI * u * 0.8) - 10 * u * u * u - Math.abs(v - 0.5) * 4.4]; }, 10, 4, 'leaf'); }
   for (const [x, y] of [[1.4, -1.2], [-1.2, -1.4], [0.2, -2]]) M.group().ball([c[0] + x, c[1] + y, c[2] - 1.6], 1.25, 'nut', 0, 0, 5); return M;
 }
-function boulders(k, n, r) { const M = new Mesh(); for (let i = 0; i < n; i++) { M.group().ball([(hash(k, i, 1) - 0.5) * r * 2.6, (hash(k, i, 2) - 0.5) * r * 1.3, r * 0.2], [r * (0.55 + 0.5 * hash(k, i, 3)), r * (0.5 + 0.3 * hash(k, i, 4)), r * (0.5 + 0.6 * hash(k, i, 5))], 'rock', 0.4, k * 7 + i, 12); } return M; }
+export function boulders(k, n, r) { const M = new Mesh(); for (let i = 0; i < n; i++) { M.group().ball([(hash(k, i, 1) - 0.5) * r * 2.6, (hash(k, i, 2) - 0.5) * r * 1.3, r * 0.2], [r * (0.55 + 0.5 * hash(k, i, 3)), r * (0.5 + 0.3 * hash(k, i, 4)), r * (0.5 + 0.6 * hash(k, i, 5))], 'rock', 0.4, k * 7 + i, 12); } return M; }
 
 // `parts`: for the game, everything that stands on the island by itself (art/tools/islands.js)
 // Extra scenery stands only where nobody can walk (ISLE-2): a spot the pirate can reach moves outward, off the edge of his ground.

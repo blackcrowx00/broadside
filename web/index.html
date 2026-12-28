@@ -14,24 +14,32 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <script>
 /* SAFE-6: if a file of the game is cut off while the page loads, the game can't start: the page loads itself again, twice at most.
-   After that, or when it is only slow, a "Try again" button shows. In the page itself, so that it can't be cut off too, and it only
-   counts here: js/main.js calls started(). Two, because SAFE-1 lets a run's version go after three openings that don't start. */
+   After that, or when it is only slow, a "Try again" button shows and nothing more happens by itself. It stands in the page itself,
+   so that it can't be cut off too. js/main.js calls started(), which says whether the page is whole and here to stay. */
 (function () {
-  var KEY = 'broadside.stuck', AGAIN = 2, SLOW = 15000, up = false, going = false, broken = false;
+  var KEY = 'broadside.stuck', AGAIN = 2, SLOW = 15000, up = false, going = false, broken = false, late = false;
   function count(n) { try { if (n === undefined) return Number(sessionStorage.getItem(KEY)) || 0; sessionStorage.setItem(KEY, String(n)); return Number(sessionStorage.getItem(KEY)); } catch (e) { return AGAIN; } }
   function show(on) { var box = document.getElementById('stuck'); if (box) box.style.display = on ? 'flex' : 'none'; }
+  // The service worker counts openings that don't start, and lets a run's version go after three (SAFE-1). This one doesn't count.
+  function reload() {
+    var gone = false, go = function () { if (!gone) { gone = true; location.reload(); } };
+    setTimeout(go, 1000);
+    try {
+      caches.open('hold-broadside').then(function (c) { return c.match('./tries').then(function (r) { return r ? r.text() : 0; }).then(function (n) { return n > 0 ? c.put('./tries', new Response(String(n - 1))) : 0; }); }).then(go, go);
+    } catch (e) { go(); }
+  }
   window.__start = {
     failed: function () {
-      if (up || going) return;
+      if (going) return;
       broken = true; var n = count();
-      if (n < AGAIN && count(n + 1) === n + 1) { going = true; setTimeout(function () { location.reload(); }, 300 * (n + 1)); }
-      else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(!up); });
+      if (!up && !late && n < AGAIN && count(n + 1) === n + 1) { going = true; setTimeout(reload, 300 * (n + 1)); }
+      else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(true); });
       else show(true);
     },
-    started: function () { if (broken) return; up = true; count(0); show(false); }, // without its styles the game runs, but can't be played
+    started: function () { if (broken) return false; up = true; count(0); show(false); return true; }, // without its styles the code runs, but nobody can play
     again: function () { count(0); location.reload(); }
   };
-  setTimeout(function () { if (!up && !going) show(true); }, SLOW);
+  setTimeout(function () { late = true; if (!up && !going) show(true); }, SLOW);
 })();
 </script>
 <link rel="stylesheet" href="./styles.css" onerror="__start.failed()">

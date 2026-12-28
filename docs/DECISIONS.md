@@ -13,7 +13,7 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
-- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.18.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Twice, because a run's version is let go after three openings that don't start (SAFE-1).
+- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.18.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
 - **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
 
 - **All nine ships are redrawn in look B, the "Working ship", a quarter larger, as 1.4.17 (LOOK-7).** Reason: the owner picked it from the Sloop sketches and then said to start on the nine. The size is only drawn: the target stays the same. The redrawn people move to 1.4.18.

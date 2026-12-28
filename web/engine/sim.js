@@ -175,7 +175,7 @@ export function seaPools(data) {
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
 // openSea (the Open Sea instead of three legs, OSEA-1; `leg` is then the tide);
-// wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (calm seas, CPT-4; on the Open Sea only no tornadoes, OSEA-19).
+// wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (no tornadoes, CPT-4, WILD-1).
 export function createRun(plain, opts = {}) {
   const stormLevel = cleanStorm(plain, opts.storm), openSea = !!opts.openSea, data = stormData(openSea ? openSeaData(plain) : plain, stormLevel); // DIAL-1, OSEA-2
   const L = data.limits;

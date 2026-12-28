@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (rogue waves and rocks on Three Legs, 1.4.25)
+
+- **Rogue waves and spiky rocks no longer wait for a captain level on Three Legs either (WILD-1).** Reason: the owner, "Yes 3 legs should drop as well".
+- **Their times on Three Legs stay as they were, and tornadoes keep captain level 10, which now says "Tornadoes".** Reason: the question to the owner was only about the level.
+- **No number changes.** Reason: over 40 runs each below level 10, the bot won 12 on the Junkyard Raft (before: 15) and 22 in the Sloop (before: 16). On the Raft 6 sank on leg 1 (before: 2), too few to be sure of; look there first if new players find it hard.
+
 ## 2026-12-28 (rogue waves and rocks on the Open Sea, 1.4.24)
 
 - **On the Open Sea a rogue wave comes every 5 to 7 minutes, at random, the first after 5:00, and spiky rocks come after the first turn of the tide at 10:00; neither waits for a captain level (OSEA-17, OSEA-18).** Reason: the owner asked for it.

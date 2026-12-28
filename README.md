@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.25: rogue waves and spiky rocks on Three Legs, for everyone (2026-12-28)
+
+- **Rogue waves and spiky rocks come at every captain level on Three Legs too**, from the first leg on, as often as they did from level 10.
+- Captain level 10 now opens tornadoes, the Fittings and two Shipyard ranks.
+
 ### 1.4.24: rogue waves and spiky rocks on the Open Sea, for everyone (2026-12-28)
 
 - **A rogue wave every 5 to 7 minutes on the Open Sea**, at random, the first between 5:00 and 7:00. You no longer need captain level 10 for it.

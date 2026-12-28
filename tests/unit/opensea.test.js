@@ -309,10 +309,10 @@ test('OSEA-18 no spiky rocks before the first turn of the tide, then as often as
   }
 });
 
-test('OSEA-19 tornadoes still wait for captain level 10, and Three Legs keeps its own wild seas', () => {
+test('OSEA-19 tornadoes still wait for captain level 10, and Three Legs keeps its own times', () => {
   assert.equal(wildTimes({ noWild: true }).twists.length, 0); assert.ok(wildTimes({ noWild: false }).twists.length > 0);
   const legs = noWild => createRun(DATA, { seed: 5, noWild }).wild;
-  assert.equal(legs(true), null); assert.ok(legs(false).waves[0].at / HZ < 71 && legs(false).rocks.length);
+  for (const noWild of [true, false]) assert.ok(legs(noWild).waves[0].at / HZ < 71 && legs(noWild).rocks[0].at / HZ < 38);
 });
 
 test('OSEA-17 MID-1 a voyage put away keeps its next rogue wave', () => {

@@ -29,10 +29,14 @@ const rockAt = (x, y, patch, opts) => {
   return { s, uid };
 };
 
-test('WILD-1 CPT-4 wild seas open at captain level 10; a calm run is otherwise the same, and a replay knows', () => {
+test('WILD-1 CPT-4 rogue waves and spiky rocks come at every captain level, on every leg; tornadoes from level 10, a run without them is otherwise the same, and a replay knows', () => {
   assert.deepEqual([9, 10].map(L => featureOpen(DATA, totalTo(L), 'wild')), [false, true]);
   const w = quiet(), n = quiet(null, { noWild: true });
-  assert.ok(w.wild); assert.equal(n.wild, null);
+  for (let leg = 1; leg <= 3; leg++) {
+    const [all, few] = [false, true].map(noWild => quiet(null, { noWild, leg }).wild);
+    assert.ok(all.twists.length > 0); assert.deepEqual(few.twists, []);
+    assert.ok(few.waves.length >= 2 && few.rocks.length >= 4); assert.deepEqual([few.waves, few.rocks], [all.waves, all.rocks]);
+  }
   assert.deepEqual([results(w).noWild, results(n).noWild], [false, true]);
   for (const k of STREAMS) if (k !== 'wild') assert.equal(w.rng[k].s, n.rng[k].s, k);
   assert.equal(quiet(d => { d.hazards.enabled = false; }).wild, null);
@@ -150,7 +154,7 @@ test('WILD-6 WHIRL-5 a whirlpool leaves them be', () => {
 test('WILD-7 the banners: a rogue wave, then spiky rocks, and nothing on calm seas', () => {
   const s = waveOnly(); assert.equal(wildNotice(s), null); ticks(s, 1); assert.match(wildNotice(s).title, /Rogue wave/);
   const r = rocksOnly(); ticks(r, 1); assert.match(wildNotice(r).title, /Spiky rocks/);
-  assert.equal(wildNotice(quiet(null, { noWild: true })), null);
+  const calm = quiet(d => { d.hazards.enabled = false; }); ticks(calm, T(60)); assert.equal(wildNotice(calm), null);
 });
 
 // --- The tornado -------------------------------------------------------------

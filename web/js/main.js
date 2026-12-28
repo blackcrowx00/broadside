@@ -337,7 +337,7 @@ function wagerBanner() {
   setIcon($('legendicon'), 'wanted');
 }
 
-// The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg).
+// The wild seas' banners (WILD-7), each once a run (the wave's and the tornado's once a leg; every wave's on the Open Sea).
 const wildSaid = new Set();
 function wildBanner() {
   const n = sim.mode === 'over' || sim.mode === 'port' || sim.phase !== 'waves' ? null : omenNotice(DATA, sim) || wildNotice(sim), key = n ? `${sim.seed}:${n.key}` : '';

@@ -72,3 +72,9 @@ test('LOOK-11 RUN-11 on the later seas only what the foes throw has a red rim; t
     assert.ok(seen('foeBall').some(([r, g]) => r > 230 && g > 90), `${sea}: a foe's shot glows`);
   }
 });
+
+test('CAVE-33 shut and asleep, the chest that bites is the real chest pixel for pixel; with its eyes out it is not', () => {
+  const pics = pixels(), rows = f => { const out = []; for (let y = 0; y < f.h; y++) { const o = ((f.y + y) * f.sw + f.x) * 4, r = f.data.subarray(o, o + f.w * 4); if (r.some(v => v)) out.push([...r].join()); } return out.join('|'); }, foot = f => { let y = f.h - 1; while (!f.data.subarray(((f.y + y) * f.sw + f.x) * 4, ((f.y + y) * f.sw + f.x + f.w) * 4).some(v => v)) y--; return y; };
+  const { mimic, caveChest } = pics; assert.ok(rows(mimic.frames[0]) === rows(caveChest.frames[0])); assert.ok(rows(mimic.frames[1]) !== rows(caveChest.frames[0])); assert.equal(mimic.w, caveChest.w); assert.equal(mimic.anchor[0], caveChest.anchor[0]);
+  assert.equal(foot(mimic.frames[0]) - mimic.anchor[1] + 2, foot(caveChest.frames[0]) - caveChest.anchor[1], 'cave-render.js draws it 2 lower, so its foot is where a chest has it');
+});

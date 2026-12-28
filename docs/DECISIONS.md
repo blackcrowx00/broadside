@@ -7,6 +7,7 @@ Newest first. Each entry: date, decision, reason.
 - **All that is seen while playing is redrawn, flashes and lightning too (LOOK-11).** Reason: the owner, "Redraw everything else please". This takes back LOOK-10's choice to leave light and weather alone.
 - **The menus' pictures and the flags follow in a release of their own.** Reason: about 110 more drawings; two smaller releases are easier to check. Buttons and menus stay as they are: Corvin's reading of "everything else".
 - **The Floating Market keeps its one-eyed cat on the bow.** Reason: it is how players know the ship.
+- **The chest that bites is drawn from the real chest's own model, and has no shadow while it sleeps, as a real chest has none (CAVE-33).** Reason: since 1.4.22 it looked different, and its shadow gave it away even before; Jack found the first.
 - **They share the sheet of LOOK-10, now about 70 KB.** Reason: one file fewer to wait for.
 - **Two rim colours are fixed for the later seas: dark for treasure and your own shots, glowing red for the foes' shots.** Reason: the tint gave every dark rim the foes' red, and dimmed their shots (RUN-11).
 

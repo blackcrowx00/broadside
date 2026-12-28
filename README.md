@@ -14,6 +14,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - Treasure, crates, the Floating Market, cannonballs and every other shot, flashes and lightning are drawn anew to match the ships.
 - So are the caves' floors and walls, the things that stand about in them, and the weapons in your hand.
+- The chest that bites looks just like a real one again until its eyes peep out.
 
 ### 1.4.25: rogue waves and spiky rocks on Three Legs, for everyone (2026-12-28)
 

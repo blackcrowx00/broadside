@@ -133,7 +133,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
     for (const f of s.foes) all.push({ y: f.y, draw: () => {
       const slimy = f.kind === 'slime' || f.kind === 'slimelet' || f.kind === 'fireSlime', hop = slimy && f.phase === 'go' && f.awake ? Math.sin(Math.PI * Math.min(1, f.left / Math.round(data.cave.foes[f.kind].goSec * hz))) : 0;
       const [frame, up] = slimy ? [hop > 0.3 ? 2 : f.phase === 'rest' && f.left < 9 ? 1 : 0, hop * 7] : pose(f, sec);
-      shadow(f.x, f.y + 2, f.r);
+      if (f.kind !== 'mimic' || f.awake) shadow(f.x, f.y + 2, f.r); // CAVE-33: a real chest has none
       put(FOOT[f.kind], frame, f.x, f.y + 2 - up, f.face < 0, s.tick - f.hitAt < 5);
     } });
     const [spr, flip] = pirateLook(s.tick - me.swingAt < 12 ? me.swingFace : me.face, getWho());

@@ -86,16 +86,12 @@ async function clearPicker(page) {
 // `bare`: with no enemy, island or rock pile in it: their pictures have colours of their own (LOOK-6, LOOK-8; foeLook checks those).
 const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const { PALETTES, LEGEND } = await import('./art/palettes.js');
-  const { gemSmall, gemMedium, gemLarge } = await import('./art/sprites/pickups.js');
   const { dressShip } = await import('./js/ship-sprites.js'), { WET } = await import('./art/ships.js'), g = window.__game;
-  const ship = dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint), { rgba } = ship.frames[0][0].look, gems = ['gemSmall', 'gemMedium', 'gemLarge'], grids = [gemSmall, gemMedium, gemLarge].flatMap(s => s.frames), inks = []; // LOOK-7: the ship's own colours
+  const ship = dressShip(g.sim.hull, g.save.paint || g.sim.data.look.paint), { rgba } = ship.frames[0][0].look, gems = ['gemSmall', 'gemMedium', 'gemLarge'], inks = []; // LOOK-7: the ship's own colours
   for (let v = WET + 1; v * 4 < rgba.length; v++) inks.push('#' + [...rgba.subarray(v * 4, v * 4 + 3)].map(x => x.toString(16).padStart(2, '0')).join(''));
-  const { relight, isRelit } = await import('./js/relight.js'), P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'); // LOOK-9: the exact shades the new light gives a drawing in one palette
-  const lit = (list, name) => { const to = PALETTES[name].colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), out = []; for (const f of list) if (isRelit(f)) relight(f, to, (x, y, ...q) => out.push('#' + q.map(v => v.toString(16).padStart(2, '0')).join(''))); return out; };
   const { ARMS, BOSS, EFFECTS, PICKUPS, PORT, TILES } = await import('./js/sea-art.js'), { tintFor } = await import('./js/sprites.js');
   const all = [ARMS, BOSS, EFFECTS, PICKUPS, PORT, TILES].flatMap(Object.values), under = [...Object.values(PICKUPS), PORT.portBuoy, ARMS.powderKeg, EFFECTS.crateOpen, EFFECTS.smoke, EFFECTS.splash, TILES.seaweed, ARMS.flarePatch18, ARMS.flarePatch22, ARMS.flarePatchOut18, ARMS.flarePatchOut22]; // under: what is drawn beneath the ship
   const pics = (name, list = all) => { const to = tintFor(name), out = new Set(); for (const s of list) for (const { data, sw, x, y, w, h } of s.frames ? s.frames.flat().filter(f => f.data) : []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * sw + i) * 4, c = data.subarray(o, o + 3); if (data[o + 3]) out.add('#' + [...(to ? to(...c) : c)].map(v => v.toString(16).padStart(2, '0')).join('')); } return [...out]; }; // LOOK-10: the exact shades of its pictures at sea
-  const steady = lit(grids, 'sunny'), small = [...Object.values(P), EFFECTS.crateOpen, EFFECTS.dazed, EFFECTS.slowed, EFFECTS.stopped, (await import('./art/sprites/port.js')).portArrow, ...Object.values(W).filter(w => w.frames)].flatMap(s => (s.dirs ? s.frames.flat() : s.frames)); // what may float or fly there: crates, coins and every weapon's shots
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
   // 42 frames of play are long enough for a foe going down to be gone, and the see-through ring of a new level (ANIM); a new level in that time starts the count again.
@@ -110,7 +106,7 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const palette = Object.keys(PALETTES).find(k => PALETTES[k].colors[LEGEND.B] === water) || '';
   let strange = 0;
   if (palette) {
-    const own = new Set([...PALETTES[palette].colors, ...steady, ...lit(small, palette), ...pics(palette), ...pics('sunny', gems.map(n => PICKUPS[n])), ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const own = new Set([...PALETTES[palette].colors, ...pics(palette), ...pics('sunny', gems.map(n => PICKUPS[n])), ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     for (const c of new Set([...PALETTES[palette].colors, ...pics(palette, under), ...pics('sunny', gems.map(n => PICKUPS[n]))])) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through, and the smoke, splashes, weed and fire on it; a shade more or less is rounding
       const a = rgba[v * 4 + 3] / 255, mix = rgb(c).map((q, i) => Math.round(q * (1 - a) + rgba[v * 4 + i] * a)); for (let k = 0; k < 27; k++) own.add('#' + mix.map((q, i) => Math.max(0, Math.min(255, q + Math.floor(k / 3 ** i) % 3 - 1)).toString(16).padStart(2, '0')).join('')); }
     for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }

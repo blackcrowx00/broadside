@@ -310,6 +310,21 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     errors(page, `the boss at ${w} x ${h}`);
     await context.close();
   }
+  { // CAVE-33: the chest that bites, asleep, on the very spot of a real chest: the same picture on the screen, with no shadow to tell; awake it is another
+    const { context, page } = await newPage(browser, 1, { width: 852, height: 393 });
+    await page.goto(`${base}?cave=7&seed=4&god=1`); await page.waitForFunction(() => window.__game.cave && window.__game.cave.tick > 10);
+    const got = await page.evaluate(async () => {
+      const game = window.__game, s = game.cave, frame = () => new Promise(r => requestAnimationFrame(r)), W = s.map.w, t0 = Math.floor(s.me.y / 16) * W + Math.floor(s.me.x / 16); game.flow.mode = 'cavePaused'; // drawn, and time stands still
+      const free = [2, -2, 3, -3, 2 * W, -2 * W].map(d => t0 + d).find(t => s.map.block[t] === s.map.block[t0]); s.things = []; s.drops = []; s.traps = []; if (s.bird) s.bird.x = -999;
+      const x = (free % W + 0.5) * 16, y = (Math.floor(free / W) + 0.5) * 16, c = document.getElementById('game'), read = async () => { await frame(); await frame(); return [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].join(); };
+      const mimic = awake => ({ kind: 'mimic', id: 0, x, y, awake, phase: awake ? 'rest' : 'go', left: 9, face: 1, hitAt: -99, r: 6, hp: 9, full: 9 }), old = s.chest.t;
+      s.foes = []; s.chest.t = -1; const bare = await read(); s.chest.t = free; s.chest.open = false; const real = await read(); s.chest.t = -1;
+      const same = async f => { s.foes = [f]; for (let k = 0; k < 6; k++) { f.id = k; if (await read() === real) return true; } return false; }; // the eyes are out for a moment, by its number
+      const out = { shows: bare !== real, still: await (async () => { s.foes = []; for (let k = 0; k < 10; k++) if (await read() === bare) return true; return false; })(), asleep: await same(mimic(false)), awake: await same(mimic(true)) }; s.chest.t = old; return out;
+    });
+    ok(got.shows && got.still && got.asleep && !got.awake, `CAVE-33 asleep, the chest that bites looks exactly like a real one on the screen; awake it doesn't ${JSON.stringify(got)}`);
+    errors(page, 'the chest that bites'); await context.close();
+  }
   // The bot plays it in the page, on every look.
   for (const level of [1, 6, 11, 16, 21, 25, 'dark']) {
     const { context, page } = await newPage(browser, 2, { width: 852, height: 393 });

@@ -1031,6 +1031,9 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
 
 - **OSEA-13** With no port to clear it, the sea fills with gems left behind. At the cap (XP-3) the gem furthest from the ship goes into the gem nearest to it, value and all, and the new one lies where the foe sank. If the new one would lie further off than all the rest, it joins its nearest instead. So foes near the ship always drop their gems, and no XP is lost. Coins do the same.
+- **OSEA-14** Every `openSea.swarms.everySec` (180) seconds of the voyage a **swarm** comes: nine in all, from 3:00 to 27:00, each a kind and number of its own (`openSea.swarms.list`), more each time. `warnSec` (4) after its banner they start to come, evenly over `comeSec` (20), each at a point of its own on the spawn ring (WAVE-1). They come on top of the other foes. One the screen has no room for (CAP-1, CAP-3) waits its turn. They take the place of WAVE-13's swarms there; Three Legs keeps those.
+- **OSEA-15** The banner names it ("Swarm! Sharks!") and says how many to sink. Until it is over, the count stands where the tide's name does ("Swarm 12/24").
+- **OSEA-16** Sinking `beatShare` (80%, rounded up) of it within `beatSec` (50) seconds of the banner beats it: a chest floats up where the last of those sank, with ordinary upgrades only (OSEA-5). Otherwise nothing is lost, and those left are ordinary foes. For each one a whirlpool swallows (WHIRL-5) another comes in its place, so a whirlpool left alone never costs the chest. The swarm's clock stands still in a boss's arena and at the market.
 
 ## Playtest mode (0.4.6)
 
@@ -1199,6 +1202,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
 | `openSea.tides` | ["Sunny", "Moonlit", "Dusk"] | `web/data/opensea.js` |
 | `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 26 | `web/data/opensea.js` |
+| `openSea.swarms.everySec`, `openSea.swarms.warnSec`, `openSea.swarms.comeSec`, `openSea.swarms.beatSec`, `openSea.swarms.beatShare` | 180, 4, 20, 50, 0.8 | `web/data/opensea.js` |
 | `openSea.change.leg.durationSec` | [600, 600, 600] | `web/data/opensea.js` |
 | `openSea.change.leg.hpMult` | [1, 2.1, 3.5] | `web/data/opensea.js` |
 | `openSea.change.leg.hpGrowPerMin` | [0.12, 0.07, 0.06] | `web/data/opensea.js` |

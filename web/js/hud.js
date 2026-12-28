@@ -1,5 +1,6 @@
 // HUD maths, pure so Node tests it.
 
+import { swarmNeeds } from '../engine/opensea.js';
 import { runSec } from '../engine/rarity.js';
 import { omenLeft } from '../engine/fort.js';
 import { portArrow } from '../art/sprites/port.js';
@@ -75,10 +76,18 @@ export function treasureNotice(s) {
 export function openSeaNotice(data, s) {
   if (!s.openSea) return null;
   const O = data.openSea, m = O.market;
+  if (s.swarm) { // OSEA-15, OSEA-16
+    const w = s.swarm, { name } = O.swarms.list[w.nth - 1], fresh = t => s.legTick < t + O.sayTideSec * data.sim.tickHz;
+    if (w.state === 'on' && fresh(w.at)) return { key: `swarm${w.nth}`, title: `Swarm! ${name}!`, text: `Sink ${swarmNeeds(s)} of them and a chest floats up.`, icon: 'wanted' };
+    if (w.state === 'beaten' && fresh(w.beaten)) return { key: `beaten${w.nth}`, title: 'Swarm beaten!', text: 'A chest is floating where the last one sank.', icon: 'wanted' };
+  }
   if (s.market && s.market.state === 'here') return { key: `market${s.leg}`, title: `${m.name}!`, text: `Repair, shop and play. Follow the arrow and sail up to it within ${m.staySec} seconds, or let it pass.`, icon: 'shipwright' };
   if (s.leg > 1 && s.phase === 'waves' && s.legTick < O.sayTideSec * data.sim.tickHz) return { key: `tide${s.leg}`, title: `Tides are changing: ${O.tides[s.leg - 1]}`, text: `${Math.floor(runSec(s) / 60)} minutes at sea. New foes are coming, and they are tougher.`, icon: 'hudClock' };
   return null;
 }
+
+// OSEA-15: where the leg's name stands: the tide, or how the swarm is going.
+export const tideWords = (data, s) => (s.swarm && s.swarm.state === 'on' ? `Swarm ${s.swarm.sunk}/${swarmNeeds(s)}` : data.openSea.tides[s.leg - 1]);
 
 // STORM-8: where the Port Buoy arrow goes. All in one unit (CSS px or game px):
 // w × h is the drawn screen, (cx, cy) the screen centre (default its middle),

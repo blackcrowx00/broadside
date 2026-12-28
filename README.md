@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.26: treasure, shots and caves redrawn (2026-12-28)
+
+- Treasure, crates, the Floating Market, cannonballs and every other shot, flashes and lightning are drawn anew to match the ships.
+- So are the caves' floors and walls, the things that stand about in them, and the weapons in your hand.
+- The chest that bites looks just like a real one again until its eyes peep out.
+
 ### 1.4.25: rogue waves and spiky rocks on Three Legs, for everyone (2026-12-28)
 
 - **Rogue waves and spiky rocks come at every captain level on Three Legs too**, from the first leg on, as often as they did from level 10.

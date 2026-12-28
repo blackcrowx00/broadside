@@ -40,12 +40,12 @@ for (const [name, cold] of [['kegBlast26', 0], ['kegBlast34', 0], ['shellBlast26
       if (f === 1) return of(FIRE, t * 0.6 + (n - 0.5) * 0.62 - lit);
       if (f === 2) return of(FIRE, 0.22 + t * 0.62 + (n - 0.5) * 0.95 - lit);
       const hole = near + (n - 0.5) * 5; if (d < hole) return null;
-      if (f === 3) return n > 0.66 && t < 0.9 ? of(FIRE, 0.75 - n * 0.4) : n < 0.3 ? null : of(SMOKE, 0.95 - n * 0.75 - lit * 2.4);
+      if (f === 3) return n > 0.66 && t < 0.9 ? of(FIRE, 0.75 - n * 0.4) : n < 0.44 ? null : of(SMOKE, 0.95 - n * 0.75 - lit * 2.4);
       return n < 0.5 ? null : of(SMOKE, 0.85 - (n - 0.5) * 1.2 - lit * 2);
     }
     if (f === 0) return of(FOAM, (t * 0.7 + (n - 0.5) * 0.3) * 0.6);
     if (f === 1) return of(FOAM, abs(t - 0.86) < 0.13 ? 0.1 + n * 0.25 : 0.12 + t * 0.6 + (n - 0.5) * 0.9);
-    const w = [0, 0, 0.2, 0.13, 0.08][f], rim = abs(t - (1 - w)) < w; // a ring that runs out over the water, and drops that fall in it
+    const w = [0, 0, 0.18, 0.065, 0.05][f], rim = abs(t - (1 - w)) < w; // a ring that runs out over the water, and drops that fall in it
     if (rim) return f === 4 && n < 0.5 || f === 3 && n < 0.32 ? null : of(FOAM, n * 0.75 - lit * 1.5 + (f - 2) * 0.12);
     return f === 2 && n > 0.6 ? of(FOAM, 0.55 - (n - 0.6)) : f === 3 && n > 0.73 ? FOAM[3] : null;
   });

@@ -8,6 +8,8 @@ const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
   './',
+  'art/bits.js',
+  'art/bits.png',
   'art/foes.js',
   'art/foes.png',
   'art/icons/icon-180.png',
@@ -21,8 +23,6 @@ const FILES = [
   'art/palettes.js',
   'art/people.js',
   'art/people.png',
-  'art/bits.js',
-  'art/bits.png',
   'art/ships.bin',
   'art/ships.js',
   'art/sprites/boss.js',
@@ -137,7 +137,6 @@ const FILES = [
   'js/flow.js',
   'js/foe-pics.js',
   'js/foot-art.js',
-  'js/sea-art.js',
   'js/foot-view.js',
   'js/forms.js',
   'js/fullscreen.js',
@@ -172,6 +171,7 @@ const FILES = [
   'js/retry.js',
   'js/save.js',
   'js/savecode.js',
+  'js/sea-art.js',
   'js/seas.js',
   'js/ship-pics.js',
   'js/ship-sprites.js',

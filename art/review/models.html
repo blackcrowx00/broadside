@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broadside models</title>
+<meta name="claude:search" content="The model sheet of the pirate phone game Broadside: every person, captain, ship, enemy, boss, cave creature, weapon, flag and treasure as moving pixel art, each with a number. Tap a drawing to mark it and copy the list. One button shows the older drawings. A sprite sheet and character gallery.">
+<style>/*FONTS*/
+:root{color-scheme:light dark;--paper:light-dark(#fff3d8,#1d1a2c);--ink:light-dark(#1f1220,#fbeed2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 OD,Verdana,sans-serif;overflow-x:clip}
+h1,h2{font-family:PS,monospace;font-weight:400;line-height:1.35;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(20px,4.4vw,34px)}h2{font-size:clamp(17px,3vw,24px)}p{margin:0 0 12px;max-width:66ch}
+.in{max-width:1180px;margin:auto;padding:28px 16px}.sea{background:#0d4f7c;color:#fff}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #ff9a2e;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:2;background:#14101c;color:#fff}.bar div{max-width:1180px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar button{min-height:46px;padding:4px 10px;border:0;border-radius:8px;background:#fff3d8;color:#1f1220}.bar button[aria-pressed=true]{background:#ffe066}
+nav{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px}nav a{flex:none;color:#fff;min-height:44px;padding:8px 12px;border:2px solid #7cc4e8;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,150px),1fr));gap:12px}
+.card{border:3px solid transparent;border-radius:12px;padding:0 0 8px;background:light-dark(#ffe3b0,#2d2842);text-align:center;line-height:1.35}
+.card canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:8px 8px 0 0;margin-bottom:6px}.card[aria-pressed=true]{border-color:#e8323c;background:light-dark(#ffd0c0,#5a2436)}.card[aria-pressed=true] b::after{content:' (marked)'}
+textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:8px;border:2px solid #7cc4e8;background:#fff;color:#1f1220}
+</style></head><body>
+<header class="sea"><div class="in"><h1>Broadside models</h1><p>Everything in the game, moving, in the new look. Tap anything you'd like changed: it turns red. Then tap Copy list and paste it to Corvin.</p><nav id="nav" aria-label="Groups"></nav></div></header>
+<div class="bar"><div><button type="button" id="old" aria-pressed="false">Old look</button><button type="button" id="copy">Copy list</button><button type="button" id="clear">Clear</button><span id="note" role="status">Nothing marked</span></div></div>
+<main id="main"></main>
+<section class="sea"><div class="in"><h2>Your list</h2><textarea id="list" readonly aria-label="Your marked models"></textarea></div></section>
+<script>/*DATA*/</script>
+<script>{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,img=new Image(),marks=new Set(),all=[];let old=false;
+try{for(const c of JSON.parse(localStorage.getItem('models-marks')||'[]'))marks.add(c)}catch{}
+$('main').innerHTML=G.map(g=>`<section class="in" id="g-${g.id}"><h2>${g.h}</h2><p>${g.t}</p><div class="grid" style="--w:${g.min}px">${g.l.map((m,i)=>`<button type="button" class="card" data-c="${g.id}${i+1}" aria-pressed="false"><canvas aria-hidden="true"></canvas><b>${g.id}${i+1}</b><br>${m.n}</button>`).join('')}</div></section>`).join('');
+$('nav').innerHTML=G.map(g=>`<a href="#g-${g.id}">${g.h}</a>`).join('');
+for(const g of G)g.l.forEach((m,i)=>{const el=document.querySelector(`[data-c="${g.id}${i+1}"]`),c=el.firstChild;c.width=g.w;c.height=g.hgt;all.push({m,g,el,x:c.getContext('2d'),seen:false,was:-1})});
+const eye=new IntersectionObserver(es=>{for(const e of es){const a=all.find(a=>a.el===e.target);a.seen=e.isIntersecting;a.was=-1}},{rootMargin:'100px'});
+function draw(t){for(const a of all){if(!a.seen)continue;const s=old&&a.m.o||a.m.f,n=calm?0:Math.floor(t/1000*(s.fps||4))%s.at.length;if(a.was===n)continue;a.was=n;const {g,x}=a;x.fillStyle=g.bg;x.fillRect(0,0,g.w,g.hgt);x.drawImage(img,s.at[n][0],s.at[n][1],s.w,s.h,Math.round((g.w-s.w)/2),Math.round((g.hgt-s.h)/2),s.w,s.h)}if(!calm)requestAnimationFrame(draw)}
+const names=()=>all.filter(a=>marks.has(a.el.dataset.c)).map(a=>`${a.el.dataset.c} ${a.m.n}`);
+function show(){for(const a of all)a.el.setAttribute('aria-pressed',marks.has(a.el.dataset.c));const n=names();$('note').textContent=n.length?`${n.length} marked`:'Nothing marked';$('list').value=n.length?`Broadside models to change:\n${n.join('\n')}`:'';try{localStorage.setItem('models-marks',JSON.stringify([...marks]))}catch{}}
+$('main').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;const c=b.dataset.c;marks.has(c)?marks.delete(c):marks.add(c);show()});
+$('old').addEventListener('click',()=>{old=!old;$('old').setAttribute('aria-pressed',old);$('old').textContent=old?'New look':'Old look';for(const a of all)a.was=-1;if(calm)draw(0)});
+$('clear').addEventListener('click',()=>{marks.clear();show()});
+$('copy').addEventListener('click',async()=>{if(!marks.size){$('note').textContent='Mark something first';return}try{await navigator.clipboard.writeText($('list').value);$('note').textContent='Copied'}catch{$('list').focus();$('list').select();$('note').textContent='Select the list at the bottom and copy it'}});
+img.onload=()=>{for(const a of all)eye.observe(a.el);show();requestAnimationFrame(draw);if(calm)addEventListener('scroll',()=>draw(0),{passive:true})};img.src='models.png';
+}</script></body></html>

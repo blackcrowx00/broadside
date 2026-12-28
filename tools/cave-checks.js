@@ -180,14 +180,15 @@ export async function checkCave({ browser, base, ok, shotsDir }) {
     }
     // In a level's corners the pirate is still in the middle of the screen, clear of every button.
     const clear = await page.evaluate(async () => {
-      const c = window.__game.cave, at = [c.me.x, c.me.y], out = [];
+      const c = window.__game.cave, at = [c.me.x, c.me.y], out = [], { FOOT } = await import('./js/foot-art.js'), coat = new Set();
+      for (const spr of [FOOT.pirateSouth, FOOT.pirateEast, FOOT.pirateNorth]) { const f = spr.frames[0]; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const o = ((f.y + y) * f.sw + f.x + x) * 4, [r, g, b, a] = f.data.subarray(o, o + 4); if (a === 255 && b > r + 90 && b > 150) coat.add(`${r},${g},${b}`); } }
       for (const [x, y] of [[24, 40], [c.map.w * 16 - 24, 40], [24, c.map.h * 16 - 24], [c.map.w * 16 - 24, c.map.h * 16 - 24]]) {
         [c.me.x, c.me.y] = [x, y]; let there = false;
         for (const end = performance.now() + 1000; !there && performance.now() < end;) { // a busy computer may need more than a frame or two
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const g = document.getElementById('game'), p = g.getContext('2d').getImageData(g.width / 2 - 30, g.height / 2 - 60, 60, 80).data, seen = new Set();
         for (let i = 0; i < p.length; i += 4) seen.add(`${p[i]},${p[i + 1]},${p[i + 2]}`);
-        there = seen.has('47,91,216'); // the pirate's blue coat
+        there = [...coat].filter(k => seen.has(k)).length >= 2; // two shades of the pirate's blue coat
         }
         out.push(there);
       }

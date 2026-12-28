@@ -8,12 +8,14 @@ import * as FLAGS from '../art/sprites/flags.js';
 import * as FOOT from '../art/sprites/foot.js';
 import * as PORT from '../art/sprites/port.js';
 import * as SHOTS from '../art/sprites/weapons.js';
+import * as EFFECTS from '../art/sprites/effects.js';
+import * as BOSS from '../art/sprites/boss.js';
 
 const pick = (from, names) => names.split(' ').map(n => from[n]);
 // Not light or smoke: fire and sparks stay as they are.
-export const RELIT = [...Object.values(ICONS), ...Object.values(PICKUPS), ...Object.values(FLAGS), PORT.marketShip, PORT.portBuoy,
-  ...pick(SHOTS, 'parrot powderKeg harpoon chain8 chain12 boarder boarderLeap bossShot foeBall mortarShell'),
-  ...pick(FOOT, 'caveChest caveRock caveCrate cavePot caveOre caveGem coins meat bread powder bomb ore gem shrine barrel lever cart raft pushStone ladderUp vaultDoor bone splinter hatCrown hatPirate hatStraw hatWool bowBlue bowGold bowRed bowViolet swordRusty swordSteel swordKraken axeRusty axeSteel axeKraken pikeRusty pikeSteel pikeKraken yardHut museum catBasket noticeBoard boatShed'),
+export const RELIT = [...Object.values(ICONS), ...Object.values(PICKUPS), ...Object.values(FLAGS), PORT.marketShip, PORT.portBuoy, PORT.portArrow, BOSS.songBubble, ...pick(EFFECTS, 'crateOpen dazed slowed stopped stormPuff'), // LOOK-10: from portArrow on
+  ...pick(SHOTS, 'parrot powderKeg harpoon chain8 chain12 boarder boarderLeap bossShot foeBall mortarShell swivelBall grapePellet rope'),
+  ...pick(FOOT, 'caveChest caveRock caveCrate cavePot caveOre caveGem coins meat bread powder bomb ore gem shrine barrel lever cart raft pushStone ladderUp vaultDoor bone splinter hatCrown hatPirate hatStraw hatWool bowBlue bowGold bowRed bowViolet swordRusty swordSteel swordKraken axeRusty axeSteel axeKraken pikeRusty pikeSteel pikeKraken yardHut museum catBasket noticeBoard boatShed caveMouth hatch plate signs shard spore sporeCloud pier pierPost'),
 ];
 const LIT = new WeakSet(RELIT.flatMap(s => (s.dirs ? s.frames.flat() : s.frames)));
 // The caves' floors and walls get grain instead: grid -> [its number, what it is].

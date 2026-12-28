@@ -82,6 +82,7 @@ import { createCombosUI } from './combos.js';
 import { createCatUI } from './cat.js';
 import { loadFoePics } from './foe-pics.js';
 import { loadPeoplePics } from './foot-art.js';
+import { loadBitPics } from './sea-art.js';
 import { loadShipPics } from './ship-pics.js';
 import { createIslandUI } from './island-ui.js';
 import { createFullscreenUI } from './fullscreen.js';
@@ -117,7 +118,7 @@ const $ = id => document.getElementById(id);
 const HZ = DATA.sim.tickHz;
 const flow = createFlow();
 const clock = createClock(HZ);
-await Promise.all([loadFoePics(), loadShipPics(), loadPeoplePics()]); // LOOK-6, LOOK-7, LOOK-9
+await Promise.all([loadFoePics(), loadShipPics(), loadPeoplePics(), loadBitPics()]); // LOOK-6, LOOK-7, LOOK-9, LOOK-10
 const renderer = createRenderer($('game'), DATA);
 const storage = playtestStorage(browserStorage(), DATA); // the phone's, or a copy in memory (TEST-4)
 backUp(storage, DATA, VERSION, dayOf(new Date())); // SAFE-2: before anything else touches it

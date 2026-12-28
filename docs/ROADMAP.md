@@ -206,6 +206,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.20 | done: a stuck opening loads itself again (SAFE-6) | the owner, 2026-12-27 |
 | 1.4.21 | done: the small islands and rock piles at sea redrawn in the island's Green look (LOOK-8) | the owner, 2026-12-27 |
 | 1.4.22 | done: everything left on the model sheet in the new look: the pirate, the captains (each with a figure), the crew, the trader, the cat, the caves' creatures and bosses, and the small things (LOOK-9) | the owner, 2026-12-28 |
+| 1.4.23 | done: the last older drawings: seaweed, whirlpools, blasts and smoke, and the caves' water, rails, spikes and fires (LOOK-10) | the owner, 2026-12-28 |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

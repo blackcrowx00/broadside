@@ -92,7 +92,10 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   for (let v = WET + 1; v * 4 < rgba.length; v++) inks.push('#' + [...rgba.subarray(v * 4, v * 4 + 3)].map(x => x.toString(16).padStart(2, '0')).join(''));
   const { relight, isRelit } = await import('./js/relight.js'), P = await import('./art/sprites/pickups.js'), W = await import('./art/sprites/weapons.js'); // LOOK-9: the exact shades the new light gives a drawing in one palette
   const lit = (list, name) => { const to = PALETTES[name].colors.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), out = []; for (const f of list) if (isRelit(f)) relight(f, to, (x, y, ...q) => out.push('#' + q.map(v => v.toString(16).padStart(2, '0')).join(''))); return out; };
-  const steady = lit(grids, 'sunny'), small = [...Object.values(P), ...Object.values(W).filter(w => w.frames)].flatMap(s => (s.dirs ? s.frames.flat() : s.frames)); // what may float or fly there: crates, coins and every weapon's shots
+  const { ARMS, BOSS, EFFECTS, TILES } = await import('./js/sea-art.js'), { tintFor } = await import('./js/sprites.js');
+  const all = [ARMS, BOSS, EFFECTS, TILES].flatMap(Object.values), under = [EFFECTS.smoke, EFFECTS.splash, TILES.seaweed, ARMS.flarePatch18, ARMS.flarePatch22, ARMS.flarePatchOut18, ARMS.flarePatchOut22]; // under: what is drawn beneath the ship
+  const pics = (name, list = all) => { const to = tintFor(name), out = new Set(); for (const s of list) for (const { data, sw, x, y, w, h } of s.frames ? s.frames.flat().filter(f => f.data) : []) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * sw + i) * 4, c = data.subarray(o, o + 3); if (data[o + 3]) out.add('#' + [...(to ? to(...c) : c)].map(v => v.toString(16).padStart(2, '0')).join('')); } return [...out]; }; // LOOK-10: the exact shades of its pictures at sea
+  const steady = lit(grids, 'sunny'), small = [...Object.values(P), EFFECTS.crateOpen, EFFECTS.dazed, EFFECTS.slowed, EFFECTS.stopped, (await import('./art/sprites/port.js')).portArrow, ...Object.values(W).filter(w => w.frames)].flatMap(s => (s.dirs ? s.frames.flat() : s.frames)); // what may float or fly there: crates, coins and every weapon's shots
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
   // 42 frames of play are long enough for a foe going down to be gone, and the see-through ring of a new level (ANIM); a new level in that time starts the count again.
@@ -107,8 +110,8 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const palette = Object.keys(PALETTES).find(k => PALETTES[k].colors[LEGEND.B] === water) || '';
   let strange = 0;
   if (palette) {
-    const own = new Set([...PALETTES[palette].colors, ...steady, ...lit(small, palette), ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-    for (const c of PALETTES[palette].colors) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through; a shade more or less is rounding
+    const own = new Set([...PALETTES[palette].colors, ...steady, ...lit(small, palette), ...pics(palette), ...inks, '#ffffff']), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    for (const c of new Set([...PALETTES[palette].colors, ...pics(palette, under)])) for (let v = 1; v <= WET; v++) { // its shadow and foam let the sea through, and the smoke, splashes, weed and fire on it; a shade more or less is rounding
       const a = rgba[v * 4 + 3] / 255, mix = rgb(c).map((q, i) => Math.round(q * (1 - a) + rgba[v * 4 + i] * a)); for (let k = 0; k < 27; k++) own.add('#' + mix.map((q, i) => Math.max(0, Math.min(255, q + Math.floor(k / 3 ** i) % 3 - 1)).toString(16).padStart(2, '0')).join('')); }
     for (const [v, k] of n) if (!own.has(hex(v))) strange += k; }
   return { palette, water, strange, info: window.__game.renderer.info };
@@ -681,12 +684,12 @@ if (part('open')) {
 }
 
 // LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.
-if (part('seas')) for (const what of ['foes.png', 'ships.bin', 'people.png']) for (const how of ['missing', 'never']) {
+if (part('seas')) for (const what of ['foes.png', 'ships.bin', 'people.png', 'bits.png']) for (const how of ['missing', 'never']) {
   const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));
   await page.route(`**/art/${what}`, r => (how === 'missing' ? r.fulfill({ status: 404, body: '' }) : new Promise(() => {})));
   await page.goto(`${base}?leg=1&god=1&seed=1000`, { waitUntil: 'commit' }); const t0 = Date.now(), up = await page.waitForFunction(() => window.__game, null, { timeout: 20000 }).then(() => true, () => false);
-  const took = Date.now() - t0, old = up && await page.evaluate(async what => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); if (what === 'foes.png') return foeSprite('shark') === E.shark; if (what === 'people.png') return (await import('./js/foot-art.js')).FOOT.pirateSouth === (await import('./art/sprites/foot.js')).pirateSouth; const { shipArt } = await import('./js/ship-pics.js'); return !shipArt('sloop') && !shipArt('galleon'); }, what);
-  ok(up && old && took < 12000 && !wrong.length, `${{ 'foes.png': 'LOOK-6', 'ships.bin': 'LOOK-7' }[what] || 'LOOK-9'} ${what} ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts in ${took} ms, with the older drawings ${wrong.join(' | ')}`); await alone.close();
+  const took = Date.now() - t0, old = up && await page.evaluate(async what => { const { foeSprite } = await import('./js/foe-pics.js'), E = await import('./art/sprites/enemies.js'); if (what === 'foes.png') return foeSprite('shark') === E.shark; if (what === 'bits.png') return (await import('./js/sea-art.js')).TILES.seaweed === (await import('./art/sprites/tiles.js')).seaweed; if (what === 'people.png') return (await import('./js/foot-art.js')).FOOT.pirateSouth === (await import('./art/sprites/foot.js')).pirateSouth; const { shipArt } = await import('./js/ship-pics.js'); return !shipArt('sloop') && !shipArt('galleon'); }, what);
+  ok(up && old && took < 12000 && !wrong.length, `${{ 'foes.png': 'LOOK-6', 'ships.bin': 'LOOK-7', 'bits.png': 'LOOK-10' }[what] || 'LOOK-9'} ${what} ${how === 'missing' ? 'is missing' : 'never comes'}: the game starts in ${took} ms, with the older drawings ${wrong.join(' | ')}`); await alone.close();
 }
 
 // The ship and the gems, pixel for pixel the same on every leg (RUN-11): stopped, on a clear sea.

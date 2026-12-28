@@ -10,6 +10,7 @@ import * as EFFECTS from '../../web/art/sprites/effects.js';
 import { gemSmall } from '../../web/art/sprites/pickups.js';
 import { BIT_PICS } from '../../web/art/bits.js';
 import { PEOPLE_PICS, PEOPLE_SHEET } from '../../web/art/people.js';
+import { warnHigh } from '../../web/js/cave-render.js';
 import { LEGEND, PALETTES } from '../../web/art/palettes.js';
 import { cutFoes, whole } from '../../web/js/foe-pics.js';
 import { FOOT, usePeople, pirateLook, lyingFlat, faceOf } from '../../web/js/foot-art.js';
@@ -31,6 +32,10 @@ test('LOOK-14 every boss of the caves has its six poses, larger than the creatur
   for (let y = 0; y < h; y++) for (let i = 0; i < w * 4; i++) { const a = i > 3 ? px[y * w * 4 + i - 4] : 0, b = y ? px[(y - 1) * w * 4 + i] : 0, c = i > 3 && y ? px[(y - 1) * w * 4 + i - 4] : 0, p = a + b - c, [pa, pb, pc] = [a, b, c].map(v => Math.abs(p - v)); px[y * w * 4 + i] = raw[y * row + 1 + i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][raw[y * row]]; }
   const high = (p, f) => { let n = 0; for (let y = 0; y < p.h / 3; y++) for (let x = 0; x < p.w; x++) if (px[((p.at[f][1] + y) * w + p.at[f][0] + x) * 4 + 3] === 255) n++; return n; }; // what is solid in the upper third
   for (const id of Object.values(DATA.cave.bosses)) { const p = PEOPLE_PICS[id]; assert.ok(high(p, 2) > high(p, 0) * 1.1, `${id} rises to warn: ${high(p, 2)} and ${high(p, 0)}`); assert.ok(high(p, 5) < high(p, 0), `${id} sinks down asleep`); }
+});
+
+test('LOOK-14 the red mark over a creature about to strike stands clear of its picture, in the new look and the older one', () => {
+  for (const [id, f] of Object.entries(DATA.cave.foes)) { const up = warnHigh(DATA, id); assert.ok(up - 8 >= FOOT[id].anchor[1] + 1, `${id}: ${up} over ${FOOT[id].anchor[1]}`); assert.ok(up >= (f.boss ? 48 : 28), id); if (PEOPLE_PICS[id]) assert.ok(Math.max(f.boss ? 48 : 28, PEOPLE_PICS[id].anchor[1] + 10) < 76, `${id}: still on the screen`); }
 });
 
 test('LOOK-9 every frame lies inside the sheet, with its feet inside the frame', () => {

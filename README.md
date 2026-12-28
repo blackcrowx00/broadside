@@ -10,9 +10,14 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
-### 1.4.18: no more stuck openings (2026-12-27)
+### 1.4.19: no more stuck openings (2026-12-27)
 
 - Once in a while the game could stay stuck on the title while opening. Now it notices and loads itself again. If that doesn't help, a "Try again" button shows. Your progress is safe either way.
+
+### 1.4.18: gems on the Open Sea (2026-12-27)
+
+- **Fixed:** late in an Open Sea voyage foes could stop dropping gems. They always drop them now.
+- The number of enemies no longer dips when the tide changes.
 
 ### 1.4.17: your nine ships redrawn (2026-12-27)
 

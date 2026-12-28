@@ -1020,7 +1020,7 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-1** Set sail, on the title and on the island, asks which voyage: **Three Legs** (the run of RUN-1, unchanged) or the **Open Sea**. A run that is waiting comes first (MID-3).
 - **OSEA-2** An Open Sea run uses the same ships, foes, weapons, crew and upgrades. Only the numbers under `openSea.change` differ, and only in its own runs. The Storm level's steps (DIAL-1) are laid over them.
 - **OSEA-3** It lasts three tides of 10 minutes (`openSea.change.leg.durationSec`). At 10:00 and 20:00 the tide turns: the map changes to the next look (`leg.palette`: Sunny, Moonlit, Dusk), and a banner says "Tides are changing: Moonlit" (`openSea.tides`). There is no storm, no port and no stop: the ship, the foes, the loot and the islands already near stay as they are.
-- **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute. Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`). Levels take more XP than on the legs (`xp.curve`).
+- **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute. Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`), and the rate never falls when the tide turns. Levels take more XP than on the legs (`xp.curve`).
 - **OSEA-5** Two whirlpools open each tide, each at a drawn time in its window (`whirl.windows`), and are as free to skip as ever. Only the chest of a sunk whirlpool boss can turn a weapon into its final form, one a boss; every other chest gives ordinary upgrades. The six bosses' hit points are `whirl.bossHp`, by whirlpool.
 - **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, clear of rocks and islands. A banner says so, and the arrow points to it.
 - **OSEA-7** It stays `openSea.market.staySec` (45) seconds, then sails off. Missing it costs nothing. The clock stands still in a boss's arena, as for all the sea.
@@ -1029,6 +1029,8 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has `openSea.change.boss.hp` hit points there.
 - **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
 - **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
+
+- **OSEA-13** With no port to clear it, the sea fills with gems left behind. At the cap (XP-3) the gem furthest from the ship goes into the gem nearest to it, value and all, and the new one lies where the foe sank. If the new one would lie further off than all the rest, it joins its nearest instead. So foes near the ship always drop their gems, and no XP is lost. Coins do the same.
 
 ## Playtest mode (0.4.6)
 

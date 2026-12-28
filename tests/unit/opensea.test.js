@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
-import { createRun, step, command, fingerprint, results, spawnFoe, dropChest, running, foeMult } from '../../web/engine/sim.js';
+import { createRun, step, command, fingerprint, results, spawnFoe, dropChest, dropGem, dropCoin, running, foeMult } from '../../web/engine/sim.js';
 import { openSeaData } from '../../web/engine/opensea.js';
 import { runSec } from '../../web/engine/rarity.js';
 import { packRun, unpackRun } from '../../web/engine/runsave.js';
@@ -147,6 +147,32 @@ test('OSEA-12 the log keeps its best runs on their own page: wins, then the Stor
   bankRun(st, DATA, 5, { run: r({ lastedSec: 700 }), day }); bankRun(st, DATA, 5, { run: legs, day });
   const s = loadSave(st, DATA); assert.deepEqual([s.openRuns.length, s.log.best.length], [1, 1]); assert.equal(s.log.ships[legs.hull].runs, 2, 'the rest of the log counts both');
   assert.deepEqual(Object.keys(s.log).sort(), ['best', 'foes', 'have', 'ships'], 'nothing new inside `log`: a game from before 1.4.13 would drop it');
+});
+
+test('OSEA-13 a sea full of gems left behind still gets a new one where the foe sank, and no XP is lost; coins too', () => {
+  for (const [pool, drop, max] of [['gems', dropGem, DATA.gems.max], ['coins', dropCoin, DATA.coins.max]]) {
+    const s = sea(), total = () => [...s[pool].val.subarray(0, s[pool].n)].reduce((a, b) => a + b, 0), g = s[pool];
+    for (let i = 0; i < max; i++) drop(s, 3000 + i, 0, 1);
+    for (let k = 1; k <= 30; k++) { drop(s, 100 + k, 50, 5); assert.equal(g.n, max); assert.ok(Math.abs(g.x[g.n - 1] - 100 - k) < 1e-9 && g.val[g.n - 1] === 5, 'it lies where it fell'); assert.equal(total(), max + 5 * k); }
+    drop(s, 90000, 0, 7); assert.equal(g.n, max); assert.equal(total(), max + 157, 'one further off than all the rest joins the nearest');
+  }
+});
+
+test('OSEA-13 it is the gem furthest from the ship that goes, into the gem nearest to it; every other one stays as it was', () => {
+  for (const [pool, drop, max] of [['gems', dropGem, DATA.gems.max], ['coins', dropCoin, DATA.coins.max]]) {
+    const s = sea(), g = s[pool]; s.ship.x = 700; s.ship.y = 400; // not at 0, 0: the distance is from the ship
+    for (let i = 0; i < max; i++) { // number 120 lies furthest, 77 is nearest to it, 40 lies by the ship
+      const [x, y] = i === 120 ? [-9000, 400] : i === 77 ? [-8900, 400] : i === 40 ? [705, 400] : [2000 + i * 3, 400];
+      drop(s, x, y, i + 1);
+    }
+    const list = () => [...Array(g.n).keys()].map(i => `${g.x[i]},${g.y[i]},${g.val[i]}`).sort(), want = list().filter(t => !t.startsWith('-9000,') && !t.startsWith('-8900,'));
+    drop(s, 760, 410, 5);
+    assert.deepEqual(list(), [...want, `-8900,400,${78 + 121}`, '760,410,5'].sort(), pool);
+  }
+});
+
+test('OSEA-4 the spawn rate never falls when the tide turns', () => {
+  for (const [a, b] of [['leg1', 'leg2'], ['leg2', 'leg3']]) assert.ok(D.waves[b].ratePerMin[0] >= D.waves[a].ratePerMin.at(-1));
 });
 
 test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {

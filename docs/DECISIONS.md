@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27 (gems on the Open Sea, 1.4.18)
+
+- **On a full Open Sea the furthest gems stack up, instead of new ones going into them (OSEA-13); Three Legs keeps XP-3 as it was.** Reason: the owner stopped getting gems at about minute 15. The sea holds 400, no port clears it there, and new gems went into old ones far behind.
+- **The spawn rate no longer dips when the tide turns.** Reason: to the owner it felt like the start of a new leg.
+- **This is 1.4.18, and the redrawn people become 1.4.19.** Reason: they still wait for the owner's marks.
+
 ## 2026-12-27 (the Open Sea, 1.4.13)
 
 - **A second kind of run, the Open Sea: 30 minutes with no legs; the run of three legs stays as it was.** Reason: the owner asked for a "see how long you can last" game beside the one we have. "Open Sea" is a working name.
@@ -13,7 +19,7 @@ Newest first. Each entry: date, decision, reason.
 - **The Open Sea is 1.4.13, and the redrawn people become 1.4.14.** Reason: Google sign-in went out first as 1.4.12, and phones take only a newer number as an update.
 ## 2026-12-27
 
-- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.18.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
+- **A game that can't start loads itself again, twice at most, and then offers "Try again" (SAFE-6), as 1.4.19.** Reason: the owner said to fix the stuck opening. When the offline copy takes over while the page is loading, the browser can cut off files on their way (3 of 132 quick openings on a computer; none of 146 without the offline copy). Loading again works whatever cut them off. Those openings don't count towards the three after which a run's version is let go (SAFE-1). Until the page is whole, the way back from Google isn't used up, because it is only good once.
 - **A slow opening only shows the button; it is never loaded again by itself.** Reason: on a poor connection that would start the download over and over.
 
 - **All nine ships are redrawn in look B, the "Working ship", a quarter larger, as 1.4.17 (LOOK-7).** Reason: the owner picked it from the Sloop sketches and then said to start on the nine. The size is only drawn: the target stays the same. The redrawn people move to 1.4.18.

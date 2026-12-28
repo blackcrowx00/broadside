@@ -29,10 +29,10 @@ export function planWild(s) {
   };
   const W = h.wave, R = h.rocks, N = h.tornado;
   const takes = W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec;
-  let nextSec = null, waveTimes;
+  let nextSec = null, waveTimes, start = 0; // when this leg began, in seconds of the voyage
+  for (let k = 1; k < s.leg; k++) start += legSec(s.data, k);
   if (open) { // OSEA-17: by the voyage's clock, from one tide into the next
     const [least, most] = open.waveGapSec, gap = () => least + rand(r) * (most - least), last = s.leg >= s.data.run.legs;
-    let start = 0; for (let k = 1; k < s.leg; k++) start += legSec(s.data, k);
     waveTimes = [];
     for (nextSec = was ? was.nextSec : start + (s.wildSec ?? gap()); nextSec - start + (last ? takes : 0) < end; nextSec += gap()) waveTimes.push(ticksOf(s, nextSec - start));
   } else waveTimes = times(W, takes);
@@ -41,7 +41,9 @@ export function planWild(s) {
     const a = rand(r) * TURN, n = R.count[s.leg - 1];
     return { at, spots: Array.from({ length: n }, (_, k) => [a + k * TURN / n, R.minDistPx + rand(r) * (R.maxDistPx - R.minDistPx)]) };
   });
-  const twists = (s.noWild ? [] : times(N, N.formSec + N.staySec)).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 })); // WILD-1: from captain level 10
+  // WILD-8: from its leg on; OSEA-19: from its time in the voyage on.
+  const windows = open ? { ...N, fromSec: Math.max(N.fromSec, open.tornadoFromSec - start) } : N;
+  const twists = (!open && s.leg < N.fromLeg ? [] : times(windows, N.formSec + N.staySec)).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 }));
   s.wild = { waves, rocks, twists, wave: was ? was.wave : null, twister: null, nextSec }; // a wave on the water rolls on over the turn of the tide
 }
 

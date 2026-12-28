@@ -69,7 +69,7 @@ test('LOG-3 a recipe shows once both its parts were found, not with one, for an 
 });
 
 test('LOG-2 a whirlpool boss, Fort Barnacle and the Bounty Captain count, one each', () => {
-  const o = { seed: 5, hull: 'sloop', god: true, noWild: true }, sunk = (s, i) => { const id = s.types[s.foes.type[i]], was = results(s).sunkBy[id] || 0; assert.ok(i >= 0); s.foes.hp[i] = 0; step(s, { mx: 0, my: 0 }); assert.equal(results(s).sunkBy[id], was + 1, id); return id; }, go = (s, done) => { for (let k = 0; k < 20000 && !done(); k++) { step(s, { mx: 0, my: 0 }); while (s.mode === 'levelUp') command(s, 'skip'); if (s.mode === 'chest') command(s, 'closeChest'); s.ev.n = 0; } };
+  const o = { seed: 5, hull: 'sloop', god: true }, sunk = (s, i) => { const id = s.types[s.foes.type[i]], was = results(s).sunkBy[id] || 0; assert.ok(i >= 0); s.foes.hp[i] = 0; step(s, { mx: 0, my: 0 }); assert.equal(results(s).sunkBy[id], was + 1, id); return id; }, go = (s, done) => { for (let k = 0; k < 20000 && !done(); k++) { step(s, { mx: 0, my: 0 }); while (s.mode === 'levelUp') command(s, 'skip'); if (s.mode === 'chest') command(s, 'closeChest'); s.ev.n = 0; } };
   const fort = createRun(DATA, { ...o, leg: 3, bossAge: 5, noBounty: true }); go(fort, () => bossIndex(fort) >= 0); assert.equal(sunk(fort, bossIndex(fort)), DATA.boss.id);
   const cap = createRun(DATA, { ...o, bountySec: 0 }); go(cap, () => bountyIndex(cap) >= 0); assert.equal(sunk(cap, bountyIndex(cap)), 'bountyCaptain');
   const w = createRun(DATA, { ...o, whirlSec: 1, whirlBoss: 'kraken', noBounty: true }); go(w, () => whirlOpen(w)); w.ship.x = w.whirl.x; w.ship.y = w.whirl.y; go(w, () => w.arena); assert.equal(sunk(w, headIndex(w)), 'kraken');

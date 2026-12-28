@@ -10,6 +10,11 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.29: tornadoes for everyone, but later (2026-12-28)
+
+- **On Three Legs tornadoes come on leg 3 only.** On the Open Sea they come after 15:00.
+- They no longer wait for captain level 10, which still opens the Fittings and two Shipyard ranks.
+
 ### 1.4.28: the cave bosses redrawn (2026-12-28)
 
 - All five cave bosses have new pictures to match the new creatures. They move and fight as before.

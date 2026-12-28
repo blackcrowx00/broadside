@@ -232,8 +232,9 @@ if (part('play')) {
 
   // The chest reveal: a chest on the ship opens at once; play stops; one tap anywhere ends it.
   await clearPicker(page);
-  await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim; dropChest(s, s.ship.x, s.ship.y); });
+  await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim, C = s.data.chest, was = C.prizeWeights; C.prizeWeights = { 1: 1 }; dropChest(s, s.ship.x, s.ship.y); window.__luck = () => { C.prizeWeights = was; }; }); // one prize: 1 chest in 17 has 3 or 5, on a card of its own (CHEST-7)
   await page.waitForSelector('#chest:not([hidden])');
+  await sim(page, () => window.__luck());
   const ct = await sim(page, () => window.__game.sim.tick);
   const prize = await page.$$eval('#chest button, #chest .prize', bs => bs.map(b => [b.textContent.trim().slice(0, 30), b.offsetWidth, b.offsetHeight]));
   ok(prize.length === 2 && prize[1][1] >= 44 && prize[1][2] >= 44 && prize[0][0].length > 0, `chest reveal: the prize (${prize[0] && prize[0][0]}) and a 44 px button`);
@@ -244,8 +245,9 @@ if (part('play')) {
   await clearPicker(page);
   await page.evaluate(async () => { const { dropChest } = await import('./engine/sim.js'); const s = window.__game.sim; dropChest(s, s.ship.x, s.ship.y); });
   await page.waitForSelector('#chest:not([hidden])');
-  await sleep(1000 * (await sim(page, () => window.__game.sim.data.chest.revealSec)) + 400);
-  ok(await sim(page, () => window.__game.flow.mode !== 'chest'), 'the reveal ends by itself after chest.revealSec');
+  const [showSec, prizes] = await page.evaluate(async () => { const { revealFor } = await import('./js/chest.js'), s = window.__game.sim, r = s.reveals[0]; return [revealFor(s.data, r), r.items ? r.items.length : 1]; }); // CHEST-7: 3 or 5 prizes show for longer
+  await sleep(1000 * showSec + 400);
+  ok(await sim(page, () => window.__game.flow.mode !== 'chest'), `the reveal ends by itself after its time (${showSec} s for ${prizes} prize${prizes > 1 ? 's' : ''})`);
   await clearPicker(page);
 
   // Flotsam crate (HEAL-5): one is drawn on the sea; sailing over it when hurt opens it into a pack that repairs.
@@ -260,11 +262,15 @@ if (part('play')) {
   const crateHull = await sim(page, () => window.__game.sim.ship.hull);
   ok(await sim(page, () => window.__game.sim.crates.n >= 1), 'a flotsam crate floats on the sea');
   const crateAt = await sim(page, () => { const s = window.__game.sim, i = s.crates.n - 1; s.ship.x = s.crates.x[i]; s.ship.y = s.crates.y[i]; return [s.crates.x[i], s.crates.y[i]]; });
-  await sleep(600);
-  await clearPicker(page);
+  // Over it now: it opens as soon as play goes on. A level-up or a chest that comes up just then stops play, so those are closed first.
+  for (let k = 0; k < 10; k++) {
+    await sleep(600);
+    const mode = await sim(page, () => window.__game.flow.mode);
+    if (mode === 'chest') await page.tap('#chest h2'); else if (mode === 'levelUp') await clearPicker(page); else break;
+  }
   const crateLeft = await page.evaluate(([x, y]) => { const c = window.__game.sim.crates; for (let i = 0; i < c.n; i++) if (c.x[i] === x && c.y[i] === y) return true; return false; }, crateAt);
   ok(!crateLeft && (await sim(page, () => window.__game.sim.ship.hull)) > crateHull,
-    `sailing over the crate opens it and repairs (${crateHull.toFixed(1)} -> ${(await sim(page, () => window.__game.sim.ship.hull)).toFixed(1)})`);
+    `sailing over the crate opens it and repairs (${crateHull.toFixed(1)} -> ${(await sim(page, () => window.__game.sim.ship.hull)).toFixed(1)}; ${JSON.stringify([crateLeft, await sim(page, () => { const s = window.__game.sim; return [window.__game.flow.mode, s.ship.x, s.ship.y]; }), crateAt])})`);
 
   // Pause button stops the clock; Continue resumes.
   await page.tap('#pausebtn');
@@ -710,8 +716,8 @@ if (part('seas')) {
       await new Promise(r => setTimeout(r, 1200));
       CanvasRenderingContext2D.prototype.drawImage = draw;
       const hex = d => '#' + [d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join('');
-      const colours = new Set();
-      for (const c of new Set(ink)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) colours.add(hex(d.subarray(i, i + 3))); }
+      const colours = new Set(); // a canvas of no size is an icon's, freed once drawn (icons.js): not the sea's
+      for (const c of new Set(ink)) { if (!c.width) continue; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) colours.add(hex(d.subarray(i, i + 3))); }
       const { COLORS } = await import('./art/ships.js'), sunny = new Set([...PALETTES.sunny.colors, ...COLORS.map(hex)]);
       const { dressShip } = await import('./js/ship-sprites.js'), { PICKUPS: P } = await import('./js/sea-art.js');
       for (const s of [P.gemSmall, P.gemMedium, P.gemLarge]) for (const f of s.frames) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) { const o = (y * f.sw + x) * 4; if (f.data[o + 3]) sunny.add(hex(f.data.subarray(o, o + 3))); } // LOOK-11: their pictures' own colours

@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (when tornadoes come, 1.4.29)
+
+- **Tornadoes come on leg 3 of Three Legs, and from 15:00 on the Open Sea (WILD-8, OSEA-19).** Reason: the owner, "Tornados - leg 3, and after 15 minutes for open sea please".
+- **They no longer wait for captain level 10 either; it opens the Fittings and two Shipyard ranks.** Reason: Corvin's reading; the owner had just dropped that level for the waves and rocks, and gave these times in place of it. So nothing is left of the "calm run" option (`noWild`), and it is gone from the code.
+- **Four spots in the browser check are steadier, and none is looser.** Reason: they failed by chance, on 1.4.25 too. A chest with 3 or 5 prizes shows for 9 seconds, not 3; a level-up just as Fort Barnacle comes lets go of the held key; a level-up or chest can stop play over the crate; and an icon's freed canvas has no size.
+- **This is 1.4.29.** Reason: the redrawings went out first as 1.4.26 and 1.4.27, and the cave bosses as 1.4.28.
+- **No other number changes.** Reason: the bot in a plain Sloop won 15 of 24 runs of Three Legs (before: 14, below level 10 and above it) and 10 of 20 voyages (before, below level 10: 11).
+
 ## 2026-12-28 (cave bosses redrawn, 1.4.28)
 
 - **The caves' five bosses are redrawn to match the new creatures (LOOK-14).** Reason: the owner, "yes please redraw cave bosses".

@@ -19,7 +19,7 @@ import { legToPrepare } from '../../web/js/seas.js';
 
 const O = DATA.openSea, D = openSeaData(DATA), HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
 const quiet = () => { const d = structuredClone(DATA); d.xp.first = 1e9; d.hazards.enabled = false; for (const w of Object.values(d.openSea.change.waves)) { w.ratePerMin = w.ratePerMin.map(() => 0); w.elitesAtSec = []; delete w.swarm; } return d; };
-const sea = (o = {}, d = quiet()) => createRun(d, { seed: 5, openSea: true, god: true, noWild: true, noBounty: true, ...o });
+const sea = (o = {}, d = quiet()) => createRun(d, { seed: 5, openSea: true, god: true, noBounty: true, ...o });
 const go = (s, sec) => { for (let k = 0; k < sec * HZ; k++) { step(s, STILL); s.ev.n = 0; } return s; };
 const at = (s, sec) => { s.legTick = Math.round(sec * HZ) - 1; step(s, STILL); s.ev.n = 0; return s; };
 const atMarket = (s = sea()) => { at(s, O.market.atSec); s.ship.x = s.market.x; s.ship.y = s.market.y; step(s, STILL); return s; };
@@ -190,7 +190,7 @@ test('OSEA-14 nine swarms, every 3 minutes, more each time; from all sides over 
     for (let t = 0; t < (W.comeSec + 0.2) * HZ; t++) { step(s, STILL); s.ev.n = 0; if (t === W.comeSec * HZ / 2) half = of(); for (let i = 0; i < s.foes.n; i++) if (!seen.has(s.foes.uid[i])) { seen.add(s.foes.uid[i]); const dx = s.foes.x[i] - s.ship.x, dy = s.foes.y[i] - s.ship.y; sides.add(Math.abs(dx) / 2 > Math.abs(dy) ? dx > 0 : `${dy > 0}`); } }
     assert.equal(of(), count); assert.ok(Math.abs(half - count / 2) <= 2, 'evenly'); assert.equal(sides.size, 4, 'from every side');
   });
-  const legs = createRun(quiet(), { seed: 5, god: true, noWild: true, noBounty: true }); go(at(legs, W.everySec), 1); assert.equal(legs.swarm, null);
+  const legs = createRun(quiet(), { seed: 5, god: true, noBounty: true }); go(at(legs, W.everySec), 1); assert.equal(legs.swarm, null);
 });
 
 test('OSEA-14 a swarm waits for room on the screen', () => {
@@ -284,7 +284,7 @@ const wildTimes = o => {
   const s = wildSea(o), waves = [], rocks = [], twists = [];
   for (let tide = 1; tide <= 3; tide++) {
     const t0 = (tide - 1) * 600;
-    waves.push(...s.wild.waves.map(q => t0 + q.at / HZ)); rocks.push(...s.wild.rocks.map(q => t0 + q.at / HZ)); twists.push(...s.wild.twists);
+    waves.push(...s.wild.waves.map(q => t0 + q.at / HZ)); rocks.push(...s.wild.rocks.map(q => t0 + q.at / HZ)); twists.push(...s.wild.twists.map(q => t0 + q.at / HZ));
     if (tide < 3) { s.wild.waves = []; s.wild.rocks = []; s.wild.twists = []; at(s, 600); assert.equal(s.leg, tide + 1); }
   }
   return { waves, rocks, twists };
@@ -293,8 +293,8 @@ const wildTimes = o => {
 test('OSEA-17 a rogue wave every 5 to 7 minutes of the voyage, at random, the first no sooner than 5:00, at every captain level', () => {
   assert.deepEqual(O.wild.waveGapSec, [300, 420]);
   const gaps = [];
-  for (const noWild of [true, false]) for (let seed = 1; seed <= 40; seed++) {
-    const { waves } = wildTimes({ seed, noWild }), W = DATA.hazards.wave;
+  for (let seed = 1; seed <= 80; seed++) {
+    const { waves } = wildTimes({ seed }), W = DATA.hazards.wave;
     assert.ok(waves.length >= 4 && waves.length <= 5, `${waves.length}`);
     [0, ...waves].forEach((t, k, all) => { if (k) { const g = t - all[k - 1]; gaps.push(g); assert.ok(g > 299.9 && g < 420.1, `${g}`); } });
     assert.ok(waves.at(-1) + W.warnSec + (W.lengthPx + W.thickPx) / W.speedPxPerSec <= 1800.1, 'over before the last fight');
@@ -312,17 +312,23 @@ test('OSEA-17 the wave comes at its time with a banner of its own each time, and
 
 test('OSEA-18 no spiky rocks before the first turn of the tide, then as often as WILD-4 says, at every captain level', () => {
   assert.equal(O.wild.rocksFromTide, 2);
-  for (const noWild of [true, false]) for (let seed = 1; seed <= 20; seed++) {
-    const { rocks } = wildTimes({ seed, noWild }), R = DATA.hazards.rocks;
+  for (let seed = 1; seed <= 20; seed++) {
+    const { rocks } = wildTimes({ seed }), R = DATA.hazards.rocks;
     assert.ok(rocks[0] >= 600 + R.fromSec - 0.1 && rocks[0] <= 600 + R.fromSec + R.jitterSec + 0.1, `${rocks[0]}`);
     assert.ok(rocks.length >= 26, `${rocks.length}`);
   }
 });
 
-test('OSEA-19 tornadoes still wait for captain level 10, and Three Legs keeps its own times', () => {
-  assert.equal(wildTimes({ noWild: true }).twists.length, 0); assert.ok(wildTimes({ noWild: false }).twists.length > 0);
-  const legs = noWild => createRun(DATA, { seed: 5, noWild }).wild;
-  for (const noWild of [true, false]) assert.ok(legs(noWild).waves[0].at / HZ < 71 && legs(noWild).rocks[0].at / HZ < 38);
+test('OSEA-19 tornadoes from 15:00 of the voyage on, then as often as WILD-8 says, and gone before the last fight', () => {
+  assert.equal(O.wild.tornadoFromSec, 900);
+  const N = DATA.hazards.tornado, takes = N.formSec + N.staySec;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { twists } = wildTimes({ seed });
+    assert.ok(twists[0] >= 899.9 && twists[0] <= 900 + N.jitterSec + 0.1, `${twists[0]}`);
+    assert.ok(twists.filter(x => x < 1200).length >= 2 && twists.filter(x => x > 1200).length >= 4, `${twists}`);
+    twists.forEach((x, k) => { if (k) assert.ok(x - twists[k - 1] > takes, 'one at a time'); });
+    assert.ok(twists.at(-1) + takes <= 1800.1);
+  }
 });
 
 test('OSEA-17 MID-1 a voyage put away keeps its next rogue wave', () => {

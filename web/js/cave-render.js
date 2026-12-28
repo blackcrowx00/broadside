@@ -1,6 +1,6 @@
 // Draws the cave (CAVE rules). Reads cave.js's state and its events; never changes the rest of it.
 import { FOOT, pirateLook, lyingFlat } from './foot-art.js';
-import * as ICONS from '../art/sprites/icons.js';
+import { RELIC_ART } from './menu-art.js';
 import { ARMS, EFFECTS, PICKUPS } from './sea-art.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { sightPx } from './cave.js';
@@ -127,7 +127,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
       for (const o of P.stones) if (!o.down) { const [x1, y1] = at(o.t), [x0, y0] = at(o.from), k = Math.min(1, (s.tick - o.at) / 8); all.push({ y: y0 + (y1 - y0) * k, draw: () => put(FOOT.pushStone, 0, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k) }); }
     }
     if (s.cart) { const [x, y] = cartSpot(s), i = Math.floor(s.cart.at), [r0, r1] = [s.cart.rails[Math.max(0, i - (i ? 1 : 0))], s.cart.rails[i ? i : 1]]; all.push({ y: y + 0.5, draw: () => put(FOOT.cart, Math.abs(r1 - r0) > 1 ? 1 : 0, x, y + 3 + (s.aboard === 'cart' ? s.tick % 4 < 2 ? 1 : 0 : 0)) }); } // CAVE-42: in front of whoever rides
-    if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(ICONS[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(EFFECTS.hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
+    if (s.relic) { const [x, y] = at(s.relic.t), up = 9 + Math.sin(sec * 3) * 2; all.push({ y, draw: () => { shadow(x, y + 4, 6); put(RELIC_ART[s.relic.id], 0, x - 8, y - up); if (sec % 1.2 < 0.3) put(EFFECTS.hit, 0, x + 5, y - up + 3); } }); } // CAVE-36
     for (const o of s.drops) all.push({ y: o.y, draw: () => put(DROPS()[o.kind], 0, o.x, o.y - Math.abs(Math.sin((sec + o.x) * 3)) * 2) });
     for (const o of s.lit) all.push({ y: o.y, draw: () => put(FOOT.bomb, 1 + Math.floor(o.left / 5) % 2, o.x, o.y, false, o.left < 15 && o.left % 6 < 3) });
     for (const f of s.foes) all.push({ y: f.y, draw: () => {

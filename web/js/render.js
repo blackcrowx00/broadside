@@ -280,6 +280,12 @@ export function createRenderer(canvas, data) {
       const v = fx.v[i], spr = sinkSprites[Math.abs(v) - 1], fr = Math.floor(fx.age[i] * spr.fps);
       if (fr < spr.frames.length) bank.draw(b, spr, spr.frames[fr], fx.x[i], fx.y[i], v < 0);
     }
+    // OSEA-6: the Floating Market lies under all that floats, so its dock never hides the ship, a foe or a gem. The ring shows how near it opens.
+    if (marketHere(s)) {
+      const mk = PORT.marketShip, X = Math.round(s.market.x), Y = Math.round(s.market.y), r = s.data.openSea.market.touchPx + 4 + Math.round(2 * Math.sin(time * 3));
+      b.fillStyle = MARKET_GLOW; for (let k = 0; k < 56; k++) { const a = k * Math.PI / 28 + time * 0.15; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y + Math.round(Math.sin(a) * r) - 1, 2, 2); }
+      bank.draw(b, mk, mk.frames[bank.frameAt(mk, time)], X, Y);
+    }
     for (let i = 0; i < fx.n; i++) if (fx.kind[i] === FX.WRECK && fx.age[i] < MOTION.wreckSec) drawWreck(fx.x[i], fx.y[i], fx.v[i], fx.age[i]);
     // ANIM-1: the wake, two lines of foam that spread and break up behind the ship.
     if (!hull) {
@@ -402,7 +408,6 @@ export function createRenderer(canvas, data) {
       bank.draw(b, by, by.frames[bank.frameAt(by, time)], s.storm.bx, s.storm.by);
     }
 
-    if (marketHere(s)) { const mk = PORT.marketShip; const X = Math.round(s.market.x), Y = Math.round(s.market.y), r = 32 + Math.round(2 * Math.sin(time * 3)); b.fillStyle = MARKET_GLOW; for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14 + time * 0.3; b.fillRect(X + Math.round(Math.cos(a) * r) - 1, Y - 2 + Math.round(Math.sin(a) * r * 0.55) - 1, 2, 2); } bank.draw(b, mk, mk.frames[bank.frameAt(mk, time)], s.market.x, s.market.y); } // OSEA-6
 
     // Cannonballs: the player's; the Pirate Sloops' (tarred, a red glint); Fort Barnacle's volley (red-hot stones).
     drawShots(s.shots, false);

@@ -13,7 +13,8 @@ import { shipPicture } from './ship-sprites.js';
 import { paintView, pennantOf } from './looks.js';
 import { meter, lookProgress, badgeProgress, buyProgress } from './progress.js';
 import { looksOf, lockedWords, lookTitle, lookOpensAt } from './badges.js';
-import * as FLAGS from '../art/sprites/flags.js';
+import { FLAG_ART } from './menu-art.js';
+import { createSpriteBank } from './sprites.js';
 import { PATTERNS, goldCloth } from './patterns.js';
 import { coins } from './shipyard.js';
 import { relight } from './relight.js';
@@ -26,13 +27,13 @@ const SUNNY = PALETTES.sunny.colors.map(h => [1, 3, 5].map(i => parseInt(h.slice
 
 // A look's little picture: the flag or figurehead itself, or its pattern on a piece of sail in the paint now on.
 export function lookPicture(c, kind, id, paint) {
-  const flag = FLAGS[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[kind === 'flag' ? pennantOf(paint) : paint.trim], col = code => ink(code);
+  const flag = FLAG_ART[id], sail = SAIL_DYES[paint.sail], trim = TRIM_DYES[kind === 'flag' ? pennantOf(paint) : paint.trim], col = code => ink(code);
   const head = kind === 'bow' && HULL_ART.sloop.bows[id] && HULL_ART.sloop.bows[id][1].rows;
   [c.width, c.height] = kind === 'bow' ? (head ? [head[0].length, head.length] : [12, 12]) : kind === 'flag' ? (flag ? [flag.w, flag.h] : [10, 9]) : [15, 8];
   const g = c.getContext('2d'), dot = (x, y, code) => { g.fillStyle = col(code); g.fillRect(x, y, 1, 1); };
   const lit = (rows, down = 0) => relight(rows, SUNNY, (x, y, ...rgb) => { g.fillStyle = `rgb(${rgb})`; g.fillRect(x, y + down, 1, 1); }); // LOOK-9
   if (kind === 'bow') { lit(head || Array.from({ length: 12 }, (_, y) => (y === 6 ? '...oooooo...' : '.'.repeat(12)))); return; }
-  if (kind === 'flag') { if (flag) lit(flag.frames[0]); else lit(['OOOOOO....', 'OPPPPPOOO.', 'OPPPPPPPPO', 'OPPPPPOOO.', 'OOOOOO....'].map(r => [...r].map(ch => trim[ch] || ch).join('')), 2); return; }
+  if (kind === 'flag') { if (flag && flag.frames[0].data) g.drawImage(createSpriteBank('sunny').get(flag.frames[0]), 0, 0); else if (flag) lit(flag.frames[0]); else lit(['OOOOOO....', 'OPPPPPOOO.', 'OPPPPPPPPO', 'OPPPPPOOO.', 'OOOOOO....'].map(r => [...r].map(ch => trim[ch] || ch).join('')), 2); return; }
   for (let y = 0; y < 8; y++) for (let x = 0; x < 15; x++) dot(x, y, id === 'gold' ? goldCloth('S', x, y) : PATTERNS[id] && PATTERNS[id](x, y) ? trim.P || 'P' : sail.S || 'S');
 }
 

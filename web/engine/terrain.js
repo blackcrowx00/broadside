@@ -65,6 +65,9 @@ export function solidAt(s, x, y, r) {
   return dx * dx + dy * dy < lim * lim - EPS ? b : null;
 }
 
+// The same for a circle too large for one square, such as the Floating Market's dock (OSEA-6): looks through every rock and island about.
+export const solidAbout = (s, x, y, r) => s.terrain.all.find(b => b.kind !== 'seaweed' && (x - b.x) ** 2 + (y - b.y) ** 2 < (b.r + r) ** 2 - EPS) || null;
+
 // TERR-4: a circle that overlaps a rock or island is put back at its edge, the nearest way.
 export function pushOut(s, x, y, r) {
   const b = solidAt(s, x, y, r);
@@ -90,13 +93,13 @@ export function goRound(s, x, y, r, vx, vy, side) {
 
 // TERR-6: a point for something that appears off screen: moved straight away from the
 // ship until a circle there is clear, so it never pops up nearer than it should.
-export function clearAway(s, x, y, r) {
+export function clearAway(s, x, y, r, find = solidAt) {
   const p = s.ship;
   let ux = x - p.x, uy = y - p.y;
   const d = Math.hypot(ux, uy);
   if (d < EPS) { ux = 1; uy = 0; } else { ux /= d; uy /= d; }
   for (let k = 0; k < 8; k++) {
-    const b = solidAt(s, x, y, r);
+    const b = find(s, x, y, r);
     if (!b) break;
     const lim = b.r + r, ox = x - b.x, oy = y - b.y, along = ox * ux + oy * uy;
     const go = -along + Math.sqrt(Math.max(0, along * along - (ox * ox + oy * oy - lim * lim))) + 1e-6;

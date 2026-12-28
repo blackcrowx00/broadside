@@ -2,7 +2,7 @@
 // its own copy of the game data (openSeaData) and three tides, which are its legs 1 to 3: the tide turns
 // under a sailing ship (turnTide), and once a tide the Floating Market drops anchor nearby.
 import { rand } from './rng.js';
-import { clearAway, refreshTerrain } from './terrain.js';
+import { clearAway, refreshTerrain, solidAbout } from './terrain.js';
 import { closeWhirl, planWhirl, foesClear } from './whirl.js';
 import { planWild } from './hazards.js';
 import { planTreasure } from './treasure.js';
@@ -48,7 +48,7 @@ export function updateMarket(s) {
   const m = s.market, d = s.data.openSea.market, p = s.ship;
   if (!m || s.phase !== 'waves') return false;
   if (m.state === 'waits' && s.legTick >= ticksOf(s, d.atSec)) {
-    [m.x, m.y] = clearAway(s, p.x + Math.cos(m.a) * d.distPx, p.y + Math.sin(m.a) * d.distPx, d.touchPx);
+    [m.x, m.y] = clearAway(s, p.x + Math.cos(m.a) * d.distPx, p.y + Math.sin(m.a) * d.distPx, d.touchPx, solidAbout);
     m.state = 'here'; m.until = s.legTick + ticksOf(s, d.staySec);
   }
   if (m.state !== 'here') return false;

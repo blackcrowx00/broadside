@@ -7,6 +7,7 @@ import { LEGEND, PALETTES } from '../art/palettes.js';
 import { createSpriteBank } from './sprites.js';
 import { isRelit } from './relight.js';
 import { faceOf } from './foot-art.js';
+import { FINE } from './menu-art.js';
 
 const COLORS = PALETTES.sunny.colors;
 
@@ -44,17 +45,22 @@ export function setTier(card, item, word) {
 }
 
 // Paint `name` into the canvas `c` (or clear it if there is no such icon).
-export function setIcon(c, name, sprite = faceOf(name || '') || ICONS[name]) {
+export function setIcon(c, name, sprite) {
   if (!c || c.dataset.shown === name) return;
   c.dataset.shown = name;
-  const spr = sprite;
+  const fine = !sprite && Object.hasOwn(FINE, name || ''), spr = fine ? FINE[name] : sprite || faceOf(name || '') || ICONS[name]; // LOOK-12
   c.hidden = !spr;
   if (!spr) return;
-  const scale = Number(c.dataset.scale || 2);
-  const k = Math.max(1, Math.round(scale * (devicePixelRatio || 1)));
+  const scale = Number(c.dataset.scale || 2) / (fine ? 2 : 1), real = scale * (devicePixelRatio || 1);
+  const k = Math.max(1, Math.round(real));
   c.width = spr.w * k; c.height = spr.h * k;
   c.style.width = `${spr.w * scale}px`; c.style.height = `${spr.h * scale}px`;
   const g = c.getContext('2d');
+  if (fine && real !== k) { // no whole number of the phone's dots for each of the picture's: soften it, so no dot looks wider than the next
+    const n = Math.ceil(real), p = createSpriteBank('sunny').get(spr.frames[0]), big = document.createElement('canvas'), b = (big.width = spr.w * n, big.height = spr.h * n, big.getContext('2d'));
+    b.imageSmoothingEnabled = false; b.drawImage(p, 0, 0, big.width, big.height); c.width = Math.round(spr.w * real); c.height = Math.round(spr.h * real);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, c.width, c.height); p.width = p.height = big.width = big.height = 0; return;
+  }
   const rows = spr.dirs ? spr.frames[0][0] : spr.frames[0]; // a ship drawn in several directions: the first
   if (rows.data || isRelit(rows)) { // a picture (LOOK-6), or a small thing in the new light (LOOK-9)
     const p = createSpriteBank('sunny').get(rows); g.imageSmoothingEnabled = false; g.drawImage(p, 0, 0, c.width, c.height); p.width = p.height = 0; return;

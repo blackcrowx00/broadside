@@ -5,12 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pic } from '../review/sketches/r3.js';
-import { PEOPLE, FACES, CREATURES, figure } from '../review/sketches/people.js';
+import { PEOPLE, FACES, BOSSES, figure } from '../review/sketches/people.js';
+import { COMMON } from '../review/sketches/creatures.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), SHEET = 512, ROOM = 12;
 const WEAR = { catSit: { hat: [11, 3], bow: [11, 13] }, catSouth: { hat: [11, 4], bow: [11, 14] }, catEast: { hat: [18, 5], bow: [17, 14] }, catNorth: { hat: [11, 6], bow: [11, 14] } }; // CAT-3: a hat's brim, a bow's knot
 const sprites = [];
-for (const [set, table] of [['', PEOPLE], ['face', FACES], ['', CREATURES]]) for (const [id, own] of Object.entries(table)) {
+for (const [set, table] of [['', PEOPLE], ['face', FACES], ['', COMMON], ['', BOSSES]]) for (const [id, own] of Object.entries(table)) {
   const d = set ? own : { ...own, w: own.w + 2 * ROOM, h: own.h + 2 * ROOM, ax: own.ax + ROOM, ay: own.ay + ROOM };
   const cells = Array.from({ length: d.n }, (_, f) => figure(d, f)), name = set ? set + id[0].toUpperCase() + id.slice(1) : id;
   let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; // one box for all of its frames, as small as it can be

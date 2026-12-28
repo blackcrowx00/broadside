@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { DATA } from '../../web/data/index.js';
 import * as GRIDS from '../../web/art/sprites/foot.js';
 import * as ICONS from '../../web/art/sprites/icons.js';
@@ -22,6 +23,14 @@ test('LOOK-9 LOOK-13 the pirate, the trader, the gunner, the cat and every creat
   assert.ok(names.length > 20);
   const pics = { ...PEOPLE_PICS, mimic: BIT_PICS.mimic }; // the chest that bites lies with the real chest (CAVE-33)
   for (const n of names) { assert.ok(pics[n], n); assert.equal(pics[n].at.length, GRIDS[n].frames.length, n); assert.equal(pics[n].fps, GRIDS[n].fps, n); assert.deepEqual(Object.keys(pics[n].wear || {}).sort(), Object.keys(GRIDS[n].wear || {}).sort(), n); }
+});
+
+test('LOOK-14 every boss of the caves has its six poses, larger than the creatures, with arms or claws up to warn', () => {
+  for (const id of Object.values(DATA.cave.bosses)) { const p = PEOPLE_PICS[id]; assert.equal(p.at.length, 6, id); assert.equal(new Set(p.at.map(String)).size, 6, id); assert.ok(p.w * p.h > PEOPLE_PICS.golem.w * PEOPLE_PICS.golem.h, id); assert.ok(p.w <= 80 && p.h <= 80, `${id} ${p.w} x ${p.h}`); }
+  const png = readFileSync(new URL('../../web/art/people.png', import.meta.url)), at = png.indexOf('IDAT'), raw = inflateSync(png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4))), [w, h] = PEOPLE_SHEET, row = w * 4 + 1, px = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let i = 0; i < w * 4; i++) { const a = i > 3 ? px[y * w * 4 + i - 4] : 0, b = y ? px[(y - 1) * w * 4 + i] : 0, c = i > 3 && y ? px[(y - 1) * w * 4 + i - 4] : 0, p = a + b - c, [pa, pb, pc] = [a, b, c].map(v => Math.abs(p - v)); px[y * w * 4 + i] = raw[y * row + 1 + i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][raw[y * row]]; }
+  const high = (p, f) => { let n = 0; for (let y = 0; y < p.h / 3; y++) for (let x = 0; x < p.w; x++) if (px[((p.at[f][1] + y) * w + p.at[f][0] + x) * 4 + 3] === 255) n++; return n; }; // what is solid in the upper third
+  for (const id of Object.values(DATA.cave.bosses)) { const p = PEOPLE_PICS[id]; assert.ok(high(p, 2) > high(p, 0) * 1.1, `${id} rises to warn: ${high(p, 2)} and ${high(p, 0)}`); assert.ok(high(p, 5) < high(p, 0), `${id} sinks down asleep`); }
 });
 
 test('LOOK-9 every frame lies inside the sheet, with its feet inside the frame', () => {

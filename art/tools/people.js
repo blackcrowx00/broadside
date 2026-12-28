@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pic } from '../review/sketches/r3.js';
-import { PEOPLE, FACES, BOSSES, figure } from '../review/sketches/people.js';
+import { PEOPLE, FACES, figure } from '../review/sketches/people.js';
+import { BOSSES } from '../review/sketches/bosses.js';
 import { COMMON } from '../review/sketches/creatures.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), SHEET = 512, ROOM = 12;

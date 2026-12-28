@@ -39,13 +39,14 @@ async function checkEntrance({ browser, base, ok, shotsDir }) {
     ok(await page.textContent('#legendtitle') === 'The sea is stirring!' && await inside(), `BOSS-26 ${name}: the sea stirs, and its banner fits`);
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `omen-${name}.png`) });
     await page.keyboard.down('ArrowUp');
-    await page.waitForFunction(() => { const g = window.__game, s = g.sim; if (s.boss && g.flow.mode !== 'play') { s.reveals = []; s.pendingLevels = 0; s.mode = 'sea'; g.flow.mode = 'play'; } return s.boss && s.boss.ticks > 5; });
-    await page.keyboard.up('ArrowUp'); await page.keyboard.down('ArrowUp'); // a screen that opened just now (a level-up from the swept-up gems) made the game forget the key
+    await page.waitForFunction(() => { const g = window.__game, s = g.sim; if (s.boss && g.flow.mode !== 'play') { window.__shut = true; s.reveals = []; s.pendingLevels = 0; s.mode = 'sea'; g.flow.mode = 'play'; } return s.boss && s.boss.ticks > 5; });
+    const shut = await page.evaluate(() => !!window.__shut);
+    if (shut) { await page.keyboard.up('ArrowUp'); await page.keyboard.down('ArrowUp'); } // only when a screen opened just now (a level-up from the swept-up gems): the game forgets a held key then. Otherwise the held key must go on steering
     const a = await page.evaluate(() => ({ y: window.__game.sim.ship.y, bar: parseFloat(document.getElementById('bossbar').style.width) }));
     await page.waitForFunction(() => window.__game.sim.boss.ticks > 130);
     const c = await page.evaluate(() => { const s = window.__game.sim; return { y: s.ship.y, hp: s.foes.hp[0], full: s.boss.maxHp, phase: s.boss.phase, bar: parseFloat(document.getElementById('bossbar').style.width) }; });
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `rise-${name}.png`) });
-    ok(a.y - c.y > 20 && c.phase === 'intro' && c.hp === c.full && c.bar > a.bar && c.bar < 100, `BOSS-8 ${name}: the ship sails while the fort comes up unhurt and its bar fills (${JSON.stringify([a, c])})`);
+    ok(a.y - c.y > 20 && c.phase === 'intro' && c.hp === c.full && c.bar > a.bar && c.bar < 100, `BOSS-8 ${name}: the ship sails while the fort comes up unhurt and its bar fills (${shut ? 'after a screen' : 'key held all along'}, ${JSON.stringify([a, c])})`);
     await page.keyboard.up('ArrowUp'); await page.waitForFunction(() => window.__game.sim.boss.phase !== 'intro');
     ok(!page.errors.length, `BOSS-8 ${name}: no errors`); await context.close();
   }

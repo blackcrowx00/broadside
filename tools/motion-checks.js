@@ -152,7 +152,7 @@ export async function checkMotion({ browser, base, ok, shotsDir }) {
     const still = await feet(250); await page.keyboard.down('ArrowRight'); const walk = await feet(500); await page.keyboard.up('ArrowRight'); ok(still === 0 && walk > 5, `${who}ANIM-7 feet kick up dust (${still} standing, ${walk} walking)`);
     await page.waitForTimeout(500); await page.tap('#pausebtn');
     const got = await page.evaluate(async () => {
-      const F = await import('./art/sprites/foot.js'), s = window.__game.cave, raf = () => new Promise(r => requestAnimationFrame(r)), x = s.me.x + 20, y = s.me.y;
+      const F = (await import('./js/foot-art.js')).FOOT, s = window.__game.cave, raf = () => new Promise(r => requestAnimationFrame(r)), x = s.me.x + 20, y = s.me.y;
       const next = async () => { await raf(); await raf(); window.__ops.length = 0; await raf(); return window.__ops.slice(); };
       const gold = o => o.filter(q => !q.pic && q.w === 2 && q.h === 2).length;
       let o = await next(); const spot = q => q.pic && q.w === F.slime.w && q.h === F.slime.h; const before = o.filter(spot).length, g0 = gold(o);

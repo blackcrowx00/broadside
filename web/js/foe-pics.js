@@ -25,17 +25,18 @@ export function whole(cut) {
   return false;
 }
 
-export async function loadFoePics() {
+// One sheet from web/art, cut up; null if it is missing, broken or slow.
+export async function fetchSheet(file, size, table) {
   const img = new Image(); let timer = 0;
-  img.src = new URL('../art/foes.png', import.meta.url).href;
+  img.src = new URL(`../art/${file}`, import.meta.url).href;
   try {
     await Promise.race([img.decode(), new Promise((_, no) => { timer = setTimeout(() => no(new Error('slow')), WAIT_MS); })]);
-    const c = document.createElement('canvas'); [c.width, c.height] = SHEET;
+    const c = document.createElement('canvas'); [c.width, c.height] = size;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-    const cut = cutFoes(g.getImageData(0, 0, ...SHEET)); c.width = c.height = 0; pics = whole(cut) ? cut : null;
-  } catch { pics = null; } finally { clearTimeout(timer); }
-  return !!pics;
+    const cut = cutFoes(g.getImageData(0, 0, ...size), table); c.width = c.height = 0; return whole(cut) ? cut : null;
+  } catch { return null; } finally { clearTimeout(timer); }
 }
+export async function loadFoePics() { pics = await fetchSheet('foes.png', SHEET, FOE_PICS); return !!pics; }
 
 export const foeSprite = name => pics?.[name] || ENEMIES[name] || BOSS[name] || null;
 export const sinkSprite = name => (pics && pics[`${name}Sinks`]) || SINKING[name] || null;

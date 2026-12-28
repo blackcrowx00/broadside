@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.22: everyone in the new look (2026-12-28)
+
+- The pirate, the captains, the trader, the old gunner, the ship's cat and every creature and boss in the caves are redrawn to match the ships and the sea.
+- The captain you choose now walks on the island and in the caves. Captain Pip is the pirate you know.
+- Treasure, weapons, flags and all the small pictures get the same light, and the caves' floors and walls look like sand and stone. Nothing changes in how you play.
+
 ### 1.4.21: new small islands (2026-12-28)
 
 - The small islands at sea now match your Green home island: grass, flowers, palms and moving surf, in six different pictures. The rock piles are redrawn too. They are as big as before, so nothing changes in how you sail around them.

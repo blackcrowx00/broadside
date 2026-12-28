@@ -1,7 +1,7 @@
 // The Ship's Cat's picture, and its screen on the start island (CAT-2 to CAT-4): tap a hat or a bow to try it on, then buy it,
 // put it on or take it off. The rules are in web/engine/cat.js.
 import { cleanCat, catSits } from '../engine/cat.js';
-import * as FOOT from '../art/sprites/foot.js';
+import { FOOT } from './foot-art.js';
 import { createSpriteBank } from './sprites.js';
 import { flowEvent } from './flow.js';
 import { setIcon } from './icons.js';

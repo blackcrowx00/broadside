@@ -4,9 +4,11 @@
 import * as ICONS from '../art/sprites/icons.js';
 import { LEGEND, PALETTES } from '../art/palettes.js';
 import { sliceAngles } from './tavern.js';
+import { relight } from './relight.js';
 
 const COLORS = PALETTES.sunny.colors;
 const rgb = code => { const n = parseInt(COLORS[LEGEND[code]].slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const SUNNY = COLORS.map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; });
 // Slice id -> its two colours (palette codes) and its icon.
 export const SLICE_LOOK = {
   fairWind: { fill: 'a', edge: 'B', icon: 'fairWind' },
@@ -24,7 +26,7 @@ export function drawWheel(canvas, slices, turn) {
   const N = WHEEL_SIZE, c = N / 2, top = 5, R = c - top;
   if (canvas.width !== N) { canvas.width = N; canvas.height = N; }
   const g = canvas.getContext('2d'), img = g.createImageData(N, N), px = img.data, angles = sliceAngles(slices);
-  const put = (x, y, code) => { const o = (y * N + x) * 4, [r, gg, b] = rgb2[code] || (rgb2[code] = rgb(code)); px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; };
+  const put = (x, y, code, own) => { const o = (y * N + x) * 4, [r, gg, b] = own || rgb2[code] || (rgb2[code] = rgb(code)); px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy);
     if (d > R) continue;
@@ -45,7 +47,7 @@ export function drawWheel(canvas, slices, turn) {
     if (!spr) return;
     const a = ((angles[k].from + angles[k].to) / 2 + turn) * 2 * Math.PI, r = R * 0.62;
     const ox = Math.round(c + Math.sin(a) * r - spr.w / 2), oy = Math.round(c - Math.cos(a) * r - spr.h / 2);
-    spr.frames[0].forEach((row, y) => { for (let x = 0; x < spr.w; x++) if (row[x] !== '.') put(ox + x, oy + y, row[x]); });
+    relight(spr.frames[0], SUNNY, (x, y, ...lit) => put(ox + x, oy + y, '', lit)); // LOOK-9
   });
   // The pointer: a gold arrowhead over the rim, always at the top.
   for (let y = 0; y < 13; y++) { const w = Math.floor((13 - y) / 2); for (let x = -w; x <= w; x++) put(Math.floor(c) + x, y, y === 0 || Math.abs(x) === w ? 'O' : x < 0 ? 'u' : 'Y'); }

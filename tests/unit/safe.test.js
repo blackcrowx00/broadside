@@ -128,10 +128,10 @@ test('SAFE-4 the full 1.4.13 save has something in every part a save can have', 
 test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });
 
 // SAFE-6: the page's own small script, run on a pretend page.
-const opened = (session, state = 'complete') => {
+const opened = (session, state = 'complete', caches) => {
   const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), code = html.match(/<script>([\s\S]*?)<\/script>/)[1], timers = [], box = { style: { display: 'none' } }, page = { reloads: 0, box, timers };
-  const world = { window: {}, sessionStorage: session, document: { readyState: state, getElementById: () => box, addEventListener: (_, f) => timers.push([0, f]) }, location: { reload: () => { page.reloads++; } }, setTimeout: (f, ms) => timers.push([ms, f]), Number, String };
-  vm.runInNewContext(code, world); page.start = world.window.__start; page.wait = ms => { for (const [at, f] of timers.splice(0)) if (at <= ms) f(); }; return page;
+  const world = { window: {}, sessionStorage: session, document: { readyState: state, getElementById: () => box, addEventListener: (_, f) => timers.push([0, f]) }, location: { reload: () => { page.reloads++; } }, setTimeout: (f, ms) => timers.push([ms, f]), Number, String, Response, caches };
+  vm.runInNewContext(code, world); page.start = world.window.__start; page.wait = ms => { for (let k = 0; k < 3; k++) for (const [at, f] of timers.splice(0)) if (at <= ms) f(); else timers.push([at, f]); }; return page;
 };
 const tab = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, v); } }; };
 
@@ -141,7 +141,7 @@ test('SAFE-6 a file cut off while opening: the page loads itself again twice at 
   const p = opened(s); p.start.failed(); p.wait(2000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex');
   p.start.again(); assert.equal(p.reloads, 1);
   const q = opened(s); q.start.failed(); q.wait(2000); assert.equal(q.reloads, 1, 'the button gives it both tries again');
-  const r = opened(s); r.start.started(); r.start.failed(); r.wait(20000); assert.equal(r.reloads, 0, 'never once it plays'); assert.equal(r.box.style.display, 'none');
+  const r = opened(s); r.start.started(); r.start.failed(); r.wait(20000); assert.equal(r.reloads, 0, 'never by itself once it plays'); assert.equal(r.box.style.display, 'flex');
   const t = opened(s); t.start.failed(); t.wait(2000); assert.equal(t.reloads, 1);
 });
 
@@ -151,4 +151,16 @@ test('SAFE-6 a slow opening shows the button after 15 seconds and is not loaded 
   const c = tab(); let n = 0; for (let k = 0; k < 6; k++) { const q = opened(c); q.start.failed(); q.start.started(); q.wait(2000); n += q.reloads; if (k > 1) assert.equal(q.box.style.display, 'flex'); }
   assert.equal(n, 2, 'the styles never come: the code starts each time, and still it is only loaded again twice');
   const l = opened({ getItem: () => '2', setItem() {} }, 'loading'); l.start.failed(); assert.equal(l.box.style.display, 'none'); l.wait(0); assert.equal(l.box.style.display, 'flex', 'cut off before the page is read to its end');
+});
+
+test('SAFE-6 once the button shows for a slow opening, a file cut off later loads nothing again; and a page on its way out begins nothing', () => {
+  const p = opened(tab()); p.wait(15000); p.start.failed(); p.wait(15000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex');
+  const q = opened(tab()); q.start.failed(); assert.equal(q.start.started(), false); assert.equal(opened(tab()).start.started(), true);
+});
+
+test("SAFE-6 SAFE-1 the page's own reloads don't count against a run's version", async () => {
+  const m = new Map([['./tries', '2']]), cache = { match: async k => (m.has(k) ? new Response(m.get(k)) : undefined), put: async (k, r) => { m.set(k, await r.text()); } };
+  const p = opened(tab(), 'complete', { open: async () => cache }); p.start.failed(); p.wait(400); for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r));
+  assert.equal(m.get('./tries'), '1'); assert.equal(p.reloads, 1); p.wait(5000); assert.equal(p.reloads, 1, 'only once');
+  const q = opened(tab(), 'complete', { open: () => new Promise(() => {}) }); q.start.failed(); q.wait(400); assert.equal(q.reloads, 0); q.wait(5000); assert.equal(q.reloads, 1, 'also when the count never answers');
 });

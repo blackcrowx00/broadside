@@ -628,6 +628,39 @@ if (part('open')) for (const file of ['js/render.js', 'js/main.js', 'styles.css'
   await alone.close();
 }
 
+// SAFE-6 with ACCT-8: the styles are cut off while a sign-in comes back from Google: the page that starts for good finishes it.
+if (part('open')) {
+  const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), opened = [], calls = []; let cut = 0;
+  await page.goto(base); await page.waitForFunction(() => window.__game); await page.evaluate(() => localStorage.setItem('broadside.google', JSON.stringify({ why: 'in', session: 's', state: 'abc', at: Date.now() })));
+  await alone.route(/googleapis/, r => { calls.push(opened.length); r.abort().catch(() => {}); });
+  await page.route('**/styles.css', async r => { if (cut++) return r.continue(); await sleep(1500); r.abort(); });
+  page.on('request', r => { if (r.isNavigationRequest()) opened.push(new URL(r.url()).search); });
+  await page.goto(`${base}?state=abc&code=xyz`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.__game && window.__game.flow.mode === 'account', null, { timeout: 15000 }).catch(() => {}); await sleep(500);
+  ok(opened.length === 2 && opened.every(q => q === '?state=abc&code=xyz') && calls.length > 0 && calls.every(n => n === 2) && await page.evaluate(() => window.__game.flow.mode === 'account' && !location.search), `SAFE-6 ACCT-8 styles cut off on the way back from Google: opened ${opened.join(' then ')}, and the last one signs in`);
+  await alone.close();
+}
+// SAFE-6: a file that is cut off only after the button showed.
+if (part('open')) {
+  const alone = await browser.newContext({ serviceWorkers: 'block' }), page = await alone.newPage(); let opened = 0, cut = 0;
+  page.on('request', r => { if (r.isNavigationRequest()) opened++; }); await page.route('**/js/render.js', async r => { if (cut++) return r.continue(); await sleep(16500); r.abort().catch(() => {}); });
+  await page.goto(base, { waitUntil: 'commit' }); await sleep(15800); const shown = await page.isVisible('#stuck'); await sleep(3000);
+  ok(shown && opened === 1 && await page.isVisible('#stuck'), `SAFE-6 cut off after the button showed: opened ${opened} time, and the button stays`); await alone.close();
+}
+// SAFE-6 with SAFE-1, with the real service worker: a run's version that was opened once without starting is cut off twice more, and is still the one that opens.
+if (part('open')) {
+  const alone = await browser.newContext(), page = await alone.newPage(), titles = []; let cut = 0;
+  await page.goto(base); await page.waitForFunction(() => window.__game && navigator.serviceWorker.controller);
+  await page.goto(`${base}version.js`); await page.evaluate(async () => {
+    const now = (await caches.keys()).find(k => k.startsWith('broadside-')), a = await caches.open(now), old = await caches.open('broadside-1.0.0'), hold = await caches.open('hold-broadside');
+    for (const k of await a.keys()) if (!k.url.endsWith('/js/render.js')) await old.put(k, await a.match(k)); // this one has to come over the line, where it can be cut off
+    const at = new URL('./', location).href, html = await (await old.match(at)).text(); await old.put(at, new Response(html.replace('<title>Broadside', '<title>The run'), { headers: { 'content-type': 'text/html' } }));
+    await hold.put('./held', new Response('1.0.0')); await hold.put('./tries', new Response('1'));
+  });
+  await alone.route('**/js/render.js', r => (cut++ < 2 ? r.abort() : r.continue())); page.on('domcontentloaded', async () => titles.push(await page.title().catch(() => '?')));
+  await page.goto(base); await page.waitForFunction(() => window.__game, null, { timeout: 15000 }).catch(() => {}); await sleep(500);
+  ok(titles.join() === 'The run,The run,The run', `SAFE-6 SAFE-1 the page's own reloads don't let a run's version go: opened ${titles.join(', ')}`); await alone.close();
+}
+
 // LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.
 if (part('seas')) for (const what of ['foes.png', 'ships.bin']) for (const how of ['missing', 'never']) {
   const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));

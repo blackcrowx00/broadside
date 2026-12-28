@@ -210,7 +210,8 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.24 | done: on the Open Sea, rogue waves every 5 to 7 minutes and spiky rocks from the first turn of the tide, at every captain level (OSEA-17 to OSEA-19) | the owner, 2026-12-28 |
 | 1.4.25 | done: rogue waves and spiky rocks on Three Legs at every captain level too; tornadoes keep level 10 (WILD-1) | the owner, 2026-12-28 |
 | 1.4.26 | done: treasure, the Floating Market, every shot and flash, and the caves' floors, walls and things redrawn (LOOK-11) | the owner, 2026-12-28 |
-| 1.4.27 | done: the menus' pictures and the flags redrawn (LOOK-12); the Floating Market, blasts and the caves' creatures drawn again (LOOK-13); next: the cave bosses, if the owner says so | the owner, 2026-12-28 |
+| 1.4.27 | done: the menus' pictures and the flags redrawn (LOOK-12); the Floating Market, blasts and the caves' creatures drawn again (LOOK-13) | the owner, 2026-12-28 |
+| 1.4.28 | done: the caves' five bosses redrawn (LOOK-14) | the owner, 2026-12-28 |
 | 1.4.29 | done: tornadoes on leg 3 and after 15:00 on the Open Sea, at every captain level (WILD-8, OSEA-19) | the owner, 2026-12-28 |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 

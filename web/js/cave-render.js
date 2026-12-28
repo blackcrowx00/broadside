@@ -18,6 +18,9 @@ const DROPS = () => ({ gold: FOOT.coins, pack: PICKUPS.healthPack, meat: FOOT.me
 const TAU = Math.PI * 2, SWING = 12; // ticks the sword takes to sweep past
 const color = c => PALETTES.sunny.colors[LEGEND[c]];
 
+// How far above its feet a foe's warning mark stands: clear of its picture, however tall that is (LOOK-14).
+export const warnHigh = (data, kind) => Math.max(data.cave.foes[kind].boss ? 48 : 28, FOOT[kind].anchor[1] + 10);
+
 export function createCaveRenderer(view, data, getWho = () => '') { // getWho: the captain chosen
   const bank = createSpriteBank(), hz = data.sim.tickHz, b = view.b, SIGNS = data.cave.puzzle.signs;
   const foeBars = createHurt();
@@ -173,7 +176,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
     // Seen even in the dark: what is about to hit you.
     if (dark) for (const o of s.traps) { const now = trapNow(s, o), [x, y] = at(o.t); if (now !== 'down' && Math.hypot(x - me.x, y - me.y) < 120) put(FOOT.spikes, now === 'up' ? 2 : 1, x, y); }
     for (const o of s.balls) if (!o.mine) put(FOOT[o.look || 'bone'], Math.floor(time * 10) % 2, o.x, o.y);
-    for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - (data.cave.foes[f.kind].boss ? 48 : 28); b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
+    for (const f of s.foes) if (f.phase === 'warn') { b.fillStyle = color('q'); const x = Math.round(f.x - cx) - 1, y = Math.round(f.y - cy) - warnHigh(data, f.kind); b.fillStyle = color('O'); b.fillRect(x - 1, y - 1, 4, 10); b.fillStyle = color('q'); b.fillRect(x, y, 2, 5); b.fillRect(x, y + 6, 2, 2); }
     // CAVE-43: a small health bar over a foe that a hit didn't finish. A boss has its own at the top.
     for (const f of s.foes) {
       const left = foeBars.share(f.id, f.hp);

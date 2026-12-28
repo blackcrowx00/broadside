@@ -88,6 +88,9 @@ export function swarmSunk(s, uid, x, y) {
   dropChest(s, x, y);
 }
 
+// OSEA-16: one that a whirlpool swallowed is off the list, so another comes in its place.
+export function swarmLost(s, uid) { const w = s.swarm; if (w) w.uids = w.uids.filter(u => u !== uid); }
+
 // OSEA-9: back to the same sea, with a moment's peace.
 export function leaveMarket(s) {
   s.mode = 'sea';

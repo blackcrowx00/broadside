@@ -183,7 +183,7 @@ test('OSEA-14 nine swarms, every 3 minutes, more each time; from all sides over 
   assert.equal(W.list.length, 9); W.list.forEach((w, k) => { assert.ok(w.count >= 30 && w.count <= 40 && (!k || w.count > W.list[k - 1].count)); assert.ok(DATA.foes[w.foe].firstLeg <= Math.floor((k + 1) * W.everySec / 600) + 1, w.foe); });
   for (const w of Object.values(D.waves)) assert.equal(w.swarm || null, null, 'these take the place of WAVE-13\'s');
   W.list.forEach(({ foe, count }, k) => {
-    const s = swarmAt(k + 1), of = () => s.count.byType[foe] || 0; assert.equal(s.swarm.nth, k + 1);
+    const s = swarmAt(k + 1), of = () => s.count.byType[foe] || 0; s.whirl = null; s.whirlNth = 9; assert.equal(s.swarm.nth, k + 1);
     go(s, W.warnSec - 0.1); assert.equal(of(), 0, 'the warning first');
     const sides = new Set(), seen = new Set(); let half = 0;
     for (let t = 0; t < (W.comeSec + 0.2) * HZ; t++) { step(s, STILL); s.ev.n = 0; if (t === W.comeSec * HZ / 2) half = of(); for (let i = 0; i < s.foes.n; i++) if (!seen.has(s.foes.uid[i])) { seen.add(s.foes.uid[i]); const dx = s.foes.x[i] - s.ship.x, dy = s.foes.y[i] - s.ship.y; sides.add(Math.abs(dx) / 2 > Math.abs(dy) ? dx > 0 : `${dy > 0}`); } }
@@ -212,6 +212,38 @@ test('OSEA-16 sinking enough of them in time floats one ordinary chest up where 
   const [x, y] = sinkOne(s); assert.deepEqual([s.chests.n, s.swarm.state, openSeaNotice(DATA, s).title], [1, 'beaten', 'Swarm beaten!']); assert.ok(Math.hypot(s.chests.x[0] - x, s.chests.y[0] - y) < 60);
   s.foes.hp[0] = 0; step(s, STILL); assert.equal(s.chests.n, 1, 'one chest a swarm');
   const late = ready(); for (let k = 1; k < need; k++) sinkOne(late); go(late, W.beatSec); assert.equal(late.swarm.state, 'gone'); assert.ok(late.foes.n > 0, 'those left stay'); late.foes.hp[0] = 0; step(late, STILL); assert.equal(late.chests.n, 0);
+});
+
+// A swarm all come, one short of beaten, its sharks still.
+const almost = (nth = 1, o = {}) => { const d = quiet(); for (const w of W.list) d.foes[w.foe].speedPxPerSec = 0; const s = go(swarmAt(nth, sea(o, d)), W.warnSec + W.comeSec); while (s.swarm.sunk < Math.ceil(W.beatShare * W.list[nth - 1].count) - 1) sinkOne(s); return s; };
+
+test('OSEA-16 beaten within beatSec of the banner, to the tick; a share that isn\'t whole is rounded up', () => {
+  for (const [short, state] of [[1, 'beaten'], [0, 'gone']]) { const s = almost(); s.legTick = s.swarm.at + W.beatSec * HZ - short - 1; sinkOne(s); assert.equal(s.swarm.state, state); assert.equal(s.chests.n, short); }
+  assert.deepEqual([W.beatSec, W.beatShare], [50, 0.8]); assert.ok(openSeaNotice(DATA, swarmAt(2)).text.includes('Sink 25 '), '80% of 31 is 24.8');
+});
+
+test('OSEA-16 for each one a whirlpool swallows another comes, so a whirlpool left alone never costs the chest', () => {
+  const d = quiet(); d.foes.shark.speedPxPerSec = 0; const s = go(swarmAt(1, sea({}, d)), W.warnSec + W.comeSec), need = Math.ceil(W.beatShare * W.list[0].count), n = W.list[0].count;
+  for (let k = 0; k < 10; k++) s.foes.gone[[...Array(s.foes.n).keys()].find(i => s.swarm.uids.includes(s.foes.uid[i]) && !s.foes.gone[i])] = 2; // as WHIRL-5 marks them
+  step(s, STILL); assert.equal(s.swarm.uids.length, n - 10); assert.equal(s.swarm.sunk, 0, 'not sunk'); step(s, STILL); assert.equal(s.swarm.uids.length, n);
+  for (let k = 0; k < need; k++) sinkOne(s); assert.equal(s.swarm.state, 'beaten');
+});
+
+test('OSEA-16 its clock stands still in a boss\'s arena, and it goes on after', () => {
+  const s = almost(), left = () => s.swarm.at + W.beatSec * HZ - s.legTick;
+  s.whirl = { at: s.legTick, a: 0, boss: 'kraken', open: true, x: s.ship.x, y: s.ship.y, until: s.legTick + 600, hoard: { gems: [], coins: [], packs: 0, chests: 0, crates: 0 } };
+  const before = left(); step(s, STILL); assert.ok(s.arena); let ticks = 0; while (s.arena && ticks++ < (DATA.whirl.fightSec + 30) * HZ) { step(s, STILL); s.ev.n = 0; }
+  assert.equal(s.arena, null); assert.ok(ticks > W.beatSec * HZ, 'longer than the swarm has'); assert.ok(before - left() <= 1, `${before - left()} ticks`); assert.equal(s.swarm.state, 'on'); sinkOne(s); assert.equal(s.swarm.state, 'beaten');
+});
+
+test('OSEA-16 its chest gives ordinary upgrades, even with a final form ready', () => {
+  const s = almost(4); s.weapons.length = 0; s.crew.length = 0; for (const e of DATA.evo.recipes.slice(0, 2)) { s.weapons.push({ id: e.weapon, level: 6 }); s.crew.push({ id: e.crew, level: 1 }); }
+  sinkOne(s); assert.equal(s.chests.n, 1); s.ship.x = s.chests.x[0]; s.ship.y = s.chests.y[0]; for (let k = 0; k < 3 * HZ && s.mode === 'sea'; k++) step(s, STILL); assert.equal(s.mode, 'chest'); assert.equal(s.reveals[0].kind, 'upgrade');
+});
+
+test('OSEA-14 the ordinary foes keep coming while a swarm is on, and none outlasts its tide', () => {
+  const s = sea({}, structuredClone(DATA)); swarmAt(1, s); const n = s.count.byType.raider || 0; go(s, 15); assert.ok(s.count.byType.raider > n + 5);
+  const t = almost(3); at(t, 600); assert.equal(t.leg, 2); assert.equal(t.swarm, null);
 });
 
 test('OSEA-16 a swarm half beaten is still half beaten in a run taken up again', () => {

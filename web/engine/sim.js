@@ -29,7 +29,7 @@ import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './taver
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
 import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } from './treasure.js';
-import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket, updateSwarm, swarmSunk } from './opensea.js';
+import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket, updateSwarm, swarmSunk, swarmLost } from './opensea.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -1531,6 +1531,7 @@ function removeSunk(s) {
   wagerHull(s); // WAGE-2
   for (let i = f.n - 1; i >= 0; i--) {
     if (f.gone[i] || f.hp[i] <= 0) wagerSunk(s, f.uid[i], !f.gone[i]); // WAGE-3
+    if (f.gone[i] && s.swarm) swarmLost(s, f.uid[i]); // OSEA-16
     if (f.gone[i] && f.mv[i] === MOVE.bounty) bountyOver(s, 'away');
     if (f.gone[i] === 2) { unhookFoe(s, i); emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }

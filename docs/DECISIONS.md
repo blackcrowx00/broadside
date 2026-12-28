@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-27 (gems on the Open Sea, 1.4.18)
+
+- **On a full Open Sea the furthest gems stack up, instead of new ones going into them (OSEA-13); Three Legs keeps XP-3 as it was.** Reason: the owner stopped getting gems at about minute 15. The sea holds 400, no port clears it there, and new gems went into old ones far behind.
+- **The spawn rate no longer dips when the tide turns.** Reason: to the owner it felt like the start of a new leg.
+- **This is 1.4.18, and the redrawn people become 1.4.19.** Reason: they still wait for the owner's marks.
+
 ## 2026-12-27 (the Open Sea, 1.4.13)
 
 - **A second kind of run, the Open Sea: 30 minutes with no legs; the run of three legs stays as it was.** Reason: the owner asked for a "see how long you can last" game beside the one we have. "Open Sea" is a working name.

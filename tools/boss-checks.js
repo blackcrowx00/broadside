@@ -40,6 +40,7 @@ async function checkEntrance({ browser, base, ok, shotsDir }) {
     if (shotsDir) await page.screenshot({ path: join(shotsDir, `omen-${name}.png`) });
     await page.keyboard.down('ArrowUp');
     await page.waitForFunction(() => { const g = window.__game, s = g.sim; if (s.boss && g.flow.mode !== 'play') { s.reveals = []; s.pendingLevels = 0; s.mode = 'sea'; g.flow.mode = 'play'; } return s.boss && s.boss.ticks > 5; });
+    await page.keyboard.up('ArrowUp'); await page.keyboard.down('ArrowUp'); // a screen that opened just now (a level-up from the swept-up gems) made the game forget the key
     const a = await page.evaluate(() => ({ y: window.__game.sim.ship.y, bar: parseFloat(document.getElementById('bossbar').style.width) }));
     await page.waitForFunction(() => window.__game.sim.boss.ticks > 130);
     const c = await page.evaluate(() => { const s = window.__game.sim; return { y: s.ship.y, hp: s.foes.hp[0], full: s.boss.maxHp, phase: s.boss.phase, bar: parseFloat(document.getElementById('bossbar').style.width) }; });

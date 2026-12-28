@@ -38,17 +38,17 @@ test('SAFE-1 a run holds its version until it is over, in the order things happe
 // The real web/sw.js, with pretend caches. `ship(v)` is a release arriving; `open()` is what the phone opens, or 'broken'.
 function phone() {
   const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
-  let on = {}, online = true, shut = false, hung = false;
+  let on = {}, online = true, shut = false, hung = false, wait = 0, lag = 0, lost = '';
   const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); }, delete: async f => m.delete(name(f)), addAll: async l => { for (const f of l) m.set(name(f), on.v); } });
   const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
-    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (wait && !n.startsWith('hold')) await new Promise(r => setTimeout(r, wait)); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
   const fire = async (type, e = {}) => { let p; on[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
   const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
-  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; },
+  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; }, slow: (cache, line) => { wait = cache; lag = line; }, lose: f => { lost = f; }, get,
     async ship(v) {
       on = { v };
       vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
-        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async () => { if (!online) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
+        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async f => { if (lag) await new Promise(r => setTimeout(r, lag)); if (!online || (lost && name(f).endsWith(lost))) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
       await fire('install'); await fire('activate');
     },
     async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
@@ -133,6 +133,19 @@ test('SAFE-6 the service worker: when the phone\'s cache stops answering, the pa
   p.hang(false); assert.equal(await p.open(false), '1.4.8', 'the cache answers again');
   p.hang(true); p.offline(); const first = await Promise.race([p.open(false).then(() => 'opened', () => 'gave up'), new Promise(r => setTimeout(r, 200, 'waits'))]);
   assert.notEqual(first, 'opened', 'no cache and no internet: nothing to open');
+});
+test('SAFE-6 SAFE-1 a slow cache: whichever answers first, the page and all its files are of one version, also after the other has answered', async () => {
+  const later = ms => new Promise(r => setTimeout(r, ms)); // the limit is 40 ms on this phone
+  for (const [cache, line, from] of [[90, 5, 'network'], [70, 90, '1.4.8']]) {
+    const p = phone(); await p.ship('1.4.8'); await createHold(p.caches, '1.4.8').set(true); await p.ship('1.4.9');
+    p.slow(cache, line); assert.equal(await p.get('./', 'navigate'), from);
+    p.slow(0, 0); assert.equal(await p.get('js/main.js', 'cors'), from, 'at once'); await later(150); assert.equal(await p.get('js/main.js', 'cors'), from, 'and after the slower one has come');
+    assert.equal(await p.get('./', 'navigate'), '1.4.8', 'the next page has the cache again'); assert.equal(await p.get('js/main.js', 'cors'), '1.4.8');
+  }
+});
+test('SAFE-6 a page from the internet never gets a file of another version from the cache: the file fails, so the page can load itself again', async () => {
+  const p = phone(); await p.ship('1.4.8'); p.slow(90, 5); assert.equal(await p.get('./', 'navigate'), 'network');
+  p.slow(0, 0); p.lose('main.js'); await assert.rejects(p.get('js/main.js', 'cors'));
 });
 // SAFE-6: the page's own small script, run on a pretend page.
 const opened = (session, state = 'complete', caches) => {

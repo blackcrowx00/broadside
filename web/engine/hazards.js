@@ -20,7 +20,7 @@ export function planWild(s) {
   const h = s.data.hazards, r = s.rng.wild, end = legSec(s.data, s.leg);
   const open = s.openSea ? s.data.openSea.wild : null, was = open && s.wild; // OSEA-17: the last tide's
   s.wild = null;
-  if (!h.enabled || !s.waves || (s.noWild && !open)) return;
+  if (!h.enabled || !s.waves) return;
   const times = (d, takes) => {
     const out = [];
     for (let from = d.fromSec; from + d.jitterSec + takes <= end; from += d.everySec) out.push(from + rand(r) * d.jitterSec);
@@ -41,7 +41,7 @@ export function planWild(s) {
     const a = rand(r) * TURN, n = R.count[s.leg - 1];
     return { at, spots: Array.from({ length: n }, (_, k) => [a + k * TURN / n, R.minDistPx + rand(r) * (R.maxDistPx - R.minDistPx)]) };
   });
-  const twists = (s.noWild ? [] : times(N, N.formSec + N.staySec)).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 }));
+  const twists = (s.noWild ? [] : times(N, N.formSec + N.staySec)).map(at => ({ at, a: rand(r) * TURN, aim: (rand(r) * 2 - 1) * N.aimDeg * TURN / 360, turn: (rand(r) * 2 - 1) * N.turnDegPerSec * TURN / 360 })); // WILD-1: from captain level 10
   s.wild = { waves, rocks, twists, wave: was ? was.wave : null, twister: null, nextSec }; // a wave on the water rolls on over the turn of the tide
 }
 

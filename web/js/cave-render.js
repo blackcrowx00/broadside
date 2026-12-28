@@ -180,7 +180,7 @@ export function createCaveRenderer(view, data, getWho = () => '') { // getWho: t
     for (const f of s.foes) {
       const left = foeBars.share(f.id, f.hp);
       if (left >= 1 || data.cave.foes[f.kind].boss) continue;
-      const w = barWide(f.r), x = Math.round(f.x - cx - w / 2), y = Math.round(f.y - cy) - FOOT[f.kind].anchor[1] - (f.kind === 'bat' || f.kind === 'ghost' ? Math.round(pose(f, sec)[1]) : 0) + 1;
+      const w = barWide(f.r), x = Math.round(f.x - cx - w / 2), y = Math.round(f.y - cy) - FOOT[f.kind].anchor[1] - (f.kind === 'bat' || f.kind === 'ghost' ? Math.round(pose(f, sec)[1]) : 0) - 2;
       b.fillStyle = color('O'); b.fillRect(x - 1, y - 1, w + 2, 4); b.fillStyle = color('q'); b.fillRect(x, y, Math.max(1, Math.round(w * left)), 2);
     }
     foeBars.done();

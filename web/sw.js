@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.19';
+const VERSION = '1.4.20';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -219,12 +219,29 @@ self.addEventListener('activate', event => {
 });
 
 // Cache first (the files are versioned by CACHE); the start page for any page visit.
+async function saved(req) {
+  const cacheName = await held(req.mode === 'navigate') || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
+  return hit || (req.mode === 'navigate' && await caches.match('./', { cacheName })) || null;
+}
+// SAFE-6: now and then the browser's cache stops answering, and the page would stay blank for good. So a page that has
+// had no answer after SLOW ms comes from the internet if that is quicker. `stuck` says where the last page came from, and
+// only the answer that was used sets it: all its files come from there too, so they are of one version. A file the
+// internet doesn't give fails, and the page loads itself again. With no internet the page goes on waiting for the cache.
+// Known limit: if the phone stops this worker between a page and its files, `stuck` is forgotten.
+const SLOW = 4000;
+let stuck = false;
+const online = async what => { const r = await fetch(what, { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error('no good'); return r; };
+async function openPage(req) {
+  const copy = saved(req).catch(() => null);
+  if (await Promise.race([copy.then(() => true), new Promise(done => setTimeout(done, SLOW, false))])) { stuck = false; return await copy || fetch(req); }
+  const cached = copy.then(r => { if (!r) throw new Error('none'); return [r, false]; });
+  const [page, line] = await Promise.any([cached, online(req.url).then(r => [r, true])]);
+  stuck = line;
+  return page;
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return; // accounts (ACCT rules) go straight to the internet
-  event.respondWith((async () => {
-    const cacheName = await held(req.mode === 'navigate') || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
-    if (hit) return hit;
-    return (req.mode === 'navigate' && await caches.match('./', { cacheName })) || fetch(req);
-  })());
+  event.respondWith(req.mode === 'navigate' ? openPage(req) : stuck ? online(req) : saved(req).then(hit => hit || fetch(req)));
 });

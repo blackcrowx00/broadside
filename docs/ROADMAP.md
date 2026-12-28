@@ -203,8 +203,9 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.17 | done: the nine ships redrawn in look B, "working ship" (LOOK-7) | the owner, 2026-12-27 |
 | 1.4.18 | done: gems no longer run out on the Open Sea (OSEA-13), and no dip in foes at the tide | the owner, 2026-12-27 |
 | 1.4.19 | done: swarms on the Open Sea (OSEA-14 to OSEA-16) | the owner, 2026-12-28 |
-| 1.4.20 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
-| not numbered | The nine ships redrawn like the "Working ship" Sloop (B), with their paint, flags and parts; then the small islands at sea, in the island's Green look (B) | the owner picked B for both on 2026-12-27 |
+| 1.4.20 | done: a stuck opening loads itself again (SAFE-6) | the owner, 2026-12-27 |
+| 1.4.21 | The small islands at sea redrawn in the island's Green look | the owner, 2026-12-27 |
+| 1.4.22 | People redrawn: the pirate, the captains (with figures of their own), the crew and the trader | the owner's marks on the model sheet |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

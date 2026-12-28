@@ -1,4 +1,4 @@
-// SAFE-1 to SAFE-5: an update never takes progress away.
+// SAFE-1 to SAFE-6: an update never takes progress away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -38,17 +38,17 @@ test('SAFE-1 a run holds its version until it is over, in the order things happe
 // The real web/sw.js, with pretend caches. `ship(v)` is a release arriving; `open()` is what the phone opens, or 'broken'.
 function phone() {
   const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
-  let on = {}, online = true, shut = false;
+  let on = {}, online = true, shut = false, hung = false, wait = 0, lag = 0, lost = '';
   const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); }, delete: async f => m.delete(name(f)), addAll: async l => { for (const f of l) m.set(name(f), on.v); } });
   const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
-    match: async (f, { cacheName: n }) => { if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (wait && !n.startsWith('hold')) await new Promise(r => setTimeout(r, wait)); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
   const fire = async (type, e = {}) => { let p; on[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
   const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
-  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; },
+  return { all, caches, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; }, slow: (cache, line) => { wait = cache; lag = line; }, lose: f => { lost = f; }, get,
     async ship(v) {
       on = { v };
       vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${v}'`), { caches, Request: class { constructor(url) { this.url = url; } }, Response: class { constructor(t) { this.t = t; } async text() { return this.t; } },
-        fetch: async () => { if (!online) throw new Error('offline'); return { text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
+        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async f => { if (lag) await new Promise(r => setTimeout(r, lag)); if (!online || (lost && name(f).endsWith(lost))) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
       await fire('install'); await fire('activate');
     },
     async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
@@ -126,3 +126,61 @@ test('SAFE-4 the full 1.4.13 save has something in every part a save can have', 
   for (const k of ['trip', 'relics', 'day']) assert.ok(full.cave[k]); assert.ok(full.fittings.on.length && full.bottle.on && full.guns.some(Boolean));
 });
 test('SAFE-5 the game asks the phone to keep its storage', () => { assert.match(readFileSync(new URL('../../web/js/main.js', import.meta.url), 'utf8'), /navigator\.storage\.persist\(\)/); });
+
+test('SAFE-6 the service worker: when the phone\'s cache stops answering, the page and all its files come from the internet, until it answers again', async () => {
+  const p = phone(); await p.ship('1.4.8'); assert.equal(await p.open(false), '1.4.8');
+  p.hang(true); assert.equal(await p.open(false), 'network');
+  p.hang(false); assert.equal(await p.open(false), '1.4.8', 'the cache answers again');
+  p.hang(true); p.offline(); const first = await Promise.race([p.open(false).then(() => 'opened', () => 'gave up'), new Promise(r => setTimeout(r, 200, 'waits'))]);
+  assert.notEqual(first, 'opened', 'no cache and no internet: nothing to open');
+});
+test('SAFE-6 SAFE-1 a slow cache: whichever answers first, the page and all its files are of one version, also after the other has answered', async () => {
+  const later = ms => new Promise(r => setTimeout(r, ms)); // the limit is 40 ms on this phone
+  for (const [cache, line, from] of [[90, 5, 'network'], [70, 90, '1.4.8']]) {
+    const p = phone(); await p.ship('1.4.8'); await createHold(p.caches, '1.4.8').set(true); await p.ship('1.4.9');
+    p.slow(cache, line); assert.equal(await p.get('./', 'navigate'), from);
+    p.slow(0, 0); assert.equal(await p.get('js/main.js', 'cors'), from, 'at once'); await later(150); assert.equal(await p.get('js/main.js', 'cors'), from, 'and after the slower one has come');
+    assert.equal(await p.get('./', 'navigate'), '1.4.8', 'the next page has the cache again'); assert.equal(await p.get('js/main.js', 'cors'), '1.4.8');
+  }
+});
+test('SAFE-6 a page from the internet never gets a file of another version from the cache: the file fails, so the page can load itself again', async () => {
+  const p = phone(); await p.ship('1.4.8'); p.slow(90, 5); assert.equal(await p.get('./', 'navigate'), 'network');
+  p.slow(0, 0); p.lose('main.js'); await assert.rejects(p.get('js/main.js', 'cors'));
+});
+// SAFE-6: the page's own small script, run on a pretend page.
+const opened = (session, state = 'complete', caches) => {
+  const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), code = html.match(/<script>([\s\S]*?)<\/script>/)[1], timers = [], box = { style: { display: 'none' } }, page = { reloads: 0, box, timers };
+  const world = { window: {}, sessionStorage: session, document: { readyState: state, getElementById: () => box, addEventListener: (_, f) => timers.push([0, f]) }, location: { reload: () => { page.reloads++; } }, setTimeout: (f, ms) => timers.push([ms, f]), Number, String, Response, caches };
+  vm.runInNewContext(code, world); page.start = world.window.__start; page.wait = ms => { for (let k = 0; k < 3; k++) for (const [at, f] of timers.splice(0)) if (at <= ms) f(); else timers.push([at, f]); }; return page;
+};
+const tab = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, v); } }; };
+
+test('SAFE-6 a file cut off while opening: the page loads itself again twice at most, then "Try again" shows; a start begins the count again', () => {
+  const s = tab();
+  for (let k = 0; k < 2; k++) { const p = opened(s); p.start.failed(); p.start.failed(); p.wait(2000); assert.equal(p.reloads, 1); assert.equal(p.box.style.display, 'none'); }
+  const p = opened(s); p.start.failed(); p.wait(2000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex');
+  p.start.again(); assert.equal(p.reloads, 1);
+  const q = opened(s); q.start.failed(); q.wait(2000); assert.equal(q.reloads, 1, 'the button gives it both tries again');
+  const r = opened(s); r.start.started(); r.start.failed(); r.wait(20000); assert.equal(r.reloads, 0, 'never by itself once it plays'); assert.equal(r.box.style.display, 'flex');
+  const t = opened(s); t.start.failed(); t.wait(2000); assert.equal(t.reloads, 1);
+});
+
+test('SAFE-6 a slow opening shows the button after 15 seconds and is not loaded again; without storage the page never loops', () => {
+  const p = opened(tab()); assert.equal(p.timers[0][0], 15000); p.wait(15000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex'); p.start.started(); assert.equal(p.box.style.display, 'none');
+  for (const broken of [undefined, { getItem: () => null, setItem() { throw new Error('off'); } }, { getItem: () => null, setItem() {} }]) { const q = opened(broken); q.start.failed(); q.wait(2000); assert.equal(q.reloads, 0); assert.equal(q.box.style.display, 'flex'); }
+  const c = tab(); let n = 0; for (let k = 0; k < 6; k++) { const q = opened(c); q.start.failed(); q.start.started(); q.wait(2000); n += q.reloads; if (k > 1) assert.equal(q.box.style.display, 'flex'); }
+  assert.equal(n, 2, 'the styles never come: the code starts each time, and still it is only loaded again twice');
+  const l = opened({ getItem: () => '2', setItem() {} }, 'loading'); l.start.failed(); assert.equal(l.box.style.display, 'none'); l.wait(0); assert.equal(l.box.style.display, 'flex', 'cut off before the page is read to its end');
+});
+
+test('SAFE-6 once the button shows for a slow opening, a file cut off later loads nothing again; and a page on its way out begins nothing', () => {
+  const p = opened(tab()); p.wait(15000); p.start.failed(); p.wait(15000); assert.equal(p.reloads, 0); assert.equal(p.box.style.display, 'flex');
+  const q = opened(tab()); q.start.failed(); assert.equal(q.start.started(), false); assert.equal(opened(tab()).start.started(), true);
+});
+
+test("SAFE-6 SAFE-1 the page's own reloads don't count against a run's version", async () => {
+  const m = new Map([['./tries', '2']]), cache = { match: async k => (m.has(k) ? new Response(m.get(k)) : undefined), put: async (k, r) => { m.set(k, await r.text()); } };
+  const p = opened(tab(), 'complete', { open: async () => cache }); p.start.failed(); p.wait(400); for (let k = 0; k < 20; k++) await new Promise(r => setImmediate(r));
+  assert.equal(m.get('./tries'), '1'); assert.equal(p.reloads, 1); p.wait(5000); assert.equal(p.reloads, 1, 'only once');
+  const q = opened(tab(), 'complete', { open: () => new Promise(() => {}) }); q.start.failed(); q.wait(400); assert.equal(q.reloads, 0); q.wait(5000); assert.equal(q.reloads, 1, 'also when the count never answers');
+});

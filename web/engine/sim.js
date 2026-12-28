@@ -29,7 +29,7 @@ import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './taver
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
 import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } from './treasure.js';
-import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket } from './opensea.js';
+import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket, updateSwarm, swarmSunk, swarmLost } from './opensea.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -197,7 +197,7 @@ export function createRun(plain, opts = {}) {
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
-    data, seed, leg, openSea, whirlNth: 0, market: null, // OSEA rules: the whirlpools planned this tide, and its Floating Market (opensea.js)
+    data, seed, leg, openSea, whirlNth: 0, market: null, swarm: null, // OSEA rules: the whirlpools planned this tide, its Floating Market, and the swarm (opensea.js)
     stormLevel, stormHit: stormHitPct(plain, stormLevel), // DIAL-1
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
@@ -577,7 +577,7 @@ export function mixNow(s) {
 }
 
 // CAP-1, CAP-3, CAP-6.
-function capped(s) {
+export function capped(s) {
   const c = s.data.caps;
   if (!c.enabled) return false;
   return s.foes.n >= c.maxAlive[legIndex(s)] || s.coverage >= c.maxCoverage;
@@ -670,6 +670,7 @@ function spawner(s) {
   if (s.phase === 'waves' && s.pendingElites > 0 && !inLull(s)) {
     for (; s.pendingElites > 0; s.pendingElites--) wagerElite(s, spawnOnRing(s, nextEliteOf(s, table))); // WAGE-2
   }
+  if (s.openSea) updateSwarm(s); // OSEA-14
   // WAVE-13: the leg's swarm, at each of its times, lull or not; never in the boss phase.
   const w = table.swarm;
   if (w && s.phase === 'waves' && comesYet(s, w.foe) && w.atSec.some(t => Math.round(t * hz) === s.legTick)) spawnSwarm(s, w);
@@ -1530,6 +1531,7 @@ function removeSunk(s) {
   wagerHull(s); // WAGE-2
   for (let i = f.n - 1; i >= 0; i--) {
     if (f.gone[i] || f.hp[i] <= 0) wagerSunk(s, f.uid[i], !f.gone[i]); // WAGE-3
+    if (f.gone[i] && s.swarm) swarmLost(s, f.uid[i]); // OSEA-16
     if (f.gone[i] && f.mv[i] === MOVE.bounty) bountyOver(s, 'away');
     if (f.gone[i] === 2) { unhookFoe(s, i); emit(s, EV.STORM_SINK, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; } // FOE-7: no drops
     if (f.gone[i]) { emit(s, EV.SWIM_AWAY, f.x[i], f.y[i], 0, f.type[i]); removeAt(f, i); continue; }
@@ -1548,6 +1550,7 @@ function removeSunk(s) {
     if (def.coinChance >= 1 || (def.coinChance > 0 && rand(s.rng.loot) < def.coinChance)) dropCoin(s, x, y, def.coinValue);
     if (def.dropsHealthPack) dropPack(s, x, y);
     if (def.elite && !isHunter(s, f.uid[i])) dropChest(s, x, y); // FOE-5, TREA-4
+    if (s.swarm) swarmSunk(s, f.uid[i], x, y); // OSEA-16
     // CREW-5: a sink that drops its loot repairs; a hull already at 0 this tick stays sunk (RUN-6).
     if (!def.boss && s.stats.hullPerSink > 0 && s.ship.hull > 0) s.ship.hull = Math.min(s.ship.maxHull, s.ship.hull + s.stats.hullPerSink);
     s.ship.sunk++; s.sunkBy[f.type[i]]++; // LOG-2

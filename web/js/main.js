@@ -61,7 +61,7 @@ import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createGamepad } from './gamepad-ui.js';
 import { createRenderer } from './render.js';
-import { bossWords, arenaWords, whirlNotice, openSeaNotice, bountyNotice, bountyWords, wildNotice, omenNotice, treasureNotice } from './hud.js';
+import { bossWords, arenaWords, whirlNotice, openSeaNotice, tideWords, bountyNotice, bountyWords, wildNotice, omenNotice, treasureNotice } from './hud.js';
 import { levelOf } from '../engine/hulls.js';
 import { riseShare } from './motion.js';
 import { arenaLeft } from '../engine/whirl.js';
@@ -670,7 +670,7 @@ function hud() {
   $('gold').textContent = `${p.gold}`;
   $('sunk').textContent = `${p.sunk}`;
   const storm = sim.phase === 'storm' && sim.mode !== 'port'; // in port the storm is over
-  $('legno').textContent = sim.openSea ? DATA.openSea.tides[sim.leg - 1] : storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
+  $('legno').textContent = sim.openSea ? tideWords(DATA, sim) : storm ? `Leg ${sim.leg} · Storm!` : `Leg ${sim.leg}`;
   $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim), A = sim.arena;
   const c = A ? -1 : bountyIndex(sim);

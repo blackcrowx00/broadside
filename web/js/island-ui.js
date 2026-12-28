@@ -12,6 +12,7 @@ import { createSpriteBank } from './sprites.js';
 import { dressShip, drawShip, paintKey } from './ship-sprites.js';
 import { drawCat } from './cat.js';
 import { cleanCat } from '../engine/cat.js';
+import { pickedCaptain } from '../engine/captains.js';
 import { coins } from './shipyard.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../art/island.js';
 import { wantsCalm } from './motion.js';
@@ -80,7 +81,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     // Your ship, in its own paint, at the pier (ISLE-4).
     if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint, 'moored'); }
     all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
-    const [spr, flip] = pirateLook(me.face, save.skipper);
+    const [spr, flip] = pirateLook(me.face, pickedCaptain(data, save));
     const going = s.enter ? s.enter.t / (I.enterSec * data.sim.tickHz) : 0;
     all.push({ y: s.enter ? Infinity : me.y, draw: () => { // on his way in he is before the wall, then lost in the dark
       if (going > 0.75) b.globalAlpha = Math.max(0, 1 - (going - 0.75) * 4);

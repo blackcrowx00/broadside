@@ -11,6 +11,7 @@ import { createCaveRenderer } from './cave-render.js';
 import { nearWords, takeWords, leverWords, armWords, dealWords, caveSays, askWords, gearWords, levelWords, tripWords, bestWords, startHere, caveResultWords, dayOf, dayWords } from './cave.js';
 import { setIcon } from './icons.js';
 import { keepTrip, keepRelic, endTrip, dropTrip } from './save.js';
+import { pickedCaptain } from '../engine/captains.js';
 import { startLevels, tripOf, resumeTrip, cleanCave, daySeed } from '../engine/cavetrip.js';
 
 const SAY_SEC = 2.6;
@@ -70,7 +71,7 @@ export function createCaveUI({ data, flow, canvas, input, getOpts, focusFirst, s
       s = createCave(data, { seed: day ? daySeed(day) : o.seed ?? ((Math.random() * 2 ** 32) >>> 0), gun, level: o.cave || (day ? 1 : from), start: !o.cave, god: o.god, relics: mine().relics, day });
     }
     keep();
-    if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data, () => getSave().skipper); }
+    if (!view) { view = createFootView(canvas, data); draw = createCaveRenderer(view, data, () => pickedCaptain(data, getSave())); }
     view.resize();
     clock.acc = 0; taps = 0; held = false; sayLeft = 0;
     input.reset();

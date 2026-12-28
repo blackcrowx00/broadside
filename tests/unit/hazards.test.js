@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { step, legSec, results, fingerprint, spawnFoe, MOVE, isDiving } from '../../web/engine/sim.js';
 import { solidAt } from '../../web/engine/terrain.js';
-import { featureOpen, costOf } from '../../web/engine/captain.js';
 import { wildNotice } from '../../web/js/hud.js';
 import { isTestRun } from '../../web/js/results.js';
 import { STREAMS } from '../../web/engine/rng.js';
@@ -20,7 +19,6 @@ const quiet = (patch, opts = {}) => run(d => {
 }, { waves: true, ...opts });
 const waveOnly = (patch, opts) => quiet(d => { d.hazards.rocks.fromSec = 1e6; d.hazards.tornado.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
 const rocksOnly = (patch, opts) => quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.tornado.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
-const totalTo = L => { let t = 0; for (let k = 2; k <= L; k++) t += costOf(DATA, k); return t; };
 const spikes = s => { const out = []; for (let i = 0; i < s.foes.n; i++) if (s.foes.mv[i] === MOVE.spikes) out.push(i); return out; };
 // One rock, up and hard, with its middle at (x, y).
 const rockAt = (x, y, patch, opts) => {
@@ -29,17 +27,11 @@ const rockAt = (x, y, patch, opts) => {
   return { s, uid };
 };
 
-test('WILD-1 CPT-4 rogue waves and spiky rocks come at every captain level, on every leg; tornadoes from level 10, a run without them is otherwise the same, and a replay knows', () => {
-  assert.deepEqual([9, 10].map(L => featureOpen(DATA, totalTo(L), 'wild')), [false, true]);
-  const w = quiet(), n = quiet(null, { noWild: true });
-  for (let leg = 1; leg <= 3; leg++) {
-    const [all, few] = [false, true].map(noWild => quiet(null, { noWild, leg }).wild);
-    assert.ok(all.twists.length > 0); assert.deepEqual(few.twists, []);
-    assert.ok(few.waves.length >= 2 && few.rocks.length >= 4); assert.deepEqual([few.waves, few.rocks], [all.waves, all.rocks]);
-  }
-  assert.deepEqual([results(w).noWild, results(n).noWild], [false, true]);
+test('WILD-1 wild seas come at every captain level: no level opens them; a run without them is otherwise the same', () => {
+  assert.ok(!DATA.captain.levels.some(l => [].concat(l.feature || []).includes('wild') || /wild|tornado/i.test(l.opens)));
+  const w = quiet(), n = quiet(d => { d.hazards.enabled = false; });
   for (const k of STREAMS) if (k !== 'wild') assert.equal(w.rng[k].s, n.rng[k].s, k);
-  assert.equal(quiet(d => { d.hazards.enabled = false; }).wild, null);
+  assert.ok(w.wild); assert.equal(n.wild, null);
   assert.equal(run(d => { d.hazards.enabled = true; }).wild, null, 'none without waves');
   assert.equal(isTestRun({ wild: 0 }), true);
 });
@@ -159,17 +151,18 @@ test('WILD-7 the banners: a rogue wave, then spiky rocks, and nothing on calm se
 
 // --- The tornado -------------------------------------------------------------
 const N = H.tornado;
-const twisterOnly = (patch, opts) => quiet(d => { d.hazards.wave.fromSec = 1e6; d.hazards.rocks.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
+const twisterOnly = (patch, opts) => quiet(d => { d.hazards.tornado.fromLeg = 1; d.hazards.wave.fromSec = 1e6; d.hazards.rocks.fromSec = 1e6; if (patch) patch(d); }, { wildSec: 0, ...opts });
 // One that has formed, standing still at (x, y).
 const twisterAt = (x, y, patch, opts) => {
   const s = twisterOnly(d => { d.hazards.tornado.speedPxPerSec = 0; if (patch) patch(d); }, opts);
   ticks(s, 1); Object.assign(s.wild.twister, { x, y, age: T(N.formSec) }); return s;
 };
 
-test('WILD-8 the tornado: one on leg 1 and two on the later ones, in their windows, gone before the leg ends; it forms off the ship and does nothing at first', () => {
+test('WILD-8 the tornado: only on leg 3, two there, in their windows, gone before the leg ends; it forms off the ship and does nothing at first', () => {
+  assert.equal(N.fromLeg, 3);
   for (let leg = 1; leg <= 3; leg++) for (let seed = 1; seed <= 40; seed++) {
     const { twists } = quiet(null, { seed, leg }).wild;
-    assert.equal(twists.length, leg === 1 ? 1 : 2);
+    assert.equal(twists.length, leg === 3 ? 2 : 0); if (leg < 3) continue;
     twists.forEach((q, k) => { const t = q.at / HZ - N.fromSec - k * N.everySec; assert.ok(t > -0.01 && t < N.jitterSec + 0.01); });
     assert.ok(twists.at(-1).at / HZ + N.formSec + N.staySec <= legSec(DATA, leg));
   }

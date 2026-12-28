@@ -11,7 +11,7 @@ import { finishRun, resultText, isTestRun } from '../../web/js/results.js';
 
 const TOP = topStorm(DATA), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 const store = (start = {}) => { const m = new Map([[DATA.save.key, JSON.stringify({ version: DATA.save.version, ...start })]]); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
-const run = (storm, o = {}) => createRun(DATA, { seed: 3, hull: 'sloop', waves: false, noBounty: true, noWild: true, storm, ...o });
+const run = (storm, o = {}) => createRun(DATA, { seed: 3, hull: 'sloop', waves: false, noBounty: true, storm, ...o });
 const NUMBERS = d => ({ hull: d.leg.hpMult[1], more: d.leg.rateMult[1], price: d.shop.portPriceMult[0], speed: d.foes.shark.speedPxPerSec, whirl: d.whirl.bossHp[2], elites: d.waves.leg2.elitesAtSec.length, rerolls: d.levelUp.rerolls, fort: d.boss.hp });
 
 test('DIAL-1 each level adds its own step and keeps the ones before it; level 0 is the usual run', () => {

@@ -1,5 +1,5 @@
-// Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike. The wave and
-// the rocks come at every captain level, the tornado from level 10 (WILD-1); the Open Sea has its own times for the wave and the rocks (openSea.wild in opensea.js). Skua owns these numbers (docs/RULES.md).
+// Wild seas (WILD rules): dangers of the sea itself, which hurt foes and the ship alike, at every
+// captain level (WILD-1). The Open Sea has times of its own (openSea.wild in opensea.js). Skua owns these numbers (docs/RULES.md).
 export const hazards = {
   enabled: true,
   // WILD-2, WILD-3: the rogue wave
@@ -32,6 +32,7 @@ export const hazards = {
   },
   // WILD-8 to WILD-10: the tornado
   tornado: {
+    fromLeg: 3,       // of the three legs (the owner, 2026-12-28)
     fromSec: 75,
     everySec: 110,
     jitterSec: 30,

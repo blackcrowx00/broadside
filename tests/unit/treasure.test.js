@@ -9,7 +9,7 @@ import { treasureNotice } from '../../web/js/hud.js';
 import { sailToPort } from './helpers.js';
 
 const T = DATA.treasure, HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
-const run = (o = {}, patch) => { const d = structuredClone(DATA); d.xp.first = 1e9; d.hazards.enabled = false; for (const k of ['leg1', 'leg2', 'leg3']) { d.waves[k].ratePerMin = d.waves[k].ratePerMin.map(() => 0); d.waves[k].elitesAtSec = []; if (d.waves[k].swarm) d.waves[k].swarm.atSec = []; } for (const k of ['tuna', 'gull', 'crabNest']) d.foes[k].everySec = 1e9; if (patch) patch(d); const s = createRun(d, { seed: 5, leg: 2, noBounty: true, noWild: true, god: true, ...o }); s.guns[0].timer = 1e12; return s; };
+const run = (o = {}, patch) => { const d = structuredClone(DATA); d.xp.first = 1e9; d.hazards.enabled = false; for (const k of ['leg1', 'leg2', 'leg3']) { d.waves[k].ratePerMin = d.waves[k].ratePerMin.map(() => 0); d.waves[k].elitesAtSec = []; if (d.waves[k].swarm) d.waves[k].swarm.atSec = []; } for (const k of ['tuna', 'gull', 'crabNest']) d.foes[k].everySec = 1e9; if (patch) patch(d); const s = createRun(d, { seed: 5, leg: 2, noBounty: true, god: true, ...o }); s.guns[0].timer = 1e12; return s; };
 const until = (s, state, sec = 200) => { for (let k = 0; k < sec * HZ && s.treasure.state !== state && s.phase === 'waves'; k++) { step(s, STILL); s.ev.n = 0; } return s.treasure.state === state; };
 const open = (s, curse) => { assert.ok(until(s, 'afloat')); s.treasure.curse = curse; s.ship.x = s.treasure.x; s.ship.y = s.treasure.y; step(s, STILL); assert.equal(s.mode, 'treasure'); return s; };
 

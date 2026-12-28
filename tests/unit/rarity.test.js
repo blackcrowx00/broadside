@@ -7,7 +7,7 @@ import { withTier, runSec, curseIds, maybeCurse } from '../../web/engine/rarity.
 import { cardText, tierText, curseList } from '../../web/js/picker.js';
 
 const R = DATA.rarity, C = DATA.curses, HZ = DATA.sim.tickHz, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m || ''} ${a} is not ${b}`);
-const run = (o = {}) => createRun(DATA, { seed: 5, hull: 'sloop', waves: false, noBounty: true, noWild: true, ...o });
+const run = (o = {}) => createRun(DATA, { seed: 5, hull: 'sloop', waves: false, noBounty: true, ...o });
 const at = (s, sec) => { s.legTick = Math.round(sec * HZ); return s; };
 const gun = (s, id) => s.guns.find(g => g.id === id);
 
@@ -136,7 +136,7 @@ test('RAR-2 DET-4 CURSE-1 real level-ups, rerolls, shops and chests draw their t
   for (const d of [plain, full]) d.chest.prizeWeights = { 1: 100 }; // CHEST-6: how many a chest holds is drawn from the rarity stream too (hauls.test.js)
   let tiers = 0, cursed = 0;
   for (let seed = 1; seed <= 25; seed++) {
-    const [a, b] = [plain, full].map(d => { const s = at(createRun(d, { seed, leg: 3, waves: false, noBounty: true, noWild: true }), 60); s.rerolls = 2; return s; }), start = b.rng.rarity.s;
+    const [a, b] = [plain, full].map(d => { const s = at(createRun(d, { seed, leg: 3, waves: false, noBounty: true }), 60); s.rerolls = 2; return s; }), start = b.rng.rarity.s;
     const same = (x, y) => y.forEach((c, k) => { if (c.tier) tiers++; if (c.kind === 'cursed') cursed++; else assert.deepEqual(bare(c), bare(x[k]), `seed ${seed}`); });
     same(levelUp(a), levelUp(b)); for (const s of [a, b]) command(s, 'reroll'); same(a.picker.cards, b.picker.cards); for (const s of [a, b]) command(s, 'skip');
     for (const s of [a, b]) { const c = s.chests; c.x[c.n] = 0; c.y[c.n] = 0; c.pull[c.n] = 1; c.n++; step(s, { mx: 0, my: 0 }); assert.equal(s.mode, 'chest'); }
@@ -155,7 +155,7 @@ test('RAR-2 TAV-7 the Wheel\'s Free Upgrade draws its tiers from the tavern stre
 });
 
 test('CURSE-1 CURSE-3 a real level-up and its reroll offer one as the last card; picking it puts it aboard; with two aboard none comes', () => {
-  const d = structuredClone(DATA); d.curses.chancePct = 100; const s = at(createRun(d, { seed: 5, waves: false, noBounty: true, noWild: true }), 119); s.rerolls = 9;
+  const d = structuredClone(DATA); d.curses.chancePct = 100; const s = at(createRun(d, { seed: 5, waves: false, noBounty: true }), 119); s.rerolls = 9;
   assert.ok(levelUp(s).every(c => c.kind !== 'cursed'), 'not before two minutes'); command(s, 'skip'); at(s, 121);
   for (let n = 1; n <= C.max; n++) {
     assert.deepEqual(levelUp(s).map(c => c.kind === 'cursed'), [false, false, true]); command(s, 'reroll'); assert.deepEqual(s.picker.cards.map(c => c.kind === 'cursed'), [false, false, true]);

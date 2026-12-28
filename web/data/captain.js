@@ -21,7 +21,7 @@ export const captain = {
     { rank: 'Boatswain', opens: 'Frigate', hull: 'frigate' },
     { rank: 'Quartermaster', opens: 'Bounty Captain, 3 Shipyard ranks', yard: ['dryPowder', 'seaStories', 'deepPockets'], feature: 'bounty' },
     { rank: 'Sailing Master', opens: 'Bomb Ketch', hull: 'bombKetch' },
-    { rank: 'Midshipman', opens: 'Tornadoes, Fittings, 2 Shipyard ranks', yard: ['keenEye', 'heavyShot'], feature: ['fittings', 'wild'] },
+    { rank: 'Midshipman', opens: 'Fittings and 2 Shipyard ranks', yard: ['keenEye', 'heavyShot'], feature: 'fittings' },
     { rank: 'Lieutenant', opens: 'Turtle Ship', hull: 'turtleShip' },
     { rank: 'Commander', opens: 'The Armoury', yard: ['armoury'] },
     { rank: 'Captain', opens: 'A figurehead', looks: ['bow:mermaid', 'bow:serpent', 'bow:swan'] },

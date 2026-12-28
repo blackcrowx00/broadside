@@ -12,7 +12,7 @@ import { PATTERNS } from '../../web/js/patterns.js';
 import * as FLAGS from '../../web/art/sprites/flags.js';
 
 const only = n => { const d = structuredClone(DATA); d.chest.prizeWeights = { [n]: 100 }; return d; };
-const run = (d = DATA, o = {}) => createRun(d, { seed: 5, waves: false, noBounty: true, noWild: true, ...o });
+const run = (d = DATA, o = {}) => createRun(d, { seed: 5, waves: false, noBounty: true, ...o });
 const open = s => { const c = s.chests; c.x[c.n] = s.ship.x; c.y[c.n] = s.ship.y; c.pull[c.n] = 1; c.n++; step(s, { mx: 0, my: 0 }); return s.reveals.at(-1); };
 const phone = (doubloons = 0) => { const m = new Map(), st = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; if (doubloons) bankDoubloons(st, DATA, doubloons); return st; };
 

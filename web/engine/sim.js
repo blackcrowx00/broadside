@@ -175,7 +175,7 @@ export function seaPools(data) {
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
 // openSea (the Open Sea instead of three legs, OSEA-1; `leg` is then the tide);
-// wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing) and noWild (no tornadoes, CPT-4, WILD-1).
+// wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing).
 export function createRun(plain, opts = {}) {
   const stormLevel = cleanStorm(plain, opts.storm), openSea = !!opts.openSea, data = stormData(openSea ? openSeaData(plain) : plain, stormLevel); // DIAL-1, OSEA-2
   const L = data.limits;
@@ -265,7 +265,7 @@ export function createRun(plain, opts = {}) {
   refreshTerrain(s);
   planWhirl(s);
   s.noBounty = !!opts.noBounty; if (!s.noBounty) planBounty(s, opts.bountySec ?? null); // CPT-4
-  s.noWild = !!opts.noWild; s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s); if (openSea) planMarket(s);
+  s.wildSec = opts.wildSec ?? null; planWild(s); planTreasure(s); if (openSea) planMarket(s);
   s.rerolls = data.levelUp.rerolls + s.shipyard.rerolls + (s.hullBonus.rerolls || 0) + (s.captainBonus.rerolls || 0) + s.crew.reduce((n, c) => n + (data.crew[c.id].rerollsPerLevel || 0) * (keepsake === c.id ? c.level : 0), 0); // RUN-2, LVL-7, SHIP-4
   s.banishes += s.shipyard.banishes; s.ship.gold = s.shipyard.startGold; // META-8
   recomputeStats(s);
@@ -1882,7 +1882,7 @@ export function results(s) {
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.openSea ? s.leg - 1 : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: stormPay(d, s.stormLevel, doubloonsFor(d, s.goldEarned, win)) + bountyWon(s), storm: s.stormLevel, bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, noWild: s.noWild, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain and wild seas may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain may come
   };
 }
 

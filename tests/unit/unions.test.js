@@ -10,7 +10,7 @@ import { iconFor } from '../../web/js/icons.js';
 import * as ICONS from '../../web/art/sprites/icons.js';
 
 const HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
-const run = o => createRun(DATA, { seed: 5, leg: 2, waves: false, noBounty: true, noWild: true, god: true, ...o });
+const run = o => createRun(DATA, { seed: 5, leg: 2, waves: false, noBounty: true, god: true, ...o });
 const open = s => { const c = s.chests; c.x[c.n] = s.ship.x; c.y[c.n] = s.ship.y; c.pull[c.n] = 1; c.n++; step(s, STILL); return s.reveals.at(-1); };
 const both = (r, a, b, o = {}) => run({ weapons: [{ id: r.weapon, level: a }, { id: r.with, level: b }], ...o });
 const foe = (s, x, y) => { spawnFoe(s, 'tuna', x, y); const i = s.foes.n - 1; s.foes.hp[i] = 1e9; return i; };

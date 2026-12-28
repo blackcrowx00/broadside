@@ -11,7 +11,7 @@ import { captainGives, captainCosts, deedWords, captainWords } from '../../web/j
 
 const L = DATA.captains.list, IDS = Object.keys(L), PRICE = DATA.captains.keepsake.price;
 const store = (start = {}) => { const m = new Map([[DATA.save.key, JSON.stringify({ version: DATA.save.version, ...start })]]); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
-const run = (o = {}) => createRun(DATA, { seed: 3, hull: 'sloop', waves: false, noBounty: true, noWild: true, ...o });
+const run = (o = {}) => createRun(DATA, { seed: 3, hull: 'sloop', waves: false, noBounty: true, ...o });
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 const inPort = s => { s.toPort = true; s.mode = 'levelUp'; s.pendingLevels = 1; s.picker = { id: 1, cards: [] }; command(s, 'skip'); assert.equal(s.mode, 'port'); return s; };
 

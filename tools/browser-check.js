@@ -669,6 +669,14 @@ if (part('open')) {
   ok(titles.join() === 'The run,The run,The run', `SAFE-6 SAFE-1 the page's own reloads don't let a run's version go: opened ${titles.join(', ')}`); await alone.close();
 }
 
+// SAFE-6, with the real service worker: the browser's cache stops answering. Without the time limit the page stays blank for good, with no button.
+if (part('open')) {
+  const alone = await browser.newContext(), page = await alone.newPage(); await page.goto(base); await page.waitForFunction(() => window.__game && navigator.serviceWorker.controller);
+  await alone.serviceWorkers()[0].evaluate(() => { CacheStorage.prototype.match = () => new Promise(() => {}); }); const t0 = Date.now();
+  const up = await page.goto(base, { timeout: 20000 }).then(() => page.waitForFunction(() => window.__game, null, { timeout: 15000 })).then(() => true, () => false), took = Date.now() - t0;
+  ok(up && took > 3000 && took < 12000 && await page.isHidden('#stuck'), `SAFE-6 the phone's cache stops answering: the game opens from the internet, after ${took} ms`); await alone.close();
+}
+
 // LOOK-6, LOOK-7: without the enemies' sheet or the ships' file, or with one that never comes, the game starts with the older drawings.
 if (part('seas')) for (const what of ['foes.png', 'ships.bin']) for (const how of ['missing', 'never']) {
   const alone = await browser.newContext({ viewport: { width: 852, height: 393 }, serviceWorkers: 'block' }), page = await alone.newPage(), wrong = []; page.on('pageerror', e => wrong.push(String(e)));

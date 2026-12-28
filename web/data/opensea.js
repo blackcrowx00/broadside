@@ -50,7 +50,7 @@ export const openSea = {
         elitesAtSec: [130, 260, 390, 550],
       },
       leg2: {
-        ratePerMin: [4, 4.2, 4.4, 4.7, 5, 5.2, 5.5, 5.7, 5.9, 6.1],
+        ratePerMin: [4.5, 4.6, 4.7, 4.9, 5.1, 5.3, 5.5, 5.7, 5.9, 6.1],
         mixPerMin: [
           { raider: 45, shark: 15, seaHorse: 25, squid: 10, turtle: 5 },
           { raider: 35, shark: 15, seaHorse: 20, crab: 5, squid: 12, mermaid: 5, moonJelly: 5, turtle: 3 },
@@ -67,7 +67,7 @@ export const openSea = {
         swarm: { atSec: [75, 195, 315, 435, 555] },
       },
       leg3: {
-        ratePerMin: [5.2, 5.5, 5.8, 6.1, 6.4, 6.7, 7, 7.3, 7.6, 8],
+        ratePerMin: [6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 7, 7.3, 7.6, 8],
         mixPerMin: [
           { raider: 45, shark: 17, crab: 10, fireShip: 14, sloop: 10, squid: 4 },
           { raider: 34, shark: 17, crab: 10, fireShip: 15, squid: 4, sloop: 12, ghostShip: 3, drummer: 2, barge: 3 },

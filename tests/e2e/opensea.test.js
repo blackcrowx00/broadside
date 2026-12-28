@@ -29,7 +29,7 @@ async function fits(page, id) {
 }
 
 for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
-  test(`OSEA-1 OSEA-3 OSEA-6 OSEA-8 OSEA-11 the Open Sea at ${width} × ${height}: the choice, the market, the tide, going on later and the results`, async () => {
+  test(`OSEA-1 OSEA-3 OSEA-6 OSEA-8 OSEA-11 OSEA-15 the Open Sea at ${width} × ${height}: the choice, a swarm, the market, the tide, going on later and the results`, async () => {
     const { context, page } = await newPage(browser, 1, { width, height }), set = (o) => page.evaluate(o => { const s = window.__game.sim; s.god = true; s.ship.xpNext = 1e9; Object.assign(s, o); }, o);
     const mode = m => page.waitForFunction(m => window.__game.flow.mode === m, m);
     await page.goto(base); await page.waitForFunction(() => window.__game); await fits(page, 'title');
@@ -37,6 +37,9 @@ for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     await page.tap('#sailback'); await mode('title'); await setSail(page); await mode('play'); assert.equal(await page.evaluate(() => window.__game.sim.openSea), false, 'Three Legs is the run of before');
     await page.reload(); await page.waitForFunction(() => window.__game); await page.evaluate(() => localStorage.removeItem('broadside.run')); await page.reload(); await page.waitForFunction(() => window.__game);
     await setSail(page, { voyage: 'sailopen' }); await mode('play'); assert.equal(await page.evaluate(() => window.__game.sim.openSea), true);
+    await set({ whirl: null, whirlNth: 2, legTick: O.swarms.everySec * HZ - 5 }); // OSEA-15
+    await page.waitForFunction(() => document.getElementById('legendtitle').textContent === 'Swarm! Sharks!' && !document.getElementById('legend').hidden && /^Swarm \d+\/24$/.test(document.getElementById('legno').textContent));
+    assert.deepEqual(await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), a = box('legno'), out = []; for (const id of ['clock', 'pausebtn', 'legend']) { const b = box(id); if (b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(id); } return out; }), [], 'the count covers nothing');
     await set({ whirl: null, whirlNth: 2, legTick: O.market.atSec * HZ - 5 });
     await page.waitForFunction(() => /Floating Market/.test(document.getElementById('legendtitle').textContent) && !document.getElementById('legend').hidden);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.x = s.market.x; s.ship.y = s.market.y; }); await mode('port'); await page.waitForSelector('#port:not([hidden])');

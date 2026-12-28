@@ -15,6 +15,19 @@ export const openSea = {
     staySec: 45,
     touchPx: 26,      // its reach
   },
+  // OSEA-14 to OSEA-16: the swarms, one every `everySec` of the voyage. `list` is in order: whose, how many, and what the banner calls them.
+  swarms: {
+    everySec: 180,
+    warnSec: 4,        // the banner comes this long before the first of them
+    comeSec: 20,       // they keep coming, from all sides, for this long
+    beatSec: 50,       // how long after the banner there is to beat it
+    beatShare: 0.8,    // of those that came
+    list: [
+      { foe: 'shark', count: 30, name: 'Sharks' }, { foe: 'seaHorse', count: 31, name: 'Sea Horses' }, { foe: 'raider', count: 32, name: 'Rowboat Raiders' },
+      { foe: 'ghostShip', count: 33, name: 'Ghost Ships' }, { foe: 'seaHorse', count: 35, name: 'Sea Horses' }, { foe: 'shark', count: 36, name: 'Sharks' },
+      { foe: 'raider', count: 37, name: 'Rowboat Raiders' }, { foe: 'shark', count: 38, name: 'Sharks' }, { foe: 'fireShip', count: 40, name: 'Fire Ships' },
+    ],
+  },
   change: {
     leg: {
       durationSec: [600, 600, 600],
@@ -64,7 +77,7 @@ export const openSea = {
           { raider: 9, shark: 14, seaHorse: 16, crab: 9, squid: 15, mermaid: 13, sloop: 4, moonJelly: 5, ghostShip: 7, turtle: 6, drummer: 2 },
         ],
         elitesAtSec: [70, 200, 310, 430, 550],
-        swarm: { atSec: [75, 195, 315, 435, 555] },
+        swarm: null, // OSEA-14 has its own
       },
       leg3: {
         ratePerMin: [6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 7, 7.3, 7.6, 8],
@@ -81,7 +94,7 @@ export const openSea = {
           { raider: 14, shark: 17, crab: 8, fireShip: 25, squid: 4, mermaid: 5, sloop: 14, whale: 2, ghostShip: 3, drummer: 3, barge: 5 },
         ],
         elitesAtSec: [70, 190, 310, 430, 550],
-        swarm: { atSec: [90, 210, 330, 450, 570] },
+        swarm: null,
       },
     },
   },

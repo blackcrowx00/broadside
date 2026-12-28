@@ -10,7 +10,7 @@ import { addOpenRun, cleanOpenRuns } from '../../web/engine/logbook.js';
 import { botInput } from '../../web/engine/bot.js';
 import { bankRun, loadSave } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
-import { openSeaNotice, whirlNotice } from '../../web/js/hud.js';
+import { openSeaNotice, tideWords, whirlNotice } from '../../web/js/hud.js';
 import { resultText } from '../../web/js/results.js';
 import { keptWords } from '../../web/js/midrun.js';
 import { logPage, PAGES } from '../../web/js/logbook.js';
@@ -173,6 +173,50 @@ test('OSEA-13 it is the gem furthest from the ship that goes, into the gem neare
 
 test('OSEA-4 the spawn rate never falls when the tide turns', () => {
   for (const [a, b] of [['leg1', 'leg2'], ['leg2', 'leg3']]) assert.ok(D.waves[b].ratePerMin[0] >= D.waves[a].ratePerMin.at(-1));
+});
+
+// Up to the banner of swarm `nth`, with nothing else at sea.
+const W = O.swarms, swarmAt = (nth, s = sea()) => { const sec = nth * W.everySec; s.guns.length = 0; s.leg = Math.floor(sec / 600) + 1; return at(s, sec - (s.leg - 1) * 600); };
+const sinkOne = s => { const f = s.foes, i = [...Array(f.n).keys()].find(k => s.swarm.uids.includes(f.uid[k])); const at = [f.x[i], f.y[i]]; f.hp[i] = 0; step(s, STILL); return at; };
+
+test('OSEA-14 nine swarms, every 3 minutes, more each time; from all sides over comeSec after the warning; none on Three Legs', () => {
+  assert.equal(W.list.length, 9); W.list.forEach((w, k) => { assert.ok(w.count >= 30 && w.count <= 40 && (!k || w.count > W.list[k - 1].count)); assert.ok(DATA.foes[w.foe].firstLeg <= Math.floor((k + 1) * W.everySec / 600) + 1, w.foe); });
+  for (const w of Object.values(D.waves)) assert.equal(w.swarm || null, null, 'these take the place of WAVE-13\'s');
+  W.list.forEach(({ foe, count }, k) => {
+    const s = swarmAt(k + 1), of = () => s.count.byType[foe] || 0; assert.equal(s.swarm.nth, k + 1);
+    go(s, W.warnSec - 0.1); assert.equal(of(), 0, 'the warning first');
+    const sides = new Set(), seen = new Set(); let half = 0;
+    for (let t = 0; t < (W.comeSec + 0.2) * HZ; t++) { step(s, STILL); s.ev.n = 0; if (t === W.comeSec * HZ / 2) half = of(); for (let i = 0; i < s.foes.n; i++) if (!seen.has(s.foes.uid[i])) { seen.add(s.foes.uid[i]); const dx = s.foes.x[i] - s.ship.x, dy = s.foes.y[i] - s.ship.y; sides.add(Math.abs(dx) / 2 > Math.abs(dy) ? dx > 0 : `${dy > 0}`); } }
+    assert.equal(of(), count); assert.ok(Math.abs(half - count / 2) <= 2, 'evenly'); assert.equal(sides.size, 4, 'from every side');
+  });
+  const legs = createRun(quiet(), { seed: 5, god: true, noWild: true, noBounty: true }); go(at(legs, W.everySec), 1); assert.equal(legs.swarm, null);
+});
+
+test('OSEA-14 a swarm waits for room on the screen', () => {
+  const d = quiet(); d.caps.maxAlive = [10, 10, 10]; d.foes.shark.speedPxPerSec = 0; d.foes.tuna.everySec = d.foes.crabNest.everySec = 0; const s = go(swarmAt(1, sea({}, d)), W.warnSec + W.comeSec); assert.equal(s.swarm.uids.length, 10);
+  s.foes.n = 0; go(s, 0.1); assert.equal(s.swarm.uids.length, 20, 'the rest take their turn');
+});
+
+test('OSEA-15 the banner names the swarm and how many to sink, and the count stands where the tide\'s name does', () => {
+  const s = swarmAt(1), need = Math.ceil(W.beatShare * W.list[0].count), n = openSeaNotice(DATA, s);
+  assert.equal(n.title, 'Swarm! Sharks!'); assert.ok(n.text.includes(String(need))); assert.equal(tideWords(DATA, s), `Swarm 0/${need}`);
+  go(s, W.warnSec + 2); s.foes.hp.fill(1e6, 0, s.foes.n); sinkOne(s); assert.equal(tideWords(DATA, s), `Swarm 1/${need}`); assert.equal(openSeaNotice(DATA, s), null, 'said once, so the market\'s can come');
+  go(s, W.beatSec); assert.equal(tideWords(DATA, s), 'Sunny');
+});
+
+test('OSEA-16 sinking enough of them in time floats one ordinary chest up where the last sank; too late, none; other foes don\'t count', () => {
+  const need = Math.ceil(W.beatShare * W.list[0].count), ready = () => { const d = quiet(); d.foes.shark.speedPxPerSec = 0; return go(swarmAt(1, sea({}, d)), W.warnSec + W.comeSec); };
+  const s = ready();
+  spawnFoe(s, 'shark', s.ship.x + 150, s.ship.y); s.foes.hp[s.foes.n - 1] = 0; step(s, STILL); assert.equal(s.swarm.sunk, 0, 'not one of the swarm');
+  for (let k = 1; k < need; k++) sinkOne(s); assert.equal(s.chests.n, 0);
+  const [x, y] = sinkOne(s); assert.deepEqual([s.chests.n, s.swarm.state, openSeaNotice(DATA, s).title], [1, 'beaten', 'Swarm beaten!']); assert.ok(Math.hypot(s.chests.x[0] - x, s.chests.y[0] - y) < 60);
+  s.foes.hp[0] = 0; step(s, STILL); assert.equal(s.chests.n, 1, 'one chest a swarm');
+  const late = ready(); for (let k = 1; k < need; k++) sinkOne(late); go(late, W.beatSec); assert.equal(late.swarm.state, 'gone'); assert.ok(late.foes.n > 0, 'those left stay'); late.foes.hp[0] = 0; step(late, STILL); assert.equal(late.chests.n, 0);
+});
+
+test('OSEA-16 a swarm half beaten is still half beaten in a run taken up again', () => {
+  const s = go(swarmAt(2), W.warnSec + 8); s.foes.hp.fill(1e6, 0, s.foes.n); sinkOne(s); const t = unpackRun(s.data === DATA ? DATA : quiet(), JSON.parse(JSON.stringify(packRun(s))));
+  assert.deepEqual(t.swarm, s.swarm); go(s, 20); go(t, 20); assert.equal(fingerprint(t), fingerprint(s));
 });
 
 test('OSEA-9 a wager made at the market lasts over the turn of the tide, until the next market', () => {

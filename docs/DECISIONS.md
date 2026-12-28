@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (swarms on the Open Sea, 1.4.19)
+
+- **A swarm every 3 minutes on the Open Sea, 30 to 40 of one foe from all sides, and a chest for sinking 80% of it in 50 seconds (OSEA-14 to OSEA-16).** Reason: the owner's idea, "more enemies come in every few minutes", and the owner said yes to this plan. They take the place of WAVE-13's small, unannounced ones there. Three Legs stays as it was.
+- **The chest gives ordinary upgrades only.** Reason: final forms stay the bosses' prize (OSEA-5).
+- **The redrawn people become 1.4.20.** Reason: they still wait for the owner's marks.
+
 ## 2026-12-27 (gems on the Open Sea, 1.4.18)
 
 - **On a full Open Sea the furthest gems stack up, instead of new ones going into them (OSEA-13); Three Legs keeps XP-3 as it was.** Reason: the owner stopped getting gems at about minute 15. The sea holds 400, no port clears it there, and new gems went into old ones far behind.

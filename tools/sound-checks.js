@@ -2,7 +2,7 @@
 // the buttons on the title and both pause screens and how they fit, out of sight, and a phone with no sound at all.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { newPage } from './browser-kit.js';
+import { newPage, openPortList } from './browser-kit.js';
 import { setSail } from './set-sail.js';
 
 export async function checkSound({ browser, base, ok, shotsDir }) {
@@ -71,7 +71,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     const heard = () => page.evaluate(() => { const n = window.__game.sound.now.last; const was = Object.keys(n); for (const k of was) delete n[k]; return was.filter(k => k !== 'tap').join(); });
     await setSail(page);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
-    await page.waitForSelector('#port:not([hidden])');
+    await openPortList(page);
     ok(await tune(page, 'harbour'), 'the port has the harbour tune');
     await page.tap('#tavern'); await page.waitForTimeout(450); await page.tap('#tavgames .game:nth-child(1)'); await page.waitForTimeout(450);
     await page.tap('#tidemore'); await heard(); await page.tap('#tideplace');

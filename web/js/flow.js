@@ -2,7 +2,7 @@
 // Pure, so Node tests MOVE-1, MOVE-2, MOVE-6, MOVE-7 and MOVE-10.
 //
 // Modes: title, play, paused (the pause menu), levelUp (the level-up picker),
-// chest (a chest reveal), treasure (the Cursed Treasure's choice), port (the port: Shipwright, Tavern, Cast Off), shop
+// chest (a chest reveal), treasure (the Cursed Treasure's choice), port (the port: walking about, or its quick list, `list`), shop
 // (the Shipwright), tavern (the tavern's menu), tide (High Tide), wheel (the
 // Wheel), bones, kegs and wager (the other games), wheelPick (the Wheel's Free Upgrade cards), rotate (turn your phone), quitting (Quit run was tapped;
 // main.js ends the run), over (the results screen), shipyard (the Shipyard,
@@ -12,7 +12,7 @@
 // cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
-  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', moveFrom: 'title', home: 'title' };
+  return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', moveFrom: 'title', home: 'title', list: false };
 }
 
 const GAMES = ['bones', 'kegs', 'wager'];
@@ -50,7 +50,9 @@ export function flowEvent(f, ev) {
     case 'chestClosed': if (m === 'chest') set(f, 'play'); break; // CHEST-3
     case 'treasure': if (m === 'play') set(f, 'treasure'); break; // TREA-3, MOVE-10
     case 'treasureDone': if (m === 'treasure') set(f, 'play'); break;
-    case 'port': if (m === 'play') set(f, 'port'); break; // PORT-1, MOVE-10: no ticks in port
+    case 'port': if (m === 'play') { f.list = false; set(f, 'port'); } break; // PORT-1, MOVE-10: no ticks in port
+    case 'portList': if (m === 'port') f.list = true; break; // PORT-8: the quick list over the walk; it stays open under what is opened from it
+    case 'portListBack': if (m === 'port') f.list = false; break;
     case 'shop': if (m === 'port') set(f, 'shop'); break; // the Shipwright
     case 'shopBack': if (m === 'shop') set(f, 'port'); break;
     case 'tavern': if (m === 'port') set(f, 'tavern'); break; // the tavern's menu

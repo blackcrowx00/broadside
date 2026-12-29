@@ -264,6 +264,7 @@ canvas[hidden] { display: none !important; }
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-width: 132px; min-height: 76px; padding: 6px 14px;
 }
+#port button[hidden] { display: none; }
 #port button.big.tile { font-size: 18px; }
 #port #porttext {
   display: flex; flex-direction: column; gap: 2px; min-width: 240px; max-width: min(560px, 100%); padding: 10px 18px;
@@ -271,6 +272,22 @@ canvas[hidden] { display: none !important; }
   background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink);
 }
 #port #porttext span:first-child { font-weight: 800; color: var(--green-d); }
+
+#port #listback { right: max(10px, var(--safe-r)); }
+/* The port to walk about in (PORT-5): signs as on the island, what the dockhands did in the lower corner, Cast Off and Quick list in the corner. */
+#portwalk { position: fixed; inset: 0; z-index: 11; pointer-events: none; overflow: hidden; font-size: 13px; font-weight: 800; }
+#portwalk[hidden], #portsay [hidden] { display: none; }
+#portwalk button { pointer-events: auto; min-height: 44px; min-width: 44px; padding: 0 8px; white-space: nowrap; font-size: 15px; border-radius: 4px; background: var(--sail); box-shadow: inset 0 -4px 0 var(--sail-s), 0 3px 0 var(--ink); }
+#portwalk button:active { transform: translateY(2px); }
+#castoff, #quicklist { top: max(6px, var(--safe-t)); }
+#quicklist { right: max(10px, var(--safe-r)); width: 100px; } /* in the corner, where other screens have Leave and the sea has Pause: a tap too many does no harm */
+#castoff { right: calc(max(10px, var(--safe-r)) + 108px); width: 92px; }
+#hud.quay { right: calc(max(10px, var(--safe-r)) + 210px); }
+#portwalk #castoff, #portwalk #portdo { background: var(--gold); box-shadow: inset 0 -5px 0 var(--gold-d), inset 0 3px 0 var(--gold-l), 0 3px 0 var(--ink); }
+#portwalk #portdo { right: calc(var(--safe-r) + 18px); bottom: calc(var(--safe-b) + 24px); min-height: 52px; padding: 0 16px; font-size: 17px; }
+#portsigns [data-away="left"]::before { content: "\25C2  "; } #portsigns [data-away="right"]::after { content: "  \25B8"; }
+#portsay { position: absolute; left: max(10px, var(--safe-l)); bottom: calc(var(--safe-b) + 10px); max-width: 60%; margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#portsay span { padding: 2px 8px; color: var(--ink); background: var(--sail); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 0 2px 0 rgba(31, 18, 32, .55); }
 
 /* The Shipwright (SHOP rules). */
 #shop { gap: 8px; }

@@ -18,7 +18,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { chromium } from 'playwright';
 import { startServer } from '../../tools/serve.js';
-import { newPage, fastForward } from '../../tools/browser-kit.js';
+import { newPage, fastForward, openPortList } from '../../tools/browser-kit.js';
 import { DATA } from '../../web/data/index.js';
 import { VERSION } from '../../web/version.js';
 import { createRun, step, fingerprint } from '../../web/engine/sim.js';
@@ -113,7 +113,7 @@ for (const phone of PHONES.slice(0, 2)) {
     await setSail(page);
     await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 100; s.leg = 1; s.toPort = true; });
-    await page.waitForSelector('#port:not([hidden])');
+    await openPortList(page);
     await page.tap('#tavern');
     await page.waitForSelector('#tavernmenu:not([hidden])');
     await page.tap('#tavgames .game:nth-child(2)'); // the Wheel

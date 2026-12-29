@@ -360,8 +360,15 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 
 - **PORT-1** After a Storm Front leg ends (STORM-6), the run goes to port. No ticks run in port.
 - **PORT-2** On arrival the ship repairs `port.freeRepairShare` (0.2) of its max hull for free, up to the max.
-- **PORT-3** The port offers three choices: Shipwright, Tavern and Cast Off. Cast Off is always available and starts the next leg with its timer at 0, the ship centred on a clear sea and the same hull, gold, weapons and crew.
+- **PORT-3** The port offers the Shipwright, the Tavern, the Bottle while there is one (KEEP-1) and Cast Off. Cast Off is always available, from anywhere in the port, and starts the next leg with its timer at 0, the ship centred on a clear sea and the same hull, gold, weapons and crew.
 - **PORT-4** The port has no timer, and nothing there is lost by waiting or by leaving.
+- **PORT-5** You walk about in port, as on the island (ISLE-2, ISLE-3, ISLE-7): the captain you picked comes off the ship, the cat follows, and near a place its button shows. "Go inside" walks in and then opens it; coming back, you stand before its door. Nothing there can hurt, and walking changes nothing in the run.
+- **PORT-6** Each stop is at one of three ports, drawn at random: the Sunny harbor, the Lantern evening or the Pirate cove (`ports.deck`). None comes twice in a run, on Three Legs or at the Open Sea's Floating Market. The order comes from the run's seed alone, without touching its other luck, so a run taken up again (MID-3) is at the same port.
+- **PORT-7** Your own ship lies at the dock, large, in its own paint, pattern, flag and figurehead. "Cast Off" is at its gangway.
+- **PORT-8** For anyone in a hurry, "Quick list" in the corner opens the port's buttons as they were before, with the same names. It and Cast Off are on the screen wherever you stand.
+- **PORT-9** Until a port's pictures are in, or if they don't come, the quick list is what shows, so a port never waits for a picture. They are asked for again after `ports.retrySec`, then twice as long each time.
+- **PORT-10** The hull, the gold and what the dockhands repaired are on the screen, and so is what leaving the tavern paid.
+- **PORT-11** Every place in every port can be reached on foot from where you start, and nobody walks into the water, a wall or a stall. You start by the ship but out of reach of every place, so the first touch can't cast off. Where the player walked isn't kept: a run taken up again in port (MID-3) begins there again.
 
 ### The Shipwright (shop)
 
@@ -1210,6 +1217,10 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `storm.damagePerSec` | 10 | `web/data/run.js` |
 | `storm.pullsChests` | true (balance pass 2, 2026-12-22; was false) | `web/data/run.js` |
 | `port.freeRepairShare` | 0.2 | `web/data/run.js` |
+| `ports.deck` | ["sunny", "lantern", "cove"] | `web/data/ports.js` |
+| `ports.retrySec`, `ports.retryMostSec` | 2, 60 | `web/data/ports.js` |
+| `ports.doorSec`, `ports.enterSec` | 0.25, 0.45 | `web/data/ports.js` |
+| `ports.list` (each port's map, `start`, `ship` and `places`) | fitted to its picture | `web/data/ports.js` |
 | `openSea.tides` | ["Sunny", "Moonlit", "Dusk"] | `web/data/opensea.js` |
 | `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 66 | `web/data/opensea.js` |
 | `openSea.swarms.everySec`, `openSea.swarms.warnSec`, `openSea.swarms.comeSec`, `openSea.swarms.beatSec`, `openSea.swarms.beatShare` | 180, 4, 20, 50, 0.8 | `web/data/opensea.js` |

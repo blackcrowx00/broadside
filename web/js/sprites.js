@@ -72,8 +72,18 @@ function turnPic({ data, sw, x: X, y: Y, w, h }, turns) {
 // The white (hit flash) canvases are the same in every palette, so all banks share them.
 const whites = new Map(); // grid -> { pw, fw }
 
+// PORT-5: a picture in a coloured light: every pixel times that colour, and as see-through as it was.
+function inLight(c, light) {
+  const out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
+  const g = out.getContext('2d'); g.drawImage(c, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = light; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0);
+  c.width = c.height = 0; return out;
+}
+
 // `steady`: grids that keep the sunny colours whatever the palette (RUN-11: the ship and the gems).
-export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) {
+// `light`: a colour everything is seen in, or null (the ports).
+export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), light = null) {
   const own = PALETTES[paletteName].colors.map(hexToRgb), sunny = PALETTES.sunny.colors.map(hexToRgb);
   const cache = new Map(); // grid -> { p, f } (plain, flipped)
   let painted = 0;
@@ -119,7 +129,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
     const img = g.createImageData(w, h);
     const px = img.data;
     if (!white && isRelit(rows)) { // LOOK-9
-      if (flip) { const p = get(rows); g.translate(w, 0); g.scale(-1, 1); g.drawImage(p, 0, 0); return c; } // the light stays with the thing
+      if (flip) { const p = light ? paint(rows, false, false) : get(rows); g.translate(w, 0); g.scale(-1, 1); g.drawImage(p, 0, 0); return c; } // the light stays with the thing
       relight(rows, rgb, (x, y, r, gg, b) => { const o = (y * w + x) * 4; px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; });
       g.putImageData(img, 0, 0); return c;
     }
@@ -145,7 +155,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet()) 
     let e = m.get(rows);
     if (!e) { e = {}; m.set(rows, e); }
     const key = flip ? 'f' : 'p';
-    if (!e[key]) { e[key] = paint(rows, flip, white); painted++; }
+    if (!e[key]) { const c = paint(rows, flip, white); e[key] = light && !white ? inLight(c, light) : c; painted++; }
     return e[key];
   }
 

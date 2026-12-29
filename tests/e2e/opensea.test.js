@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startServer } from '../../tools/serve.js';
-import { newPage } from '../../tools/browser-kit.js';
+import { newPage, openPortList } from '../../tools/browser-kit.js';
 import { setSail } from '../../tools/set-sail.js';
 import { DATA } from '../../web/data/index.js';
 
@@ -42,10 +42,10 @@ for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     assert.deepEqual(await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), a = box('legno'), out = []; for (const id of ['clock', 'pausebtn', 'legend']) { const b = box(id); if (b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(id); } return out; }), [], 'the count covers nothing');
     await set({ whirl: null, whirlNth: 2, legTick: O.market.atSec * HZ - 5 });
     await page.waitForFunction(() => /Floating Market/.test(document.getElementById('legendtitle').textContent) && !document.getElementById('legend').hidden);
-    await page.evaluate(() => { const s = window.__game.sim; s.ship.x = s.market.x; s.ship.y = s.market.y; }); await mode('port'); await page.waitForSelector('#port:not([hidden])');
+    await page.evaluate(() => { const s = window.__game.sim; s.ship.x = s.market.x; s.ship.y = s.market.y; }); await mode('port'); await openPortList(page);
     assert.equal(await page.textContent('#porttitle'), O.market.name); await fits(page, 'port');
     await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.waitForSelector('#kept:not([hidden])'); assert.match(await page.textContent('#keptline'), /^Open Sea/); await fits(page, 'kept');
-    await page.tap('#keptgo'); await mode('port'); await page.tap('#castoff'); await mode('play');
+    await page.tap('#keptgo'); await mode('port'); await page.waitForSelector('#portwalk:not([hidden])'); await sleep(500); await page.tap('#castoff'); await mode('play');
     await set({ pendingLevels: 0, legTick: 600 * HZ - 5 }); await page.waitForFunction(() => /Tides are changing: Moonlit/.test(document.getElementById('legendtitle').textContent) && !document.getElementById('legend').hidden);
     await page.waitForFunction(() => document.getElementById('legno').textContent === 'Moonlit' && /^10:0\d$/.test(document.getElementById('clock').textContent)); assert.equal(await page.evaluate(() => window.__game.flow.mode), 'play', 'no stop');
     await sleep(300); await page.tap('#pausebtn'); await mode('paused'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 9000 }); assert.match(await page.textContent('#over'), /Left after 10:0\d of the Open Sea/); await fits(page, 'over');

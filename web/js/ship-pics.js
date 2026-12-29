@@ -6,22 +6,31 @@ import { PATTERNS, shines } from './patterns.js';
 import { pennantOf } from './looks.js';
 
 const WAIT_MS = 2000; // after the code is in; index.html has the file on its way before that
-const arts = {}; // hull -> its pictures, once the file is in
-export const shipArt = hull => arts[hull] || null;
 
 // The pictures of one ship from its unpacked pixels: { ix, x, y, w, h }, (x, y) from the ship's anchor.
 export function cutShip(px, { at }) {
   let from = 0; const cut = b => { if (!b) return null; const [x, y, w, h] = b, ix = px.subarray(from, from += w * h); return { ix, x, y, w, h }; }, each = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map(cut)]));
   return { body: at.body.map(cut), water: at.water.map(f => f.map(cut)), flag: at.flag.map(f => f.map(cut)), parts: each(at.parts), bows: each(at.bows) };
 }
-export const useShip = (hull, px) => { if (px && px.length === SHIPS[hull].size) arts[hull] = { ...cutShip(px, SHIPS[hull]), made: {} }; else delete arts[hull]; };
+// One file of ships: how they are laid out (`list`), and the pictures of those that are in. There are two, with the same
+// numbers for the same colours: at sea (this one), and large at the dock (web/art/portships.js, PORT-7).
+export function createFleet(list) {
+  const arts = {};
+  return {
+    list, art: hull => arts[hull] || null,
+    use(hull, px) { if (px && px.length === list[hull].size) arts[hull] = { ...cutShip(px, list[hull]), made: {} }; else delete arts[hull]; },
+  };
+}
+export const AT_SEA = createFleet(SHIPS), shipArt = AT_SEA.art, useShip = AT_SEA.use;
+// One ship's pixels, unpacked from its file.
+export const unpackShip = async (file, { pack: [at, n] }) => new Uint8Array(await new Response(new Blob([file.subarray(at, at + n)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 
 export async function loadShipPics() {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT_MS);
   try {
     const r = await fetch(new URL('../art/ships.bin', import.meta.url), { signal: stop.signal }); if (!r.ok) return;
     const file = new Uint8Array(await r.arrayBuffer());
-    const got = await Promise.all(Object.entries(SHIPS).map(async ([hull, { pack: [at, n] }]) => [hull, new Uint8Array(await new Response(new Blob([file.subarray(at, at + n)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())]));
+    const got = await Promise.all(Object.entries(SHIPS).map(async ([hull, spr]) => [hull, await unpackShip(file, spr)]));
     if (got.every(([hull, px]) => px.length === SHIPS[hull].size)) for (const [hull, px] of got) useShip(hull, px); // all nine or none, so the fleet matches
   } catch { /* the older ships show */ } finally { clearTimeout(timer); }
 }
@@ -53,8 +62,8 @@ function lookOf(paint, water) {
 }
 
 // The same as ship-sprites.js's dressShip, from the pictures. `flag`: a mast flag (BDG-4), in place of the pennant.
-export function dressPics(hull, paint, water, flag) {
-  const { at, size, pack, ...spr } = SHIPS[hull], art = arts[hull], [ax, ay] = spr.anchor, from = new Map(), jobs = [], look = lookOf(paint, water), { bob } = spr;
+export function dressPics(hull, paint, water, flag, fleet = AT_SEA) {
+  const { at, size, pack, ...spr } = fleet.list[hull], art = fleet.art(hull), [ax, ay] = spr.anchor, from = new Map(), jobs = [], look = lookOf(paint, water), { bob } = spr;
   const shift = p => p && { ...p, x: p.x + ax, y: p.y + ay }, key = flag ? 'bare' : 'own';
   // Kept per ship: every paint shares the white pictures of the hit flash, which leave the water out.
   const made = art.made[key] ||= art.body.map((b, d) => bob.map((down, f) => { const over = [[b, down], [flag ? null : art.flag[d][f], down]]; return { all: shift(stack([[art.water[d][f], 0], ...over])), dry: shift(stack(over)) }; }));

@@ -39,3 +39,14 @@ export const sailTo = (page, leg, sec) => page.evaluate(async ([leg, sec]) => {
   s.ev.n = 0; // old flashes and splashes would all show at once
   return [s.leg, s.legTick / s.data.sim.tickHz];
 }, [leg, sec]);
+
+// PORT-8: a port opens with the walk about the quay. This waits for it and opens its quick list, where the port's buttons are.
+// `keys`: with the keyboard, which leaves the list's first button in focus.
+export async function openPortList(page, { keys = false } = {}) {
+  for (let k = 0; k < 60; k++) {
+    if (await page.isVisible('#port') && await page.isVisible('#listback')) return;
+    if (await page.isVisible('#quicklist')) await (keys ? page.press('#quicklist', 'Enter', { timeout: 1000 }) : page.tap('#quicklist', { timeout: 1000 })).catch(() => {}); // it takes no tap in its first moment
+    await page.waitForTimeout(150);
+  }
+  throw new Error(`the port's quick list didn't open: ${await page.evaluate(() => JSON.stringify([window.__game.flow, window.__game.port.walking]))}`);
+}

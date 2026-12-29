@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-29 (ports to walk about in, 1.4.31)
+
+- **All three port scenes are used, a random one at each stop (PORT-6).** Reason: the owner, "I love all of these for each leg", then "Random port each stop".
+- **None comes twice in a run.** Reason: Corvin's pick; with two or three stops a repeat would look like a mistake.
+- **You walk about in port as on the island, with your own ship at the dock (PORT-5, PORT-7).** Reason: the owner, "make it so our ship is parked and the character can walk around to each item? Just like the island".
+- **The old buttons stay behind "Quick list", and Cast Off is always on the screen (PORT-3, PORT-8).** Reason: the island keeps the title's shortcuts too (ISLE-1), and a port must never hold anyone up.
+- **You arrive a few steps from the gangway, and Quick list, not Cast Off, has the screen's corner.** Reason: Jack's review; the first touch where the right thumb rests, or a second tap on the tavern's Leave, cast off and lost the stop.
+
+## 2026-12-28 (options for sounds, port and fonts; no release)
+
+- **The owner gets a page to pick from: one or two more options for each sound and tune, a drawn port scene, and 5 or 6 fonts.** Reason: the owner asked for it, to go through like the model sheet.
+- **The new sounds come in two sets, "Wood and sea" and "Arcade", in the game's own number format, as loud as today's.** Reason: Corvin's pick; a set keeps the game sounding like one thing, a pick needs no audio files, and louder options would win unfairly.
+- **The fonts are shown on real game screens, for titles only and everywhere.** All are free to bundle (SIL Open Font License). Reason: the players' fonts are the owner's call.
+
 ## 2026-12-29 (zoomed out one step at sea, 1.4.30)
 
 - **The view at sea grows from 360 × 165 to 420 × 195 game pixels (DET-6), so most iPhones draw at 6 times instead of 7 and show about 17% more sea each way.** Reason: the owner, "Now that we have bigger boats with the redesign I think we need to zoom out a bit".

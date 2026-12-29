@@ -291,7 +291,7 @@ Gems, coins, health packs, the boss's shots and the other foes already read well
 ## Still to come
 
 - Turning and attack frames for the enemies (they mirror for now). Sinking is done (pass 3).
-- The tavern's icons and wheel redrawn (Tern's plain set is in since 0.2.1), a drawn port scene behind the port's buttons, and a pixel game font if the owner wants one.
+- The tavern's icons and wheel redrawn (Tern's plain set is in since 0.2.1), and a pixel game font if the owner wants one.
 - Ship and upgrade art matched to the upgrade rules once Skua and the owner settle how upgrades work (the parts and colour swaps already cover either way: buy a part, or level it up).
 - A longer wake trail drawn by the game behind the ship (the sprite's own wake is short, to keep the frames small).
 - More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.
@@ -306,3 +306,15 @@ Gems, coins, health packs, the boss's shots and the other foes already read well
 - Weapon and upgrade icons, the HUD, the level-up cards, and the port and tavern screens in this style.
 - More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.
 - A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.
+
+## The ports to walk about in
+
+`node art/tools/ports.js` draws the three ports and the ships at their docks (under a minute; add `sunny`, `lantern`, `cove` or `ships` to draw only those). The scenes grew from the owner's three sketches (`art/review/sketches/port.js`, kept as picked; the tool borrows its brushes).
+
+- **Scenes** (512 × 256, `web/art/port/`): `<id>-ground.png` is everything but the ship and the walkers. `<id>-moves.png` holds 4 frames, 2 across, with only the pixels that differ from the ground, so frame 1 is empty. `<id>-things.png` holds what walkers go behind, and the two doors (4 frames, shut to open, with enough wall around them to hide whoever walks in). `web/art/port.js` says where each piece lies and goes, and the `tint` for the ship and the walkers.
+- **The same in all three:** the ship's anchor is at (424, 148), the quay's far edge at y 166 and the front walls at y 172; walking starts at y 176. The maps are in `web/data/ports.js`. Move something that stands on the walkway, and its blocked tiles must move too.
+- **Ships** (`art/tools/portships.js` → `web/art/portships.js` and `.bin`): the models and colour numbers of the ships at sea, 2.9 times as large, one direction, sails drawn halfway up so that paint, patterns and emblems still show. Gangway and mooring ropes are part of each ship, so every hull meets the same quay. Draw the ships at sea first (`shippics.js`) if colours change: the tool stops if the numbers differ.
+
+## The page to pick sounds, a port scene and a font from
+
+`node art/tools/picks.js <folder>` builds it from `art/review/picks.html`, `art/review/sketches/sounds.js` and `art/review/sketches/port.js`, with screenshots of the real game. The fonts and their licenses are in `art/review/fonts/options/`.

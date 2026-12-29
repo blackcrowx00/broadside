@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.30';
+const VERSION = '1.4.31';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -25,6 +25,18 @@ const FILES = [
   'art/palettes.js',
   'art/people.js',
   'art/people.png',
+  'art/port/cove-ground.png',
+  'art/port/cove-moves.png',
+  'art/port/cove-things.png',
+  'art/port/lantern-ground.png',
+  'art/port/lantern-moves.png',
+  'art/port/lantern-things.png',
+  'art/port/sunny-ground.png',
+  'art/port/sunny-moves.png',
+  'art/port/sunny-things.png',
+  'art/port.js',
+  'art/portships.bin',
+  'art/portships.js',
   'art/ships.bin',
   'art/ships.js',
   'art/sprites/boss.js',
@@ -62,6 +74,7 @@ const FILES = [
   'data/looks.js',
   'data/meta.js',
   'data/opensea.js',
+  'data/ports.js',
   'data/rarity.js',
   'data/run.js',
   'data/ship.js',
@@ -78,6 +91,7 @@ const FILES = [
   'data/xp.js',
   'engine/admiral.js',
   'engine/arms.js',
+  'engine/ashore.js',
   'engine/attacks.js',
   'engine/bot.js',
   'engine/bounty.js',
@@ -105,6 +119,7 @@ const FILES = [
   'engine/logbook.js',
   'engine/mermaid.js',
   'engine/opensea.js',
+  'engine/ports.js',
   'engine/poseidon.js',
   'engine/rarity.js',
   'engine/rng.js',
@@ -167,6 +182,8 @@ const FILES = [
   'js/patterns.js',
   'js/picker.js',
   'js/playtest.js',
+  'js/port-ui.js',
+  'js/ports.js',
   'js/progress.js',
   'js/relight.js',
   'js/render.js',
@@ -192,6 +209,7 @@ const FILES = [
   'js/terrain-art.js',
   'js/view.js',
   'js/voyage.js',
+  'js/walk-draw.js',
   'js/water.js',
   'js/wheel.js',
   'manifest.webmanifest',

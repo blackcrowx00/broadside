@@ -69,6 +69,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   { // the tavern: what a result sounds like, and never before it is on screen
     const { context, page } = await open('?god=1&seed=7');
     const heard = () => page.evaluate(() => { const n = window.__game.sound.now.last; const was = Object.keys(n); for (const k of was) delete n[k]; return was.filter(k => k !== 'tap').join(); });
+    await page.tap('#title h1'); ok(await tune(page, 'harbour'), 'the first visit to land has the first tune');
     await setSail(page);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await openPortList(page);

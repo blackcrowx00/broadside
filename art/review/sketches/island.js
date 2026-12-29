@@ -207,3 +207,4 @@ export function islandLayers(kind, parts = false) {
   for (const q of items.filter(v => !v.z).sort((p, r) => p.y - r.y)) { if (q.soft) for (let j = 0; j < 5; j++) for (let i = 0; i < 15 - j * 2; i++) top.set(q.x - 3 + i + j, q.y + 1 - j, [46, 22, 66], 0.34); top.put(q.img, q.x, q.y); }
   return { pic, top, wash: wash(kind, sd) };
 }
+export { house, door, win, lantern, coil }; // for port.js

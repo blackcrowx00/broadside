@@ -191,4 +191,4 @@ export function waterOf(K, shadow, d, f) {
   }
   return out;
 }
-export { CLASSES };
+export { CLASSES, model, materials };

@@ -306,3 +306,7 @@ Gems, coins, health packs, the boss's shots and the other foes already read well
 - Weapon and upgrade icons, the HUD, the level-up cards, and the port and tavern screens in this style.
 - More island pieces (cliffs, docks, the port itself), whirlpools and the kraken.
 - A check on a real phone in sunlight, and tuning the crowd so it never covers the screen.
+
+## The page to pick sounds, a port scene and a font from
+
+`node art/tools/picks.js <folder>` builds it from `art/review/picks.html`, `art/review/sketches/sounds.js` and `art/review/sketches/port.js`, with screenshots of the real game. The fonts and their licenses are in `art/review/fonts/options/`.

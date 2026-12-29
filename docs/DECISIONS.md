@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-28 (options for sounds, port and fonts; no release)
+
+- **The owner gets a page to pick from: one or two more options for each sound and tune, a drawn port scene, and 5 or 6 fonts.** Reason: the owner asked for it, to go through like the model sheet.
+- **The new sounds come in two sets, "Wood and sea" and "Arcade", in the game's own number format, as loud as today's.** Reason: Corvin's pick; a set keeps the game sounding like one thing, a pick needs no audio files, and louder options would win unfairly.
+- **The fonts are shown on real game screens, for titles only and everywhere.** All are free to bundle (SIL Open Font License). Reason: the players' fonts are the owner's call.
+
 ## 2026-12-28 (when tornadoes come, 1.4.29)
 
 - **Tornadoes come on leg 3 of Three Legs, and from 15:00 on the Open Sea (WILD-8, OSEA-19).** Reason: the owner, "Tornados - leg 3, and after 15 minutes for open sea please".

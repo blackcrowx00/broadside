@@ -580,7 +580,7 @@ test('EVO-14 five flares, each at one of the toughest foes in the reference view
   const s = evolved('starfall', five);
   assert.equal(s.guns[0].flares, 5);
   const foes = [[170, 80, 900], [60, 0, 800], [-60, 0, 700], [0, 60, 600], [0, -60, 500], [30, 30, 400]].map(([x, y, hp]) => [x, y, put(s, 'raider', x, y, hp)]);
-  put(s, 'raider', 181, 0, 9000); // out of view
+  put(s, 'raider', DATA.view.refW / 2 + 1, 0, 9000); // out of view
   const m = put(s, 'mermaid', 40, 40, 9000); dive(s, m);
   step(s, IDLE);
   assert.deepEqual(flaresOf(s), foes.slice(0, 5).map(([x, y]) => [x, y]));

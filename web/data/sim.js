@@ -5,12 +5,12 @@ export const sim = {
 };
 
 export const view = {
-  refW: 360,
-  refH: 165,
+  refW: 420,
+  refH: 195,
 };
 
 export const spawn = {
-  ringMarginPx: 24,
+  ringMarginPx: 34, // out of sight on every common iPhone (a test checks)
 };
 
 export const crowd = {

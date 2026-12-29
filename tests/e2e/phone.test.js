@@ -9,7 +9,7 @@
 // - the HUD, the pause button and every screen's text and buttons sit inside
 //   the safe area on both sides and fit on the screen;
 // - a short bot run on leg 3 at its busiest: the coverage the phone actually
-//   draws (its view is a little bigger than the 360 × 165 reference view) and
+//   draws (its view is a little bigger than the reference view) and
 //   frames per second (headless Chromium draws in software: a rough guide).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

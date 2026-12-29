@@ -5,13 +5,18 @@ import { makeFx, startTune } from './synth.js';
 
 const NAMES = Object.fromEntries(Object.entries(EV).map(([name, n]) => [n, name]));
 
-// SND-4: which tune belongs to where the player is; '' is silence.
+// SND-4: whose tunes belong to where the player is (`sound.turns`); '' is silence.
 export function tuneFor(mode, before, sim, cave) {
   if (mode === 'rotate') mode = before || 'title';
   if (mode === 'over' || mode === 'caveOver' || mode === 'quitting') return ''; // SND-8: the last notes are the win or the loss
   if (['play', 'paused', 'levelUp', 'chest', 'treasure'].includes(mode)) return sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
   if (['cave', 'caveAsk', 'caveDeal', 'cavePaused'].includes(mode)) return cave && cave.foes.some(f => f.awake && cave.data.cave.foes[f.kind].boss) ? 'boss' : 'cave';
   return 'harbour';
+}
+// SND-4: which of a place's tunes, the `visit`th time there. In the caves the level says it.
+export function tuneOf(sound, place, visit, level = 1) {
+  const all = sound.turns[place];
+  return all[(place === 'cave' ? Math.floor((level - 1) / sound.caveTuneLevels) : visit) % all.length];
 }
 export const isQuiet = mode => ['paused', 'cavePaused', 'levelUp', 'chest', 'treasure', 'caveAsk', 'caveDeal', 'rotate'].includes(mode); // SND-6
 
@@ -26,7 +31,8 @@ export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px
 
 export function createSound({ data, prefs, keep = () => {}, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
   const S = data.sound, made = {}, tunes = {}, last = {};
-  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0;
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '';
+  const visits = {};
 
   // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
   // game is opened again: the picture and the menus never wait for it.
@@ -108,7 +114,9 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
     }
     if (S.spendIn.includes(m)) { if (purse !== null && money !== purse) play(money < purse ? 'buy' : 'coin'); purse = money; }
     if (!ready()) return;
-    music(prefs.music ? tuneFor(m, before, sim, c) : '');
+    const to = tuneFor(m, before, sim, c);
+    if (to && to !== place) { place = to; visits[to] = (visits[to] ?? -1) + 1; } // the music switched off and on is still the same visit
+    music(prefs.music && to ? tuneOf(S, to, visits[to], c ? c.level : 1) : '');
     const v = S.musicVol * (isQuiet(m) ? S.quietTimes : 1);
     if (musicOut.want !== v) { musicOut.want = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, S.fadeSec / 4); }
   }

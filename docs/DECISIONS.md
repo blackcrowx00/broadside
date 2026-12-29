@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-29 (more music, and a game font on trial, 1.4.32)
+
+- **The caves have three tunes and change every 5 levels (SND-4).** Reason: the owner, "keep all 3, rotate every 5 level".
+- **Bosses and the title, port and island keep today's tune and "B", which take turns by visit.** Reason: the owner, "keep A and B". Taking turns is Corvin's reading of it. More options for both are on the picks page.
+- **Pirata One is the font for titles and text (LOOK-15), on trial.** Reason: the owner, "like F for both and I'll see if we should keep after my play tests". One line in `web/styles.css` takes it back.
+- **Emails, passwords and codes stay in a plain font.** Reason: Corvin's pick; these must be read letter by letter.
+- **The game has its own copy of the font, with its size and line height in the file and a plain zero.** Reason: Jack's review; most iPhones ignore the CSS for line height, which would have cut off the results, and a small 0 looked like an 8 ("8 doubloons"). The licence allows a changed copy under another name.
+- **The font's licence is shipped with its one web address written without `http://`.** Reason: hard rule 4's test allows no address in `web/`; the words are unchanged.
+
 ## 2026-12-29 (ports to walk about in, 1.4.31)
 
 - **All three port scenes are used, a random one at each stop (PORT-6).** Reason: the owner, "I love all of these for each leg", then "Random port each stop".

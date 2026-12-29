@@ -27,7 +27,7 @@ import { checkGamepad } from './gamepad-checks.js';
 import { newPage as kitNewPage, fastForward, sailTo, openPortList } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
-import { checkGames } from './games-checks.js';
+import { checkBoth as checkGames } from './games-checks.js';
 import { checkCaptains } from './captains-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';

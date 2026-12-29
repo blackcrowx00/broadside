@@ -138,10 +138,10 @@ test('busy leg 3 run: drawn coverage and frames per second (iPhone 15)', async (
   for (let k = 0; k < 5; k++) {
     await sleep(700);
     samples.push(await page.evaluate(async () => {
-      const { pixelScale } = await import('./js/view.js');
+      const { seaScale } = await import('./js/view.js');
       const g = window.__game, s = g.sim, d = s.data, f = s.foes, cell = d.coverage.cellPx;
       // The drawn view: the game-pixel buffer the renderer centres on the ship.
-      const v = pixelScale(innerWidth, innerHeight, devicePixelRatio, d.view.refW, d.view.refH);
+      const v = seaScale(innerWidth, innerHeight, devicePixelRatio, d.view, d.spawn.ringMarginPx);
       const cols = Math.ceil(v.bufW / cell), rows = Math.ceil(v.bufH / cell);
       const left = s.ship.x - v.bufW / 2, top = s.ship.y - v.bufH / 2;
       let n = 0;

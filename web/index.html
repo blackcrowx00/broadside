@@ -416,16 +416,17 @@
 </section>
 
 <section id="tavernmenu" class="screen tav" hidden>
-  <header><span></span><h2>The Tavern</h2><button data-tavleave>Leave</button></header>
-  <p id="tavtext"></p>
+  <header><span></span><div class="name"><h2>The Tavern</h2><p id="tavtext"></p></div><button data-tavleave>Leave</button></header>
+  <div class="tavbody">
   <p id="tavnote" class="note" hidden></p>
   <div class="row" id="tavgames"></div>
   <p class="small">Games use the gold from this run only.</p>
+  </div>
 </section>
 
 <section id="tide" class="screen tav" hidden>
-  <header><button id="tideback" data-tavback>Back</button><h2>High Tide</h2><button id="tideleave" data-tavleave>Leave</button></header>
-  <p id="tidetext"></p>
+  <header><button id="tideback" data-tavback>Back</button><div class="name"><h2>High Tide</h2><p id="tidetext"></p></div><button id="tideleave" data-tavleave>Leave</button></header>
+  <div class="tavbody">
   <div id="tidestart">
     <p id="tidehelp" class="help"></p>
     <table id="tideodds"><caption>Your chance on the first guess, and what a right guess multiplies your pot by</caption></table>
@@ -444,11 +445,12 @@
       <div class="row"><button id="tidecash" class="big"></button></div>
     </div>
   </div>
+  </div>
 </section>
 
 <section id="wheel" class="screen tav" hidden>
-  <header><button data-tavback>Back</button><h2>Wheel of the Four Winds</h2><button data-tavleave>Leave</button></header>
-  <p id="wheeltext"></p>
+  <header><button data-tavback>Back</button><div class="name"><h2>Wheel of the Four Winds</h2><p id="wheeltext"></p></div><button data-tavleave>Leave</button></header>
+  <div class="tavbody">
   <div class="spinner">
     <canvas id="wheelart" aria-hidden="true"></canvas>
     <div class="side">
@@ -457,19 +459,22 @@
       <div class="row"><button id="wheelspin" class="big"></button><button id="wheelcards" class="big" hidden>See the cards</button></div>
     </div>
   </div>
+  </div>
 </section>
 
 <section id="wheelpick" class="screen tav" hidden>
-  <header><span></span><h2>Free Upgrade</h2><button data-tavleave>Leave</button></header>
+  <header><span></span><div class="name"><h2>Free Upgrade</h2></div><button data-tavleave>Leave</button></header>
+  <div class="tavbody">
   <div class="row cards" id="wheelpickcards"></div>
   <p class="small">Pick one (or keys 1 to 3). If you leave, the cards wait here. If you cast off without picking, you get the first card.</p>
+  </div>
 </section>
 
 <section id="bones" class="screen tav" hidden>
-  <header><button id="bonesback" data-tavback>Back</button><h2>Bones</h2><button id="bonesleave" data-tavleave>Leave</button></header>
-  <p id="bonestext"></p>
+  <header><button id="bonesback" data-tavback>Back</button><div class="name"><h2>Bones</h2><p id="bonestext"></p></div><button id="bonesleave" data-tavleave>Leave</button></header>
+  <div class="tavbody">
+  <div class="lead" id="boneslead"><div class="art" id="bonesart" aria-hidden="true"></div><p class="help" id="boneshelp">You and two regulars each hide three dice and put in the same stake. Take turns saying how many dice of one number are on the table, all hidden dice counted, for example “three 4s”. Each bid must be higher: more dice, or as many of a higher number. If you don’t believe the last bid, call “Bones!” and all dice are shown. Whoever was wrong loses a die. The last one with dice wins all three stakes.</p></div>
   <div id="bonesstart" class="gamebox">
-    <p class="help">You and two regulars each hide three dice and put in the same stake. Take turns saying how many dice of one number are on the table, all hidden dice counted, for example “three 4s”. Each bid must be higher: more dice, or as many of a higher number. If you don’t believe the last bid, call “Bones!” and all dice are shown. Whoever was wrong loses a die. The last one with dice wins all three stakes.</p>
     <p class="help">Someone who goes by the chances on screen wins a little more than a third of the games. You can leave at any time: it costs you a die, then you get your share of the pot.</p>
     <div class="row stake" id="bonesstake"></div>
   </div>
@@ -483,22 +488,25 @@
     <button id="bonesnext" class="big" hidden>Go on</button>
   </div>
   <p id="bonesover" class="note" aria-live="polite" hidden></p>
+  </div>
 </section>
 
 <section id="kegs" class="screen tav" hidden>
-  <header><button id="kegsback" data-tavback>Back</button><h2>Three Kegs</h2><button id="kegsleave" data-tavleave>Leave</button></header>
-  <p id="kegstext"></p>
+  <header><button id="kegsback" data-tavback>Back</button><div class="name"><h2>Three Kegs</h2><p id="kegstext"></p></div><button id="kegsleave" data-tavleave>Leave</button></header>
+  <div class="tavbody">
   <p id="kegssay" class="help" aria-live="polite"></p>
   <div id="kegsrow"></div>
   <div id="kegsstart" class="gamebox"><div class="row stake" id="kegsstake"></div></div>
+  </div>
 </section>
 
 <section id="wager" class="screen tav" hidden>
-  <header><button data-tavback>Back</button><h2>Bounty Wager</h2><button data-tavleave>Leave</button></header>
-  <p id="wagertext"></p>
-  <p id="wagersay" class="help"></p>
+  <header><button data-tavback>Back</button><div class="name"><h2>Bounty Wager</h2><p id="wagertext"></p></div><button data-tavleave>Leave</button></header>
+  <div class="tavbody">
+  <div class="lead"><div class="art" aria-hidden="true"><canvas data-icon="wanted" data-scale="6"></canvas></div><p id="wagersay" class="help"></p></div>
   <div class="row stake" id="wagerstake"></div>
   <p id="wagerover" class="note" aria-live="polite" hidden></p>
+  </div>
 </section>
 
 <section id="rotate" class="screen" hidden>

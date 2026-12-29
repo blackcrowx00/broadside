@@ -209,6 +209,20 @@ test('TAV-10 no pressure: no countdown, streak or "one more go" words on the tav
   assert.equal((screens.match(/data-tavleave/g) || []).length, 7, 'Leave is on all seven screens');
 });
 
+test('TAV-14 every tavern screen has its picture, scrolls under its title as a last resort, and hides no game (the sizes: tools/games-checks.js)', () => {
+  const read = f => readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8'), html = read('index.html'), css = read('styles.css');
+  const sections = html.slice(html.indexOf('id="tavernmenu"'), html.indexOf('id="rotate"')).split('</section>').slice(0, 7);
+  const picture = { tavernmenu: 'id="tavgames"', tide: 'id="tideodds"', wheel: 'id="wheelart"', wheelpick: 'id="wheelpickcards"', bones: 'id="bonesart"', kegs: 'id="kegsrow"', wager: 'data-icon="wanted"' };
+  assert.equal(sections.length, 7);
+  for (const [id, pic] of Object.entries(picture)) {
+    const s = sections.find(x => x.includes(`id="${id}"`)), [head, body] = s.split('<div class="tavbody">');
+    assert.ok(body.includes(pic), `${id} shows ${pic}`); assert.ok(head.includes('data-tavleave') && !body.includes('data-tavleave'), `${id}: Leave is outside what scrolls`);
+  }
+  assert.match(css.match(/\n\.tavbody \{[^}]*\}/)[0], /overflow: hidden auto; touch-action: pan-y;/);
+  for (const [, who, how] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/display:\s*none/.test(how)) assert.ok(!/#kegsrow|#wheelart|#tideodds|\.seacard|\.die|\.art\b/.test(who), `${who.trim()} hides a game`);
+  assert.match(css, /-webkit-text-size-adjust: 100%; text-size-adjust: 100%;/);
+});
+
 test('TAV-11 Family mode: fun chips, gold, hull and upgrades never change, and plays are still capped', () => {
   const s = rich(500, d => { d.tavern.familyMode = true; });
   const before = JSON.stringify([s.ship.gold, s.tavernNet, s.weapons, s.crew]);

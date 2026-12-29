@@ -69,12 +69,13 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
   }
 
   // --- High Tide ---
+  const tideOf = v => `${Math.round(80 * v / data.highTide.topCard)}%`; // the water stands higher on a higher card
   for (const row of ['Card up', 'Higher', 'Lower']) {
     const tr = el('tr');
     tr.append(el('th', '', row));
     for (const c of tideTable(data)) {
       const td = el('td');
-      if (row === 'Card up') td.append(el('b', '', c.face));
+      if (row === 'Card up') { const card = el('b', 'seacell', c.face); card.style.setProperty('--tide', tideOf(c.face)); td.append(card); } // TAV-14
       else { const x = c[row.toLowerCase()]; td.append(el('span', '', x.chance)); if (x.pays) td.append(el('b', '', x.pays)); else td.className = 'off'; }
       tr.append(td);
     }
@@ -82,7 +83,7 @@ export function createTavernUI({ data, getSim, flow, focusFirst, reducedMotion, 
   }
   const seaCard = (v, cls) => {
     const c = el('div', `seacard ${cls}`, v);
-    c.style.setProperty('--tide', `${Math.round(80 * v / data.highTide.topCard)}%`); // the water stands higher on a higher card
+    c.style.setProperty('--tide', tideOf(v));
     return c;
   };
   function renderStake() {

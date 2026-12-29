@@ -48,6 +48,7 @@
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: var(--ink);
   overscroll-behavior: none; touch-action: none;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; /* TAV-14: an iPhone held sideways may make words larger than the screens allow for */
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -334,61 +335,102 @@ canvas[hidden] { display: none !important; }
   #shop > .row:last-child button { min-height: 44px; padding: 0 12px; font-size: 14px; }
 }
 
-/* The tavern (TAV, HT and WHL rules). Leave always sits at the top right. */
-.tav { justify-content: flex-start; gap: 8px; background: radial-gradient(ellipse at 50% 30%, rgba(140, 71, 39, .72), rgba(31, 18, 32, .94) 75%); }
-.tav header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; align-self: stretch; }
-.tav header h2 { grid-column: 2; }
-.tav header [data-tavleave] { grid-column: 3; justify-self: end; }
-.tav header [data-tavback] { grid-column: 1; justify-self: start; }
-.tav .note, #wheelmsg { font-weight: 800; color: var(--gold-l); }
-#tavernmenu .game {
-  display: flex; align-items: center; gap: 12px; width: 200px; max-width: 32%; min-height: 96px; padding: 8px 10px; text-align: left;
+/* The tavern (TAV, HT and WHL rules). Leave always sits at the top right.
+   TAV-14: every screen fits every iPhone by its size, not by steps. --fh and --fw are the room inside the safe areas,
+   --u is one px of words and small things (it shrinks a little on a low screen; words never go under 12 px), and each
+   game's picture takes what is left. If that is still not enough, .tavbody scrolls and Leave stays put. */
+.tav {
+  --vh: 100vh;
+  --fh: calc(var(--vh) - max(8px, var(--safe-t)) - max(12px, var(--safe-b)));
+  --fw: calc(100vw - max(16px, var(--safe-l)) - max(16px, var(--safe-r)));
+  --u: clamp(.8px, calc(var(--fh) / 345), 1px);
+  --gap: calc(10 * var(--u) - 4px);
+  --words: max(12px, calc(14 * var(--u)));
+  justify-content: flex-start; gap: 6px; padding-top: max(8px, var(--safe-t));
+  background: radial-gradient(ellipse at 50% 30%, rgba(140, 71, 39, .72), rgba(31, 18, 32, .94) 75%);
 }
-#tavgames { align-self: stretch; margin: 2px 0; gap: 8px; }
-#tavernmenu .words { display: flex; flex-direction: column; gap: 4px; }
-#tavernmenu .words b { font-size: 16px; line-height: 1.1; font-weight: 900; }
-#tavernmenu .what { font-size: 13px; line-height: 1.3; font-weight: 600; }
+@supports (height: 100dvh) { .tav { --vh: 100dvh; } } /* in Safari, without its bars */
+.tav canvas { image-rendering: auto; } /* the icons are drawn dot for dot; the ones made smaller must be softened */
+.tav header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; align-self: stretch; flex: none; }
+.tav header .name { grid-column: 2; }
+.tav header h2 { font-size: calc(26 * var(--u)); line-height: 1; }
+.tav header p { font-size: max(12px, calc(15 * var(--u))); line-height: 1.2; margin-top: 3px; }
+.tav header [data-tavleave] { grid-column: 3; justify-self: end; padding: 0 14px; }
+.tav header [data-tavback] { grid-column: 1; justify-self: start; }
+.tavbody {
+  flex: 1 1 0; min-height: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: var(--gap);
+  margin: 0 -8px -6px; padding: 2px 8px 6px; overflow: hidden auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
+.tavbody > * { flex: none; }
+.tavbody button { touch-action: pan-y; }
+.tavbody button.big { min-height: max(44px, calc(52 * var(--u))); padding: 0 calc(24 * var(--u)); font-size: calc(19 * var(--u)); }
+.tav .help { max-width: 660px; font-size: var(--words); line-height: 1.25; }
+.tav .note, #wheelmsg { font-weight: 800; color: var(--gold-l); }
+.tav .note { font-size: max(13px, calc(16 * var(--u))); line-height: 1.25; }
+/* A game's picture beside its words. */
+.lead { display: flex; align-items: center; justify-content: center; gap: calc(16 * var(--u)); }
+.lead[hidden], .lead > [hidden] { display: none; }
+.lead .help { flex: 0 1 620px; }
+.art { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#bonesart { width: calc(80 * var(--u)); }
+#bonesart .die:first-child { margin: 0 20px; }
+#wager .art canvas { width: calc(96 * var(--u)) !important; height: calc(96 * var(--u)) !important; }
+
+#tavernmenu .game {
+  display: flex; align-items: center; gap: calc(10 * var(--u)); width: 210px; max-width: calc((100% - 16px) / 3); min-height: calc(96 * var(--u)); padding: 4px calc(10 * var(--u)) 6px; text-align: left;
+}
+#tavernmenu .game canvas { width: calc(48 * var(--u)) !important; height: calc(48 * var(--u)) !important; }
+#tavgames { align-self: stretch; gap: 8px; }
+#tavernmenu .words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#tavernmenu .words b { font-size: max(14px, calc(16 * var(--u))); line-height: 1.1; font-weight: 900; }
+#tavernmenu .what { font-size: max(12px, calc(13 * var(--u))); line-height: 1.2; font-weight: 600; }
 .screen#tavernmenu .game:disabled { opacity: 1; color: #4d4550; background: #b9b0a4; box-shadow: inset 0 -4px 0 #968c84, 0 3px 0 var(--ink); }
 #tavernmenu .game:disabled canvas { filter: grayscale(1); opacity: .6; }
+@media (max-height: 380px) { #tavernmenu .small { display: none; } }
 
-#tidestart, #tideplay, #tideguess { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; }
+#tidestart, #tideplay, #tideguess { display: flex; flex-direction: column; align-items: center; gap: var(--gap); align-self: stretch; }
 #tidestart[hidden], #tideplay[hidden], #tideguess[hidden] { display: none; }
-#tide .help { max-width: 660px; font-size: 13px; line-height: 1.35; }
-#tideodds { border-collapse: collapse; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); font-size: 12px; line-height: 1.2; }
-#tideodds caption { padding-bottom: 3px; font-size: 12px; color: var(--sand); }
-#tideodds th, #tideodds td { padding: 3px 0; min-width: 47px; border: 1px solid var(--sail-s); font-weight: 600; }
-#tideodds th { padding: 3px 6px; text-align: left; font-weight: 800; }
+#tideodds { border-collapse: collapse; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); font-size: 12px; line-height: 1.02; }
+#tideodds caption { padding-bottom: 2px; font-size: 12px; color: var(--sand); }
+#tideodds th, #tideodds td { padding: calc(3 * var(--u) - 1px) 0; min-width: 47px; border: 1px solid var(--sail-s); font-weight: 600; }
+#tideodds th { padding: 1px 6px; text-align: left; font-weight: 800; }
 #tideodds tr:first-child { background: var(--sand); }
 #tideodds td b { display: block; font-weight: 900; }
 #tideodds td.off { color: #7d6a62; background: var(--sail-s); }
+#tideodds .seacell { box-sizing: border-box; width: 40px; height: calc(36 * var(--u) - 6px); margin: 0 auto; border: 2px solid var(--ink); border-radius: 3px; font-size: calc(17 * var(--u)); line-height: calc(32 * var(--u) - 8px); }
 .stake { align-items: center; }
-.stake label { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; width: 292px; font-size: 13px; }
-.stake label b { font-size: 16px; color: var(--gold-l); }
-.stake input { grid-row: 2; grid-column: 1 / 3; width: 100%; height: 44px; margin: 0; accent-color: var(--gold); touch-action: none; }
-#tidecards { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 92px; }
-.seacard {
-  display: flex; align-items: flex-start; justify-content: center; width: 40px; height: 56px; padding-top: 4px; font-size: 20px; font-weight: 900; color: var(--ink);
+.tav .stake { flex-wrap: nowrap; align-self: stretch; gap: calc(12 * var(--u)); }
+.tav .stake button { flex: none; white-space: nowrap; }
+.stake label { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; flex: 0 1 292px; min-width: 0; font-size: max(12px, calc(13 * var(--u))); line-height: 1.2; }
+.stake label b { font-size: calc(16 * var(--u)); color: var(--gold-l); }
+.stake input { grid-row: 2; grid-column: 1 / 3; width: 100%; height: 44px; margin: -12px 0 0; accent-color: var(--gold); touch-action: none; }
+#tidecards { --u: clamp(.75px, calc((var(--fh) - 185px) / 90), 1px); display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding-top: 3px; }
+.seacard, .seacell {
+  color: var(--ink); text-shadow: 1px 0 0 var(--sail), -1px 0 0 var(--sail), 0 1px 0 var(--sail), 0 -1px 0 var(--sail);
   background: linear-gradient(to top, var(--sea) 0 var(--tide), var(--foam) var(--tide) calc(var(--tide) + 3px), var(--sail) calc(var(--tide) + 3px));
-  border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 var(--ink); text-shadow: 1px 0 0 var(--sail), -1px 0 0 var(--sail), 0 1px 0 var(--sail), 0 -1px 0 var(--sail);
+}
+.seacard {
+  display: flex; align-items: flex-start; justify-content: center; width: calc(40 * var(--u)); height: calc(56 * var(--u)); padding-top: 4px; font-size: calc(20 * var(--u)); font-weight: 900;
+  border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 var(--ink);
 }
 .seacard.past { opacity: .75; }
-.seacard.face { width: 60px; height: 82px; font-size: 34px; border-color: var(--gold); outline: 3px solid var(--ink); }
+.seacard.face { width: calc(60 * var(--u)); height: calc(76 * var(--u)); font-size: calc(34 * var(--u)); border-color: var(--gold); outline: 3px solid var(--ink); }
 .seacard.lost { border-color: var(--red); }
-#tidepot { max-width: 640px; font-weight: 700; }
-#tideguess .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 268px; min-height: 58px; padding: 4px 8px; }
-#tideguess .guess b { font-size: 16px; font-weight: 900; }
-#tideguess .guess span { font-size: 14px; }
+#tidepot { max-width: 640px; font-size: max(13px, calc(15 * var(--u))); line-height: 1.25; font-weight: 700; }
+#tideguess .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 268px; max-width: calc((var(--fw) - 12px) / 2); min-height: max(44px, calc(58 * var(--u))); padding: 2px 8px 4px; }
+#tideguess .guess b { font-size: calc(16 * var(--u)); font-weight: 900; line-height: 1.15; }
+#tideguess .guess span { font-size: max(12px, calc(14 * var(--u))); line-height: 1.15; }
 
 /* Bones, Three Kegs and the Bounty Wager */
-.gamebox { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; }
+.gamebox { display: flex; flex-direction: column; align-items: center; gap: var(--gap); align-self: stretch; }
 .gamebox[hidden], .row[hidden] { display: none; }
-.tav .help { max-width: 640px; font-size: 14px; line-height: 1.35; }
-#bonesseats { display: flex; gap: 10px; justify-content: center; }
-.seat { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 176px; min-height: 84px; padding: 6px; background: rgba(31, 18, 32, .55); border: 2px solid var(--wood-d); border-radius: 6px; }
+#bonesseats { display: flex; gap: 10px; justify-content: center; align-self: stretch; }
+.seat { box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center; gap: calc(5 * var(--u)) 6px; flex: 0 1 200px; padding: calc(6 * var(--u)) 8px; background: rgba(31, 18, 32, .55); border: 2px solid var(--wood-d); border-radius: 6px; }
+.seat b { text-align: left; font-size: max(12px, calc(15 * var(--u))); line-height: 1.2; white-space: nowrap; }
 .seat.out { opacity: .5; }
-.seat .dice { display: flex; gap: 6px; min-height: 30px; }
-.seat .says { min-height: 18px; font-weight: 800; color: var(--gold-l); }
-.die { --p: radial-gradient(circle, var(--ink) 0 3px, transparent 3.5px); display: block; width: 30px; height: 30px; background-color: var(--sail); background-repeat: no-repeat; border: 2px solid var(--ink); border-radius: 5px; }
+.seat .dice { grid-row: 2; grid-column: 1 / 3; display: flex; gap: 6px; justify-content: center; min-height: max(26px, calc(32 * var(--u))); }
+.seat .says { font-size: max(12px, calc(15 * var(--u))); line-height: 1.2; white-space: nowrap; font-weight: 800; color: var(--gold-l); }
+.die { --p: radial-gradient(circle, var(--ink) 0 3px, transparent 3.5px); box-sizing: border-box; display: block; width: max(26px, calc(32 * var(--u))); height: max(26px, calc(32 * var(--u))); background-color: var(--sail); background-repeat: no-repeat; border: 2px solid var(--ink); border-radius: 5px; }
 .die.hit { outline: 3px solid var(--gold); }
 .die.hid { background-color: var(--wood); }
 .die.d1 { background-image: var(--p); }
@@ -397,40 +439,41 @@ canvas[hidden] { display: none !important; }
 .die.d4 { background-image: var(--p), var(--p), var(--p), var(--p); background-position: -7px -7px, 7px 7px, -7px 7px, 7px -7px; }
 .die.d5 { background-image: var(--p), var(--p), var(--p), var(--p), var(--p); background-position: -7px -7px, 7px 7px, -7px 7px, 7px -7px, 0 0; }
 .die.d6 { background-image: var(--p), var(--p), var(--p), var(--p), var(--p), var(--p); background-position: -7px -8px, 7px 8px, -7px 8px, 7px -8px, -7px 0, 7px 0; }
-#bonessay { max-width: 620px; font-weight: 700; font-size: 14px; }
+#bonessay { max-width: 620px; font-weight: 700; font-size: var(--words); line-height: 1.25; }
 .pick { align-items: center; gap: 8px; }
 .pick b { min-width: 96px; text-align: center; }
 .pick button { min-width: 48px; }
-#bones .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 250px; min-height: 52px; padding: 4px 8px; }
-#bones .guess span { font-size: 13px; }
-#kegsrow { position: relative; width: 356px; height: 150px; }
-.screen .keg { position: absolute; left: 0; top: 34px; width: 96px; height: 84px; padding: 0; display: grid; place-items: center; background: none; border: 0; box-shadow: none; }
+#bones .guess { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 250px; max-width: calc((var(--fw) - 12px) / 2); min-height: max(44px, calc(52 * var(--u))); padding: 2px 8px 4px; }
+#bones .guess b { line-height: 1.1; }
+#bones .guess span { font-size: max(12px, calc(13 * var(--u))); line-height: 1.1; }
+/* --k is one px of the kegs' own picture, 356 × 150. Before the stake the words and the stake need their room and the kegs
+   stand still, so the row has only a keg's height. */
+#kegsrow { --k: clamp(.5px, calc((var(--fh) - 90px) / 150), 1px); position: relative; width: calc(356 * var(--k)); height: calc(150 * var(--k)); }
+#kegsrow.idle { --k: clamp(.5px, calc((var(--fh) - 156px) / 92), 1px); height: calc(92 * var(--k)); }
+.screen .keg { position: absolute; left: 0; top: calc(34 * var(--k)); width: calc(96 * var(--k)); height: calc(84 * var(--k)); min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; box-shadow: none; }
+.screen #kegsrow.idle .keg { top: calc(4 * var(--k)); }
 .screen .keg:disabled { opacity: 1; background: none; box-shadow: none; }
-.keg canvas { position: relative; }
-.keg.up canvas { transform: translateY(-34px); }
-.keg .coin { position: absolute; left: 36px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); border: 3px solid var(--ink); box-shadow: inset 2px 2px 0 var(--gold-l); visibility: hidden; }
+.keg canvas { position: relative; width: calc(64 * var(--k)) !important; height: calc(64 * var(--k)) !important; }
+.keg.up canvas { transform: translateY(calc(-34 * var(--k))); }
+.keg .coin { box-sizing: border-box; position: absolute; left: calc(33 * var(--k)); bottom: calc(6 * var(--k)); width: calc(30 * var(--k)); height: calc(30 * var(--k)); border-radius: 50%; background: var(--gold); border: 3px solid var(--ink); box-shadow: inset 2px 2px 0 var(--gold-l); visibility: hidden; }
 .keg.up.has .coin { visibility: visible; }
 
-@media (max-height: 340px) { /* the smallest iPhone: the games' words and dice shrink, the buttons don't */
-  #bones, #kegs, #wager { gap: 4px; } #bones .gamebox { gap: 5px; } #bonestext, #kegstext, #wagertext { font-size: 13px; }
-  .tav .help { font-size: 12px; line-height: 1.22; max-width: 540px; } .tav .stake { gap: 4px 10px; }
-  #bonesseats { gap: 6px; } .seat { width: 160px; min-height: 0; padding: 3px; gap: 2px; font-size: 13px; } .seat .dice { min-height: 26px; } .seat .die { width: 26px; height: 26px; } .seat .says { min-height: 15px; font-size: 12px; }
-  #bonessay { font-size: 12px; } #bones .guess { min-height: 44px; padding: 2px 8px; gap: 0; } #bones .guess span { font-size: 12px; line-height: 1.1; }
-  #kegsrow { flex: none; } #kegsrow:has(+ #kegsstart:not([hidden])) { display: none; } /* no kegs to follow yet */
-}
-#wheel .spinner { display: flex; align-items: center; justify-content: center; gap: 22px; }
-#wheelart { width: 270px; height: 270px; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; }
-#wheel .side { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 252px; }
-#wheelodds { margin: 0; padding: 4px 8px; list-style: none; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink); }
-#wheelodds li { display: grid; grid-template-columns: 24px 96px 104px 150px; align-items: center; gap: 6px; padding: 3px 4px; font-size: 13px; text-align: left; }
+/* The wheel takes the height there is, or the width its list leaves. */
+#wheel .spinner { display: flex; align-items: center; justify-content: center; gap: calc(22 * var(--u) - 6px); }
+#wheelart { width: min(270px, calc(var(--fh) - 58px), calc(var(--fw) - 358px)); aspect-ratio: 1; flex: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+#wheel .side { display: flex; flex-direction: column; align-items: center; gap: var(--gap); }
+#wheelmsg { font-size: max(13px, calc(15 * var(--u))); line-height: 1.2; max-width: 400px; }
+#wheelodds { margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); list-style: none; color: var(--ink); background: var(--sail); border: 3px solid var(--wood-d); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--wood-xl), 0 4px 0 var(--ink); }
+#wheelodds li { display: grid; grid-template-columns: 22px minmax(76px, 96px) minmax(82px, 104px) minmax(118px, 150px); align-items: center; gap: 6px; padding: calc(7 * var(--u) - 5.6px) 4px; font-size: max(12px, calc(13 * var(--u))); line-height: 1.2; text-align: left; }
 #wheelodds li + li { border-top: 1px solid var(--sail-s); }
 #wheelodds li.won { background: var(--gold-l); }
 #wheelodds b { font-weight: 900; }
+#wheelodds .swatch { height: max(20px, calc(22 * var(--u))); }
 .swatch { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); box-sizing: border-box; }
-@media (max-height: 380px), (max-width: 760px) {
-  #wheel .spinner { gap: 14px; }
-  #wheelart { width: 180px; height: 180px; }
-}
+
+#wheelpickcards { align-self: stretch; }
+#wheelpick .card { flex: 0 1 196px; width: auto; min-width: 0; min-height: calc(150 * var(--u)); }
+#wheelpick .card i, #wheelpick .card .key, #wheelpick .tier { font-size: 12px; }
 
 /* The results screen (RUN-9): the run on the left, the weapons on the right. */
 #over { gap: 6px; }
@@ -594,8 +637,7 @@ canvas[hidden] { display: none !important; }
 #playtest header button { justify-self: start; }
 #playtest .on { background: var(--gold); box-shadow: inset 0 -3px 0 var(--gold-d), 0 2px 0 var(--ink); }
 #playtest #testgod, #playtest #testrich, #playtest #testopen { min-width: 170px; padding: 0 10px; } /* three in a row, on the smallest phone too */
-@media (max-height: 380px) { #tavernmenu .small { display: none; } #tavernmenu { gap: 4px; } }
-@media (max-height: 340px) { #tavernmenu .game { min-height: 84px; padding: 4px 8px; } #tavernmenu .what { font-size: 12px; line-height: 1.2; } #playtest { gap: 4px; } #playtest p { font-size: 12px; line-height: 1.25; } #playtest .row { gap: 4px 8px; } }
+@media (max-height: 340px) { #playtest { gap: 4px; } #playtest p { font-size: 12px; line-height: 1.25; } #playtest .row { gap: 4px 8px; } }
 #teststarts { align-items: center; }
 
 /* Captain levels (CPT rules): the rank on the title, the Voyage log and the results' lines. */

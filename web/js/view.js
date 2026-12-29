@@ -9,6 +9,16 @@ export function pixelScale(cssW, cssH, dpr, refW, refH) {
   return { scale, devW, devH, bufW: Math.ceil(devW / scale), bufH: Math.ceil(devH / scale) };
 }
 
+// DET-6: the zoom at sea. It starts as pixelScale does, with the whole reference view, and steps up while the picture
+// drawn goes past the ring where foes come up (WAVE-1), to within half a game pixel (the camera is on whole ones). So
+// on a low or narrow screen a little of the reference view is cut off, but no foe's middle ever comes up in sight; the
+// front of a large foe's picture can show at the very edge as it comes.
+export function seaScale(cssW, cssH, dpr, view, ringMarginPx) {
+  const v = pixelScale(cssW, cssH, dpr, view.refW, view.refH), past = (dev, ref) => Math.ceil(dev / v.scale) / 2 > ref / 2 + ringMarginPx;
+  while (past(v.devW, view.refW) || past(v.devH, view.refH)) v.scale++;
+  return { ...v, bufW: Math.ceil(v.devW / v.scale), bufH: Math.ceil(v.devH / v.scale) };
+}
+
 // The other way round, for a place whose picture has an edge (PORT-5): the smallest whole-number scale at which the
 // view fits inside the picture, so nothing past its edge is ever seen.
 export function coverScale(cssW, cssH, dpr, picW, picH) {

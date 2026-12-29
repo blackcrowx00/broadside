@@ -1,4 +1,4 @@
-// Options for the owner to pick from (2026-12-28): two more of every sound and tune, in the game's own format
+// Options for the owner to pick from (2026-12-28): two more of every sound and tune (2026-12-29: five for the title and the bosses), in the game's own format
 // (web/data/sound.js), so a pick is only a change of numbers. B is "Wood and sea", C is "Arcade". Shown by art/tools/picks.js.
 import { stepsIn } from '../../../web/js/synth.js';
 
@@ -65,7 +65,16 @@ export const TUNES = {
     ['B4:2 D5:2 F#5:4 | G5:2 F#5:2 D5:4 | A5:3 F#5 D5:2 E5:2 | E5:6 C#5:2 | D5:2 B4:2 F#5:4 | B5:3 A5 G5:2 E5:2 | A5:2 G5:2 E5:2 C#5:2 | D5:6 -:2', 'Bm G D A Bm G A D'])],
   ['Busy tavern', 'A bouncy arcade polka', tune(0.16, 'aab', { wave: 'square', vol: 0.22 }, [bass('0:2 - - 2:2 - -', 2), { wave: 'tri', vol: 0.22, pluck: true, how: '- - 1:2 - - 2:2', oct: 4 }, drum('- - C8:2 - - C8:2', 0.07)],
     ['E5 G5 E5 C5 G4:2 C5:2 | A4 C5 F5 C5 A5:2 F5:2 | G5 E5 C5 E5 G5:2 E5:2 | D5 E5 D5 B4 G4:4 | E5 G5 E5 C5 G4:2 C5:2 | A5:2 G5 F5 E5:2 D5:2 | B4 D5 G5 F5 D5:2 B4:2 | C5:2 G4:2 C5:2 -:2', 'C F C G C F G C'],
-    ['A5:2 E5 C5 A4:2 C5:2 | B4:2 E5 G5 B5:2 G5:2 | A5 G5 F5 A5 C6:2 A5:2 | G5:4 E5:4 | F5 A5 F5 C5 A4:2 C5:2 | E5 G5 E5 C5 G4:2 E5:2 | D5 E5 F5 D5 B4:2 G4:2 | C5:4 -:4', 'Am Em F C F C G C'])]],
+    ['A5:2 E5 C5 A4:2 C5:2 | B4:2 E5 G5 B5:2 G5:2 | A5 G5 F5 A5 C6:2 A5:2 | G5:4 E5:4 | F5 A5 F5 C5 A4:2 C5:2 | E5 G5 E5 C5 G4:2 E5:2 | D5 E5 F5 D5 B4:2 G4:2 | C5:4 -:4', 'Am Em F C F C G C'])],
+  ['Steel drums', 'Sunny island drums with a lazy sway', tune(0.17, 'aab', { wave: 'sine', vol: 0.5, pluck: true }, [bass('0:3 2:3 0:2', 2), { wave: 'tri', vol: 0.2, pluck: true, how: '- - 1 - - 1 2 -', oct: 4 }, drum('C8 - C7 C8 - C8 C7 -', 0.07)],
+    ['E5 - G5 E5 - C5 E5:2 | F5 - A5 F5 - C5 F5:2 | G5 - B5 G5 - D5 G5:2 | E5 C5 G4 C5 E5:2 -:2 | E5 - G5 E5 - C5 E5:2 | A5 - C6 A5 - F5 A5:2 | G5 F5 E5 D5 B4 D5 F5 D5 | C5:2 E5 C5:3 -:2', 'C F G C C F G C'],
+    ['A5 - C6 A5 - E5 A5:2 | G5 - C6 G5 - E5 G5:2 | F5 - A5 F5 - D5 F5:2 | G5 A5 G5 F5 D5:2 -:2 | A5 - C6 A5 - E5 A5:2 | G5 E5 C5 E5 G5:2 C6:2 | B5 A5 G5 F5 D5 F5 B4 D5 | C5:4 -:4', 'Am C Dm G Am C G C'])],
+  ['Shore leave', 'A cheerful pirate jig on a squeezebox', tune(0.16, 'aab', { wave: 'reed', vol: 0.34 }, [bass('0:3 2:3', 2), { wave: 'tri', vol: 0.2, pluck: true, how: '- 1 2 - 1 2', oct: 3 }, drum('C6 - C8 C7 - C8', 0.07)],
+    ['D5:2 B4 G4 A4 B4 | C5:2 E5 G5:3 | F#5:2 D5 A4 B4 C5 | B4:2 G4 D5:3 | D5:2 B4 G4 A4 B4 | C5 D5 E5 G5:2 E5 | D5 C5 A4 F#4:2 A4 | G4:5 -', 'G C D G G C D G'],
+    ['G5:2 E5 B4 E5 G5 | F#5:2 D5 A4:3 | E5:2 C5 G4 C5 E5 | D5 E5 F#5 A5:3 | B5:2 G5 E5 F#5 G5 | A5:2 F#5 D5:3 | C5 E5 G5 F#5 D5 A4 | G4:5 -', 'Em D C D Em D D G'])],
+  ['Campfire shanty', 'A slow pirate song: a fiddle over a strummed guitar', tune(0.22, 'aab', { wave: 'fiddle', vol: 0.32 }, [bass('0:4 2:4', 2), { wave: 'tri', vol: 0.22, pluck: true, how: '0 1 2 3 2 1 2 1', oct: 3 }],
+    ['A4:2 D5:2 D5:2 E5 F5 | E5:2 C5:2 A4:4 | A4:2 D5:2 F5:2 G5:2 | A5:6 -:2 | Bb5:2 A5:2 G5:2 F5 G5 | A5:2 F5:2 D5:4 | E5:2 F5 E5 C5:2 A4:2 | D5:6 -:2', 'Dm Am Dm F Gm Dm Am Dm'],
+    ['F5:2 F5 G5 A5:4 | G5:2 E5:2 C5:4 | F5:2 F5 G5 A5:2 C6:2 | D6:6 -:2 | D6:2 C6:2 A5:2 F5:2 | G5:2 A5 G5 E5:2 C5:2 | D5:2 F5:2 E5:2 C5:2 | D5:6 -:2', 'F C F Bb Dm C Am Dm'])]],
   sea: ['At sea', 'A squeezebox jig', ['Fast fiddle', 'A quick fiddle reel with a stamping beat', tune(0.15, 'aabb', { wave: 'fiddle', vol: 0.3 }, [bass('0:2 2:2 0:2 2:2', 2), { wave: 'tri', vol: 0.16, pluck: true, how: '- 1 - 2 - 1 - 2', oct: 3 }, drum('C5:2 C7:2 C5 C5 C7:2', 0.1)],
     ['E5:2 B4 E5 G5 F#5 E5 D5 | F#5:2 D5 A4 D5 E5 F#5 D5 | G5:2 E5 G5 B5 A5 G5 E5 | F#5 D5 B4 D5 F#5:4 | E5:2 B4 E5 G5 F#5 E5 D5 | F#5 G5 A5 F#5 D5:2 F#5:2 | B5 A5 F#5 D5 E5 F#5 D5 B4 | E5:4 E5:2 -:2', 'Em D Em Bm Em D Bm Em'],
     ['B5:2 G5 D5 B4 D5 G5 B5 | A5:2 F#5 D5 A4 D5 F#5 A5 | C6 B5 A5 C6 E5 A5 C6:2 | B5 G5 E5 G5 B5:4 | D5 G5 B5 G5 D6:2 B5:2 | A5 F#5 D5 F#5 A5:2 F#5:2 | G5 F#5 E5 D5 B4 D5 F#5 D5 | E5:4 E5:2 -:2', 'G D Am Em G D Bm Em'])],
@@ -77,7 +86,16 @@ export const TUNES = {
     ['D5:3 C5 Bb4:2 F4:2 | C5:3 Bb4 G4:2 E4:2 | D5:4 A4:4 | F4:2 A4:2 D5:4 | G4:2 Bb4:2 D5:3 C5 | Bb4:3 G4 Eb4:4 | A4:2 C#5:2 E5:3 D5 | C#5:6 -:2', 'Bb C Dm Dm Gm Eb A A'])],
   ['Arcade boss', 'Fast and tense, like an old game', tune(0.12, 'aab', { wave: 'square', vol: 0.22 }, [bass('0 0 0 3 0 0 3 0', 2, { vol: 0.55 }), { wave: 'square', vol: 0.07, pluck: true, how: '3 2 1 2 3 2 1 2', oct: 3 }, drum('C5 C8 C7 C8 C5 C5 C7 C8', 0.13)],
     ['E5 B4 E5 B4 G5 E5 B4 E5 | F5 C5 F5 C5 A5 F5 C5 F5 | E5 G5 B5 G5 E5:2 B4:2 | F5:2 E5 F5 A5:4 | G5 D5 G5 B5 D6:2 B5:2 | C6 A5 F5 A5 C6:2 A5:2 | B5 F#5 D#5 F#5 B5:2 A5:2 | G5 F#5 E5 D#5 E5:2 -:2', 'Em F Em F G F B Em'],
-    ['G5:4 E5 F5 G5:2 | A5:4 F#5 G5 A5:2 | B5:3 A5 G5:2 F#5:2 | E5:4 B4:4 | C6:3 B5 A5:2 E5:2 | A5:3 G5 F5:2 C5:2 | D#5 F#5 B5 F#5 D#5:2 B4:2 | E5:6 -:2', 'C D Em Em Am F B Em'])]],
+    ['G5:4 E5 F5 G5:2 | A5:4 F#5 G5 A5:2 | B5:3 A5 G5:2 F#5:2 | E5:4 B4:4 | C6:3 B5 A5:2 E5:2 | A5:3 G5 F5:2 C5:2 | D#5 F#5 B5 F#5 D#5:2 B4:2 | E5:6 -:2', 'C D Em Em Am F B Em'])],
+  ['Broadside!', 'A galloping sea battle: a fast fiddle and cannon drums', tune(0.125, 'aab', { wave: 'fiddle', vol: 0.34 }, [bass('0 0 0 2 2 0', 2, { vol: 0.6 }), { wave: 'reed', vol: 0.1, how: '0:6', oct: 3 }, drum('C4:2 C7 C5 C7 C7', 0.28)],
+    ['D5:2 A5 F5 E5 D5 | C5:2 E5 G5:3 | D5:2 A5 F5 G5 A5 | Bb5 A5 G5 A5:3 | Bb5:2 A5 G5 A5 Bb5 | A5:2 F5 D5:3 | G5 F5 E5 C#5 E5 G5 | F5 E5 C#5 D5:3', 'Dm C Dm Dm Gm Dm A Dm'],
+    ['F5:2 A5 C6:3 | Bb5:2 G5 D5:3 | E5:2 G5 C6 B5 G5 | A5:2 E5 C5:3 | D6:2 C6 Bb5 A5 G5 | A5 F5 D5 F5:3 | E5 G5 Bb5 A5 G5 E5 | C#5:3 A4:3', 'F Gm C Am Gm Dm A A'])],
+  ['Hands to the guns', 'A heavy crew song with stamping boots', tune(0.18, 'aab', { wave: 'reed', vol: 0.36 }, [bass('0:2 0:2 2:2 0:2', 2, { vol: 0.6 }), { wave: 'fiddle', vol: 0.12, how: '0:4 2:4', oct: 3 }, drum('C3:2 C8 C8 C5:2 C8 C8', 0.3)],
+    ['E4:2 E4 G4 B4:2 B4:2 | A4 G4 F#4 G4 E4:4 | E4:2 G4:2 B4:2 D5:2 | E5:6 -:2 | D5:2 D5 B4 G4:2 B4:2 | A4 B4 A4 F#4 D4:4 | G4:2 F#4:2 E4:2 D#4:2 | E4:6 -:2', 'Em Em Em Em G D B Em'],
+    ['E5:2 E5 F#5 G5:2 E5:2 | D5:2 D5 E5 D5 B4:3 | C5:2 C5 D5 E5:2 C5:2 | B4:6 -:2 | E5:2 E5 F#5 G5:2 B5:2 | A5:2 F#5:2 D5:4 | G5:2 F#5 E5 D#5:2 F#5:2 | E5:6 -:2', 'Em G C Em Em D B Em'])],
+  ['Ghost ship', 'Dark and rolling, like a chase in a storm', tune(0.13, 'aab', { wave: 'fiddle', vol: 0.34 }, [bass('0 0 - 0 0 - 0 0', 2, { vol: 0.55 }), { wave: 'square', vol: 0.06, pluck: true, how: '0 1 2 1 3 2 1 2', oct: 4 }, drum('C5 C8 C8 C5 C8 C8 C5 C8', 0.14)],
+    ['C5:3 Eb5 D5:2 B4:2 | C5:2 G4:2 Ab4:4 | C5:3 Eb5 G5:2 F#5:2 | G5:6 -:2 | Ab5:3 G5 F5:2 C5:2 | G5:3 F5 Eb5:2 C5:2 | D5:2 F5:2 B4:2 D5:2 | C5:6 -:2', 'Cm Ab Cm G Fm Cm G Cm'],
+    ['Eb5:2 G5:2 Bb5:4 | Ab5:2 F5:2 C5:4 | D5:2 F5:2 Bb5:2 Ab5:2 | G5:6 -:2 | C6:3 B5 C6:2 G5:2 | Ab5:3 G5 F5:2 C5:2 | B4 D5 F5 G5 Ab5:2 F5:2 | G5:4 B4:4', 'Eb Fm Bb Eb Cm Fm G G'])]],
   cave: ['Caves', 'Slow and sparse, with drips', ['Deep bells', 'Far-off bells over a low hum', tune(0.32, 'ab', { wave: 'sine', vol: 0.42, pluck: true }, [{ wave: 'flute', vol: 0.3, how: '0:8', oct: 2 }, { wave: 'sine', vol: 0.1, pluck: true, how: '-:3 3:2 -:1 2:2', oct: 5 }],
     ['A4:2 E5:2 C5:4 | -:2 C5:2 F5:4 | D5:2 A4:2 F5:4 | E5:2 G#4:2 B4:4', 'Am F Dm E'], ['E5:2 A5:2 E5:4 | D5:2 G5:2 B4:4 | C5:2 F5:2 A4:4 | G#4:2 B4:2 E5:4', 'Am G F E'])],
   ['Tiptoe', 'Sneaky plucked notes', tune(0.21, 'aab', { wave: 'square', vol: 0.26, pluck: true }, [bass('0:2 -:2 2:2 -:2', 2), drum('- - C8 - - - C8 C8', 0.06)],

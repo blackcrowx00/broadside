@@ -1,7 +1,7 @@
 // Canvas 2D renderer. Reads the simulation; never changes it.
 //
 // Everything is drawn 1:1 into a small buffer of game pixels (a little more
-// than the 360 × 165 reference view), then the buffer is copied to the screen
+// than the reference view, view.refW × view.refH), then the buffer is copied to the screen
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
@@ -553,9 +553,9 @@ export function createRenderer(canvas, data) {
     b.fillStyle = sea.foam;
     if (up < 0) {
       if (!calm && s.mode === 'sea' && left < rumbleAt) { rumbleAt = left - 2.4; shake = Math.max(shake, 0.14); }
-      const n = Math.round(10 + 26 * (1 - left / data.boss.omenSec));
+      const n = Math.round(13 + 35 * (1 - left / data.boss.omenSec));
       for (let k = 0; k < n; k++) { // each in its own place on the sea, popping in its own time
-        const u = (time * 0.9 + k * 0.37) % 1, gx = 47 + k * 61 % 53, X = Math.floor(p.x / 160) * 160 + (k * 83 % 480) - 160 + gx % 7, Y = Math.floor(p.y / 160) * 160 + (k * 137 % 400) - 120;
+        const u = (time * 0.9 + k * 0.37) % 1, gx = 47 + k * 61 % 53, X = Math.floor(p.x / 160) * 160 + (k * 83 % 640) - 240 + gx % 7, Y = Math.floor(p.y / 160) * 160 + (k * 137 % 400) - 120;
         ring(X, Y - u * 3, 1 + 3 * u, 1);
       }
       return;

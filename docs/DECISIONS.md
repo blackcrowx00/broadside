@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-29 (zoomed out one step at sea, 1.4.30)
+
+- **The view at sea grows from 360 × 165 to 420 × 195 game pixels (DET-6), so most iPhones draw at 6 times instead of 7 and show about 17% more sea each way.** Reason: the owner, "Now that we have bigger boats with the redesign I think we need to zoom out a bit".
+- **One step, not two (505 × 230).** Reason: two made the game easier: the bot won 17 of 23 runs, against 14 of 27 at the old zoom and 13 of 24 at one step (Sloop, small samples).
+- **Foes come up 34 px outside the view, not 24 (`spawn.ringMarginPx`).** Reason: with 24 they would appear up to 10 px inside the widest screens (812 × 375 and 956 × 440). As before, the front of a large foe's picture can show at the very edge there as it comes.
+- **What should start out of sight moves out with the view, to 250 px: the Bounty Captain and Crab Nests (from 210) and the storm wall behind the ship (from 200).** Reason: they would now appear in plain sight; a test compares them with common iPhones.
+- **The bubbles before Fort Barnacle spread over the wider screen too.** Reason: they would have stopped short of its sides.
+- **The island, the caves, weapon ranges and foe numbers stay.** Reason: the request was about the ships at sea.
+- **Not play-tested before release, and frame rates not measured (about 36% more pixels are drawn).** Reason: the owner is playtesting it.
+
 ## 2026-12-28 (when tornadoes come, 1.4.29)
 
 - **Tornadoes come on leg 3 of Three Legs, and from 15:00 on the Open Sea (WILD-8, OSEA-19).** Reason: the owner, "Tornados - leg 3, and after 15 minutes for open sea please".

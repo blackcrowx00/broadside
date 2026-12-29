@@ -325,7 +325,7 @@ test('CAP-1 at most caps.maxAlive foes for the current leg are alive at once', (
 test('CAP-2 coverage = covered cells (centre within a cover radius, edge included) ÷ all cells of the reference view', () => {
   const s = run();
   const cell = DATA.coverage.cellPx, cols = DATA.view.refW / cell, rows = DATA.view.refH / cell;
-  assert.equal(cols * rows, 2376);
+  assert.equal(cols * rows, 84 * 39);
   assert.equal(coverageNow(s), 0);
   const brute = foesAt => {
     let c = 0;

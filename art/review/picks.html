@@ -23,7 +23,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap}nav a{color:#fff;min-height:44px;padding
 @media(max-width:600px){html{scroll-padding-top:112px}.bar div{gap:6px;padding:6px 10px}.bar button{padding:4px 8px;font-size:15px}#note{flex-basis:100%;font-size:14px;line-height:1.3}}
 textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:8px;border:2px solid #7cc4e8;background:#fff;color:#1f1220}label{display:block;margin:0 0 6px}
 </style></head><body>
-<header class="sea"><div class="in"><h1>Sounds, port and fonts</h1><p>Tap a blue button to hear or a picture to look, then tap Pick on the one you like best. A is always what the game has now. When you're done, tap Copy list and paste it to Corvin. What you skip stays as it is.</p><p>No sound? Turn off silent mode and turn the volume up.</p><nav aria-label="Parts"><a href="#sounds">Sounds</a><a href="#music">Music</a><a href="#port">Port scene</a><a href="#fonts">Fonts</a></nav></div></header>
+<header class="sea"><div class="in"><h1>Sounds, port and fonts</h1><p>Tap a blue button to hear or a picture to look, then tap Pick on the one you like best. A is always what the game has now. When you're done, tap Copy list and paste it to Corvin. What you skip stays as it is.</p><p>No sound? Turn the volume up while one plays. The black bar at the top says what is playing, or what went wrong.</p><nav aria-label="Parts"><a href="#sounds">Sounds</a><a href="#music">Music</a><a href="#port">Port scene</a><a href="#fonts">Fonts</a></nav></div></header>
 <div class="bar"><div><button type="button" id="stop">Stop sound</button><button type="button" id="copy">Copy list</button><button type="button" id="clear">Clear</button><span id="note" role="status">Nothing picked</span></div></div>
 <main>
 <section class="in" id="sounds"><h2>Sounds</h2><p>B is "Wood and sea": softer, more like a real ship. C is "Arcade": like an old video game. Mix them any way you like, or take a whole set and change single ones after.</p><div class="tools"><button type="button" data-all="A">Pick A for all</button><button type="button" data-all="B">Pick B for all</button><button type="button" data-all="C">Pick C for all</button></div><div id="soundlist"></div></section>
@@ -62,14 +62,22 @@ function show(){
 function shots(){for(const i of document.querySelectorAll('[data-f]')){const f=i.dataset.f.toLowerCase();i.src=`font-${which}-${f}${where==='all'&&f!=='a'?'-all':''}.jpg`}for(const b of document.querySelectorAll('[data-where]'))b.setAttribute('aria-pressed',b.dataset.where===where);for(const b of document.querySelectorAll('[data-which]'))b.setAttribute('aria-pressed',b.dataset.which===which)}
 
 // ---------- sound: the game's own, made here ----------
-let ctx,on=null;const made={};
-function open(){if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ctx=new(window.AudioContext||window.webkitAudioContext)();const c=ctx.createDynamicsCompressor();c.connect(ctx.destination);ctx.out=c}if(ctx.state!=='running')ctx.resume()}
-function stop(){if(!on)return;const o=on;on=null;try{o.src.stop()}catch{}o.b.classList.remove('going');if(o.tune)o.b.innerHTML=o.b.innerHTML.replace(/^\S+ Stop/,'&#9654; Play')}
+const LOUD=2;
+// An ordinary player with a sound file made on the spot: iPhones play that in silent mode too, which they don't with Web Audio.
+let on=null;const made={},player=new Audio();player.setAttribute('playsinline','');player.preload='auto';
+function wav(a,vol){
+  const n=a.length,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SET.rate,true);v.setUint32(28,SET.rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=a[i]*vol,m=Math.abs(x);v.setInt16(44+i*2,32767*(m<.7?x:Math.sign(x)*(.7+.3*Math.tanh((m-.7)/.3))),true)} // only the loudest peaks are rounded off
+  return URL.createObjectURL(new Blob([v],{type:'audio/wav'}));
+}
+function stop(){if(!on)return;const o=on;on=null;player.pause();o.b.classList.remove('going');if(o.tune)o.b.innerHTML=o.b.innerHTML.replace(/^\S+ Stop/,'&#9654; Play')}
 function start(b,key,make,vol,tune){
   const again=tune&&on&&on.b===b;stop();if(again)return;
-  try{open();if(!made[key]){const a=make(),x=ctx.createBuffer(1,a.length,SET.rate);x.getChannelData(0).set(a);made[key]=x}}catch{$('note').textContent='This browser can\'t play sound';return}
-  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=made[key];src.loop=tune;g.gain.value=vol;src.connect(g);g.connect(ctx.out);src.start();b.classList.add('going');if(tune)b.innerHTML=b.innerHTML.replace(/^\S+ Play/,'&#9632; Stop');
-  const me={src,b,tune};on=me;src.onended=()=>{if(on===me)stop()};
+  const me={b,tune},say=t=>{if(on===me){$('note').textContent=t;stop()}};on=me;b.classList.add('going');if(tune)b.innerHTML=b.innerHTML.replace(/^\S+ Play/,'&#9632; Stop');
+  try{player.src=made[key]||=wav(make(),vol*LOUD)}catch(e){say(`The sound could not be made (${e.name})`);return}
+  player.loop=tune;player.onended=()=>{if(on===me)stop()};player.onerror=()=>say(`No sound: the file was refused (${player.error?.code})`);
+  player.play().then(()=>{if(on===me)$('note').textContent=`Playing ${b.getAttribute('aria-label').replace(/^Play /,'')}`},e=>{if(e.name!=='AbortError')say(`No sound: ${e.name}. Tell Corvin this word`)});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 document.querySelector('main').addEventListener('click',e=>{

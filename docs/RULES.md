@@ -368,7 +368,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **PORT-8** For anyone in a hurry, "Quick list" in the corner opens the port's buttons as they were before, with the same names. It and Cast Off are on the screen wherever you stand.
 - **PORT-9** Until a port's pictures are in, or if they don't come, the quick list is what shows, so a port never waits for a picture. They are asked for again after `ports.retrySec`, then twice as long each time.
 - **PORT-10** The hull, the gold and what the dockhands repaired are on the screen, and so is what leaving the tavern paid.
-- **PORT-11** Every place in every port can be reached on foot from where you start, and nobody walks into the water, a wall or a stall. Where the player walked isn't kept: a run taken up again in port (MID-3) begins at the ship.
+- **PORT-11** Every place in every port can be reached on foot from where you start, and nobody walks into the water, a wall or a stall. You start by the ship but out of reach of every place, so the first touch can't cast off. Where the player walked isn't kept: a run taken up again in port (MID-3) begins there again.
 
 ### The Shipwright (shop)
 

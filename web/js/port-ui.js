@@ -61,7 +61,7 @@ export function createPortUI({ data, flow, canvas, input, getSim, getSave, inPor
     if (key !== shipKey) { if (ship) for (const [rows] of ship.jobs) bank.forget(rows); shipKey = key; ship = big ? { ...dressShip(sim.hull, save.paint, 'moored', fleet), flagTimes: FLAG_TIMES, sternRight: true } : dressShip(sim.hull, save.paint, 'moored'); }
     const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: () => drawShip(b, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim)) });
     addWalkers(all, s, data, save, put, b, cx, cy);
-    drawSorted(all); view.show(); if (flow.mode === 'port' && !flow.list && !$('portwalk').hidden) keepSigns(signs, view, cx, cy, { left: $('portsay').offsetLeft, right: $('castoff').getBoundingClientRect().right, top: $('castoff').getBoundingClientRect().bottom + 8 }); // under the HUD and the buttons
+    drawSorted(all); view.show(); if (flow.mode === 'port' && !flow.list && !$('portwalk').hidden) keepSigns(signs, view, cx, cy, { left: $('portsay').offsetLeft, right: $('quicklist').getBoundingClientRect().right, top: $('castoff').getBoundingClientRect().bottom + 8 }); // under the HUD and the buttons
   }
 
   const free = () => walking() && !s.enter && lockAllows(lock, nowSec()); // a tap meant for the screen before does nothing here

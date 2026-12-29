@@ -42,6 +42,13 @@ test('PORT-11 every port has a map the size of its picture, and the pirate start
   }
 });
 
+test('PORT-4 PORT-11 nobody arrives beside a place: the first touch or press cannot cast off', () => {
+  for (const id of IDS) {
+    const s = createPort(DATA, id), p = s.land.places; assert.equal(ashoreNear(s), null, id);
+    for (const place of PLACES) assert.ok(Math.hypot(p[place].at[0] - s.land.start[0], p[place].at[1] - s.land.start[1]) > p[place].near + 0.5, `${id}: ${place} is at least half a tile out of reach`);
+  }
+});
+
 test('PORT-11 every place in every port, the Bottle too, can be reached on foot from the start and from every other place', () => {
   for (const id of IDS) for (const to of PLACES) {
     const s = createPort(DATA, id), t = walkTo(s, to); assert.ok(t < 12, `${id}: ${to} takes ${t} s`);

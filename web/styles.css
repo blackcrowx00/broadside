@@ -280,8 +280,8 @@ canvas[hidden] { display: none !important; }
 #portwalk button { pointer-events: auto; min-height: 44px; min-width: 44px; padding: 0 8px; white-space: nowrap; font-size: 15px; border-radius: 4px; background: var(--sail); box-shadow: inset 0 -4px 0 var(--sail-s), 0 3px 0 var(--ink); }
 #portwalk button:active { transform: translateY(2px); }
 #castoff, #quicklist { top: max(6px, var(--safe-t)); }
-#castoff { right: max(10px, var(--safe-r)); width: 92px; }
-#quicklist { right: calc(max(10px, var(--safe-r)) + 100px); width: 100px; }
+#quicklist { right: max(10px, var(--safe-r)); width: 100px; } /* in the corner, where other screens have Leave and the sea has Pause: a tap too many does no harm */
+#castoff { right: calc(max(10px, var(--safe-r)) + 108px); width: 92px; }
 #hud.quay { right: calc(max(10px, var(--safe-r)) + 210px); }
 #portwalk #castoff, #portwalk #portdo { background: var(--gold); box-shadow: inset 0 -5px 0 var(--gold-d), inset 0 3px 0 var(--gold-l), 0 3px 0 var(--ink); }
 #portwalk #portdo { right: calc(var(--safe-r) + 18px); bottom: calc(var(--safe-b) + 24px); min-height: 52px; padding: 0 16px; font-size: 17px; }

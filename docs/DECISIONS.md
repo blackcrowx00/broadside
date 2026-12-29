@@ -8,6 +8,7 @@ Newest first. Each entry: date, decision, reason.
 - **None comes twice in a run.** Reason: Corvin's pick; with two or three stops a repeat would look like a mistake.
 - **You walk about in port as on the island, with your own ship at the dock (PORT-5, PORT-7).** Reason: the owner, "make it so our ship is parked and the character can walk around to each item? Just like the island".
 - **The old buttons stay behind "Quick list", and Cast Off is always on the screen (PORT-3, PORT-8).** Reason: the island keeps the title's shortcuts too (ISLE-1), and a port must never hold anyone up.
+- **You arrive a few steps from the gangway, and Quick list, not Cast Off, has the screen's corner.** Reason: Jack's review; the first touch where the right thumb rests, or a second tap on the tavern's Leave, cast off and lost the stop.
 
 ## 2026-12-28 (options for sounds, port and fonts; no release)
 

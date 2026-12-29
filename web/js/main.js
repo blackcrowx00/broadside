@@ -685,7 +685,7 @@ function hud() {
   $('hud').classList.toggle('storm', storm);
   const b = bossIndex(sim), A = sim.arena;
   const c = A ? -1 : bountyIndex(sim);
-  $('bosshud').hidden = b < 0 && !A && c < 0;
+  $('bosshud').hidden = (b < 0 && !A && c < 0) || portUI.walking; // the Bounty Captain waits outside the market
   setIcon($('bossclaw'), c >= 0 ? 'wanted' : 'boss');
   if (c >= 0) { // BNTY-6
     const w = bountyWords(sim, bountyLeft(sim));

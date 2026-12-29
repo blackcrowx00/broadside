@@ -1,7 +1,7 @@
 // Canvas 2D renderer. Reads the simulation; never changes it.
 //
-// Everything is drawn 1:1 into a small buffer of game pixels (a little more
-// than the reference view, view.refW × view.refH), then the buffer is copied to the screen
+// Everything is drawn 1:1 into a small buffer of game pixels (about the
+// reference view, view.refW × view.refH; view.js), then the buffer is copied to the screen
 // at a whole-number scale with smoothing off, so the pixel art stays crisp.
 // Only things on screen are drawn. Visual-only effects (muzzle flashes,
 // smoke, hit sparks, splashes) are a small pool fed by the sim's events.
@@ -11,7 +11,7 @@ import { createSeas, paletteOf } from './seas.js';
 import { createWater } from './water.js';
 import { createHurt, foeShare, barWide } from './hurt.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
-import { pixelScale, dirIndex, screenOf, misfits } from './view.js';
+import { seaScale, dirIndex, screenOf, misfits } from './view.js';
 import { buoyArrow } from './hud.js';
 import { bountyIndex } from '../engine/bounty.js';
 import { terrainSprites, OVERHANG, layout } from './terrain-art.js';
@@ -147,7 +147,7 @@ export function createRenderer(canvas, data) {
   }
 
   function resize() {
-    const at = screenOf(canvas), v = pixelScale(at.w, at.h, at.dpr, data.view.refW, data.view.refH);
+    const at = screenOf(canvas), v = seaScale(at.w, at.h, at.dpr, data.view, data.spawn.ringMarginPx);
     dpr = at.dpr; fitted = { ...at, devW: v.devW, devH: v.devH };
     scale = v.scale; bufW = v.bufW; bufH = v.bufH;
     readSafe();

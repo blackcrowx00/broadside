@@ -216,6 +216,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.30 | done: zoomed out one step at sea, 420 × 195 (DET-6); the owner playtests it | the owner, 2026-12-29 |
 | 1.4.31 | done: ports to walk about in, a random one at each stop, with your own ship at the dock (PORT-5 to PORT-11) | the owner, 2026-12-29 |
 | 1.4.32 | done: three cave tunes, two each for bosses and land (SND-4), and Pirata One as the game's font, on trial (LOOK-15) | the owner, 2026-12-29 |
+| 1.4.33 | done: every tavern screen scales to the phone and always shows its game (TAV-14), and a zoom at sea for each screen, so foes never appear in sight (DET-6) | the owner, 2026-12-29 |
 | next | the owner picks from the page: the 31 sounds, the tune at sea, and three more tunes each for the title and the bosses (`node art/tools/picks.js <folder>`). Also: does the owner want the ports drawn as a real island seen from above? | the owner |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 

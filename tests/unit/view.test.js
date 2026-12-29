@@ -1,12 +1,12 @@
 // Drawing helpers (not rules): whole-number pixel scale and ship headings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pixelScale, dirIndex, screenOf, misfits } from '../../web/js/view.js';
+import { pixelScale, seaScale, dirIndex, screenOf, misfits } from '../../web/js/view.js';
 import { DATA } from '../../web/data/index.js';
 
 const { refW, refH } = DATA.view;
 
-test('pixel scale is a whole number of device pixels, at least 1, and shows at least the reference view', () => {
+test('pixel scale is a whole number of device pixels, at least 1, and shows at least the view asked for (the caves and the island)', () => {
   for (const [w, h, dpr] of [[844, 390, 3], [844, 390, 2], [667, 375, 2], [1280, 720, 1], [300, 140, 1], [932, 430, 3]]) {
     const v = pixelScale(w, h, dpr, refW, refH);
     assert.ok(Number.isInteger(v.scale) && v.scale >= 1);
@@ -15,20 +15,39 @@ test('pixel scale is a whole number of device pixels, at least 1, and shows at l
   }
 });
 
-// Common iPhones held sideways, all at 3x: [width, height, zoom].
-const IPHONES = [[812, 375, 5], [844, 390, 6], [852, 393, 6], [874, 402, 6], [896, 414, 6], [926, 428, 6], [932, 430, 6], [956, 440, 6]];
-test('DET-6 the zoom at sea on common iPhones, and foes come up outside what those screens show', () => {
-  for (const [w, h, zoom] of IPHONES) {
-    const v = pixelScale(w, h, 3, refW, refH), halfW = v.devW / v.scale / 2, halfH = v.devH / v.scale / 2;
-    assert.equal(v.scale, zoom, `${w}x${h}`);
-    assert.ok(refW / 2 + DATA.spawn.ringMarginPx >= halfW && refH / 2 + DATA.spawn.ringMarginPx >= halfH, `the spawn ring is off a ${w}x${h} screen, which shows ${halfW} x ${halfH} each way`);
+// Screens held sideways: [width, height, device pixels per CSS px, zoom at sea]. Every iPhone, also with Display Zoom
+// (693 x 320) and as low as Safari's bars make it, then a tablet and two computers.
+const SCREENS = [[568, 320, 2, 3], [667, 375, 2, 3], [693, 320, 3, 5], [693, 270, 3, 5], [812, 375, 3, 6], [812, 325, 3, 6], [844, 390, 3, 6], [844, 390, 2, 4],
+  [852, 393, 3, 6], [852, 343, 3, 6], [852, 290, 3, 6], [874, 402, 3, 6], [874, 330, 3, 6], [896, 414, 3, 6], [896, 414, 2, 4], [926, 428, 3, 6], [932, 430, 3, 6], [932, 380, 3, 6], [956, 440, 3, 6],
+  [1024, 768, 2, 6], [1280, 720, 1, 3], [1920, 1080, 1, 5]];
+const ringW = refW / 2 + DATA.spawn.ringMarginPx, ringH = refH / 2 + DATA.spawn.ringMarginPx;
+const atSea = (w, h, dpr) => seaScale(w, h, dpr, DATA.view, DATA.spawn.ringMarginPx);
+test('DET-6 WAVE-1 the zoom at sea: a whole number that covers the screen, and no screen shows the ring where foes come up', () => {
+  for (const [w, h, dpr, zoom] of SCREENS) {
+    const v = atSea(w, h, dpr), at = `${w}x${h}@${dpr}`;
+    assert.equal(v.scale, zoom, at);
+    assert.ok(v.bufW * v.scale >= v.devW && v.bufH * v.scale >= v.devH, `${at}: covered`);
+    // The camera is on a whole game pixel, so the picture can reach half of one further to one side.
+    assert.ok(v.bufW / 2 + 0.5 <= ringW && v.bufH / 2 + 0.5 <= ringH, `${at} draws ${v.bufW} x ${v.bufH}, inside ${2 * ringW} x ${2 * ringH}`);
+  }
+  for (let w = 480; w <= 1400; w += 7) for (let h = 220; h <= w; h += 11) for (const dpr of [1, 2, 2.625, 3]) {
+    const v = atSea(w, h, dpr); assert.ok(v.bufW / 2 + 0.5 <= ringW && v.bufH / 2 + 0.5 <= ringH, `${w}x${h}@${dpr}`);
   }
 });
 
-test('BNTY-2 FOE-24 STORM-4 what comes from out of sight starts farther off than any of those screens shows', () => {
-  const widest = Math.max(...IPHONES.map(([w, h]) => { const v = pixelScale(w, h, 3, refW, refH); return v.devW / v.scale / 2; }));
+test('DET-6 the zoom at sea stays near the reference view: it is all there, or a step less zoom would show the ring', () => {
+  for (const [w, h, dpr] of SCREENS) {
+    const v = atSea(w, h, dpr), less = v.scale - 1, at = `${w}x${h}@${dpr} draws ${v.bufW} x ${v.bufH}`;
+    assert.ok((v.bufW >= refW && v.bufH >= refH) || Math.ceil(v.devW / less) / 2 + 0.5 > ringW || Math.ceil(v.devH / less) / 2 + 0.5 > ringH, at);
+    // Full screen, at least nine tenths of it each way; with Safari's bars the height goes down to three quarters.
+    if (dpr === 3) assert.ok(v.bufW >= 0.9 * refW && v.bufH >= (h / w > 0.45 ? 0.9 : 0.74) * refH, at);
+  }
+});
+
+test('BNTY-2 FOE-24 STORM-4 what comes from out of sight starts farther off than any screen shows', () => {
+  const widest = Math.max(...SCREENS.map(([w, h, dpr]) => atSea(w, h, dpr).bufW / 2 + 0.5));
   for (const [what, px] of Object.entries({ 'bounty.distPx': DATA.bounty.distPx, 'foes.crabNest.nearPx': DATA.foes.crabNest.nearPx, 'storm.wallBehindPx': DATA.storm.wallBehindPx }))
-    assert.ok(px > widest, `${what} ${px} > ${widest}`);
+    assert.ok(px > widest && px > ringW, `${what} ${px} > ${widest}`);
 });
 
 test('headings map to the nearest of 16 (or 8) sprite directions, clockwise from east in screen terms', () => {

@@ -39,7 +39,7 @@ export function tideTable(data) {
 }
 export function tideHelp(data) {
   const h = data.highTide;
-  return `The deck has one card of each number, 1 to ${h.topCard}. One card is turned up, and you guess if the next is higher or lower. A right guess multiplies your pot; a wrong guess loses it. Cash out whenever you like. After ${h.maxGuesses} right guesses it cashes out by itself.`;
+  return `The deck has one card of each number, 1 to ${h.topCard}. One card is turned up: guess if the next is higher or lower. A right guess multiplies your pot; a wrong one loses it. Cash out at any time. After ${h.maxGuesses} right guesses it cashes out by itself.`;
 }
 export function tideResult(data, last) {
   const u = unit(data), n = last.seen.length;

@@ -62,6 +62,7 @@ export function createGamesUI({ data, getSim, flow, focusFirst, lock, nowSec, he
   // --- Bones ---
   const seats = [0, 1, 2].map(i => { const box = el('div', 'seat'), name = el('b', '', i ? data.bones.regulars[i - 1].name : 'You'), dice = el('div', 'dice'), says = el('span', 'says'); box.append(name, dice, says); $('bonesseats').append(box); return { box, dice, says }; });
   const die = (n, hit) => { const d = el('i', `die${n ? ` d${n}` : ' hid'}${hit ? ' hit' : ''}`); d.setAttribute('role', 'img'); d.setAttribute('aria-label', n ? `${n}` : 'hidden die'); return d; };
+  $('bonesart').append(die(5), die(2), die(6)); // TAV-14: no game is words alone
   const total = b => b.dice.reduce((n, d) => n + d.length, 0);
   const ok = (b, x) => x.count >= 1 && x.count <= total(b) && x.face >= 1 && x.face <= data.bones.faces && (!b.bid || x.count > b.bid.count || (x.count === b.bid.count && x.face > b.bid.face));
   // Start from the lowest bid that may be made.
@@ -69,7 +70,7 @@ export function createGamesUI({ data, getSim, flow, focusFirst, lock, nowSec, he
   function renderBones() {
     const s = getSim(), b = s.tavern && s.tavern.bones;
     $('bonestext').textContent = goldLine(); $('bonesback').hidden = !!b;
-    $('bonesstart').hidden = !!b || !!over; $('bonesplay').hidden = !b; $('bonesover').hidden = !over;
+    $('bonesstart').hidden = !!b || !!over; $('bonesplay').hidden = !b; $('boneslead').hidden = !!b; $('boneshelp').hidden = !!over; $('bonesover').hidden = !over;
     $('bonesleave').textContent = b ? `Leave with ${bonesShare(s)}` : 'Leave';
     if (over) { $('bonesover').textContent = gameOverWords(data, over); return; }
     if (!b) { paintStake('bones'); return; }
@@ -108,14 +109,14 @@ export function createGamesUI({ data, getSim, flow, focusFirst, lock, nowSec, he
     }
     const open = !!over && over.game === 'kegs', still = !shown || kegsLeft() <= 0;
     kegEls.forEach((b, i) => {
-      b.pos = at.indexOf(i); b.style.transform = `translate(${x[i] * 130}px, ${y[i]}px)`; b.disabled = !shown || open || !still; b.setAttribute('aria-label', `Keg ${b.pos + 1}`);
+      b.pos = at.indexOf(i); b.style.transform = `translate(calc(${x[i] * 130} * var(--k)), calc(${y[i]} * var(--k)))`; b.disabled = !shown || open || !still; b.setAttribute('aria-label', `Keg ${b.pos + 1}`);
       b.classList.toggle('up', !!shown && (open ? b.pos === over.end || b.pos === over.pick : i === shown.at && kegsT < SHOW - 0.4)); b.classList.toggle('has', !!shown && i === shown.at && (open || kegsT < SHOW));
     });
   }
   function renderKegs() {
     const s = getSim(), g = s.tavern && s.tavern.kegs; if (g) shown = g;
     $('kegstext').textContent = goldLine(); $('kegsback').hidden = !!g; $('kegsleave').textContent = g ? 'Leave (the stake is lost)' : 'Leave';
-    $('kegsstart').hidden = !!g || !!over; $('kegssay').textContent = over ? gameOverWords(data, over) : !g ? `Watch the keg with the coin while they swap ${data.kegs.swaps[Math.min(s.leg, data.kegs.swaps.length) - 1]} times, then tap it. The right keg pays ${data.kegs.pays} times your stake. A blind guess is right 1 time in 3. One game a port.` : kegsLeft() > 0 ? 'Keep your eye on the coin...' : 'Which keg has the coin?';
+    $('kegsstart').hidden = !!g || !!over; $('kegsrow').classList.toggle('idle', !g && !over); $('kegssay').textContent = over ? gameOverWords(data, over) : !g ? `Watch the keg with the coin while they swap ${data.kegs.swaps[Math.min(s.leg, data.kegs.swaps.length) - 1]} times, then tap it. The right keg pays ${data.kegs.pays} times your stake. A blind guess is right 1 time in 3. One game a port.` : kegsLeft() > 0 ? 'Keep your eye on the coin...' : 'Which keg has the coin?';
     if (!g && !over) paintStake('kegs'); paintKegs();
   }
 

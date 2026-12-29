@@ -10,7 +10,7 @@ export const view = {
 };
 
 export const spawn = {
-  ringMarginPx: 34, // out of sight on every common iPhone (a test checks)
+  ringMarginPx: 34, // out of sight on every screen (a test checks)
 };
 
 export const crowd = {

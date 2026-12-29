@@ -114,10 +114,10 @@ function inspect([roots, safe]) {
 async function arrowBox(page) {
   return page.evaluate(async () => {
     const { buoyArrow } = await import('./js/hud.js');
-    const { pixelScale } = await import('./js/view.js');
+    const { seaScale } = await import('./js/view.js');
     const PORT = await import('./art/sprites/port.js');
     const s = window.__game.sim, d = s.data, p = s.ship, dpr = devicePixelRatio;
-    const v = pixelScale(innerWidth, innerHeight, dpr, d.view.refW, d.view.refH), scale = v.scale, k = dpr / scale;
+    const v = seaScale(innerWidth, innerHeight, dpr, d.view, d.spawn.ringMarginPx), scale = v.scale, k = dpr / scale;
     const probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)';
     document.body.append(probe);

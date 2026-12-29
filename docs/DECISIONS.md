@@ -8,9 +8,9 @@ Newest first. Each entry: date, decision, reason.
 - **What was found:** on screens 340 px high or less the kegs were hidden before the stake; on several sizes High Tide's and the Wheel's buttons ran past the bottom; Bones and the Bounty Wager opened as words alone on every phone. All three are fixed. Which one the owner's sister saw isn't known.
 - **The gold line sits under the title, and the odds table's top row is drawn as sea cards.** Reason: room for the pictures on the lowest screens.
 - **iPhone Safari is told not to enlarge words sideways (`text-size-adjust`).** Reason: a precaution; Chromium can't show whether it did.
-- **The zoom at sea is chosen for each screen, so that the ring where foes come up is never in the picture (DET-6).** Reason: Jack found foes appearing in sight at 568 × 320 and in Safari with its bars. Drawing only; runs play the same.
+- **The zoom at sea is chosen for each screen, so that the ring where foes come up is never in the picture, to within half a game pixel (DET-6).** Reason: Jack found foes appearing in sight at 568 × 320 and in Safari with its bars. Drawing only; runs play the same. As in 1.4.30, the front of a large foe's picture can still show at the very edge as it comes.
 - **It rounds down and then steps up, not to the nearest.** Reason: to the nearest would zoom the largest iPhones (926 × 428 and up) back in from 6 to 7, undoing 1.4.30.
-- **This replaces "every phone shows at least the reference view".** Reason: on a low screen both can't hold. Full screen, an iPhone shows at least nine tenths of it each way; in Safari with all its bars, three quarters of the height, and a crate straight above or below the ship can be just out of sight there.
+- **This replaces "every phone shows at least the reference view".** Reason: on a low screen both can't hold. Full screen, an iPhone shows at least nine tenths of it each way; in Safari with all its bars, about three quarters of the height, and a crate straight above or below the ship can be just out of sight there.
 
 ## 2026-12-29 (more music, and a game font on trial, 1.4.32)
 

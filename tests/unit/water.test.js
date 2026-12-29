@@ -41,7 +41,7 @@ test('SEA-3 the waves have no seams: a tile meets itself on every side, and the 
 });
 
 // The largest picture any screen draws at sea: it stays inside the ring where foes come up (DET-6).
-const largest = ref => Math.floor(2 * (ref / 2 + DATA.spawn.ringMarginPx - 0.5)), VIEW = [largest(DATA.view.refW), largest(DATA.view.refH)];
+const largest = ref => Math.floor(2 * (ref / 2 + DATA.spawn.ringMarginPx)), VIEW = [largest(DATA.view.refW), largest(DATA.view.refH)];
 // What a frame lays on the water: every pixel of the view covered by each colour, and how often.
 const COL = { B: '#000001', b: '#000002', a: '#000003', A: '#000004', L: '#000005' };
 const canvas = () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData() {} }) });

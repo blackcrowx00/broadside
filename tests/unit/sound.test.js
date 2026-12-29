@@ -7,7 +7,7 @@ import { EV, createRun, step, emit, fingerprint } from '../../web/engine/sim.js'
 import { botInput } from '../../web/engine/bot.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { makeFx, startTune, tuneSec, stepsIn, readNotes, pitch, waveNames } from '../../web/js/synth.js';
-import { createSound, tuneFor, isQuiet, mayPlay, nearness } from '../../web/js/sound.js';
+import { createSound, tuneFor, tuneOf, isQuiet, mayPlay, nearness } from '../../web/js/sound.js';
 import { loadSoundPrefs, saveSoundPrefs, playtestStorage, progressCode, emptySave } from '../../web/js/save.js';
 
 const S = DATA.sound, read = f => readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8');
@@ -100,7 +100,7 @@ test('SND-4 SND-8 each place has its tune, bosses have theirs, and a run\'s end 
   const sim = { phase: 'waves', arena: null }, golem = Object.keys(DATA.cave.foes).find(k => DATA.cave.foes[k].boss), cave = { data: DATA, foes: [{ kind: golem, awake: false }] };
   const src = read('js/main.js'), modes = [...src.slice(src.indexOf('const screens = {'), src.indexOf('let shownMode')).matchAll(/(\w+): '/g)].map(m => m[1]);
   assert.ok(modes.length > 15);
-  for (const m of [...modes, 'play', 'cave', 'island']) { const t = tuneFor(m, null, sim, cave); assert.ok(t === '' || S.tunes[t], m); }
+  for (const m of [...modes, 'play', 'cave', 'island']) { const t = tuneFor(m, null, sim, cave); assert.ok(t === '' || S.turns[t].every(n => S.tunes[n]), m); }
   for (const m of ['title', 'port', 'shop', 'tavern', 'wheel', 'island', 'shipyard', 'caveStart']) assert.equal(tuneFor(m, null, sim, cave), 'harbour', m);
   for (const m of ['play', 'paused', 'levelUp', 'chest']) { assert.equal(tuneFor(m, null, sim, null), 'sea'); assert.equal(tuneFor(m, null, { phase: 'boss' }, null), 'boss'); assert.equal(tuneFor(m, null, { phase: 'waves', arena: {} }, null), 'boss'); }
   assert.equal(tuneFor('cave', null, sim, cave), 'cave'); cave.foes[0].awake = true; assert.equal(tuneFor('cavePaused', null, sim, cave), 'boss');
@@ -109,14 +109,24 @@ test('SND-4 SND-8 each place has its tune, bosses have theirs, and a run\'s end 
 });
 
 test('SND-4 one tune at a time, going round; the last one fades out; a place left and entered again makes nothing twice', () => {
-  const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour'); untilTune(f, sound, 'play', 'sea'); untilTune(f, sound, 'title', 'harbour');
-  assert.equal(f.log.length, 3); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[0].buffer, f.log[2].buffer);
-  for (const k of [0, 1]) {
+  const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour'); untilTune(f, sound, 'play', 'sea'); untilTune(f, sound, 'title', 'harbour2'); untilTune(f, sound, 'play', 'sea');
+  assert.equal(f.log.length, 4); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[1].buffer, f.log[3].buffer);
+  for (const k of [0, 1, 2]) {
     const [a, b] = [f.log[k], f.log[k + 1]];
     assert.deepEqual(a.to.gain.ramp, [0, a.stopped], 'it fades to nothing'); assert.ok(b.at >= a.stopped, 'and only then the next starts');
   }
-  assert.ok(f.log[1].stopped > f.log[1].at && f.log[2].stopped === undefined);
+  assert.ok(f.log[1].stopped > f.log[1].at && f.log[3].stopped === undefined);
   const from = f.ctx.currentTime; at(sound, 'over', { sim: { ending: 'sunk' } }); assert.ok(Math.abs(f.log.find(s => s.loop && s.stopped > from).stopped - from - S.fadeSec) < 1e-9, 'the fade lasts as long as it says');
+});
+
+test('SND-4 the caves change their tune every five levels; elsewhere the tunes take turns, one a visit', () => {
+  assert.deepEqual([1, 5, 6, 10, 11, 15, 16, 21, 25].map(l => tuneOf(S, 'cave', 7, l)), ['cave', 'cave', 'cave2', 'cave2', 'cave3', 'cave3', 'cave', 'cave2', 'cave2']);
+  assert.deepEqual([0, 1, 2].map(v => tuneOf(S, 'boss', v)), ['boss', 'boss2', 'boss']); assert.deepEqual([0, 1, 2].map(v => tuneOf(S, 'harbour', v, 9)), ['harbour', 'harbour2', 'harbour']);
+  assert.deepEqual(Object.values(S.turns).flat().sort(), Object.keys(S.tunes).sort(), 'every tune is heard somewhere');
+  const { f, sound } = setUp(), cave = { level: 5, foes: [], data: DATA }; sound.wake(); untilTune(f, sound, 'title', 'harbour'); untilTune(f, sound, 'cave', 'cave', { cave }); cave.level = 6; untilTune(f, sound, 'cave', 'cave2', { cave });
+  untilTune(f, sound, 'cavePaused', 'cave2', { cave }); untilTune(f, sound, 'island', 'harbour2');
+  sound.toggle('music'); at(sound, 'island'); sound.toggle('music'); untilTune(f, sound, 'port', 'harbour2');
+  untilTune(f, sound, 'over', '', { sim: { ending: 'sunk' } }); untilTune(f, sound, 'title', 'harbour2');
 });
 
 test('SND-5 the same sound waits its gap, a crowd is capped, and what matters is always heard', () => {
@@ -162,12 +172,12 @@ test('SND-9 every sound is clean: heard, never too loud, and it ends without a c
 
 test('SND-9 the tunes: every voice keeps time, every note is in its key, the voices agree, and they are made in small bites', () => {
   assert.equal(pitch('A4'), 440); assert.ok(Math.abs(pitch('C4') - 261.63) < 0.01); assert.equal(pitch('Bb3'), pitch('A#3')); assert.throws(() => pitch('H2')); assert.throws(() => readNotes('A4:x'));
-  const keys = { harbour: 'G A B C D E F#', sea: 'D E F G A B C', boss: 'A B C D E F G G#', cave: 'E F G A B C D' };
+  const keys = { harbour: 'G A B C D E F#', harbour2: 'D E F# G A B C#', boss2: 'D D# Eb E F G A A# Bb C C#', cave2: 'A B C D E F G G#', cave3: 'C D D# Eb F G G# Ab B', sea: 'D E F G A B C', boss: 'A B C D E F G G#', cave: 'E F G A B C D' };
   assert.deepEqual(Object.keys(S.tunes).sort(), Object.keys(keys).sort());
   for (const [name, T] of Object.entries(S.tunes)) {
     for (const [p, voices] of Object.entries(T.parts)) {
       assert.equal(new Set(voices.map(v => stepsIn(v.notes))).size, 1, `${name} ${p}: the voices are as long as each other`);
-      for (const v of voices) { assert.ok(waveNames.includes(v.wave)); if (v.wave !== 'noise') for (const t of v.notes.split(/\s+/)) if (t[0] !== '-') assert.ok(keys[name].split(' ').includes(/^[A-G]#?/.exec(t)[0]), `${name}: ${t}`); }
+      for (const v of voices) { assert.ok(waveNames.includes(v.wave)); if (v.wave !== 'noise') for (const t of v.notes.split(/\s+/)) if (t[0] !== '-') assert.ok(keys[name].split(' ').includes(/^[A-G][#b]?/.exec(t)[0]), `${name}: ${t}`); }
       // Where the tune and the bass start a note together, they never rub a semitone apart.
       const [top, bass] = voices.map(v => readNotes(v.notes).filter(n => n.hz)); let met = 0;
       for (const a of top) for (const b of bass) if (a.at === b.at) { met++; const semis = Math.round(12 * Math.log2(a.hz / b.hz)) % 12; assert.ok(semis !== 1, `${name} ${p}, step ${a.at}`); }

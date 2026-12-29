@@ -1,7 +1,8 @@
 // Makes sounds from numbers (SND-9): web/data/sound.js in, samples out. Pure, so Node tests it; sound.js plays them.
 const SIZE = 1024, MASK = SIZE - 1, TAU = Math.PI * 2;
 const table = parts => Float32Array.from({ length: SIZE }, (_, i) => parts.reduce((a, [n, v]) => a + v * Math.sin(TAU * n * i / SIZE), 0));
-const WAVES = { sine: table([[1, 1]]), tri: table([[1, 0.88], [3, -0.098], [5, 0.035]]), reed: table([[1, 0.5], [2, 0.3], [3, 0.2], [4, 0.12], [6, 0.05]]) };
+const WAVES = { sine: table([[1, 1]]), tri: table([[1, 0.88], [3, -0.098], [5, 0.035]]), reed: table([[1, 0.5], [2, 0.3], [3, 0.2], [4, 0.12], [6, 0.05]]),
+  square: table([[1, 0.7], [3, 0.233], [5, 0.14], [7, 0.1], [9, 0.078]]), flute: table([[1, 0.85], [2, 0.16], [3, 0.05]]), fiddle: table([[1, 0.42], [2, 0.3], [3, 0.2], [4, 0.13], [5, 0.12], [6, 0.06], [7, 0.05]]) };
 export const waveNames = [...Object.keys(WAVES), 'noise'];
 
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

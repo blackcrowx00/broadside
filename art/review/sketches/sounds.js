@@ -2,12 +2,6 @@
 // (web/data/sound.js), so a pick is only a change of numbers. B is "Wood and sea", C is "Arcade". Shown by art/tools/picks.js.
 import { stepsIn } from '../../../web/js/synth.js';
 
-// Waves the game's synth hasn't got yet; a pick that uses one brings it along. [harmonic, how loud]
-export const WAVES = {
-  square: [[1, 0.7], [3, 0.233], [5, 0.14], [7, 0.1], [9, 0.078]],
-  flute: [[1, 0.85], [2, 0.16], [3, 0.05]],
-  fiddle: [[1, 0.42], [2, 0.3], [3, 0.2], [4, 0.13], [5, 0.12], [6, 0.06], [7, 0.05]],
-};
 const layer = wave => (from, to, sec, vol, at) => ({ wave, from, ...(to ? { to } : {}), sec, vol, ...(at ? { at } : {}) });
 const [n, s, t, r, q, f] = ['noise', 'sine', 'tri', 'reed', 'square', 'flute'].map(layer);
 const bell = (hz, sec, vol, at = 0) => [s(hz, 0, sec, vol, at), s(hz * 2.76, 0, sec * 0.5, vol * 0.4, at), s(hz * 5.4, 0, sec * 0.2, vol * 0.2, at)];

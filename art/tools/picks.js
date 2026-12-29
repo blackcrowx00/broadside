@@ -7,16 +7,15 @@ import { chromium } from 'playwright';
 import { startServer } from '../../tools/serve.js';
 import { newPage } from '../../tools/browser-kit.js';
 import { sound as S } from '../../web/data/sound.js';
-import { FX, TUNES, WAVES } from '../review/sketches/sounds.js';
+import { makeFx, startTune, tuneSec } from '../../web/js/synth.js';
+import { FX, TUNES } from '../review/sketches/sounds.js';
 
 const out = process.argv[2]; if (!out) throw new Error('say which folder to write to'); fs.mkdirSync(out, { recursive: true });
 const root = path.join(import.meta.dirname, '..'), b64 = f => fs.readFileSync(path.join(root, 'review/fonts', f)).toString('base64');
 const face = (name, file, more = '') => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${b64(file)})${more}}`;
 
-// ---------- sounds: the game's own synth, with the new waves added ----------
-const src = fs.readFileSync(path.join(root, '../web/js/synth.js'), 'utf8'), synth = src.replace('const WAVES = {', () => `const WAVES = { ${Object.entries(WAVES).map(([k, v]) => `${k}: table(${JSON.stringify(v)})`).join(', ')},`);
-if (synth === src) throw new Error('the synth has changed: its waves are not where they were');
-const { makeFx, startTune, tuneSec } = await import(`data:text/javascript,${encodeURIComponent(synth)}`);
+// ---------- sounds: the game's own synth ----------
+const synth = fs.readFileSync(path.join(root, '../web/js/synth.js'), 'utf8');
 // Loudness: the loudest 60 ms (a tune: the whole), with the lows cut as a phone's speaker does. Each option is brought to today's.
 const thin = a => { const o = new Float32Array(a.length), k = Math.exp(-2 * Math.PI * 500 / S.rate); for (let i = 1; i < a.length; i++) o[i] = k * (o[i - 1] + a[i] - a[i - 1]); return o; };
 const loud = (raw, n) => { const a = thin(raw); let top = 0; for (let i = 0; i < a.length; i += n >> 1) { let q = 0; const e = Math.min(a.length, i + n); for (let j = i; j < e; j++) q += a[j] * a[j]; top = Math.max(top, q / n); } return Math.sqrt(top); };

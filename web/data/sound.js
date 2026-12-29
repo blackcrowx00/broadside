@@ -65,6 +65,10 @@ export const sound = {
   // Screens where money going up or down is heard.
   spendIn: ['shop', 'shipyard', 'ships', 'fittings'],
 
+  // SND-4: the tunes each place has. The caves change theirs every `caveTuneLevels` levels; elsewhere they take turns.
+  turns: { harbour: ['harbour', 'harbour2'], sea: ['sea'], boss: ['boss', 'boss2'], cave: ['cave', 'cave2', 'cave3'] },
+  caveTuneLevels: 5,
+
   tunes: {
     // The title, the port, the island and the menus: a slow waltz in G.
     harbour: { stepSec: 0.25, order: 'aab', parts: {
@@ -116,6 +120,60 @@ export const sound = {
         { wave: 'sine', vol: 0.4, notes: 'G4:3 A4 B4:4 C5:2 B4:2 A4:4 F4:3 G4 A4:2 F4:2 E4:6 -:2' },
         { wave: 'tri', vol: 0.42, notes: 'G3:8 A3:8 F3:8 E3:8' },
         { wave: 'sine', vol: 0.14, pluck: true, notes: '-:2 D6 -:5 -:6 E6 - -:4 C7 -:3 -:3 B6 -:4' },
+      ],
+    } },
+    // Quiet evening: a flute over plucked strings, in D.
+    harbour2: { stepSec: 0.25, order: 'ab', parts: {
+      a: [
+        { wave: 'flute', vol: 0.275, notes: 'F#5:3 E5 D5:2 A4:2 E5:3 F#5 E5:4 D5:3 C#5 B4:2 F#4:2 G4:2 B4:2 D5:4 F#5:3 G5 A5:2 F#5:2 G5:2 F#5 E5 D5:2 B4:2 C#5:2 E5:2 A4:2 C#5:2 D5:6 -:2' },
+        { wave: 'tri', vol: 0.259, notes: 'D3:8 A3:8 B3:8 G3:8 D3:8 G3:8 A3:8 D3:8' },
+        { wave: 'tri', vol: 0.183, pluck: true, notes: '- A3 D4 F#3 - A3 D4 A3 - E4 A4 C#4 - E4 A4 E4 - F#4 B4 D4 - F#4 B4 F#4 - D4 G4 B3 - D4 G4 D4 - A3 D4 F#3 - A3 D4 A3 - D4 G4 B3 - D4 G4 D4 - E4 A4 C#4 - E4 A4 E4 - A3 D4 F#3 - A3 D4 A3' },
+      ],
+      b: [
+        { wave: 'flute', vol: 0.275, notes: 'B4:2 D5:2 F#5:4 G5:2 F#5:2 D5:4 A5:3 F#5 D5:2 E5:2 E5:6 C#5:2 D5:2 B4:2 F#5:4 B5:3 A5 G5:2 E5:2 A5:2 G5:2 E5:2 C#5:2 D5:6 -:2' },
+        { wave: 'tri', vol: 0.259, notes: 'B3:8 G3:8 D3:8 A3:8 B3:8 G3:8 A3:8 D3:8' },
+        { wave: 'tri', vol: 0.183, pluck: true, notes: '- F#4 B4 D4 - F#4 B4 F#4 - D4 G4 B3 - D4 G4 D4 - A3 D4 F#3 - A3 D4 A3 - E4 A4 C#4 - E4 A4 E4 - F#4 B4 D4 - F#4 B4 F#4 - D4 G4 B3 - D4 G4 D4 - E4 A4 C#4 - E4 A4 E4 - A3 D4 F#3 - A3 D4 A3' },
+      ],
+    } },
+    // War drums: slow and heavy, in D minor.
+    boss2: { stepSec: 0.17, order: 'aab', parts: {
+      a: [
+        { wave: 'fiddle', vol: 0.256, notes: 'D4:3 D4 F4:2 D4:2 A4:4 G4 F4 E4:2 Eb4:3 Eb4 G4:2 Bb4:2 A4:6 -:2 Bb4:3 A4 G4:2 D4:2 F4:3 E4 D4:2 A3:2 C#4:2 E4:2 G4:2 E4:2 A4:4 D4:4' },
+        { wave: 'tri', vol: 0.427, pluck: true, notes: 'D2:3 D2 D2:2 A2:2 D2:3 D2 D2:2 A2:2 D#2:3 D#2 D#2:2 A#2:2 D2:3 D2 D2:2 A2:2 G2:3 G2 G2:2 D3:2 D2:3 D2 D2:2 A2:2 A2:3 A2 A2:2 E3:2 D2:3 D2 D2:2 A2:2' },
+        { wave: 'reed', vol: 0.085, notes: 'D3:8 D3:8 D#3:8 D3:8 G3:8 D3:8 A3:8 D3:8' },
+        { wave: 'noise', vol: 0.228, pluck: true, notes: 'C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2' },
+      ],
+      b: [
+        { wave: 'fiddle', vol: 0.256, notes: 'D5:3 C5 Bb4:2 F4:2 C5:3 Bb4 G4:2 E4:2 D5:4 A4:4 F4:2 A4:2 D5:4 G4:2 Bb4:2 D5:3 C5 Bb4:3 G4 Eb4:4 A4:2 C#5:2 E5:3 D5 C#5:6 -:2' },
+        { wave: 'tri', vol: 0.427, pluck: true, notes: 'A#2:3 A#2 A#2:2 F3:2 C2:3 C2 C2:2 G2:2 D2:3 D2 D2:2 A2:2 D2:3 D2 D2:2 A2:2 G2:3 G2 G2:2 D3:2 D#2:3 D#2 D#2:2 A#2:2 A2:3 A2 A2:2 E3:2 A2:3 A2 A2:2 E3:2' },
+        { wave: 'reed', vol: 0.085, notes: 'A#3:8 C3:8 D3:8 D3:8 G3:8 D#3:8 A3:8 A3:8' },
+        { wave: 'noise', vol: 0.228, pluck: true, notes: 'C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2' },
+      ],
+    } },
+    // Deep bells over a low hum, in A minor.
+    cave2: { stepSec: 0.32, order: 'ab', parts: {
+      a: [
+        { wave: 'sine', vol: 0.488, pluck: true, notes: 'A4:2 E5:2 C5:4 -:2 C5:2 F5:4 D5:2 A4:2 F5:4 E5:2 G#4:2 B4:4' },
+        { wave: 'flute', vol: 0.348, notes: 'A2:8 F2:2 F2:6 D2:8 E2:8' },
+        { wave: 'sine', vol: 0.116, pluck: true, notes: '-:3 A6:2 -:1 E6:2 -:3 F6:2 -:1 C6:2 -:3 D6:2 -:1 A5:2 -:3 E6:2 -:1 B5:2' },
+      ],
+      b: [
+        { wave: 'sine', vol: 0.488, pluck: true, notes: 'E5:2 A5:2 E5:4 D5:2 G5:2 B4:4 C5:2 F5:2 A4:4 G#4:2 B4:2 E5:4' },
+        { wave: 'flute', vol: 0.348, notes: 'A2:8 G2:8 F2:8 E2:8' },
+        { wave: 'sine', vol: 0.116, pluck: true, notes: '-:3 A6:2 -:1 E6:2 -:3 G6:2 -:1 D6:2 -:3 F6:2 -:1 C6:2 -:3 E6:2 -:1 B5:2' },
+      ],
+    } },
+    // Tiptoe: sneaky plucked notes, in C minor.
+    cave3: { stepSec: 0.21, order: 'aab', parts: {
+      a: [
+        { wave: 'square', vol: 0.318, pluck: true, notes: 'C4 - Eb4 - G4 - Eb4 - Ab4:2 G4 - Eb4 - C4 - C4 - Eb4 - Ab4 - F4 - D4 - F4 - B3:2 -:2' },
+        { wave: 'tri', vol: 0.612, pluck: true, notes: 'C2:2 -:2 G2:2 -:2 C2:2 -:2 G2:2 -:2 G#2:2 -:2 D#3:2 -:2 G2:2 -:2 D3:2 -:2' },
+        { wave: 'noise', vol: 0.073, pluck: true, notes: '- - C8 - - - C8 C8 - - C8 - - - C8 C8 - - C8 - - - C8 C8 - - C8 - - - C8 C8' },
+      ],
+      b: [
+        { wave: 'square', vol: 0.318, pluck: true, notes: 'F4 - Ab4 - C5:2 Ab4 - G4 - Eb4 - C4 - Eb4 - B3 - D4 - F4 D4 B3 - C4:2 G3:2 C4:2 -:2' },
+        { wave: 'tri', vol: 0.612, pluck: true, notes: 'F2:2 -:2 C3:2 -:2 C2:2 -:2 G2:2 -:2 G2:2 -:2 D3:2 -:2 C2:2 -:2 G2:2 -:2' },
+        { wave: 'noise', vol: 0.073, pluck: true, notes: '- - C8 - - - C8 C8 - - C8 - - - C8 C8 - - C8 - - - C8 C8 - - C8 - - - C8 C8' },
       ],
     } },
   },

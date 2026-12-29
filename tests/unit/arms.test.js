@@ -358,7 +358,7 @@ test('GUN-14 a foe the chain sinks drops its loot; a slowed foe behind the storm
   t.legTick = Math.round(legSec(DATA, t.leg) * HZ) - 1;
   step(t, IDLE);
   assert.equal(t.phase, 'storm');
-  const u = spawnFoe(t, 'raider', t.ship.x - t.storm.ux * 210, t.ship.y - t.storm.uy * 210);
+  const back = DATA.storm.wallBehindPx + 10, u = spawnFoe(t, 'raider', t.ship.x - t.storm.ux * back, t.ship.y - t.storm.uy * back);
   t.foes.slowPct[0] = 40; t.foes.slowLeft[0] = 1;
   step(t, IDLE);
   assert.equal(foeIndex(t, u), -1);

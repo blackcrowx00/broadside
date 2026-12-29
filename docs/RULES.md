@@ -28,7 +28,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **STORM-1** When the leg timer reaches `leg.durationSec` on any leg except the last, the Storm Front begins and normal spawning stops.
 - **STORM-2** At storm start, every gem, coin and health pack (HEAL-1) on the sea flies to the ship and is collected. With `storm.pullsChests` (true) on, every chest does too, and opens as usual (CHEST-1); several arriving together open one after another (CHEST-4). A chest dropped after the storm began is not pulled.
 - **STORM-3** At storm start, a Port Buoy appears `storm.buoyDistPx` (400) from the ship, in a direction drawn from the loot stream. The HUD is told its direction.
-- **STORM-4** The storm wall is a straight line at right angles to the ship-to-buoy direction. It starts `storm.wallBehindPx` (200) behind the ship and moves toward the buoy at `storm.wallSpeedPxPerSec` (30), slower than the ship.
+- **STORM-4** The storm wall is a straight line at right angles to the ship-to-buoy direction. It starts `storm.wallBehindPx` (250) behind the ship, out of sight, and moves toward the buoy at `storm.wallSpeedPxPerSec` (30), slower than the ship.
 - **STORM-5** While the ship is behind the wall it takes `storm.damagePerSec` (10) hull damage. A foe behind the wall sinks with no drops.
 - **STORM-6** When the ship comes within `storm.buoyRadiusPx` (24) of the buoy, the leg ends: remaining foes are cleared and the run goes to port.
 - **STORM-7** From storm start, foes no longer push the ship (FOE-2), so a crowd can't pin it behind the wall. They still deal touch damage.
@@ -219,7 +219,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-21** War Drummer hurries others: it holds `foes.drummer.holdRangePx` (95) from the ship like a Pirate Sloop (FOE-12) but never shoots. Every foe within `foes.drummer.auraPx` (90) of a drummer afloat, measured before the foes move that tick, makes its own way `foes.drummer.hasteMult` (1.2) times as fast. Two drummers are no faster than one. It multiplies with a slow (GUN-14) and with seaweed (TERR-3), and doesn't change timers, crowd pushes or a harpoon's drag. Drummers themselves, the boss, tuna and gulls aren't hurried.
 - **FOE-22** Bomb Barge lobs bombs: it holds `foes.barge.holdRangePx` (140) from the ship. Every `foes.barge.bombSec` (4), once the ship is within `foes.barge.bombRangePx` (190), it lobs one at where the ship is at that moment. It lands `foes.barge.bombFlightSec` (1.6) later, over rocks and islands, and does `foes.barge.bombDamage` (16) if the ship's hull reaches within `foes.barge.bombBlastPx` (22) of that point. It is a hit (CREW-7) and hurts no foe. A red ring shows the exact reach on the water from the moment it is lobbed. A bomb already in the air still lands if its barge sinks. At most `limits.bombs` (40) are in the air at once.
 - **FOE-23** Snapper Turtle shuts its shell: it chases (FOE-2) for `foes.turtle.openSec` (3), then sits still with its shell shut for `foes.turtle.shutSec` (2), and so on. While shut, everything the ship does to it does × `foes.turtle.shutDamageMult` (0.5) damage. Touching it hurts either way.
-- **FOE-24** Crab Nest: at each whole multiple of `foes.crabNest.everySec` (60) on the leg timer from leg 2 on, a nest appears in the middle of the island nearest the ship that is `foes.crabNest.nearPx` (210) to `foes.crabNest.farPx` (450) away and has no nest yet; with no such island, none comes. It ignores the caps like tuna (CAP-5, FOE-15) and draws nothing from the sea stream. It never moves, isn't dragged by a hook, and touches nobody. While the ship is within `foes.crabNest.broodRangePx` (260), a Crab comes out every `foes.crabNest.broodSec` (4) on the shore nearest the ship, under the caps (a capped one is skipped). Further than `foe.recycleDistPx` from the ship it is gone, with no drops. Sunk, its loot lies on the shore nearest the ship (TERR-8). The ship's own shots reach it, as they fly over islands (TERR-4).
+- **FOE-24** Crab Nest: at each whole multiple of `foes.crabNest.everySec` (60) on the leg timer from leg 2 on, a nest appears in the middle of the island nearest the ship that is `foes.crabNest.nearPx` (250, out of sight) to `foes.crabNest.farPx` (450) away and has no nest yet; with no such island, none comes. It ignores the caps like tuna (CAP-5, FOE-15) and draws nothing from the sea stream. It never moves, isn't dragged by a hook, and touches nobody. While the ship is within `foes.crabNest.broodRangePx` (260), a Crab comes out every `foes.crabNest.broodSec` (4) on the shore nearest the ship, under the caps (a capped one is skipped). Further than `foe.recycleDistPx` from the ship it is gone, with no drops. Sunk, its loot lies on the shore nearest the ship (TERR-8). The ship's own shots reach it, as they fly over islands (TERR-4).
 - **FOE-25** The other elites are giants of foes the player knows, with their tricks and their own numbers. The Great White charges as a Whale does (FOE-13). Old Snapper shuts its shell as a Snapper Turtle does (FOE-23). The Queen Jelly splits into `foes.queenJelly.splitCount` (8) Little Jellies (FOE-20). Each drops an elite's chest (FOE-5).
 - **FOE-26** A foe that takes a hit and lives shows a small health bar over it from then on. Foes with a bar at the top of the screen (Fort Barnacle, whirlpool bosses, the Bounty Captain) and those under water have none. Drawing only.
 - **HP-1** The ship's health shows as a bar and in numbers, health now and at most: "180/200 HP". The same in the caves.
@@ -228,7 +228,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 Flotsam crates (owner's pick, 2026-12-21: a crate of ship's stores bobs up near the ship now and then; sail over it for a health pack):
 
 - **HEAL-2** One flotsam crate appears each time the leg timer reaches a whole multiple of `flotsam.everySec` (25): at 25, 50, 75 s and so on (not at 0), during surges and lulls alike. No crates appear once a Storm Front has begun (STORM-1). None appear in the boss fight (BOSS-10). No ticks run in port (PORT-1), so none appear there. If a crate falls due on the tick the Storm Front begins or the boss comes, that comes first and no crate appears. If a tuna (FOE-15) and a crate fall due on the same tick, the tuna draws from the sea stream first.
-- **HEAL-3** A crate appears at a point drawn from the sea stream: first a direction (any angle, evenly), then a distance from the ship between `flotsam.minDistPx` (48) and `flotsam.maxDistPx` (80), evenly. So it is never on the ship, and it is always inside the reference view (a data check keeps `flotsam.maxDistPx` below half of `view.refH`, 82.5). The one exception is a point inside a rock or island: the crate then goes to the nearest edge (TERR-6), which now and then is nearer the ship or just out of view. A crate stays where it appears: it doesn't drift, and nothing pushes it.
+- **HEAL-3** A crate appears at a point drawn from the sea stream: first a direction (any angle, evenly), then a distance from the ship between `flotsam.minDistPx` (48) and `flotsam.maxDistPx` (80), evenly. So it is never on the ship, and it is always inside the reference view (a data check keeps `flotsam.maxDistPx` below half of `view.refH`, 97.5). The one exception is a point inside a rock or island: the crate then goes to the nearest edge (TERR-6), which now and then is nearer the ship or just out of view. A crate stays where it appears: it doesn't drift, and nothing pushes it.
 - **HEAL-4** At most `flotsam.maxOnSea` (2) crates are on the sea. When a crate is due and the sea already holds that many, the oldest one is removed first (it leaves nothing) and the new one appears. Crates don't despawn any other way; a crate far behind the ship stays until it is replaced.
 - **HEAL-5** A crate opens when the ship's body (`ship.radiusPx`) overlaps it (`flotsam.radiusPx` 6): you sail over it. The pickup radius and the Lookout don't reach it. It leaves one health pack (HEAL-1) where it floated, which then flies in and repairs like any pack. At full hull sailing over a crate does nothing, and the crate stays for later. Crates can't be shot open: no weapon targets them, and cannonballs, Parrots, blasts and foe shots pass over them. Foes pass over them and never open them.
 - **HEAL-6** When a Storm Front begins, every crate on the sea opens into its health pack first, at any hull, so STORM-2 pulls the packs in. A crate still on the sea when the run ends is gone.
@@ -268,7 +268,7 @@ Hit points are before `leg.hpMult` (RUN-4). The cover radius is half the drawn s
 
 ### Waves
 
-- **WAVE-1** Foes spawn on the spawn ring: a random point (sea stream) on the edge of the reference view grown by `spawn.ringMarginPx` (24) on every side, so they arrive from just off screen.
+- **WAVE-1** Foes spawn on the spawn ring: a random point (sea stream) on the edge of the reference view grown by `spawn.ringMarginPx` (34) on every side, so they arrive from just off screen: a common iPhone never shows more sea than that (a test checks).
 - **WAVE-2** Each leg's wave table gives, for each minute of the leg, a spawn rate in foes per second and a mix of foe weights. Each spawn picks its type by weight (sea stream).
 - **WAVE-3** Spawn budget: each tick, the budget grows by the current rate ÷ `sim.tickHz` (60). While the budget is 1 or more, one spawn is due and the budget drops by 1. The current rate is the table rate × `leg.rateMult` × the lull multiplier when in a lull.
 - **WAVE-4** Surges and lulls: each leg repeats a surge of `wave.surgeSec` (45) followed by a lull of `wave.lullSec` (15), starting with a surge at 0:00.
@@ -297,7 +297,7 @@ Changed in balance pass 2 (2026-12-22): the rates of minutes 1 to 3 (were 2.2, 3
 The owner saw the Lab demo's screen fill with enemies (it ramps to 900 alive). These limits keep the sea busy but readable. The owner agreed to them on 2026-12-20, with more foes allowed as the run goes on; coverage stays capped so the screen never fills.
 
 - **CAP-1** At most `caps.maxAlive` foes for the current leg (200, 220, 240; owner-approved 2026-12-21 following Petrel's playtest) are alive at once, on screen or off.
-- **CAP-2** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (5) world px (72 × 33 = 2,376 cells on the 360 × 165 view). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
+- **CAP-2** Screen coverage is measured on the reference view: split it into square cells of `coverage.cellPx` (5) world px (84 × 39 = 3,276 cells on the 420 × 195 view). A cell is covered when its centre is within at least one foe's cover radius (distance ≤ radius, so a centre exactly on the edge counts; boss included). Coverage = covered cells ÷ all cells, so overlapping foes count once. It is measured every tick, before spawning.
 - **CAP-3** While coverage is at or above `caps.maxCoverage` (0.25, a quarter of the screen), no normal spawn happens. This does not grow by leg.
 - **CAP-4** A spawn that is due while a cap is hit is skipped, not saved for later: the budget is spent and nothing appears. This keeps a lull calm after a capped surge.
 - **CAP-5** Elites, tuna (FOE-15), gulls (FOE-19), Little Jellies (FOE-20), Crab Nests (FOE-24), spiky rocks (WILD-4) and the boss ignore the caps and always spawn, but they count toward them.
@@ -511,7 +511,7 @@ Shipyard v1 (`web/data/meta.js`):
 - **DET-3** Twelve seeded random streams come from the run seed: **sea** (spawn points, including tuna and flotsam crates (HEAL-3), foe mix, recycle points), **loot** (coin rolls, card and shop offers, chest rewards, the buoy direction), **tavern** (every tavern result, including the Wheel's free upgrade cards), **whirl** (WHIRL-19), **boss** (BOSS-20), **start** (HULL-9), **bounty** (BNTY-1), **wild** (WILD-1) and **crit** (GUN-18). Each stream's seed is derived from the run seed and the stream's name. The tenth, **rarity**, is RAR-2's, CURSE-1's and CHEST-6's; the eleventh, **elite**, is WAVE-14's; the twelfth, **treasure**, is TREA-1's.
 - **DET-4** Drawing more or fewer numbers from one stream never changes the numbers another stream gives.
 - **DET-5** `web/engine/` uses no `Math.random`, `Date`, timers, DOM, storage or network (a test scans it).
-- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (360 × 165 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm.)
+- **DET-6** The simulation never reads the real screen size or frame rate. It uses the reference view, `view.refW` × `view.refH` (420 × 195 world px) centred on the ship, for spawning, the Mortar and coverage. A phone's screen size changes only the drawing. (Changed from the rules' old 288 × 132 on 2026-12-20, same shape: Skua's pick for the owner's "make everything a bit smaller". Heron's pass-2 review page will show 360 × 165 for the owner to confirm. From 360 × 165 to 420 × 195 on 2026-12-29: the owner asked to zoom out a bit for the bigger boats.)
 - **DET-7** The run seed is part of the results (RUN-9), so any run can be replayed from its seed and input log.
 
 ## 10. Content rules
@@ -905,7 +905,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 - About 80 to 110 doubloons for an average run in the Sloop (was 50 to 70, set before the whirlpool hoards, the Bounty Captain, ship levels and the bigger ships; balance pass 3), so the first Shipyard rank comes after one run and the Brigantine after about two.
 - The bot with 0 Shipyard ranks wins 35% to 55% in the Sloop, 55% to 60% in the Brigantine and 60% to 65% in the Frigate. Ships that cost more than the Frigate may win up to about 75%.
 - An evolution in 30% to 50% of the plain bot's runs, and a fair chance at the boss without one.
-- The wider 360 × 165 view (DET-6) changes play: Deck Cannons' 140 range now falls short of the view's 180 half-width, the spawn ring moves out from 168 to 204 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
+- The wider 420 × 195 view (DET-6; 360 × 165 until 1.4.30) changes play: Deck Cannons' 140 range falls short of the view's 210 half-width, the spawn ring moves out from 204 to 244 px to the side, and the Mortar covers more sea. Ranges were not retuned; Petrel checks that level 6 still comes at about 1:00 with the new view.
 - The bot sinks the boss in some seeds but not all, and no seed gets stuck (a run that never ends, a picker with no cards, NaN positions, a full pool).
 
 ### The Bounty Captain (0.4.9)
@@ -913,7 +913,7 @@ From Maggie's design curve; spawn rates are tuned to hit these, not the other wa
 The owner agreed on 2026-12-23: "A named pirate with a price on their head. Sink them before they sail away and win doubloons. Once a run."
 
 - **BNTY-1** Once the player is captain level 8 (CPT-4), one comes each run, on one of `bounty.legs` (1 or 2, each as likely), at a leg time from `bounty.fromSec` (120) to `bounty.toSec` for the leg (150, 200). The leg, time, direction and name (from `bounty.names`) come from a random stream of their own, **bounty** (DET-3).
-- **BNTY-2** They appear `bounty.distPx` (210) from the ship, just out of sight, whatever the caps say (CAP-5), in a brigantine with red sails. Their hit points grow with the leg (RUN-4). A whirlpool can pull them but not swallow them.
+- **BNTY-2** They appear `bounty.distPx` (250) from the ship, just out of sight, whatever the caps say (CAP-5), in a brigantine with red sails. Their hit points grow with the leg (RUN-4). A whirlpool can pull them but not swallow them.
 - **BNTY-3** They keep about `holdRangePx` (100) away and fire `shotCount` (3) cannonballs in a fan at the ship every `shotSec` (2.5).
 - **BNTY-4** After `bounty.staySec` (45) of the leg's time they turn and flee at `fleeSpeedPxPerSec` (130) or `fleeOverShip` (1.25) times the ship's speed if that is more, so no ship keeps up, and are gone once `escapePx` (300) away, or as soon as they are too far off to come back (FOE-6), or when the storm takes them.
 - **BNTY-5** Sinking them wins `bounty.reward` (25) doubloons, added to what the run earns (META-1), not multiplied by a win, and kept if the run is lost or quit. They drop a large gem and 10 gold too.
@@ -1205,7 +1205,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `leg.palette` | ["sunny", "moonlit", "dusk"] | `web/data/run.js` |
 | `storm.buoyDistPx` | 400 | `web/data/run.js` |
 | `storm.buoyRadiusPx` | 24 | `web/data/run.js` |
-| `storm.wallBehindPx` | 200 | `web/data/run.js` |
+| `storm.wallBehindPx` | 250 | `web/data/run.js` |
 | `storm.wallSpeedPxPerSec` | 30 | `web/data/run.js` |
 | `storm.damagePerSec` | 10 | `web/data/run.js` |
 | `storm.pullsChests` | true (balance pass 2, 2026-12-22; was false) | `web/data/run.js` |
@@ -1220,8 +1220,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `openSea.change.whirl.windows` | [[150, 210], [450, 510]] | `web/data/opensea.js` |
 | `openSea.change.whirl.bossHp` | [1000, 2200, 4000, 6500, 9500, 13000] | `web/data/opensea.js` |
 | `sim.tickHz` | 60 | `web/data/sim.js` |
-| `view.refW`, `view.refH` | 360, 165 | `web/data/sim.js` |
-| `spawn.ringMarginPx` | 24 | `web/data/sim.js` |
+| `view.refW`, `view.refH` | 420, 195 | `web/data/sim.js` |
+| `spawn.ringMarginPx` | 34 | `web/data/sim.js` |
 | `terrain.enabled` | true (false: open sea, for tests) | `web/data/terrain.js` |
 | `terrain.cellPx`, `terrain.gapPx`, `terrain.clearStartPx` | 240, 72, 120 | `web/data/terrain.js` |
 | `terrain.dropOutPx` | 4 | `web/data/terrain.js` |
@@ -1236,7 +1236,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `bounty.legs` | [1, 2] | `web/data/bounty.js` |
 | `bounty.fromSec` | 120 | `web/data/bounty.js` |
 | `bounty.toSec` | [150, 200] (by leg) | `web/data/bounty.js` |
-| `bounty.distPx` | 210 | `web/data/bounty.js` |
+| `bounty.distPx` | 250 | `web/data/bounty.js` |
 | `bounty.staySec` | 45 | `web/data/bounty.js` |
 | `bounty.reward` | 25 | `web/data/bounty.js` |
 | `bounty.captain.hp` | 450 | `web/data/bounty.js` |
@@ -1740,7 +1740,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `foes.queenJelly.splitsInto` | "littleJelly" | `web/data/enemies.js` |
 | `foes.queenJelly.splitCount`, `foes.queenJelly.splitPx` | 8, 18 | `web/data/enemies.js` |
 | `foes.turtle.openSec`, `foes.turtle.shutSec`, `foes.turtle.shutDamageMult` | 3, 2, 0.5 | `web/data/enemies.js` |
-| `foes.crabNest.everySec`, `foes.crabNest.nearPx`, `foes.crabNest.farPx`, `foes.crabNest.broodSec`, `foes.crabNest.broodRangePx` | 60, 210, 450, 4, 260 | `web/data/enemies.js` |
+| `foes.crabNest.everySec`, `foes.crabNest.nearPx`, `foes.crabNest.farPx`, `foes.crabNest.broodSec`, `foes.crabNest.broodRangePx` | 60, 250, 450, 4, 260 | `web/data/enemies.js` |
 | `foes.crabNest.broods` | "crab" | `web/data/enemies.js` |
 | `limits.bombs` | 40 | `web/data/sim.js` |
 | `foes.moonJelly.splitsInto` | "littleJelly" | `web/data/enemies.js` |

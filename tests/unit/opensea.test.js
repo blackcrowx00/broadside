@@ -200,6 +200,7 @@ test('OSEA-14 a swarm waits for room on the screen', () => {
 
 test('OSEA-15 the banner names the swarm and how many to sink, and the count stands where the tide\'s name does', () => {
   const s = swarmAt(1), need = Math.ceil(W.beatShare * W.list[0].count), n = openSeaNotice(DATA, s);
+  s.whirl = null; s.whirlNth = 9; // sharks that can't sink would push the still ship into one, and the voyage's clock stands still in its arena
   assert.equal(n.title, 'Swarm! Sharks!'); assert.ok(n.text.includes(String(need))); assert.equal(tideWords(DATA, s), `Swarm 0/${need}`);
   go(s, W.warnSec + 2); s.foes.hp.fill(1e6, 0, s.foes.n); sinkOne(s); assert.equal(tideWords(DATA, s), `Swarm 1/${need}`); assert.equal(openSeaNotice(DATA, s), null, 'said once, so the market\'s can come');
   go(s, W.beatSec); assert.equal(tideWords(DATA, s), 'Sunny');

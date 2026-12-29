@@ -16,7 +16,7 @@ export const leg = {
 export const storm = {
   buoyDistPx: 400,
   buoyRadiusPx: 24,
-  wallBehindPx: 200,
+  wallBehindPx: 250,
   wallSpeedPxPerSec: 30,
   damagePerSec: 10,
   pullsChests: true, // STORM-2: chests fly in at storm start too

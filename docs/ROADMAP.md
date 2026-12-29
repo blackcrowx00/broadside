@@ -213,6 +213,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.27 | done: the menus' pictures and the flags redrawn (LOOK-12); the Floating Market, blasts and the caves' creatures drawn again (LOOK-13) | the owner, 2026-12-28 |
 | 1.4.28 | done: the caves' five bosses redrawn (LOOK-14) | the owner, 2026-12-28 |
 | 1.4.29 | done: tornadoes on leg 3 and after 15:00 on the Open Sea, at every captain level (WILD-8, OSEA-19) | the owner, 2026-12-28 |
+| 1.4.30 | done: zoomed out one step at sea, 420 × 195 (DET-6); the owner playtests it | the owner, 2026-12-29 |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

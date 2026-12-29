@@ -27,7 +27,7 @@ import { chromium } from 'playwright';
 import { DATA } from '../../web/data/index.js';
 import { topXp } from '../../web/engine/captain.js';
 import { startServer } from '../../tools/serve.js';
-import { newPage, fastForward } from '../../tools/browser-kit.js';
+import { newPage, fastForward, openPortList } from '../../tools/browser-kit.js';
 import { setSail } from '../../tools/set-sail.js';
 
 // Landscape safe-area insets in CSS px (left, right, top, bottom). The iPhone SE has no notch.
@@ -546,6 +546,9 @@ for (const phone of PHONES) {
       await settle(page, ['play']);
       await page.evaluate(() => { const s = window.__game.sim; s.ship.hull = Math.min(s.ship.hull, 50); s.ship.gold = Math.max(s.ship.gold, 300); s.ship.x = s.storm.bx; s.ship.y = s.storm.by; });
       assert.equal(await settle(page, ['port']), 'port', `${phone.name}: reaching the buoy after leg ${leg} goes to port`);
+      await page.waitForSelector('#portwalk:not([hidden])'); await sleep(300);
+      await look(`walking in the port after leg ${leg}`, ['#portwalk', '#hud'], leg === 1 ? 'port-walk' : null);
+      await openPortList(page);
       await look(`port after leg ${leg}`, ['#port'], leg === 1 ? 'port' : null);
       // The Shipwright.
       await page.tap('#shipwright');
@@ -566,7 +569,7 @@ for (const phone of PHONES) {
         await page.waitForSelector('#port:not([hidden])');
         await page.evaluate(n => { window.__game.sim.ship.gold = n; }, g);
       }
-      await page.tap('#castoff');
+      await page.tap('#listcastoff');
       await page.waitForFunction(l => window.__game.flow.mode !== 'port' && window.__game.sim.leg === l + 1, leg);
     }
 

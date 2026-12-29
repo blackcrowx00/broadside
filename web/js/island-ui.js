@@ -2,7 +2,7 @@
 // The rules are in web/engine/island.js, the map in web/data/island.js. It is drawn from pictures (ISLE-9) in
 // web/art/island/, over the game's own sea; until they are in, and the waves worked out, the plain tiles show.
 import { createIsland, islandStep, islandNear, islandEnter, islandLeave, islandDoors } from '../engine/island.js';
-import { FOOT, pirateLook } from './foot-art.js';
+import { FOOT } from './foot-art.js';
 import * as TILES from '../art/sprites/tiles.js';
 import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
@@ -10,13 +10,11 @@ import { createClock, advanceFoot } from './loop.js';
 import { createFootView } from './foot-view.js';
 import { createSpriteBank } from './sprites.js';
 import { dressShip, drawShip, paintKey } from './ship-sprites.js';
-import { drawCat } from './cat.js';
-import { cleanCat } from '../engine/cat.js';
-import { pickedCaptain } from '../engine/captains.js';
 import { coins } from './shipyard.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../art/island.js';
 import { wantsCalm } from './motion.js';
-import { createRetry } from './retry.js';
+import { createPictures } from './ports.js';
+import { fetchPics, addSign, placeSigns, addThings, addWalkers, drawSorted, doorFrame } from './walk-draw.js';
 
 const LOOK = 'green'; // the owner's pick
 const SHIP_DIR = 12, LONG = 34; // moored with its bow to the beach (12 of 16 is north); a ship with more than LONG px over its middle lies further out
@@ -27,26 +25,10 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   let view = null, bank = null, ship = null, shipKey = '', time = 0, near = null, calm = false;
   // ISLE-9: the island's pictures, fetched when it is first shown. Null until all are in.
   // A load that fails waits before the next try, longer each time.
-  const pics = {}, tries = createRetry(I.retrySec, I.retryMostSec), picsOf = id => { const p = pics[id] || (tries.may(id, time) ? (pics[id] = load(id)) : null); return p && p.ready ? p : null; };
-  function load(id) {
-    const p = { ready: false };
-    Promise.all(['ground', 'foam', 'things'].map(async n => { const i = p[n] = new Image(); i.src = new URL(`../art/island/${id}-${n}.png`, import.meta.url).href; await i.decode(); })).then(() => { p.ready = true; }, () => { delete pics[id]; tries.failed(id, time); });
-    return p;
-  }
-  const signs = Object.entries(I.places).map(([id, p]) => {
-    const el = document.createElement('span');
-    el.className = 'islesign'; el.dataset.sign = id; el.textContent = p.name;
-    $('islesigns').append(el);
-    const at = p.sign || [p.at[0], p.base - 2.6];
-    return { el, x: at[0] * px, y: at[1] * px };
-  });
+  const pics = createPictures({ first: I.retrySec, most: I.retryMostSec, now: () => time, load: id => fetchPics('island', id, ['ground', 'foam', 'things']) });
+  const signs = Object.entries(I.places).map(([id, p]) => addSign($('islesigns'), p.name, p.sign || [p.at[0], p.base - 2.6], px, { sign: id }));
   // CAVE-20: a board across a place that isn't open yet, saying when it is.
-  for (const [id, p] of Object.entries(I.places)) if (p.shutSign) {
-    const el = document.createElement('span');
-    el.className = 'islesign board'; el.dataset.shut = id;
-    $('islesigns').append(el);
-    signs.push({ el, x: p.shutSign[0] * px, y: p.shutSign[1] * px });
-  }
+  for (const [id, p] of Object.entries(I.places)) if (p.shutSign) signs.push(addSign($('islesigns'), '', p.shutSign, px, { shut: id }, 'islesign board'));
   const doors = {};
   const act = () => { if (flow.mode !== 'island' || !near || s.enter) return; const id = near; input.reset(); if (shut(id) || !islandEnter(s, id)) open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
@@ -57,7 +39,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     time += dt;
     const { b } = view, { map, me } = s, [cx, cy] = view.camera(map, me.x, me.y), save = getSave(), hull = getHull();
     const put = (spr, k, x, y, flip = false) => bank.draw(b, spr, spr.frames[k], x - cx, y - cy, flip);
-    const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2), pic = picsOf(LOOK), wet = !!pic && sea.draw(b, cx, cy, view.w, view.h, time, calm);
+    const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2), pic = pics.get(LOOK), wet = !!pic && sea.draw(b, cx, cy, view.w, view.h, time, calm);
     for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
       const shore = tx < 0 || ty < 0 || tx >= map.w || ty >= map.h ? 0 : s.shore[ty * map.w + tx];
       if (!wet) put(TILES.deepWater, wave, tx * px, ty * px);
@@ -65,11 +47,11 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       if (shore) { const spr = TILES[`shore${shore}`]; put(spr, surf % spr.frames.length, tx * px, ty * px); }
       if (s.kind(tx, ty) === '=') put(FOOT.pier, 0, tx * px, ty * px);
     }
-    const all = [], doorAt = (id, n) => Math.round((doors[id] || 0) * (n - 1));
+    const all = [];
     if (pic) {
       const f = Math.floor(time * (calm ? 0.8 : 3.2)) % FOAM_FRAMES, [W, H] = SIZE;
       b.drawImage(pic.ground, -cx, -cy); b.drawImage(pic.foam, (f % 2) * W, (f >> 1) * H, W, H, -cx, -cy, W, H);
-      for (const t of THINGS[LOOK]) { const paint = () => { const [x, y, w, h, left, top] = t.frames[t.door ? doorAt(t.door, t.frames.length) : 0]; b.drawImage(pic.things, x, y, w, h, left - cx, top - cy, w, h); }; if (t.y === null) paint(); else all.push({ y: t.y, draw: paint }); }
+      addThings(all, THINGS[LOOK], pic.things, doors, b, cx, cy);
     } else I.map.forEach((row, ty) => [...row].forEach((c, tx) => {
       const x = (tx + 0.5) * px, y = (ty + 0.5) * px;
       if (c === 'T') all.push({ y, draw: () => put(TILES.palm, 0, x, y + 6) });
@@ -77,25 +59,14 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       else if (c === 'b') all.push({ y, draw: () => put(FOOT.barrel, 0, x, y) });
       else if (c === '=' && ty % 2 === 0 && s.shore[ty * map.w + tx] < 15) all.push({ y: y - 8, draw: () => put(FOOT.pierPost, 0, s.kind(tx - 1, ty) === '=' ? x + 8 : x - 8, y) });
     }));
-    for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, doorAt(id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
+    for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, doorFrame(doors, id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
     // Your ship, in its own paint, at the pier (ISLE-4).
     if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint, 'moored'); }
     all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
-    const [spr, flip] = pirateLook(me.face, pickedCaptain(data, save));
-    const going = s.enter ? s.enter.t / (I.enterSec * data.sim.tickHz) : 0;
-    all.push({ y: s.enter ? Infinity : me.y, draw: () => { // on his way in he is before the wall, then lost in the dark
-      if (going > 0.75) b.globalAlpha = Math.max(0, 1 - (going - 0.75) * 4);
-      b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(me.x - cx) - 6, Math.round(me.y - cy) + 3, 12, 3);
-      put(spr, me.moving ? Math.floor(s.tick / data.sim.tickHz * 8) % 4 : 0, me.x, me.y + 4, flip);
-      b.globalAlpha = 1;
-    } });
-    const c = s.cat; // CAT-1
-    all.push({ y: c.y, draw: () => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(c.x - cx) - 6, Math.round(c.y - cy) + 3, 12, 2); drawCat((spr, k, x, y, flip) => put(spr, k, x, y + 4, flip), data, c, cleanCat(data, save.cat), s.tick); } });
-    all.sort((p, q) => p.y - q.y);
-    for (const o of all) o.draw();
+    addWalkers(all, s, data, save, put, b, cx, cy);
+    drawSorted(all);
     view.show();
-    const k = view.scale / (devicePixelRatio || 1);
-    for (const g of signs) g.el.style.transform = `translate(${Math.round((g.x - cx) * k)}px, ${Math.round((g.y - cy) * k)}px) translate(-50%, -100%)`;
+    placeSigns(signs, view, cx, cy);
   }
 
   return {
@@ -106,7 +77,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       const here = mode === 'island';
       $('isle').hidden = $('isleback').hidden = !here;
       if (!here) { $('isledo').hidden = true; near = null; sea.free(); return; }
-      calm = wantsCalm(); picsOf(LOOK);
+      calm = wantsCalm(); pics.get(LOOK);
       if (!view) { view = createFootView(canvas, data); bank = createSpriteBank(); }
       view.resize();
       $('islebank').textContent = coins(getSave().doubloons);

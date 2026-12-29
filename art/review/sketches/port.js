@@ -1,14 +1,17 @@
 // Three sketches of a scene for behind the port screen's buttons: node art/review/sketches/port.js <folder> [a b c]
 // Each is 480 x 222 game pixels, four frames under each other (4 a second), made with the game's own models and light.
-// The title and the buttons cover the middle (x 80 to 400, y 60 to 162), so what there is to see stands around it.
+// The owner liked all three, so the game's ports grew from them (art/tools/ports.js, which borrows the tools here); the sketches
+// themselves stay as they were picked. The title and the buttons cover the middle (x 80 to 400, y 60 to 162), so what there is to see stands around it.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Mesh, turned, render, noise, hash, fbm, Pic, hex } from './r3.js';
 import { materials as islandMats, SUN, barrel, bush, palm, house, door, win, lantern, coil } from './island.js';
 import { person, LOOKS, PEOPLE, MATS } from './people.js';
 import { CLASSES, model, materials as shipMats, PALETTE } from '../../tools/shipmodel.js';
 
-const W = 480, H = 222, N = 4, PI = Math.PI, { sin, cos, max, min, floor, abs, hypot } = Math;
+let W = 480, H = 222; export const size = (w, h) => { W = w; H = h; }; // the game's ports are larger
+const N = 4, PI = Math.PI, { sin, cos, max, min, floor, abs, hypot } = Math;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), code = c => '#' + c.map(v => Math.round(max(0, min(255, v))).toString(16).padStart(2, '0')).join(''), step = (r, v) => r[max(0, min(r.length - 1, floor(v * r.length)))];
 
 // ---------- materials ----------
@@ -264,8 +267,12 @@ function chest(M) { // open, and full
   for (let i = 0; i < 26; i++) M.group().ball([(hash(i, 1) - 0.5) * 19, (hash(i, 2) - 0.5) * 11, 9 + 2.6 * hash(i, 3)], [1.7, 1.7, 1.2], 'gold', 0, 0, 6); for (let i = 0; i < 9; i++) M.group().ball([-15 + 34 * hash(i, 5), -9 - 5 * hash(i, 6), 0.6], [1.7, 1.7, 0.7], 'gold', 0, 0, 6); M.group().ball([3, -4, 13], [2, 2, 2.2], 'trimRed', 0, 0, 5); M.group().ball([-5, -3, 12.4], [1.9, 1.9, 2], 'trimBlue', 0, 0, 5);
 }
 
+export { mix, code, step, allMats, own, ship, flag, sky, cloud, sea, mirror, gull, layer, stand, made, post, bollard, box, stall, basket, tavern, ribs, foam, lamps, lightUp, halo, tall, lampPost, skiff, strings, rockface, spikes, shack, ladder, crags, planks, chest };
+
 // ---------- out ----------
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
 const SCENES = { a: harbor, b: evening, c: cove }, [dir, ...only] = process.argv.slice(2);
 if (!dir) throw new Error('node art/review/sketches/port.js <folder> [a b c]');
 fs.mkdirSync(dir, { recursive: true });
 for (const k of only.length ? only : 'abc') { const strip = new Pic(W, H * N); SCENES[k]().forEach((p, f) => strip.d.set(p.d, f * W * H * 4)); strip.save(path.join(dir, `port-${k}.png`)); console.log(`port-${k}.png`); }
+}

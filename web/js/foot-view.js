@@ -1,12 +1,13 @@
 // Drawing on land: a small buffer of game pixels that follows the pirate, copied to the screen at a
-// whole-number scale like the sea's (render.js). The cave and the island draw into it.
+// whole-number scale like the sea's (render.js). The cave, the island and the ports draw into it.
+// `fits(cssW, cssH, dpr)`: the scale and the buffer's size (view.js); left out, the cave's and the island's.
 import { pixelScale, screenOf, misfits } from './view.js';
 
-export function createFootView(canvas, data) {
+export function createFootView(canvas, data, fits = (w, h, dpr) => pixelScale(w, h, dpr, data.foot.viewWPx, data.foot.viewHPx)) {
   const ctx = canvas.getContext('2d', { alpha: false }), buf = document.createElement('canvas'), b = buf.getContext('2d', { alpha: false });
   let scale = 1, w = 1, h = 1, fitted = null;
   function resize() {
-    const at = screenOf(canvas), v = pixelScale(at.w, at.h, at.dpr, data.foot.viewWPx, data.foot.viewHPx);
+    const at = screenOf(canvas), v = fits(at.w, at.h, at.dpr);
     fitted = { ...at, devW: v.devW, devH: v.devH };
     if (canvas.width !== v.devW || canvas.height !== v.devH) { canvas.width = v.devW; canvas.height = v.devH; }
     scale = v.scale; w = v.bufW; h = v.bufH;

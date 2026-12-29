@@ -13,6 +13,7 @@
 // Cast Off and nothing painted late), and the game loads and plays offline. It also measures frames per second with a
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
+// The ports to walk about in (PORT-5 to PORT-11): port-checks.js.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
@@ -23,13 +24,14 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
 import { checkGamepad } from './gamepad-checks.js';
-import { newPage as kitNewPage, fastForward, sailTo } from './browser-kit.js';
+import { newPage as kitNewPage, fastForward, sailTo, openPortList } from './browser-kit.js';
 import { checkWeapons } from './weapon-checks.js';
 import { checkShips } from './ships-checks.js';
 import { checkGames } from './games-checks.js';
 import { checkCaptains } from './captains-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';
+import { checkPort } from './port-checks.js';
 import { checkFull } from './full-checks.js';
 import { checkAccount } from './account-checks.js';
 import { checkSound } from './sound-checks.js';
@@ -41,7 +43,7 @@ const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
 // process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
 //   npm run check:browser -- --only run,seas   (just those)
-const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
+const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'port', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
 if (!only) {
@@ -95,7 +97,7 @@ const seaLook = (page, bare = false) => page.evaluate(async bare => {
   const frame = () => new Promise(done => requestAnimationFrame(done));
   for (let k = 0; k < 600 && g.sim.shells.n; k++) { await frame(); if (!g.sim.shells.n) await frame(); } // one more, so the picture has caught up
   // 42 frames of play are long enough for a foe going down to be gone, and the see-through ring of a new level (ANIM); a new level in that time starts the count again.
-  if (bare) for (let k = 0, quiet = 0, level = g.sim.ship.level; k < 900 && quiet < 42; k++) { g.sim.foes.n = 0; g.sim.terrain.all = g.sim.terrain.all.filter(t => t.kind === 'seaweed'); await frame(); if (g.sim.ship.level !== level) { level = g.sim.ship.level; quiet = 0; } else if (g.flow.mode === 'play') quiet++; }
+  if (bare && g.flow.mode === 'play') for (let k = 0, quiet = 0, level = g.sim.ship.level; k < 900 && quiet < 42; k++) { g.sim.foes.n = 0; g.sim.terrain.all = g.sim.terrain.all.filter(t => t.kind === 'seaweed'); await frame(); if (g.sim.ship.level !== level) { level = g.sim.ship.level; quiet = 0; } else if (g.flow.mode === 'play') quiet++; }
   const mode = g.flow.mode; if (bare) { g.flow.mode = 'held'; g.sim.foes.n = 0; await frame(); await frame(); } // time stands still: a foe that came up at the edge on the last tick is gone too
   const c = document.getElementById('game'), px = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
   g.flow.mode = mode;
@@ -344,14 +346,15 @@ if (part('run')) {
   await clearPicker(page);
   // Reach the buoy: the port.
   await page.evaluate(() => { const s = window.__game.sim; s.ship.hull = 50; s.ship.gold = 300; s.ship.x = s.storm.bx; s.ship.y = s.storm.by; });
-  await page.waitForSelector('#port:not([hidden])', { timeout: 5000 }).catch(() => {});
-  for (let k = 0; k < 10 && !(await page.isVisible('#port')); k++) { await clearPicker(page); if (await page.isVisible('#chest')) await page.tap('#chest h2'); await sleep(300); }
-  ok(await page.isVisible('#port'), 'reaching the buoy goes to port');
+  await page.waitForSelector('#portwalk:not([hidden])', { timeout: 5000 }).catch(() => {});
+  for (let k = 0; k < 10 && !(await page.isVisible('#portwalk')); k++) { await clearPicker(page); if (await page.isVisible('#chest')) await page.tap('#chest h2'); await sleep(300); }
+  ok(await page.isVisible('#castoff') && await page.isVisible('#quicklist'), 'reaching the buoy goes to port, to walk about in');
+  await openPortList(page, { keys: true }); ok(await page.isVisible('#port'), 'PORT-8 and Quick list opens its buttons');
   const pt = await sim(page, () => window.__game.sim.tick);
   const pb = await buttonsOf(page, 'port');
-  ok(pb.map(b => b.text.trim()).join() === 'Shipwright,Tavern,Bottle,Cast Off' && pb.every(b => b.w >= 44 && b.h >= 44), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
+  ok(pb.map(b => b.text.trim()).join() === 'Shipwright,Tavern,Bottle,Cast Off,Walk' && pb.every(b => b.w >= 44 && b.h >= 44), `port: ${pb.map(b => b.text).join(', ')}, all 44 px`);
   ok(pb.some(b => /Tavern/.test(b.text) && !b.disabled), 'the Tavern is open');
-  const portLook = await seaLook(page);
+  const portLook = await seaLook(page, true); // the sea itself, without the port before it (PORT-5)
   ok(portLook.palette === 'sunny', `RUN-11 in port after leg 1 the sea is still sunny (${portLook.water})`);
   const most = await sim(page, () => window.__game.sim.ship.maxHull), mended = Math.min(most, 50 + 0.2 * most); // the chest above may have held a cursed item, with a smaller hull
   ok(await sim(page, () => window.__game.sim.ship.hull) === mended, `the free repair on arrival (${mended} of ${most})`);
@@ -462,7 +465,7 @@ if (part('run')) {
     const f = now => { g.gaps.push(now - last); last = now; if (g.gaps.length < 90) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   });
-  await page.tap('#castoff');
+  await page.tap('#listcastoff');
   await page.waitForFunction(() => window.__game.gaps.length >= 90);
   const gaps = await sim(page, () => window.__game.gaps);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
@@ -791,6 +794,7 @@ if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 if (part('cave')) await checkCave({ browser, base, ok, shotsDir });
 if (part('island')) await checkIsland({ browser, base, ok, shotsDir });
+if (part('port')) await checkPort({ browser, base, ok, shotsDir });
 if (part('full')) await checkFull({ browser, base, ok, shotsDir });
 if (part('motion')) await checkMotion({ browser, base, ok, shotsDir });
 if (part('account')) await checkAccount({ browser, base, ok, shotsDir });
@@ -908,7 +912,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
   }
   ok(evos === recipes.length, `the chest shows all ${recipes.length} evolutions with their words and icons, and they fit at ${size.width} × ${size.height}`);
   await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
-  await page.waitForSelector('#port:not([hidden])');
+  await openPortList(page);
   for (let k = 0; k < items.length; k += 4) {
     await page.evaluate(offers => { window.__game.sim.shop.offers = offers; }, items.slice(k, k + 4));
     await page.tap('#shipwright');
@@ -933,7 +937,7 @@ if (part('misc')) for (const size of [{ width: 667, height: 375 }, { width: 852,
 if (part('misc')) for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 341 }]) {
   const { context, page } = await newPage(2, size);
   await page.goto(`${base}?god=1&seed=9`); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
-  await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; }); await page.waitForSelector('#port:not([hidden])');
+  await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; }); await openPortList(page);
   await page.evaluate(() => { const s = window.__game.sim, o = s.shop.offers[0], of = i => (o.item ? { ...o, item: i } : { ...o, ...i }); s.shop.offers = [{ kind: 'weaponLevel', id: 'deckCannons', level: 6, tier: 1 }, { kind: 'newWeapon', id: 'powderKegs', tier: 1 }, { kind: 'newCrew', id: 'masterGunner', level: 1, tier: 2 }, { kind: 'newWeapon', id: 'harpoonLine', tier: 0 }].map(of); });
   await page.tap('#shipwright'); await page.waitForSelector('#shop:not([hidden])');
   const r = await page.evaluate(() => ({ lines: [...document.querySelectorAll('#offers .form')].filter(e => e.offsetParent && e.textContent).length,

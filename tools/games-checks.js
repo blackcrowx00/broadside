@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.js';
-import { newPage } from './browser-kit.js';
+import { newPage, openPortList } from './browser-kit.js';
 import { setSail } from './set-sail.js';
 
 const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450;
@@ -33,7 +33,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
     const g = fn => page.evaluate(fn), mode = () => g(() => window.__game.flow.mode), open = async n => { await sleep(LOCK); await page.tap(`#tavgames .game:nth-child(${n})`); await sleep(LOCK); };
     await page.waitForSelector('#title:not([hidden])'); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     await g(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
-    await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK);
+    await openPortList(page); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK);
     await look('tavernmenu', 'the menu with five games');
     const back = async gold => { await page.tap('#tavernmenu [data-tavleave]'); await sleep(LOCK); await page.evaluate(n => { window.__game.sim.ship.gold = n; }, gold); await page.tap('#tavern'); await sleep(LOCK); };
     await back(20); await look('tavernmenu', 'the menu when short of gold'); ok((await page.$$('#tavgames .game:disabled')).length === 5, `TAV-4 all five are greyed out${at}`); await back(500);
@@ -66,7 +66,7 @@ export async function checkGames({ browser, base, ok, shotsDir }) {
 
     // The Bounty Wager: placed in port, then its banners at sea.
     await open(5); await look('wager', 'the Bounty Wager'); await page.tap('#wagerstake .big'); await sleep(LOCK); await look('wager', 'the Bounty Wager placed'); ok(await g(() => !document.getElementById('wagerstake').offsetParent), `the stake is gone once the bet stands${at}`);
-    await page.tap('#wager [data-tavleave]'); await sleep(LOCK); await page.tap('#castoff'); await sleep(200);
+    await page.tap('#wager [data-tavleave]'); await sleep(LOCK); await page.tap('#listcastoff'); await sleep(200);
     await g(() => { const s = window.__game.sim; s.phase = 'waves'; s.pendingElites = 1; s.legTick = 61 * s.data.sim.tickHz; });
     const legend = async re => { try { await page.waitForFunction(r => new RegExp(r).test(document.getElementById('legendtitle').textContent), re, { timeout: 15000 }); return true; } catch { return false; } };
     ok(await legend('bounty is here'), `WAGE-4 the elite's coming is announced${at}: ${await page.textContent('#legendtext')}`); if (shotsDir) await page.screenshot({ path: join(shotsDir, `games-wager-sea-${size.width}.png`) });

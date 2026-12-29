@@ -78,7 +78,7 @@ export const mastTop = K => (K.raft ? [1.6, 1.9, 24] : (m => [m.x, 0, m.top + 0.
 function model(K, o, heading) {
   if (o.full) K = bigger(K);
   if (K.raft) return raft(K, o, heading);
-  const M = new Mesh(), { xs: XS, xb: XB } = K, W = hullW(K), cosH = Math.cos(heading), brace = -0.62 * cosH, sway = cosH > 0.01 ? -1 : 1, swing = sway * (1 + 0.9 * Math.abs(Math.sin(heading))), rope = K.torn ? { sheet: LINE.wet, shroud: LINE.wet, stay: LINE.wet } : LINE; // the crew trims the sails so they always show
+  const M = new Mesh(), { xs: XS, xb: XB } = K, W = hullW(K), cosH = Math.cos(heading), brace = -(K.moored?.brace || 0.62) * cosH, sway = cosH > 0.01 ? -1 : 1, swing = sway * (1 + 0.9 * Math.abs(Math.sin(heading))), rope = K.torn ? { sheet: LINE.wet, shroud: LINE.wet, stay: LINE.wet } : LINE; // the crew trims the sails so they always show
   const rail = x => K.fb + K.sheer * 1.2 * (x / XB) ** 2 + (x < XS * 0.6 ? 0.8 : 0), len = XB - XS;
   // hull: it flares out from the water to the rail, and the stem leans forward
   const side = (s, off = 0) => (u, v) => { const x = XS + len * u; return [x + 1.5 * v * u ** 5 - 0.9 * v * (1 - u) ** 6, s * (Math.max(0.02, W(Math.min(x, XB - 0.02))) * (0.74 + 0.26 * v ** 0.6) + off), v * rail(x)]; };
@@ -108,7 +108,7 @@ function model(K, o, heading) {
     const turn = ([x, y, z]) => [m.x + x * Math.cos(brace) - y * Math.sin(brace), x * Math.sin(brace) + y * Math.cos(brace), z], foot = m.sails[0], squares = m.sails.filter(s => s.type === 'square');
     M.group().tube([[m.x, 0, 3], [m.x, 0, m.top + 0.6]], t => 0.64 - 0.28 * t, 'spar'); if (squares.length > 1) M.group().tube([[m.x, 0, squares[0].zT + 0.5], [m.x, 0, squares[0].zT + 1.4]], t => 1.2 + 0.4 * t, 'wood', 8); // a fighting top
     squares.forEach((s, k) => {
-      const V = (u, v) => { const q = u * 2 - 1, hw = s.hw + (s.foot - s.hw) * v; return turn([0.7 + s.bulge * 1.15 * (1 - q * q) * Math.sin(Math.PI * (0.12 + 0.74 * v)), q * hw, s.zT - v * (s.zT - s.zB) + 0.9 * (1 - q * q) * (v > 0.5 ? (v - 0.5) * 2 : 0)]); };
+      const V = (u, v) => { const q = u * 2 - 1, hw = s.hw + (s.foot - s.hw) * v; return turn([0.7 + s.bulge * 1.15 * (1 - q * q) * Math.sin(Math.PI * (0.12 + 0.74 * v)), q * hw, s.zT - v * (s.zT - s.zB) + 0.9 * (1 - q * q) * (v > 0.5 ? (v - 0.5) * 2 : 0) - (K.moored ? 0.9 * v * v * Math.abs(Math.sin(3 * Math.PI * u)) : 0)]); }; // at the quay her sails hang in swags, drawn up in their lines (portships.js)
       squareSail(M, `square${k ? i ? 2 : 1 : 0}`, turn, V, s.hw, s.zT);
       if (!k) for (const q of [0, 1]) M.ropes.push({ a: V(q, 1), b: [m.x - 7, (q * 2 - 1) * K.beam * 0.9, rail(m.x - 7)], c: rope.sheet });
     });
@@ -139,7 +139,7 @@ function model(K, o, heading) {
 
 // whatever floated: logs on barrels, a crate for a cabin with a bent chimney, a crooked mast and a patched bedsheet
 function raft(K, o, heading) {
-  const M = new Mesh(), { xs: XS, xb: XB, beam: B, fb: Z } = K, cosH = Math.cos(heading), a0 = -0.62 * cosH, mx = 1.6, lean = z => (z - Z) * 0.09, top = 23.5;
+  const M = new Mesh(), { xs: XS, xb: XB, beam: B, fb: Z } = K, cosH = Math.cos(heading), a0 = -(K.moored?.brace || 0.62) * cosH, mx = 1.6, lean = z => (z - Z) * 0.09, top = 23.5;
   for (const x of [-6.4, 0, 6.4]) for (const s of [1, -1]) { M.group().tube([[x - 2, s * (B - 0.5), 0.8], [x, s * (B - 0.5), 0.8], [x + 2, s * (B - 0.5), 0.8]], t => 1.25 + 0.35 * Math.sin(Math.PI * t), 'barrel', 9); for (const d of [-1.1, 1.1]) M.tube([[x + d - 0.2, s * (B - 0.5), 0.8], [x + d + 0.2, s * (B - 0.5), 0.8]], 1.62, 'tin', 9); }
   [[-0.6, 0.4], [0.5, -0.7], [-0.2, 0.9], [0.7, -0.2], [-0.8, 0.5]].forEach(([a, b], k) => { const y = (k - 2) * 2.4; M.group().tube([[XS + a, y, Z - 0.3], [XB + b, y, Z - 0.3]], 1.25, k % 2 ? 'old' : 'wood', 8); for (const [x, d] of [[XS + a, -1], [XB + b, 1]]) M.group().ball([x, y, Z - 0.3], [0.25, 1.05, 1.05], 'rope', 0, 0, 6); });
   for (const x of [-8.4, 1.8, 7.8]) M.group().box(x - 0.6, x + 0.6, -B + 0.1, B - 0.1, Z + 0.7, Z + 1.2, 'rope');
@@ -148,7 +148,7 @@ function raft(K, o, heading) {
   M.group().box(3.6, 5.8, -4.6, -2.4, Z + 0.8, Z + 2.8, 'old', 'deck'); cask(M, 5.2, 3.4, Z + 0.8); cask(M, 7.4, 3, Z + 0.8); man(M, -1, -3.2, Z + 0.8, 'shirt'); M.group().tube(Array.from({ length: 13 }, (_, i) => [7.6 + Math.cos(i / 2) * 0.8, -1.6 + Math.sin(i / 2) * 0.8, Z + 1.4]), 0.3, 'rope');
   M.group().tube([[mx, 0, Z], [mx, lean(top), top + 0.6]], t => 0.62 - 0.26 * t, 'spar');
   const turn = ([x, y, z]) => [mx + x * Math.cos(a0) - y * Math.sin(a0), x * Math.sin(a0) + y * Math.cos(a0) + lean(z) * 0.6, z], k = o.full ? 1.24 : 1;
-  const V = (u, v) => { const q = u * 2 - 1; return turn([0.7 + 3 * k * (1 - q * q) * Math.sin(Math.PI * (0.15 + 0.7 * v)), q * (6 + 0.8 * v) * k + q * v * 0.6, 21.4 - v * 12.9 + q * 0.9]); };
+  const V = (u, v) => { const q = u * 2 - 1; return turn([0.7 + 3 * k * (1 - q * q) * Math.sin(Math.PI * (0.15 + 0.7 * v)), q * (6 + 0.8 * v) * k + q * v * 0.6, 21.4 - v * 12.9 * (K.moored?.furl || 1) + q * 0.9]); };
   M.group().surf(V, 12, 12, 'square0'); M.group().tube([turn([0.5, -6.8 * k, 20.8]), turn([0.5, 6.8 * k, 22.6])], 0.42, 'spar');
   for (const [a, b] of [[[mx, lean(top), top], [XB - 0.6, 0, Z + 0.6]], [[mx, lean(top), top], [-3.2, 3, Z + 5.4]], [[mx, lean(20), 20], [mx - 1, B, Z]], [[mx, lean(20), 20], [mx - 1, -B, Z]]]) M.ropes.push({ a, b, c: LINE.stay });
   for (const q of [0, 1]) M.ropes.push({ a: V(q, 1), b: [-5, (q * 2 - 1) * B * 0.8, Z + 1], c: LINE.sheet });
@@ -191,4 +191,4 @@ export function waterOf(K, shadow, d, f) {
   }
   return out;
 }
-export { CLASSES, model, materials };
+export { CLASSES, model, materials, figure, stemOf, pennant };

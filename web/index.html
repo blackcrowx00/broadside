@@ -385,6 +385,13 @@
   <p id="legendtext"></p></div>
 </section>
 
+<div id="portwalk" hidden>
+  <div id="portsigns" aria-hidden="true"></div>
+  <p id="portsay" role="status"><span id="portrepaired"></span><span id="portpaid" hidden></span></p>
+  <button id="castoff" class="foot">Cast Off</button>
+  <button id="quicklist" class="foot">Quick list</button>
+  <button id="portdo" class="foot" hidden></button>
+</div>
 <section id="port" class="screen" hidden>
   <h2 id="porttitle">In port</h2>
   <p id="porttext"></p>
@@ -392,8 +399,9 @@
     <button id="shipwright" class="tile"><canvas data-icon="shipwright" data-scale="2" aria-hidden="true"></canvas>Shipwright</button>
     <button id="tavern" class="tile"><canvas data-icon="tavern" data-scale="2" aria-hidden="true"></canvas><span id="tavernlabel">Tavern</span></button>
     <button id="bottlebtn" class="tile" hidden><canvas data-icon="bottle" data-scale="2" aria-hidden="true"></canvas>Bottle</button>
-    <button id="castoff" class="big tile"><canvas data-icon="castOff" data-scale="2" aria-hidden="true"></canvas>Cast Off</button>
+    <button id="listcastoff" class="big tile"><canvas data-icon="castOff" data-scale="2" aria-hidden="true"></canvas>Cast Off</button>
   </div>
+  <button id="listback" class="corner" hidden>Walk</button>
 </section>
 
 <section id="shop" class="screen" hidden>

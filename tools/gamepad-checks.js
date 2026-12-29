@@ -2,7 +2,7 @@
 // and the cave, without a single touch. On its own: node tools/browser-check.js --only gamepad
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { newPage } from './browser-kit.js';
+import { newPage, openPortList } from './browser-kit.js';
 import { setSail } from './set-sail.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), LOCK = 500;
@@ -56,14 +56,18 @@ export async function checkGamepad({ browser, base, ok, shotsDir }) {
     const unplug = async wait => { await page.evaluate(() => { window.__pad.connected = false; }); await frames(wait); await page.evaluate(() => { dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: window.__pad })); }); await frames(3); };
     for (const wait of [0, 3]) { await unplug(wait); ok(await mode() === 'paused', `GPAD-5 it goes away: the game pauses (told ${wait} frames later)${at}`); await page.evaluate(() => { window.__pad.connected = true; }); await press(0); await press(1); ok(await mode() === 'play', `and it wakes again${at}`); }
     await page.touchscreen.tap(300, 200); await unplug(3); ok(await mode() === 'play', `GPAD-5 a player who went back to touch isn't paused${at}`); await page.evaluate(() => { window.__pad.connected = true; }); await press(0);
-    await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.ship.gold = 200; s.toPort = true; }); await until('port'); await press(1); ok(await mode() === 'port', `GPAD-4 B doesn't cast off${at}`); await shot('port'); await all('the port');
+    await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.ship.gold = 200; s.toPort = true; }); await until('port'); await press(1); ok(await mode() === 'port', `GPAD-4 B doesn't cast off${at}`); await shot('port');
+    // PORT-5: the stick walks, A goes inside, B comes back; the open list closes with B.
+    const quay = () => page.waitForSelector('#quicklist', { state: 'visible', timeout: 5000 }).then(() => sleep(LOCK)), pirate = () => page.evaluate(() => window.__game.port.place.me.x); await quay(); const x0 = await pirate(); await stick(-1, 0); await sleep(400); await stick(0, 0); ok(await pirate() < x0 - 8, `GPAD-1 PORT-5 the stick walks about the port${at}`);
+    await page.evaluate(() => { const s = window.__game.port.place, p = s.land.places.shipwright; [s.me.x, s.me.y] = p.at.map(v => v * 16); }); await frames(3); await press(0); await until('shop'); await press(1); await until('port'); await quay(); ok(await page.isVisible('#portwalk'), `GPAD-8 PORT-5 A goes inside, B comes back to the walk${at}`);
+    await openPortList(page); await press(1); ok(await page.isVisible('#port'), `GPAD-6 after a touch B only brings the mark back${at}`); await press(1); await quay(); ok(await mode() === 'port' && await page.isHidden('#port'), `GPAD-4 PORT-8 B closes the open list, and no more${at}`); await openPortList(page); await press(1); await all('the port');
     await reach('#shipwright'); await press(0); await until('shop'); await all('the Shipwright'); await reach('#shopreroll'); await page.touchscreen.tap(2, size.height - 2); const gold = () => page.evaluate(() => window.__game.sim.ship.gold), g0 = await gold(); await press(0); const g1 = await gold(); await reach('#shopreroll'); await press(0);
     ok(g1 === g0 && await gold() < g0 && await page.evaluate(() => document.body.classList.contains('padon')), `GPAD-6 after a touch the first press only brings the mark back; the next one buys (${g0}, ${g1}, ${await gold()})${at}`); await press(1); await until('port');
     ok(await reach('#tavern'), `the tavern can be reached${at}`); await press(0); await until('tavern'); ok(await reach('#tavgames .game:nth-child(1)'), `its games too${at}`); await press(0); await sleep(LOCK); await frames(3);
     if (await page.isVisible('#tiderange')) { await all('High Tide'); await reach('#tiderange'); const was = await page.inputValue('#tiderange'); await press(15); const more = await page.inputValue('#tiderange'); await press(14); ok(Number(more) === Number(was) + 1 && await page.inputValue('#tiderange') === was, `GPAD-3 left and right move the stake${at}`); } else ok(false, `High Tide's stake shows${at}`);
     await press(1); await sleep(LOCK); await reach('#tavgames .game:nth-child(4)'); await press(0); await until('kegs'); await all('Three Kegs'); await reach('#kegs .big'); await press(0); await sleep(700); const k = () => page.evaluate(() => { const t = window.__game.sim.tavern; return !!t.kegs; }), on0 = await k(); await press(0); await press(0);
     ok(on0 && await k() && await mode() === 'kegs', `GPAD-3 A while the kegs swap never leaves the stake${at}`); await page.waitForFunction(() => [...document.querySelectorAll('#kegs button')].some(b => !b.disabled && b.getClientRects().length && !b.closest('header')), null, { timeout: 15000 }); await sleep(LOCK); await press(0); await sleep(LOCK); ok(!await k() || await mode() === 'kegs', `then a keg can be picked${at}`); await press(1);
-    await sleep(LOCK); ok(await mode() === 'tavern', `B: back to the tavern${at}`); await sleep(LOCK); await press(1); ok(await mode() === 'port', `B: back to the port${at}`); await sleep(LOCK); ok(await reach('#castoff'), `Cast Off can be reached${at}`); await press(0); await until('play');
+    await sleep(LOCK); ok(await mode() === 'tavern', `B: back to the tavern${at}`); await sleep(LOCK); await press(1); ok(await mode() === 'port', `B: back to the port${at}`); await sleep(LOCK); ok(await reach('#listcastoff'), `Cast Off can be reached${at}`); await press(0); await until('play');
     await page.touchscreen.tap(300, 200); ok(!await page.evaluate(() => document.body.classList.contains('padon')), `GPAD-6 a touch takes the marks away${at}`);
 
     // The island and the cave.

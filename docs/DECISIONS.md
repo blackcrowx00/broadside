@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-29 (ports to walk about in, 1.4.30)
+
+- **All three port scenes are used, a random one at each stop (PORT-6).** Reason: the owner, "I love all of these for each leg", then "Random port each stop".
+- **None comes twice in a run.** Reason: Corvin's pick; with two or three stops a repeat would look like a mistake.
+- **You walk about in port as on the island, with your own ship at the dock (PORT-5, PORT-7).** Reason: the owner, "make it so our ship is parked and the character can walk around to each item? Just like the island".
+- **The old buttons stay behind "Quick list", and Cast Off is always on the screen (PORT-3, PORT-8).** Reason: the island keeps the title's shortcuts too (ISLE-1), and a port must never hold anyone up.
+
 ## 2026-12-28 (options for sounds, port and fonts; no release)
 
 - **The owner gets a page to pick from: one or two more options for each sound and tune, a drawn port scene, and 5 or 6 fonts.** Reason: the owner asked for it, to go through like the model sheet.

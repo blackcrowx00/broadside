@@ -8,7 +8,7 @@ import { FLAG_ART } from './menu-art.js';
 import { PATTERNS, TO_TRIM, goldCloth } from './patterns.js';
 import { createSpriteBank } from './sprites.js';
 import { pennantOf } from './looks.js';
-import { shipArt, dressPics, boxOf } from './ship-pics.js';
+import { AT_SEA, shipArt, dressPics, boxOf } from './ship-pics.js';
 
 export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `plain` is not used
 
@@ -16,9 +16,9 @@ export const PARTS = PLAYER.PART_ORDER.filter(p => p !== 'plain'); // LOOK-1: `p
 // flash is painted from: the drawing before paint, so one set of white pictures serves every
 // colour. `jobs`: [grid, flip, white] for everything this ship can draw (seas.js).
 // With the new pictures (LOOK-7) in, they are used; the letter grids below are for when they are not.
-// `water`: 'sailing', or 'moored' (no wake) or 'dry' (no shadow either).
-export function dressShip(hull, paint, water = 'sailing') {
-  if (shipArt(hull)) return dressPics(hull, paint, water, Object.hasOwn(FLAG_ART, paint.flag || '') ? FLAG_ART[paint.flag] : null);
+// `water`: 'sailing', or 'moored' (no wake) or 'dry' (no shadow either). `fleet`: which pictures (ship-pics.js).
+export function dressShip(hull, paint, water = 'sailing', fleet = AT_SEA) {
+  if (fleet.art(hull)) return dressPics(hull, paint, water, Object.hasOwn(FLAG_ART, paint.flag || '') ? FLAG_ART[paint.flag] : null, fleet);
   const spr = PLAYER[hull], flagDye = PLAYER.TRIM_DYES[pennantOf(paint)];
   // LOOK-5: the masthead's flag has codes of its own; undyed they are the trim's own blues.
   const dye = { ...PLAYER.SAIL_DYES[paint.sail], ...PLAYER.TRIM_DYES[paint.trim], ...Object.fromEntries(Object.entries(flagDye).map(([c, to]) => [PLAYER.FLAG_CODES[c], to])) };
@@ -43,8 +43,8 @@ export function dressShip(hull, paint, water = 'sailing') {
 
 // BDG-4: where the flag's picture goes in the drawing. It flies toward the stern: left when the ship sails right.
 function flagAt(ship, dir) {
-  const [x, y] = ship.mast[dir], F = ship.flag, left = Math.cos(dir * 2 * Math.PI / ship.dirs) >= 0;
-  return { x: left ? x - F.w + 1 : x, y: y - F.anchor[1], left };
+  const [x, y] = ship.mast[dir], F = ship.flag, k = ship.flagTimes || 1, left = Math.cos(dir * 2 * Math.PI / ship.dirs) >= 0 && !ship.sternRight;
+  return { x: left ? x - F.w * k + 1 : x, y: y - F.anchor[1] * k, left };
 }
 
 // Draw it with its anchor on (x, y): direction `dir`, frame `fr`, the parts in `look`.
@@ -60,7 +60,10 @@ export function drawShip(ctx, bank, ship, x, y, dir, fr, look, white = false) {
     const a = ship.parts[name][dir];
     if (a) ctx.drawImage(pic(a.rows), left + a.x, top + a.y + ship.bob[fr]);
   }
-  if (cloth) ctx.drawImage(pic(ship.flag.frames[fr % ship.flag.frames.length], cloth.left), left + cloth.x, top + cloth.y + ship.bob[fr]);
+  if (cloth) { // PORT-7: larger on the large ship
+    const p = pic(ship.flag.frames[fr % ship.flag.frames.length], cloth.left), k = ship.flagTimes || 1, at = [left + cloth.x, top + cloth.y + ship.bob[fr]];
+    if (k === 1) ctx.drawImage(p, ...at); else ctx.drawImage(p, ...at, ship.flag.w * k, ship.flag.h * k);
+  }
 }
 
 // A still picture of a hull in its paint for the HTML screens (the Ships screen and the title):

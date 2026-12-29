@@ -9,6 +9,14 @@ export function pixelScale(cssW, cssH, dpr, refW, refH) {
   return { scale, devW, devH, bufW: Math.ceil(devW / scale), bufH: Math.ceil(devH / scale) };
 }
 
+// The other way round, for a place whose picture has an edge (PORT-5): the smallest whole-number scale at which the
+// view fits inside the picture, so nothing past its edge is ever seen.
+export function coverScale(cssW, cssH, dpr, picW, picH) {
+  const devW = Math.max(1, Math.floor(cssW * dpr)), devH = Math.max(1, Math.floor(cssH * dpr));
+  const scale = Math.max(1, Math.ceil(Math.max(devW / picW, devH / picH)));
+  return { scale, devW, devH, bufW: Math.ceil(devW / scale), bufH: Math.ceil(devH / scale) };
+}
+
 // FULL-5: what a view was last sized for: a phone can report a wrong size while the game opens and say nothing
 // when it changes, and the sea, the caves and the island share one canvas. True when the view must be sized again.
 export const screenOf = (canvas, w = globalThis) => ({ w: canvas.clientWidth || w.innerWidth, h: canvas.clientHeight || w.innerHeight, dpr: w.devicePixelRatio || 1 });

@@ -12,7 +12,7 @@ export const BACK = {
 };
 const FIRST = { title: '[data-leg]' }; // where a screen's choice starts, if not at its first button
 
-export function createGamepad({ data, flow, input, screens, island, cave }) {
+export function createGamepad({ data, flow, input, screens, island, port, cave }) {
   const cfg = data.gamepad, st = createPadState(), $ = id => document.getElementById(id);
   let on = false, at = null, atMode = '', lamp = null, pushed = null; // pushed: the button the player moved to last
   const shows = el => !el.disabled && el.getClientRects().length > 0; // not offsetParent: the island's buttons are fixed
@@ -69,24 +69,25 @@ export function createGamepad({ data, flow, input, screens, island, cave }) {
     frame(dt) {
       let pads = null;
       try { pads = navigator.getGamepads ? navigator.getGamepads() : null; } catch { /* not allowed here */ }
-      const mode = flow.mode, had = st.index >= 0, was = on, p = padFrame(st, pads, mode, dt, cfg);
+      const mode = flow.mode, quay = port.walking, had = st.index >= 0, was = on, p = padFrame(st, pads, quay ? 'quay' : mode, dt, cfg); // walking in port, or its list (PORT-8)
       if (had && !p) gone();
       input.stick(p ? p.vec : null);
       if (p && p.used) show(true);
-      const walking = mode === 'cave', outside = mode === 'play' || walking || mode === 'island';
+      const walking = mode === 'cave', outside = mode === 'play' || walking || quay || mode === 'island';
       awake(!!p && on && (mode === 'play' || walking));
       cave.pad(walking && p ? { fire: p.held.has(BTN.fire) || p.held.has(BTN.trigger), bomb: p.pressed.has(BTN.back), eat: p.pressed.has(BTN.eat), use: p.pressed.has(BTN.use) } : null); // GPAD-8
       if (!p || !on || mode === 'rotate') return;
       if (p.pressed.has(BTN.start) && ['play', 'paused', 'cave', 'cavePaused'].includes(mode)) { flowEvent(flow, 'pauseKey'); input.reset(); return; } // GPAD-2
       const back = () => { for (const q of (BACK[mode] || '').split(', ').filter(Boolean)) { const b = [...document.querySelectorAll(q)].find(shows); if (b) { b.click(); return; } } };
       if (mode === 'island') { if (p.pressed.has(BTN.use)) island.key({ code: 'Enter' }); else if (p.pressed.has(BTN.back)) back(); }
+      if (quay && p.pressed.has(BTN.use)) port.key({ code: 'KeyE', target: {} });
       if (outside) return;
       const root = screens[mode] && $(screens[mode]);
       if (!root || root.hidden) return;
       const el = marked(root, mode);
       if (!was) return; // GPAD-6: the marks were off, so this press only brings them back
       if (p.scroll) roll(root, p.scroll, 600 * dt);
-      if (p.pressed.has(BTN.back)) back();
+      if (p.pressed.has(BTN.back)) { if (mode === 'port') port.back(); else back(); } // the open list closes; the port itself has no way back
       else if (el && p.pressed.has(BTN.use)) { if (el.type !== 'range') el.click(); }
       else if (p.dir) move(root, el, p.dir);
     },

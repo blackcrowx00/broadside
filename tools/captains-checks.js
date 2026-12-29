@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA } from '../web/data/index.js';
 import { startServer } from './serve.js';
-import { newPage } from './browser-kit.js';
+import { newPage, openPortList } from './browser-kit.js';
 import { setSail } from './set-sail.js';
 
 const SIZES = [{ width: 568, height: 320 }, { width: 667, height: 300 }, { width: 667, height: 375 }, { width: 852, height: 393 }], LOCK = 450, KEY = 'broadside.save';
@@ -66,7 +66,7 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     ok(await page.$eval('#keepcards .keep:nth-child(3)', b => b.disabled && /Need 90 more/.test(b.textContent)), `KEEP-3 one too dear says what is missing${at}`);
     await page.tap('#captainsback'); await sleep(200); await page.tap('#shipsback'); await sleep(200); await setSail(page, { how: 'click' }); await page.waitForFunction(() => window.__game.flow.mode === 'play');
     ok(await page.evaluate(() => { const g = window.__game.sim; return g.weapons.map(w => w.id).join() === 'deckCannons,parrot,mortar'; }), `CAPN-4 KEEP-4 the run has the captain's weapon and the keepsake${at}`);
-    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.toPort = true; }); await page.waitForSelector('#port:not([hidden])'); await sleep(LOCK);
+    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.toPort = true; }); await openPortList(page); await sleep(LOCK);
     await look('port', 'the port with a bottle'); await page.tap('#bottlebtn'); await sleep(LOCK); await look('bottle', 'the bottle');
     // KEEP-1: a full ship, a union among its weapons: the title and Not now stay in place while the items scroll, also when the save fails.
     const deck = await page.evaluate(() => { const g = window.__game.sim, d = g.data, was = [g.weapons, g.crew], guns = Object.keys(d.weapons).filter(id => d.weapons[id].kind && !['mortar', 'parrot'].includes(id)), crew = Object.keys(d.crew).filter(id => typeof d.crew[id] === 'object' && id !== 'sailmaker'); window.__was = was;
@@ -108,7 +108,7 @@ export async function checkCaptains({ browser, base, ok, shotsDir }) {
     await again(); ok(/waiting/.test(await page.textContent('#titleline')), `MID-3 the title says a run is waiting${at}`); await look('title', 'the title with a run waiting');
     await setSail(page, { how: 'click' }); await sleep(LOCK); await look('kept', 'the waiting run'); const runIs = () => page.evaluate(() => JSON.parse(localStorage.getItem('broadside.run')).id), idWas = await runIs(); await page.tap('#keptgo'); await sleep(300); ok(await runIs() === idWas && idWas.length > 8, `MID-4 it keeps its own id${at}`); ok(await mode() === 'paused' && await at2() === was, `MID-1 MID-3 it is the same run, paused${at}`);
     await page.tap('#continue'); await page.waitForFunction(t => window.__game.sim.tick > t, JSON.parse(was)[1] + 30); ok(true, `it sails on${at}`);
-    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.ship.gold = 200; g.toPort = true; }); await page.waitForSelector('#port:not([hidden])'); ok(await keptSame(), `MID-2 the port writes the run at once${at}`); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK); await page.tap('#tavgames .game:nth-child(3)'); await sleep(LOCK); await page.tap('#bonesstake .big'); await sleep(LOCK);
+    await page.evaluate(() => { const g = window.__game.sim; g.god = true; g.ship.gold = 200; g.toPort = true; }); await openPortList(page); ok(await keptSame(), `MID-2 the port writes the run at once${at}`); await sleep(LOCK); await page.tap('#tavern'); await sleep(LOCK); await page.tap('#tavgames .game:nth-child(3)'); await sleep(LOCK); await page.tap('#bonesstake .big'); await sleep(LOCK);
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); was = await at2();
     await again(); await setSail(page, { how: 'click' }); await sleep(LOCK); await page.tap('#keptgo'); await sleep(LOCK); ok(await mode() === 'bones' && await at2() === was, `MID-2 MID-3 kept in the background, and back in the same game of Bones${at}`); await look('bones', 'Bones taken up again');
     await again(); // the title: nothing is put away as this page closes

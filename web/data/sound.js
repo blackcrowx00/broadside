@@ -65,12 +65,23 @@ export const sound = {
   // Screens where money going up or down is heard.
   spendIn: ['shop', 'shipyard', 'ships', 'fittings'],
 
-  // SND-4: the tunes each place has. The caves change theirs every `caveTuneLevels` levels; elsewhere they take turns.
-  turns: { harbour: ['harbour', 'harbour2'], sea: ['sea'], boss: ['boss', 'boss2'], cave: ['cave', 'cave2', 'cave3'] },
+  // SND-4: the tunes each place has. They take turns, one a visit; the caves change theirs every `caveTuneLevels` levels, and
+  // the bosses' are drawn by chance. A boss with a line of its own here (an id from web/data/whirl.js) always has that.
+  turns: {
+    title: ['harbour', 'steel'], island: ['steel'], port: ['harbour2', 'harbour'], sea: ['sea', 'sea2'],
+    boss: ['boss', 'boss2', 'boss3', 'boss4', 'ghost'], ghostAdmiral: ['ghost'], cave: ['cave', 'cave2', 'cave3'],
+  },
   caveTuneLevels: 5,
+  // SND-4: whose music each screen has (the modes of web/js/flow.js). `either`: the island's if that is where it was opened,
+  // or else the title's, as for every screen not named here.
+  screens: {
+    island: ['island', 'museum', 'combos', 'cat'],
+    port: ['port', 'shop', 'bottle', 'tavern', 'tide', 'wheel', 'wheelPick', 'bones', 'kegs', 'wager'],
+    either: ['ships', 'shipyard', 'fittings', 'hauls', 'captains', 'voyage', 'log', 'caveStart', 'sail', 'kept'],
+  },
 
   tunes: {
-    // The title, the port, the island and the menus: a slow waltz in G.
+    // The title and the port: a slow waltz in G.
     harbour: { stepSec: 0.25, order: 'aab', parts: {
       a: [
         { wave: 'reed', vol: 0.34, notes: 'B4:2 D5:2 G5:2 E5:3 D5 B4:2 C5:2 E5:2 G5:2 F#5:3 E5 D5:2 B4:2 D5:2 G5:2 E5:3 D5 B4:2 A4:3 B4 A4:2 G4:4 -:2' },
@@ -96,7 +107,7 @@ export const sound = {
         { wave: 'noise', vol: 0.1, pluck: true, notes: 'C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 - C8 C6 - C8 C7 C7 C7' },
       ],
     } },
-    // Bosses, at sea and in the cave: a march in A minor.
+    // Bosses, at sea and in the cave. A march in A minor.
     boss: { stepSec: 0.15, order: 'aab', parts: {
       a: [
         { wave: 'reed', vol: 0.34, notes: 'A4:3 C5 E5:2 D5 C5 E5:3 D5 C5:4 A4:2 C5:2 F5:3 E5 E5:2 D5 B4 G#4:4 A4:3 C5 E5:2 A5:2 F5:3 E5 D5:4 B4:2 D5:2 G#5:2 E5:2 A5:6 -:2' },
@@ -122,7 +133,7 @@ export const sound = {
         { wave: 'sine', vol: 0.14, pluck: true, notes: '-:2 D6 -:5 -:6 E6 - -:4 C7 -:3 -:3 B6 -:4' },
       ],
     } },
-    // Quiet evening: a flute over plucked strings, in D.
+    // The port. Quiet evening: a flute over plucked strings, in D.
     harbour2: { stepSec: 0.25, order: 'ab', parts: {
       a: [
         { wave: 'flute', vol: 0.275, notes: 'F#5:3 E5 D5:2 A4:2 E5:3 F#5 E5:4 D5:3 C#5 B4:2 F#4:2 G4:2 B4:2 D5:4 F#5:3 G5 A5:2 F#5:2 G5:2 F#5 E5 D5:2 B4:2 C#5:2 E5:2 A4:2 C#5:2 D5:6 -:2' },
@@ -133,6 +144,36 @@ export const sound = {
         { wave: 'flute', vol: 0.275, notes: 'B4:2 D5:2 F#5:4 G5:2 F#5:2 D5:4 A5:3 F#5 D5:2 E5:2 E5:6 C#5:2 D5:2 B4:2 F#5:4 B5:3 A5 G5:2 E5:2 A5:2 G5:2 E5:2 C#5:2 D5:6 -:2' },
         { wave: 'tri', vol: 0.259, notes: 'B3:8 G3:8 D3:8 A3:8 B3:8 G3:8 A3:8 D3:8' },
         { wave: 'tri', vol: 0.183, pluck: true, notes: '- F#4 B4 D4 - F#4 B4 F#4 - D4 G4 B3 - D4 G4 D4 - A3 D4 F#3 - A3 D4 A3 - E4 A4 C#4 - E4 A4 E4 - F#4 B4 D4 - F#4 B4 F#4 - D4 G4 B3 - D4 G4 D4 - E4 A4 C#4 - E4 A4 E4 - A3 D4 F#3 - A3 D4 A3' },
+      ],
+    } },
+    // The island and the title. Steel drums with a lazy sway, in C.
+    steel: { stepSec: 0.17, order: 'aab', parts: {
+      a: [
+        { wave: 'sine', vol: 0.359, pluck: true, notes: 'E5 - G5 E5 - C5 E5:2 F5 - A5 F5 - C5 F5:2 G5 - B5 G5 - D5 G5:2 E5 C5 G4 C5 E5:2 -:2 E5 - G5 E5 - C5 E5:2 A5 - C6 A5 - F5 A5:2 G5 F5 E5 D5 B4 D5 F5 D5 C5:2 E5 C5:3 -:2' },
+        { wave: 'tri', vol: 0.359, pluck: true, notes: 'C2:3 G2:3 C2:2 F2:3 C3:3 F2:2 G2:3 D3:3 G2:2 C2:3 G2:3 C2:2 C2:3 G2:3 C2:2 F2:3 C3:3 F2:2 G2:3 D3:3 G2:2 C2:3 G2:3 C2:2' },
+        { wave: 'tri', vol: 0.144, pluck: true, notes: '- - E4 - - E4 G4 - - - A4 - - A4 C5 - - - B4 - - B4 D5 - - - E4 - - E4 G4 - - - E4 - - E4 G4 - - - A4 - - A4 C5 - - - B4 - - B4 D5 - - - E4 - - E4 G4 -' },
+        { wave: 'noise', vol: 0.05, pluck: true, notes: 'C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 -' },
+      ],
+      b: [
+        { wave: 'sine', vol: 0.359, pluck: true, notes: 'A5 - C6 A5 - E5 A5:2 G5 - C6 G5 - E5 G5:2 F5 - A5 F5 - D5 F5:2 G5 A5 G5 F5 D5:2 -:2 A5 - C6 A5 - E5 A5:2 G5 E5 C5 E5 G5:2 C6:2 B5 A5 G5 F5 D5 F5 B4 D5 C5:4 -:4' },
+        { wave: 'tri', vol: 0.359, pluck: true, notes: 'A2:3 E3:3 A2:2 C2:3 G2:3 C2:2 D2:3 A2:3 D2:2 G2:3 D3:3 G2:2 A2:3 E3:3 A2:2 C2:3 G2:3 C2:2 G2:3 D3:3 G2:2 C2:3 G2:3 C2:2' },
+        { wave: 'tri', vol: 0.144, pluck: true, notes: '- - C5 - - C5 E5 - - - E4 - - E4 G4 - - - F4 - - F4 A4 - - - B4 - - B4 D5 - - - C5 - - C5 E5 - - - E4 - - E4 G4 - - - B4 - - B4 D5 - - - E4 - - E4 G4 -' },
+        { wave: 'noise', vol: 0.05, pluck: true, notes: 'C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 - C8 - C7 C8 - C8 C7 -' },
+      ],
+    } },
+    // At sea. Fast fiddle: a reel with a stamping beat, in E minor.
+    sea2: { stepSec: 0.15, order: 'aabb', parts: {
+      a: [
+        { wave: 'fiddle', vol: 0.301, notes: 'E5:2 B4 E5 G5 F#5 E5 D5 F#5:2 D5 A4 D5 E5 F#5 D5 G5:2 E5 G5 B5 A5 G5 E5 F#5 D5 B4 D5 F#5:4 E5:2 B4 E5 G5 F#5 E5 D5 F#5 G5 A5 F#5 D5:2 F#5:2 B5 A5 F#5 D5 E5 F#5 D5 B4 E5:4 E5:2 -:2' },
+        { wave: 'tri', vol: 0.501, pluck: true, notes: 'E2:2 B2:2 E2:2 B2:2 D2:2 A2:2 D2:2 A2:2 E2:2 B2:2 E2:2 B2:2 B2:2 F#3:2 B2:2 F#3:2 E2:2 B2:2 E2:2 B2:2 D2:2 A2:2 D2:2 A2:2 B2:2 F#3:2 B2:2 F#3:2 E2:2 B2:2 E2:2 B2:2' },
+        { wave: 'tri', vol: 0.16, pluck: true, notes: '- G3 - B3 - G3 - B3 - F#3 - A3 - F#3 - A3 - G3 - B3 - G3 - B3 - D4 - F#4 - D4 - F#4 - G3 - B3 - G3 - B3 - F#3 - A3 - F#3 - A3 - D4 - F#4 - D4 - F#4 - G3 - B3 - G3 - B3' },
+        { wave: 'noise', vol: 0.1, pluck: true, notes: 'C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2' },
+      ],
+      b: [
+        { wave: 'fiddle', vol: 0.301, notes: 'B5:2 G5 D5 B4 D5 G5 B5 A5:2 F#5 D5 A4 D5 F#5 A5 C6 B5 A5 C6 E5 A5 C6:2 B5 G5 E5 G5 B5:4 D5 G5 B5 G5 D6:2 B5:2 A5 F#5 D5 F#5 A5:2 F#5:2 G5 F#5 E5 D5 B4 D5 F#5 D5 E5:4 E5:2 -:2' },
+        { wave: 'tri', vol: 0.501, pluck: true, notes: 'G2:2 D3:2 G2:2 D3:2 D2:2 A2:2 D2:2 A2:2 A2:2 E3:2 A2:2 E3:2 E2:2 B2:2 E2:2 B2:2 G2:2 D3:2 G2:2 D3:2 D2:2 A2:2 D2:2 A2:2 B2:2 F#3:2 B2:2 F#3:2 E2:2 B2:2 E2:2 B2:2' },
+        { wave: 'tri', vol: 0.16, pluck: true, notes: '- B3 - D4 - B3 - D4 - F#3 - A3 - F#3 - A3 - C4 - E4 - C4 - E4 - G3 - B3 - G3 - B3 - B3 - D4 - B3 - D4 - F#3 - A3 - F#3 - A3 - D4 - F#4 - D4 - F#4 - G3 - B3 - G3 - B3' },
+        { wave: 'noise', vol: 0.1, pluck: true, notes: 'C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2 C5:2 C7:2 C5 C5 C7:2' },
       ],
     } },
     // War drums: slow and heavy, in D minor.
@@ -148,6 +189,51 @@ export const sound = {
         { wave: 'tri', vol: 0.427, pluck: true, notes: 'A#2:3 A#2 A#2:2 F3:2 C2:3 C2 C2:2 G2:2 D2:3 D2 D2:2 A2:2 D2:3 D2 D2:2 A2:2 G2:3 G2 G2:2 D3:2 D#2:3 D#2 D#2:2 A#2:2 A2:3 A2 A2:2 E3:2 A2:3 A2 A2:2 E3:2' },
         { wave: 'reed', vol: 0.085, notes: 'A#3:8 C3:8 D3:8 D3:8 G3:8 D#3:8 A3:8 A3:8' },
         { wave: 'noise', vol: 0.228, pluck: true, notes: 'C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2 C4:3 C4 C6:2 C4:2' },
+      ],
+    } },
+    // Broadside!: a galloping fiddle and cannon drums, in D minor.
+    boss3: { stepSec: 0.125, order: 'aab', parts: {
+      a: [
+        { wave: 'fiddle', vol: 0.261, notes: 'D5:2 A5 F5 E5 D5 C5:2 E5 G5:3 D5:2 A5 F5 G5 A5 Bb5 A5 G5 A5:3 Bb5:2 A5 G5 A5 Bb5 A5:2 F5 D5:3 G5 F5 E5 C#5 E5 G5 F5 E5 C#5 D5:3' },
+        { wave: 'tri', vol: 0.461, pluck: true, notes: 'D2 D2 D2 A2 A2 D2 C2 C2 C2 G2 G2 C2 D2 D2 D2 A2 A2 D2 D2 D2 D2 A2 A2 D2 G2 G2 G2 D3 D3 G2 D2 D2 D2 A2 A2 D2 A2 A2 A2 E3 E3 A2 D2 D2 D2 A2 A2 D2' },
+        { wave: 'reed', vol: 0.077, notes: 'D3:6 C3:6 D3:6 D3:6 G3:6 D3:6 A3:6 D3:6' },
+        { wave: 'noise', vol: 0.215, pluck: true, notes: 'C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7' },
+      ],
+      b: [
+        { wave: 'fiddle', vol: 0.261, notes: 'F5:2 A5 C6:3 Bb5:2 G5 D5:3 E5:2 G5 C6 B5 G5 A5:2 E5 C5:3 D6:2 C6 Bb5 A5 G5 A5 F5 D5 F5:3 E5 G5 Bb5 A5 G5 E5 C#5:3 A4:3' },
+        { wave: 'tri', vol: 0.461, pluck: true, notes: 'F2 F2 F2 C3 C3 F2 G2 G2 G2 D3 D3 G2 C2 C2 C2 G2 G2 C2 A2 A2 A2 E3 E3 A2 G2 G2 G2 D3 D3 G2 D2 D2 D2 A2 A2 D2 A2 A2 E3 E3 E3 A2 A2 A2 A2 E3 E3 A2' },
+        { wave: 'reed', vol: 0.077, notes: 'F3:6 G3:6 C3:6 A3:6 G3:6 D3:6 A3:6 A3:6' },
+        { wave: 'noise', vol: 0.215, pluck: true, notes: 'C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7 C4:2 C7 C5 C7 C7' },
+      ],
+    } },
+    // Hands to the guns: a heavy crew song with stamping boots, in E minor.
+    boss4: { stepSec: 0.18, order: 'aab', parts: {
+      a: [
+        { wave: 'reed', vol: 0.27, notes: 'E4:2 E4 G4 B4:2 B4:2 A4 G4 F#4 G4 E4:4 E4:2 G4:2 B4:2 D5:2 E5:6 -:2 D5:2 D5 B4 G4:2 B4:2 A4 B4 A4 F#4 D4:4 G4:2 F#4:2 E4:2 D#4:2 E4:6 -:2' },
+        { wave: 'tri', vol: 0.451, pluck: true, notes: 'E2:2 E2:2 B2:2 E2:2 E2:2 E2:2 B2:2 E2:2 E2:2 E2:2 B2:2 E2:2 E2:2 E2:2 B2:2 E2:2 G2:2 G2:2 D3:2 G2:2 D2:2 D2:2 A2:2 D2:2 B2:2 B2:2 F#3:2 B2:2 E2:2 E2:2 B2:2 E2:2' },
+        { wave: 'fiddle', vol: 0.09, notes: 'E3:4 B3:4 E3:4 B3:4 E3:4 B3:4 E3:4 B3:4 G3:4 D4:4 D3:4 A3:4 B3:4 F#4:4 E3:4 B3:4' },
+        { wave: 'noise', vol: 0.225, pluck: true, notes: 'C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8' },
+      ],
+      b: [
+        { wave: 'reed', vol: 0.27, notes: 'E5:2 E5 F#5 G5:2 E5:2 D5:2 D5 E5 D5 B4:3 C5:2 C5 D5 E5:2 C5:2 B4:6 -:2 E5:2 E5 F#5 G5:2 B5:2 A5:2 F#5:2 D5:4 G5:2 F#5 E5 D#5:2 F#5:2 E5:6 -:2' },
+        { wave: 'tri', vol: 0.451, pluck: true, notes: 'E2:2 E2:2 B2:2 E2:2 G2:2 G2:2 D3:2 G2:2 C2:2 C2:2 G2:2 C2:2 E2:2 E2:2 B2:2 E2:2 E2:2 E2:2 B2:2 E2:2 D2:2 D2:2 A2:2 D2:2 B2:2 B2:2 F#3:2 B2:2 E2:2 E2:2 B2:2 E2:2' },
+        { wave: 'fiddle', vol: 0.09, notes: 'E3:4 B3:4 G3:4 D4:4 C3:4 G3:4 E3:4 B3:4 E3:4 B3:4 D3:4 A3:4 B3:4 F#4:4 E3:4 B3:4' },
+        { wave: 'noise', vol: 0.225, pluck: true, notes: 'C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8 C3:2 C8 C8 C5:2 C8 C8' },
+      ],
+    } },
+    // Ghost ship: dark and rolling, in C minor. The Ghost Admiral's own, and one of the bosses'.
+    ghost: { stepSec: 0.13, order: 'aab', parts: {
+      a: [
+        { wave: 'fiddle', vol: 0.309, notes: 'C5:3 Eb5 D5:2 B4:2 C5:2 G4:2 Ab4:4 C5:3 Eb5 G5:2 F#5:2 G5:6 -:2 Ab5:3 G5 F5:2 C5:2 G5:3 F5 Eb5:2 C5:2 D5:2 F5:2 B4:2 D5:2 C5:6 -:2' },
+        { wave: 'tri', vol: 0.499, pluck: true, notes: 'C2 C2 - C2 C2 - C2 C2 G#2 G#2 - G#2 G#2 - G#2 G#2 C2 C2 - C2 C2 - C2 C2 G2 G2 - G2 G2 - G2 G2 F2 F2 - F2 F2 - F2 F2 C2 C2 - C2 C2 - C2 C2 G2 G2 - G2 G2 - G2 G2 C2 C2 - C2 C2 - C2 C2' },
+        { wave: 'square', vol: 0.054, pluck: true, notes: 'C4 D#4 G4 D#4 C5 G4 D#4 G4 G#4 C5 D#5 C5 G#5 D#5 C5 D#5 C4 D#4 G4 D#4 C5 G4 D#4 G4 G4 B4 D5 B4 G5 D5 B4 D5 F4 G#4 C5 G#4 F5 C5 G#4 C5 C4 D#4 G4 D#4 C5 G4 D#4 G4 G4 B4 D5 B4 G5 D5 B4 D5 C4 D#4 G4 D#4 C5 G4 D#4 G4' },
+        { wave: 'noise', vol: 0.127, pluck: true, notes: 'C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8' },
+      ],
+      b: [
+        { wave: 'fiddle', vol: 0.309, notes: 'Eb5:2 G5:2 Bb5:4 Ab5:2 F5:2 C5:4 D5:2 F5:2 Bb5:2 Ab5:2 G5:6 -:2 C6:3 B5 C6:2 G5:2 Ab5:3 G5 F5:2 C5:2 B4 D5 F5 G5 Ab5:2 F5:2 G5:4 B4:4' },
+        { wave: 'tri', vol: 0.499, pluck: true, notes: 'D#2 D#2 - D#2 D#2 - D#2 D#2 F2 F2 - F2 F2 - F2 F2 A#2 A#2 - A#2 A#2 - A#2 A#2 D#2 D#2 - D#2 D#2 - D#2 D#2 C2 C2 - C2 C2 - C2 C2 F2 F2 - F2 F2 - F2 F2 G2 G2 - G2 D3 - G2 G2 G2 G2 - G2 G2 - G2 G2' },
+        { wave: 'square', vol: 0.054, pluck: true, notes: 'D#4 G4 A#4 G4 D#5 A#4 G4 A#4 F4 G#4 C5 G#4 F5 C5 G#4 C5 A#4 D5 F5 D5 A#5 F5 D5 F5 D#4 G4 A#4 G4 D#5 A#4 G4 A#4 C4 D#4 G4 D#4 C5 G4 D#4 G4 F4 G#4 C5 G#4 F5 C5 G#4 C5 G4 B4 D5 B4 G5 D5 B4 D5 G4 B4 D5 B4 G5 D5 B4 D5' },
+        { wave: 'noise', vol: 0.127, pluck: true, notes: 'C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8 C5 C8 C8 C5 C8 C8 C5 C8' },
       ],
     } },
     // Deep bells over a low hum, in A minor.

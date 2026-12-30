@@ -20,7 +20,7 @@ How we read it, open to change:
 - **The bell, song and cannon stay for a cave boss and for coming out alive.** Reason: not part of the question.
 - **The tune changes where it comes round, at the round's end nearest to five minutes.** Reason: Tern's pick; that is 4 min 51 s to 5 min 11 s for the four there are, and no tune is cut off in the middle.
 - **After a boss, a port or a cave the next tune starts its own five minutes.** Reason: Tern's pick; coming back is a new visit, which brings the next tune as before.
-- **The last four tunes stay in memory, about 15 MB instead of 52.** Reason: Jack's review of 1.4.35; making one again takes less than the fade on an ordinary phone.
+- **The last four tunes stay in memory, about 15 MB instead of 52.** Reason: Jack's review of 1.4.35; making one again should take less than the fade on an ordinary phone (worked out on a computer, not measured on a phone).
 
 ## 2026-12-30 (an update button, and updates that arrive, 1.4.36)
 

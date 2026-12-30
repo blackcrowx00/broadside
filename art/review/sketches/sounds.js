@@ -1,6 +1,6 @@
 // Options for the owner to pick from (2026-12-28): two more of every sound and tune (2026-12-29: five for the title and the bosses), in the game's own format
 // (web/data/sound.js), so a pick is only a change of numbers. B is "Wood and sea", C is "Arcade". Shown by art/tools/picks.js.
-// 2026-12-30: four tunes for the port and four more for the sea, all our own. Those with a `crew` voice need crew.js in the game first.
+// 2026-12-30: four tunes for the port and four more for the sea, all our own. The `crew` voice is in the game since 1.4.35.
 import { stepsIn } from '../../../web/js/synth.js';
 
 const layer = wave => (from, to, sec, vol, at) => ({ wave, from, ...(to ? { to } : {}), sec, vol, ...(at ? { at } : {}) });

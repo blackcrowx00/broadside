@@ -4,10 +4,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sound as S } from '../../web/data/sound.js';
-import { withCrew, load } from '../review/sketches/crew.js';
+import { startTune, tuneSec, stepsIn, readNotes, waveNames } from '../../web/js/synth.js';
 
 const html = fs.readFileSync(path.join(process.argv[2] || '.', 'index.html'), 'utf8'), TUNES = JSON.parse(/,TUNES=(\[.*?\]),FONTS=/s.exec(html)[1]);
-const { startTune, tuneSec, stepsIn, readNotes, waveNames } = await load(withCrew(fs.readFileSync(path.join(import.meta.dirname, '../../web/js/synth.js'), 'utf8')));
 // The notes each new tune may use, written as in the test.
 const KEYS = {
   'sea D': 'C D E F G A B Bb A#', 'sea E': 'G A Bb A# C D Eb D# E F F#', 'sea F': 'A B C# D E F# G G#', 'sea G': 'F# G G# A B C# D E F',

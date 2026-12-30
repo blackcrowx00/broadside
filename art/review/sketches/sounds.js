@@ -1,6 +1,6 @@
 // Options for the owner to pick from (2026-12-28): two more of every sound and tune (2026-12-29: five for the title and the bosses), in the game's own format
 // (web/data/sound.js), so a pick is only a change of numbers. B is "Wood and sea", C is "Arcade". Shown by art/tools/picks.js.
-// 2026-12-30: four tunes for the port and four more for the sea, all our own. Those with a `crew` voice need crew.js in the game first.
+// 2026-12-30: four tunes for the port and four more for the sea, all our own. The `crew` voice is in the game since 1.4.35.
 import { stepsIn } from '../../../web/js/synth.js';
 
 const layer = wave => (from, to, sec, vol, at) => ({ wave, from, ...(to ? { to } : {}), sec, vol, ...(at ? { at } : {}) });
@@ -45,7 +45,7 @@ export const FX = {
   chatter: ['Monkey thief', 'the monkey steals from you', [f(1100, 1700, 0.06, 0.25), f(1300, 1900, 0.06, 0.25, 0.09), f(1200, 1800, 0.06, 0.25, 0.18), f(1700, 800, 0.16, 0.25, 0.27)], [0, 0.06, 0.12, 0.18].map((at, i) => q(i % 2 ? 1175 : 1568, 0, 0.05, 0.18, at))],
 };
 
-// ---------- sounds the owner asked to try again: made from what really happens, not from a game's beep. Needs grit.js in the game first ----------
+// ---------- sounds the owner asked to try again: made from what really happens, not from a game's beep. The `hey` wave is not in the game (grit.js) ----------
 // One line a sound: what we listened for, then the new versions: [name, what it is like, layers]. They become D, E, F and so on, and the page
 // puts the sound at its top by itself. band: noise in a narrow band (q: how much it rings); bits: how many, within how many seconds, dealt by which seed.
 const band = (from, to, q, sec, vol, at, more) => ({ ...n(from, to, sec, vol, at), q, ...more }), bits = (many, over, seed, spread) => ({ many, over, seed, ...(spread !== undefined && { spread }) });

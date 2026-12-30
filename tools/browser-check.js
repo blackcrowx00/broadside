@@ -16,6 +16,7 @@
 // The ports to walk about in (PORT-5 to PORT-11): port-checks.js.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
+// The update button, a waiting run's two choices and broken-off downloads, with two versions really served (SAFE-7 to SAFE-10): update-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

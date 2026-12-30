@@ -9,26 +9,26 @@ import { startServer } from '../../tools/serve.js';
 import { newPage } from '../../tools/browser-kit.js';
 import { sound as S } from '../../web/data/sound.js';
 import { FX, AGAIN, TUNES } from '../review/sketches/sounds.js';
-import { withCrew, load } from '../review/sketches/crew.js';
-import { withGrit } from '../review/sketches/grit.js';
+import { A } from '../review/sketches/before.js';
+import { withGrit, load } from '../review/sketches/grit.js';
 
 const out = process.argv[2]; if (!out) throw new Error('say which folder to write to'); fs.mkdirSync(out, { recursive: true });
 const root = path.join(import.meta.dirname, '..'), b64 = f => fs.readFileSync(path.join(root, 'review/fonts', f)).toString('base64');
 const face = (name, file, more = '') => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${b64(file)})${more}}`;
 
-// ---------- sounds: the game's own synth, with the crew's voice and the bits of wood and water ----------
-const synth = withGrit(withCrew(fs.readFileSync(path.join(root, '../web/js/synth.js'), 'utf8'))), { makeFx, startTune, tuneSec } = await load(synth);
-// Loudness: the loudest 60 ms (a tune: the whole), with the lows cut as a phone's speaker does. Each option is brought to today's.
+// ---------- sounds: the game's own synth, and a shout that isn't in the game ----------
+const synth = withGrit(fs.readFileSync(path.join(root, '../web/js/synth.js'), 'utf8')), { makeFx, startTune, tuneSec } = await load(synth);
+// Loudness: the loudest 60 ms (a tune: the whole), with the lows cut as a phone's speaker does. Each option is brought to A's.
 const thin = a => { const o = new Float32Array(a.length), k = Math.exp(-2 * Math.PI * 500 / S.rate); for (let i = 1; i < a.length; i++) o[i] = k * (o[i - 1] + a[i] - a[i - 1]); return o; };
 const loud = (raw, n) => { const a = thin(raw); let top = 0; for (let i = 0; i < a.length; i += n >> 1) { let q = 0; const e = Math.min(a.length, i + n); for (let j = i; j < e; j++) q += a[j] * a[j]; top = Math.max(top, q / n); } return Math.sqrt(top); };
 const fx = layers => makeFx({ ...S, loudest: 9, fx: { x: { layers } } }, 'x'), tune = t => startTune({ ...S, loudest: 9, tunes: { x: t } }, 'x').work(1e9), peak = a => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 const round = v => Math.round(v * 1000) / 1000, N = Math.round(S.rate * 0.06), report = [];
 const same = (name, goal, a, n) => { const k = Math.min(goal / loud(a, n), S.loudest / peak(a)); report.push(`${name} x${k.toFixed(2)}${k * loud(a, n) < goal * 0.7 ? ' (stays quieter)' : ''}`); return k; };
 const L = 'ABCDEFGHIJ', today = a => { const p = peak(a); return p > S.loudest ? S.loudest / p : 1; };
-const sounds = Object.entries(FX).map(([k, [n, t, ...o]]) => { const a = fx(S.fx[k].layers), goal = loud(a, N) * today(a); const [why, ...again] = AGAIN[k] || [];
-  return { k, n, t, ...(why && { why, again: again.map(([name, text]) => ({ name, text })) }), o: [S.fx[k].layers, ...[...o, ...again.map(v => v[2])].map((l, i) => { const m = same(`${k} ${L[i + 1]}`, goal, fx(l), N); return l.map(x => ({ ...x, vol: round(x.vol * m) })); })] }; });
-const NOW = { port: 'harbour' }; // the port has no tune of its own yet
-const tunes = Object.entries(TUNES).map(([k, [n, t, ...o]]) => { const now = S.tunes[NOW[k] || k], a = tune(now), goal = loud(a, a.length) * today(a); return { k, n, o: [[now, 'As now', t], ...o.map(([name, text, d], i) => { const w = tune(d), m = same(`${k} ${L[i + 1]}`, goal, w, w.length); return [{ ...d, parts: Object.fromEntries(Object.entries(d.parts).map(([p, vs]) => [p, vs.map(v => ({ ...v, vol: round(v.vol * m) }))])) }, name, text]; })].map(([d, name, text]) => ({ d, name, text, sec: Math.round(tuneSec(d)) })) }; });
+const sounds = Object.entries(FX).map(([k, [n, t, ...o]]) => { const a = fx(A.fx[k]), goal = loud(a, N) * today(a); const [why, ...again] = AGAIN[k] || [];
+  return { k, n, t, ...(why && { why, again: again.map(([name, text]) => ({ name, text })) }), o: [A.fx[k], ...[...o, ...again.map(v => v[2])].map((l, i) => { const m = same(`${k} ${L[i + 1]}`, goal, fx(l), N); return l.map(x => ({ ...x, vol: round(x.vol * m) })); })] }; });
+const NOW = { port: 'harbour' }; // before 1.4.35 the port had no tune of its own
+const tunes = Object.entries(TUNES).map(([k, [n, t, ...o]]) => { const now = A.tunes[NOW[k] || k], a = tune(now), goal = loud(a, a.length) * today(a); return { k, n, o: [[now, 'As now', t], ...o.map(([name, text, d], i) => { const w = tune(d), m = same(`${k} ${L[i + 1]}`, goal, w, w.length); return [{ ...d, parts: Object.fromEntries(Object.entries(d.parts).map(([p, vs]) => [p, vs.map(v => ({ ...v, vol: round(v.vol * m) }))])) }, name, text]; })].map(([d, name, text]) => ({ d, name, text, sec: Math.round(tuneSec(d)) })) }; });
 console.log(report.join(', '));
 
 // ---------- the port scenes ----------

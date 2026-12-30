@@ -5,7 +5,7 @@ const parts = v => v.split('.').map(n => Number(n) || 0);
 export function isNewer(a, b) { const p = parts(a), q = parts(b), k = [0, 1, 2].find(i => (p[i] || 0) !== (q[i] || 0)); return k != null && (p[k] || 0) > (q[k] || 0); }
 
 export function createHold(caches, version) {
-  let last = Promise.resolve();
+  let last = Promise.resolve(), own = 0;
   return {
     // One after another, so a run that ends as soon as it began is never left held.
     set(want) {
@@ -23,8 +23,8 @@ export function createHold(caches, version) {
         let best = '';
         for (const k of names) { const v = k.slice(OURS.length); if (isNewer(v, best || version)) best = v; }
         if (!best || await caches.match('./version.js', { cacheName: OURS + best })) return null;
-        const all = names.includes(OURS + version) ? await size(OURS + version) : 0;
-        return { v: best, share: all ? Math.min(1, await size(OURS + best) / all) : 0 };
+        if (!own && names.includes(OURS + version)) own = await size(OURS + version); // counted once
+        return { v: best, share: own ? Math.min(1, await size(OURS + best) / own) : 0 };
       } catch { return null; }
     },
     // The newest version that has arrived whole and is newer than this one, or ''.

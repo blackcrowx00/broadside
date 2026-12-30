@@ -71,6 +71,10 @@ test('SAFE-8 SAFE-10 a download the phone cut off while the game was away is tak
   p.breaks(); await p.pass(1.1); assert.equal(p.words(), 'It broke off, try again'); await p.pass(60); assert.equal(p.words(), 'It broke off, try again', 'it stays'); const n = p.reg.asks; await p.up.front(); await p.pass(1.1); assert.equal(p.reg.asks, n + 1); assert.equal(p.words(), 'Getting 1.4.37... 30%', 'where it stopped');
   p.breaks(); await p.pass(1.1); p.up.check(); await p.pass(0.2); assert.equal(p.words(), 'Getting 1.4.37... 30%', 'or with a tap');
 });
+test('SAFE-8 while a run is on, a download is not looked after: the frames are the game\'s; back at the title the button knows', async () => {
+  const p = phone(); await p.up.open(); await p.pass(1); p.site('1.4.37'); p.up.check(); await p.pass(0.2); let looks = 0; const was = p.up.hold.waiting; p.up.hold.waiting = () => { looks++; return was(); };
+  p.away(true); await p.pass(30); assert.equal(looks, 0); p.share(0.7); p.away(false); await p.pass(1.1); assert.equal(p.words(), 'Getting 1.4.37... 70%'); p.away(true); p.arrive(); await p.pass(5); p.away(false); await p.pass(1.1); assert.equal(p.words(), 'Update to 1.4.37');
+});
 test('SAFE-8 a newer one still is found while an update is waiting for its tap', async () => {
   const p = phone(); await p.up.open(); p.site('1.4.37'); p.up.check(); await p.pass(0.2); p.arrive(); await p.pass(1.1); await p.pass(cfg.askEverySec); p.site('1.4.38'); await p.up.front(); await p.pass(1.1); assert.equal(p.words(), 'Update to 1.4.37', 'until the next is in'); p.arrive(); await p.pass(1.1); assert.equal(p.words(), 'Update to 1.4.38');
 });

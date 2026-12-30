@@ -17,6 +17,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - **If a run is waiting it asks first:** keep the run, or end it, paid, and update.
 - An update that is broken off goes on where it stopped.
 
+### 1.4.35: new sounds, and a crew that sings (2026-12-30)
+
+- **The port has four songs of its own,** and the crew sings along.
+- **Twenty-three sounds are new.** You hear what happens: planks that snap when you are hit, a plunk in the water, coins on coins, a sail that fills when you gain a level, a big wave that breaks.
+- **At sea** there are four tunes now, which take turns.
+
 ### 1.4.34: more music (2026-12-30)
 
 - **The island has steel drums,** and the title takes turns between them and the waltz.

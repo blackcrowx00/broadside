@@ -29,8 +29,10 @@ export function createUpdates({ cfg, hold, register, reload, change, off, still 
     if (n !== turn) return;
     const was = coming; ready = got; coming = part;
     if (was && !worker && !got) { answered = false; say('broken'); } else if (part && said === 'broken') say('idle'); else change();
-    if (worker && !looking) { looking = true; wait(() => { looking = false; look(); }, 1); }
+    if (worker) again();
   }
+  // Once a second while one is fetched, and only where it is shown: at sea and in port the frames belong to the game (and to its sounds, SND-9).
+  function again() { if (looking) return; looking = true; wait(() => { looking = false; if (still()) look(); else again(); }, 1); }
   // Is there a newer version? 'newest' if not; one that there is shows by itself.
   async function find() {
     if (!reg) await join();

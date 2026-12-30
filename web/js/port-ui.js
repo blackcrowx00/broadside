@@ -14,7 +14,7 @@ import { coverScale } from './view.js';
 import { createClock, advanceFoot } from './loop.js';
 import { createLock, lockOpen, lockAllows } from './picker.js';
 import { createPictures, portAhead, portLines } from './ports.js';
-import { fetchPics, addSign, keepSigns, addThings, addWalkers, drawSorted } from './walk-draw.js';
+import { fetchPics, addSign, keepSigns, createFront, addThings, addWalkers, drawSorted } from './walk-draw.js';
 import { wantsCalm } from './motion.js';
 import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
@@ -27,6 +27,7 @@ const FPS = 4, CALM_FPS = 1;      // the water, the lamps and the gulls; with re
 export function createPortUI({ data, flow, canvas, input, getSim, getSave, inPort, forced = () => '', offers, open, note, hear = () => {} }) {
   const $ = id => document.getElementById(id), P = data.ports, px = data.foot.tilePx, clock = createClock(data.sim.tickHz), lock = createLock(data.levelUp.inputLockSec), nowSec = () => performance.now() / 1000;
   let time = 0, view = null, s = null, visit = '', visitOf = null, near = null, doors = {}, signs = [], bank = null, bankFor = '', ship = null, shipKey = '', calm = false;
+  const front = createFront($('portfront'), data.foot.signNearPx);
   const again = load => createPictures({ first: P.retrySec, most: P.retryMostSec, now: () => time, load });
   const pics = again(id => fetchPics('port', id, ['ground', 'moves', 'things']));
   // The large ship: one hull at a time out of the file. Without it the ordinary one lies there.
@@ -60,8 +61,12 @@ export function createPortUI({ data, flow, canvas, input, getSim, getSave, inPor
     const big = !!fleet.art(sim.hull), key = `${big ? 'large' : 'small'} ${paintKey(sim.hull, save.paint)}`;
     if (key !== shipKey) { if (ship) for (const [rows] of ship.jobs) bank.forget(rows); shipKey = key; ship = big ? { ...dressShip(sim.hull, save.paint, 'moored', fleet), flagTimes: FLAG_TIMES, sternRight: true } : dressShip(sim.hull, save.paint, 'moored'); }
     const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: () => drawShip(b, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim)) });
-    addWalkers(all, s, data, save, put, b, cx, cy);
-    drawSorted(all); view.show(); if (flow.mode === 'port' && !flow.list && !$('portwalk').hidden) keepSigns(signs, view, cx, cy, { left: $('portsay').offsetLeft, right: $('quicklist').getBoundingClientRect().right, top: $('castoff').getBoundingClientRect().bottom + 8 }); // under the HUD and the buttons
+    const who = addWalkers(all, s, data, save, put, b, cx, cy);
+    drawSorted(all); view.show();
+    if (flow.mode !== 'port' || flow.list || $('portwalk').hidden) return;
+    const { offsetLeft: left, offsetTop, offsetWidth, offsetHeight } = $('portsay');
+    const at = keepSigns(signs, view, cx, cy, { left, right: $('quicklist').getBoundingClientRect().right, top: $('castoff').getBoundingClientRect().bottom + 8 }); // under the HUD and the buttons
+    front(view, cx, cy, who, bank, [...at, [left, offsetTop, offsetWidth, offsetHeight]]); // PORT-12: the dockhands' words too
   }
 
   const free = () => walking() && !s.enter && lockAllows(lock, nowSec()); // a tap meant for the screen before does nothing here

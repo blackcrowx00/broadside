@@ -1,4 +1,4 @@
-// What the start island's screen and the ports' share: fetching a set of pictures, the signs, and drawing who walks there.
+// What the start island's screen and the ports' share: fetching a set of pictures, the signs, and drawing who walks there, in front of the signs too.
 // `all` is a list of { y, draw }, sorted by y before it is drawn, so that what stands nearer covers what is behind it.
 import { pirateLook } from './foot-art.js';
 import { drawCat } from './cat.js';
@@ -15,9 +15,11 @@ export function addSign(root, text, at, px, data = {}, cls = 'islesign') {
   el.className = cls; el.textContent = text; Object.assign(el.dataset, data); root.append(el);
   return { el, x: at[0] * px, y: at[1] * px };
 }
+// Both of these give back where the signs that show are now, as [left, top, width, height] in CSS px.
 export function placeSigns(signs, view, cx, cy) {
-  const k = view.scale / (devicePixelRatio || 1);
-  for (const g of signs) g.el.style.transform = `translate(${Math.round((g.x - cx) * k)}px, ${Math.round((g.y - cy) * k)}px) translate(-50%, -100%)`;
+  const k = view.scale / (devicePixelRatio || 1), at = signs.map(g => [Math.round((g.x - cx) * k), Math.round((g.y - cy) * k), g.el.offsetWidth, g.el.offsetHeight]);
+  signs.forEach((g, i) => { g.el.style.transform = `translate(${at[i][0]}px, ${at[i][1]}px) translate(-50%, -100%)`; });
+  return at.filter((_, i) => !signs[i].el.hidden).map(([x, y, w, h]) => [x - w / 2, y - h, w, h]);
 }
 // The same, but every sign stays whole inside `area` (CSS px): one whose place is off to a side waits at that edge and points there.
 export function keepSigns(signs, view, cx, cy, area) {
@@ -26,7 +28,33 @@ export function keepSigns(signs, view, cx, cy, area) {
     const x = (g.x - cx) * k, half = g.el.offsetWidth / 2, away = x - half < area.left ? 'left' : x + half > area.right ? 'right' : '';
     if ((g.el.dataset.away || '') !== away) g.el.dataset.away = away;
   }
-  spread(signs.filter(g => !g.el.hidden).map(g => ({ el: g.el, x: (g.x - cx) * k, y: (g.y - cy) * k, w: g.el.offsetWidth, h: g.el.offsetHeight })), area).forEach(r => { r.el.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px)`; });
+  const all = spread(signs.filter(g => !g.el.hidden).map(g => ({ el: g.el, x: (g.x - cx) * k, y: (g.y - cy) * k, w: g.el.offsetWidth, h: g.el.offsetHeight })), area);
+  for (const r of all) r.el.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px)`;
+  return all.map(r => [r.left, r.top, r.w, r.h]);
+}
+// ISLE-10, PORT-12: the signs lie over the picture, so whoever walks there is drawn once more on `el`, a canvas over the signs with a dot
+// for every dot of the picture. What it shows is the finished picture inside their shape, so what stands before them still does, and
+// nobody sees where it begins or ends. It is empty and hidden while no sign (`signs`: as above) is within `near` CSS px of them. `who`: from addWalkers.
+export function createFront(el, near) {
+  const g = el.getContext('2d'); let full = false; el.style.visibility = 'hidden';
+  return (view, cx, cy, who, bank, signs) => {
+    const k = view.scale / (devicePixelRatio || 1);
+    const over = who.filter(o => {
+      let met = false;
+      o.draw((spr, n, x, y, flip) => {
+        const left = (Math.round(x - cx) - (flip ? spr.w - 1 - spr.anchor[0] : spr.anchor[0])) * k, top = (Math.round(y - cy) - spr.anchor[1]) * k;
+        met ||= signs.some(([l, t, w, h]) => left < l + w + near && left + spr.w * k > l - near && top < t + h + near && top + spr.h * k > t - near);
+      });
+      return met;
+    });
+    if (full) g.clearRect(0, 0, el.width, el.height);
+    if (full !== over.length > 0) { full = !full; el.style.visibility = full ? '' : 'hidden'; }
+    if (!full) return;
+    if (el.width !== view.w || el.height !== view.h) { el.width = view.w; el.height = view.h; }
+    el.style.transform = `scale(${k})`; // not a width: that can be rounded, and a dot of the layer must lie on its dot of the picture
+    for (const o of over) { g.globalAlpha = o.alpha; o.draw((spr, n, x, y, flip) => bank.draw(g, spr, spr.frames[n], x - cx, y - cy, flip)); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.drawImage(view.b.canvas, 0, 0); g.globalCompositeOperation = 'source-over';
+  };
 }
 // Pure: boxes w by h whose feet hang at (x, y), moved into the area, and down where one would lie on another. Adds left and top.
 export function spread(boxes, { left, right, top }, gap = 2) {
@@ -48,16 +76,15 @@ export function addThings(all, things, sheet, doors, b, cx, cy) {
   }
 }
 
-// The captain and the cat (CAT-1). `put(sprite, frame, x, y, flip)` draws at a place on the land.
+// The captain and the cat (CAT-1). `put(sprite, frame, x, y, flip)` draws at a place on the land. Gives back the two of them, for createFront.
 export function addWalkers(all, s, data, save, put, b, cx, cy) {
-  const { me, cat: c } = s, [spr, flip] = pirateLook(me.face, pickedCaptain(data, save));
-  const going = s.enter ? s.enter.t / (s.land.enterSec * data.sim.tickHz) : 0;
-  all.push({ y: s.enter ? Infinity : me.y, draw: () => { // on his way in he is before the wall, then lost in the dark
-    if (going > 0.75) b.globalAlpha = Math.max(0, 1 - (going - 0.75) * 4);
-    b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(me.x - cx) - 6, Math.round(me.y - cy) + 3, 12, 3);
-    put(spr, me.moving ? Math.floor(s.tick / data.sim.tickHz * 8) % 4 : 0, me.x, me.y + 4, flip);
-    b.globalAlpha = 1;
-  } });
-  all.push({ y: c.y, draw: () => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(c.x - cx) - 6, Math.round(c.y - cy) + 3, 12, 2); drawCat((spr, k, x, y, flip) => put(spr, k, x, y + 4, flip), data, c, cleanCat(data, save.cat), s.tick); } });
+  const { me, cat: c } = s, [spr, flip] = pirateLook(me.face, pickedCaptain(data, save)), wear = cleanCat(data, save.cat);
+  const going = s.enter ? s.enter.t / (s.land.enterSec * data.sim.tickHz) : 0; // on his way in he is before the wall, then lost in the dark
+  const pirate = { alpha: going > 0.75 ? Math.max(0, 1 - (going - 0.75) * 4) : 1, draw: put => put(spr, me.moving ? Math.floor(s.tick / data.sim.tickHz * 8) % 4 : 0, me.x, me.y + 4, flip) };
+  const cat = { alpha: 1, draw: put => drawCat((spr, k, x, y, flip) => put(spr, k, x, y + 4, flip), data, c, wear, s.tick) };
+  const shadow = (o, h) => { b.fillStyle = 'rgba(31, 18, 32, 0.3)'; b.fillRect(Math.round(o.x - cx) - 6, Math.round(o.y - cy) + 3, 12, h); };
+  all.push({ y: s.enter ? Infinity : me.y, draw: () => { b.globalAlpha = pirate.alpha; shadow(me, 3); pirate.draw(put); b.globalAlpha = 1; } });
+  all.push({ y: c.y, draw: () => { shadow(c, 2); cat.draw(put); } });
+  return [pirate, cat];
 }
 export function drawSorted(all) { all.sort((p, q) => p.y - q.y); for (const o of all) o.draw(); }

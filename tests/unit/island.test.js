@@ -13,6 +13,7 @@ import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
+import { createFront } from '../../web/js/walk-draw.js';
 
 const I = DATA.island, px = DATA.foot.tilePx, HZ = DATA.sim.tickHz;
 // Walks to a place as a player would, one tick at a time; the seconds it took.
@@ -188,4 +189,31 @@ test('ISLE-9 the island has its pictures, every piece lies inside them, and ever
     for (const t of things) for (const [x, y, w, h] of t.frames) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= W && y + h <= H, `${look} ${t.door || t.y}`);
     assert.deepEqual(things.filter(t => t.door).map(t => t.door).sort(), doors); assert.ok(things.filter(t => t.door).every(t => t.frames.length > 2));
   }
+});
+
+// A canvas that writes down what is done to it.
+function fakeLayer(w = 0, h = 0) {
+  const log = [], g = { globalAlpha: 1, globalCompositeOperation: 'source-over', clearRect: () => log.push('clear'), drawImage: (pic, x, y) => log.push(`${g.globalCompositeOperation} ${pic.name} ${x},${y} ${g.globalAlpha}`) };
+  return { log, width: w, height: h, style: {}, getContext: () => g };
+}
+test('ISLE-10 near a sign who walks there is drawn once more above it: the finished picture in their shape, and nothing while no sign is near', () => {
+  globalThis.devicePixelRatio = 2;
+  const el = fakeLayer(), front = createFront(el, 4), view = { scale: 4, w: 300, h: 138, b: { canvas: { name: 'picture' } } }; // 2 CSS px a game px
+  const spr = { w: 16, h: 24, anchor: [8, 22], frames: ['a', 'b'] }, hat = { w: 8, h: 4, anchor: [4, 4], frames: ['hat'] }, bank = { draw: (g, s, rows, x, y, flip) => g.drawImage({ name: rows + (flip ? ' flipped' : '') }, x, y) };
+  const pirate = { alpha: 1, draw: put => put(spr, 1, 100, 60, true) }, cat = { alpha: 0.5, draw: put => { put(spr, 0, 200, 60, false); put(hat, 0, 200, 40, false); } };
+  const go = signs => { el.log.length = 0; front(view, 10, 5, [pirate, cat], bank, signs); const out = el.log.join(' | '); assert.equal(el.style.visibility === 'hidden', !out.includes('source-in'), 'an empty layer is hidden'); return out; };
+  assert.equal(el.style.visibility, 'hidden');
+  assert.equal(go([[0, 0, 40, 20]]), '', 'no sign near, nothing drawn or cleared');
+  // The pirate is at 90, 55 in the view: from 83 to 99 across and 33 to 57 down, in CSS px 166 to 198 and 66 to 114.
+  assert.equal(go([[190, 70, 60, 20]]), 'source-over b flipped 90,55 1 | source-in picture 0,0 1', 'the pirate, then the picture inside that shape only');
+  assert.deepEqual([el.width, el.height, el.style.transform], [300, 138, 'scale(2)'], 'a dot of the layer is a dot of the picture');
+  assert.equal(go([[190, 70, 60, 20], [380, 40, 30, 24]]), 'clear | source-over b flipped 90,55 1 | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | source-in picture 0,0 1', 'both of them, with the hat, as see-through as they are');
+  assert.equal(go([[380, 40, 30, 19]]), 'clear | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | source-in picture 0,0 1', 'a sign over the hat alone is enough');
+  assert.equal(go([]), 'clear', 'away from it the layer is wiped'); assert.equal(go([]), '', 'once');
+  for (const [box, near] of [[[201, 70, 9, 9], true], [[203, 70, 9, 9], false], [[100, 70, 63, 9], true], [[100, 70, 61, 9], false], [[170, 117, 9, 9], true], [[170, 119, 9, 9], false], [[170, 40, 9, 23], true], [[170, 40, 9, 21], false]]) assert.equal(go([box]).includes('source-in'), near, `from 4 px off: ${box}`);
+});
+test('ISLE-10 the layer lies over the signs and under the buttons and the bank, on the island and in the ports', () => {
+  const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), at = t => { const i = html.indexOf(t); assert.ok(i > 0, t); return i; };
+  assert.ok(at('id="islesigns"') < at('<canvas id="islefront"') && at('<canvas id="islefront"') < at('id="islebank"') && at('id="islebank"') < at('id="isledo"'));
+  assert.ok(at('id="portsigns"') < at('id="portsay"') && at('id="portsay"') < at('<canvas id="portfront"') && at('<canvas id="portfront"') < at('id="castoff"'));
 });

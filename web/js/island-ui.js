@@ -14,7 +14,7 @@ import { coins } from './shipyard.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../art/island.js';
 import { wantsCalm } from './motion.js';
 import { createPictures } from './ports.js';
-import { fetchPics, addSign, placeSigns, addThings, addWalkers, drawSorted, doorFrame } from './walk-draw.js';
+import { fetchPics, addSign, placeSigns, createFront, addThings, addWalkers, drawSorted, doorFrame } from './walk-draw.js';
 
 const LOOK = 'green'; // the owner's pick
 const SHIP_DIR = 12, LONG = 34; // moored with its bow to the beach (12 of 16 is north); a ship with more than LONG px over its middle lies further out
@@ -29,7 +29,7 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   const signs = Object.entries(I.places).map(([id, p]) => addSign($('islesigns'), p.name, p.sign || [p.at[0], p.base - 2.6], px, { sign: id }));
   // CAVE-20: a board across a place that isn't open yet, saying when it is.
   for (const [id, p] of Object.entries(I.places)) if (p.shutSign) signs.push(addSign($('islesigns'), '', p.shutSign, px, { shut: id }, 'islesign board'));
-  const doors = {};
+  const doors = {}, front = createFront($('islefront'), data.foot.signNearPx); // ISLE-10
   const act = () => { if (flow.mode !== 'island' || !near || s.enter) return; const id = near; input.reset(); if (shut(id) || !islandEnter(s, id)) open[id](); };
   $('ashore').addEventListener('click', () => { flowEvent(flow, 'island'); });
   $('isleback').addEventListener('click', () => { if (flow.mode === 'island') flowEvent(flow, 'title'); });
@@ -63,10 +63,10 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
     // Your ship, in its own paint, at the pier (ISLE-4).
     if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint, 'moored'); }
     all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
-    addWalkers(all, s, data, save, put, b, cx, cy);
+    const who = addWalkers(all, s, data, save, put, b, cx, cy);
     drawSorted(all);
     view.show();
-    placeSigns(signs, view, cx, cy);
+    front(view, cx, cy, who, bank, placeSigns(signs, view, cx, cy));
   }
 
   return {

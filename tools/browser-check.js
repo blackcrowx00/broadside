@@ -14,6 +14,7 @@
 // few hundred foes, on the sunny sea and on the dark ones (a rough guide: headless Chromium draws in software).
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
 // The ports to walk about in (PORT-5 to PORT-11): port-checks.js.
+// No sign covers the pirate at any spot of the island or a port (ISLE-10, PORT-12): sign-checks.js, in the island and port parts.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // The update button, a waiting run's two choices and broken-off downloads, with two versions really served (SAFE-7 to SAFE-10): update-checks.js.
@@ -33,6 +34,7 @@ import { checkCaptains } from './captains-checks.js';
 import { checkCave } from './cave-checks.js';
 import { checkIsland } from './island-checks.js';
 import { checkPort } from './port-checks.js';
+import { checkSigns } from './sign-checks.js';
 import { checkFull } from './full-checks.js';
 import { checkAccount } from './account-checks.js';
 import { checkUpdate } from './update-checks.js';
@@ -795,8 +797,8 @@ if (part('games')) { await checkGames({ browser, base, ok, shotsDir }); await ch
 if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
 if (part('cave')) await checkCave({ browser, base, ok, shotsDir });
-if (part('island')) await checkIsland({ browser, base, ok, shotsDir });
-if (part('port')) await checkPort({ browser, base, ok, shotsDir });
+if (part('island')) { await checkIsland({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'island' }); }
+if (part('port')) { await checkPort({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'port' }); }
 if (part('full')) await checkFull({ browser, base, ok, shotsDir });
 if (part('motion')) await checkMotion({ browser, base, ok, shotsDir });
 if (part('account')) await checkAccount({ browser, base, ok, shotsDir });

@@ -11,7 +11,7 @@ import { isTestRun } from '../../web/js/results.js';
 import { steps, tileAt, blocked, downhill } from '../../web/engine/walk.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { portAhead, portLines, createPictures } from '../../web/js/ports.js';
-import { spread } from '../../web/js/walk-draw.js';
+import { spread, keepSigns, placeSigns } from '../../web/js/walk-draw.js';
 import { createRetry } from '../../web/js/retry.js';
 import { coverScale } from '../../web/js/view.js';
 import { legToPrepare } from '../../web/js/seas.js';
@@ -193,4 +193,13 @@ test('PORT-5 the signs stay whole on the screen and never lie on each other', ()
     out.forEach((a, i) => { for (const b of out.slice(i + 1)) assert.ok(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${JSON.stringify(a)} on ${JSON.stringify(b)}`); });
   }
   const [r] = spread([box(400, 200)], area); assert.deepEqual([r.left, r.top], [355, 175], 'one with room hangs where the map has it');
+});
+
+test('PORT-12 the signs tell the layer of the walkers where they hang, those at the edge too, but not a hidden one', () => {
+  globalThis.devicePixelRatio = 2;
+  const sign = (x, y, hidden = false) => ({ x, y, el: { offsetWidth: 80, offsetHeight: 24, hidden, style: {}, dataset: {} } }), view = { scale: 4 }, area = { left: 10, right: 558, top: 58 };
+  const signs = [sign(100, 100), sign(-50, 120), sign(200, 100, true)];
+  assert.deepEqual(keepSigns(signs, view, 0, 0, area), [[160, 176, 80, 24], [10, 216, 80, 24]]);
+  assert.deepEqual(signs.map(g => g.el.dataset.away || ''), ['', 'left', '']);
+  assert.deepEqual(placeSigns(signs, view, 0, 0), [[160, 176, 80, 24], [-140, 216, 80, 24]], 'on the island they hang where they are');
 });

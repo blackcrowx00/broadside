@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-30 (signs that stay behind the pirate, 1.4.38)
+
+The owner's words: "Also noticed island that the text for various things sits above the character and when you walk over it it covers the character please fix".
+
+What the owner decided:
+- **On the island no text covers the character.**
+
+How we read it, open to change:
+- **The pirate walks in front of the signs; no sign moves or fades (ISLE-10).** Reason: Corvin's preference and Heron's pick. It is one way for every sign and every spot, and with nothing that comes and goes nothing can flicker at a sign's edge. Whoever stands right in front of a sign hides some of its words for as long as they stand there.
+- **"Pier" keeps its place on the planks.** Reason: Heron tried it over the water beside the pier. On an iPad it then hung in a row with "Cat" and "Old gunner" and no longer clearly belonged to the pier.
+- **It goes for the cat, for the board on the shut cave and for the ports as well (PORT-12).** Reason: Corvin's brief.
+- **In the ports it is the dockhands' words in the corner that covered the pirate, not the signs.** Reason: tried at every spot of the three ports, on three sizes of screen; no place's sign ever hangs over the pirate there. Those words now go behind them too.
+- **The bank and the buttons stay on top.** Reason: Heron's; they belong to the screen, not to the island, and a button must be seen whole.
+
 ## 2026-12-30 (a heartbeat, a wave that breaks in time, and sounds for the caves, 1.4.37)
 
 The owner's words: "1. H, yes to 2-4". They answer four questions of Corvin's: "Healing: G, H or I"; "Big wave: time the crash to match the wave?"; "Caves: separate sounds for getting hurt, sharpening a weapon and hitting a wall?"; "Music at sea: change tune about every 5 minutes?"

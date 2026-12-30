@@ -1,7 +1,8 @@
 // Plays the sounds and the music (SND rules). It only listens to the simulation's events and never changes it.
 // Nothing here may stop the game: with no sound in the browser, or none allowed yet, it does nothing.
 import { EV } from '../engine/sim.js';
-import { makeFx, startTune } from './synth.js';
+import { makeFx, startFx, startTune } from './synth.js';
+import { portAhead } from './ports.js';
 
 const NAMES = Object.fromEntries(Object.entries(EV).map(([name, n]) => [n, name]));
 
@@ -46,7 +47,7 @@ export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px
 
 export function createSound({ data, prefs, keep = () => {}, random = Math.random, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
   const S = data.sound, made = {}, tunes = {}, last = {}, bosses = shuffler(S.turns.boss, random); // never the simulation's own chance
-  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '';
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, fxJob = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '';
   const visits = {};
 
   // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
@@ -104,16 +105,26 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     src.stop(t + sec);
     on = null; onName = ''; clearAt = t + sec;
   }
-  // SND-4, SND-9: the right tune, made a little each frame the first time it is wanted.
+  // SND-9: a tune is made a little each frame, the first time it is wanted. Is it there?
+  function atHand(name) {
+    if (tunes[name]) return true;
+    if (!job || job.name !== name) job = startTune(S, name);
+    const out = job.work(S.sliceMs);
+    if (out) { tunes[name] = buffer(out); job = null; }
+    return !!out;
+  }
+  // SND-9: with nothing else to make, the sounds not heard yet, so none is made at the moment it is needed.
+  function soundsAhead() {
+    const name = fxJob ? fxJob.name : Object.keys(S.fx).find(n => !made[n]);
+    if (!name) return;
+    fxJob ||= startFx(S, name);
+    const out = fxJob.work(S.sliceMs);
+    if (out) { made[name] ||= buffer(out); fxJob = null; }
+  }
+  // SND-4: the right tune. It is made while the last one fades out, and starts when that is gone.
   function music(want) {
     if (want !== onName) stopTune(S.fadeSec);
-    if (!want || onName === want || ctx.currentTime < clearAt) return; // the last one fades out first
-    if (!tunes[want]) {
-      if (!job || job.name !== want) job = startTune(S, want);
-      const out = job.work(S.sliceMs);
-      if (!out) return;
-      tunes[want] = buffer(out); job = null;
-    }
+    if (!want || onName === want || !atHand(want) || ctx.currentTime < clearAt) return;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = tunes[want]; src.loop = true;
     src.connect(g); g.connect(musicOut);
@@ -138,7 +149,12 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     const to = tuneFor(S, m, before, sim, c, place);
     if (to !== place) { place = to; drawn = ''; visits[to] = (visits[to] ?? -1) + 1; } // the music switched off and on is still the same visit; a run's end is the end of one
     if (!ready()) return;
-    music(prefs.music && place ? tuneHere(c) : '');
+    const want = prefs.music && place ? tuneHere(c) : '';
+    const there = !want || !!tunes[want];
+    music(want);
+    const port = want && want === onName && place === 'sea' && sim && portAhead(data, sim) ? tuneOf(S, 'port', (visits.port ?? -1) + 1) : '';
+    if (port && !tunes[port]) atHand(port); // SND-9: one bite a frame: this place's tune, then near a port the port's, then the sounds
+    else if (there && prefs.fx) soundsAhead();
     const v = S.musicVol * (isQuiet(m) ? S.quietTimes : 1);
     if (musicOut.want !== v) { musicOut.want = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, S.fadeSec / 4); }
   }

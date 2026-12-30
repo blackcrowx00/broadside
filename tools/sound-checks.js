@@ -101,7 +101,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     await setSail(page);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await openPortList(page);
-    ok(await tune(page, 'harbour2'), 'the first port has the quiet evening');
+    ok(await tune(page, 'port'), 'the first port has the crew\'s song');
     await page.tap('#tavern'); await page.waitForTimeout(450); await page.tap('#tavgames .game:nth-child(1)'); await page.waitForTimeout(450);
     await page.tap('#tidemore'); await heard(); await page.tap('#tideplace');
     ok(await heard() === '', 'placing a stake at High Tide is only a tap');

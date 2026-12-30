@@ -317,4 +317,4 @@ Gems, coins, health packs, the boss's shots and the other foes already read well
 
 ## The page to pick sounds, a port scene and a font from
 
-`node art/tools/picks.js <folder>` builds it from `art/review/picks.html`, `art/review/sketches/sounds.js` and `art/review/sketches/port.js`, with screenshots of the real game. The fonts and their licenses are in `art/review/fonts/options/`.
+`node art/tools/picks.js <folder>` builds it from `art/review/picks.html`, `art/review/sketches/sounds.js`, `before.js` beside it (what the page calls A: the sounds and tunes of 1.4.34) and `art/review/sketches/port.js`, with screenshots of the real game. The fonts and their licenses are in `art/review/fonts/options/`.

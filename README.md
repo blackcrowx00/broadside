@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.34: more music (2026-12-30)
+
+- **The island has steel drums,** and the title takes turns between them and the waltz.
+- **At sea** a fast fiddle takes turns with the jig.
+- **Bosses have five tunes,** drawn by chance, and none comes back before you have heard them all. The Ghost Admiral always has his own.
+
 ### 1.4.29: tornadoes for everyone, but later (2026-12-28)
 
 - **On Three Legs tornadoes come on leg 3 only.** On the Open Sea they come after 15:00.

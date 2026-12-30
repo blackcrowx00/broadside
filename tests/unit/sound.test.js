@@ -17,7 +17,7 @@ const S = DATA.sound, read = f => readFileSync(new URL(`../../web/${f}`, import.
 const dice = seed => { const r = makeRng(seed); return () => rand(r); };
 // A stand-in AudioContext: it notes what starts, and its clock moves only when told to.
 function fake({ fails = false, breaks = '' } = {}) { // breaks: the one call that goes wrong
-  const log = [], all = [], bad = name => { if (breaks === name) throw new Error(`${name} failed`); };
+  const log = [], all = [], buffers = [], bad = name => { if (breaks === name) throw new Error(`${name} failed`); };
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime(v, t) { this.ramp = [v, t]; }, setTargetAtTime(v) { this.value = v; } });
   class Context {
     constructor() { if (fails) throw new Error('no sound here'); this.state = 'suspended'; this.currentTime = 0; this.destination = {}; all.push(this); }
@@ -25,10 +25,10 @@ function fake({ fails = false, breaks = '' } = {}) { // breaks: the one call tha
     suspend() { this.state = 'suspended'; return Promise.resolve(); }
     createGain() { return { gain: param(), connect() {} }; }
     createDynamicsCompressor() { return { connect() {} }; }
-    createBuffer(n, length) { bad('createBuffer'); const a = new Float32Array(length); return { length, getChannelData: () => a }; }
+    createBuffer(n, length) { bad('createBuffer'); buffers.push(length); const a = new Float32Array(length); return { length, getChannelData: () => a }; }
     createBufferSource() { bad('createBufferSource'); const ctx = this, src = { loop: false, connect(to) { src.to = to; }, start() { bad('start'); src.at = ctx.currentTime; log.push(src); }, stop(t) { src.stopped = t; } }; return src; }
   }
-  return { Context, log, get ctx() { return all[0]; }, made: all };
+  return { Context, log, buffers, get ctx() { return all[0]; }, made: all };
 }
 function setUp(prefs = { fx: true, music: true }, opts, random = dice(1)) {
   const f = fake(opts), kept = [], sound = createSound({ data: DATA, prefs, keep: p => kept.push({ ...p }), Context: f.Context, random });
@@ -71,7 +71,10 @@ test('SND-1 the owner\'s picks (2026-12-30) are the ones heard: how many layers,
     shot: [3, 'noise', 2600, 260, 0.24], foeShot: [2, 'noise', 1300, 200, 0.28], lob: [2, 'noise', 500, 1700, 0.18], boom: [3, 'noise', 1100, 90, 0.7], zap: [2, 'noise', 10000, 1800, 0.07], whip: [2, 'noise', 700, 2600, 0.09], gem: [3, 'sine', 1568, undefined, 0.16],
     chest: [6, 'square', 392, undefined, 0.09], lose: [7, 'sine', 196, undefined, 1.3], tap: [2, 'tri', 420, 336, 0.07], crack: [5, 'tri', 260, 208, 0.07], warn: [4, 'tri', 500, 400, 0.07], rumble: [4, 'square', 82, 62, 0.07], stairs: [6, 'tri', 240, 192, 0.07], find: [12, 'sine', 1047, undefined, 0.6],
     sink: [2, 'sine', 420, 130, 0.2], horn: [4, 'reed', 147, undefined, 0.5], thunder: [2, 'noise', 1500, 90, 1.3], swing: [1, 'noise', 1200, 4200, 0.1], clang: [2, 'tri', 1480, 1380, 0.12], nope: [2, 'reed', 196, undefined, 0.1], chatter: [3, 'reed', 900, 1300, 0.07], // these stay as they were
+    hit: [4, 'noise', 430, 330, 0.05], splash: [5, 'noise', 1500, 700, 0.03], hurt: [6, 'sine', 190, 80, 0.09], coin: [7, 'sine', 3300, undefined, 0.09], level: [15, 'noise', 450, 1300, 0.2], buy: [5, 'noise', 210, 130, 0.11], wave: [7, 'noise', 1700, 700, 0.5], win: [30, 'sine', 490, undefined, 0.4], // his second list
+    heal: [3, 'sine', 523, undefined, 0.12], // still open, so it stays as it was
   };
+  assert.deepEqual(Object.keys(picks).sort(), Object.keys(S.fx).sort());
   for (const [name, want] of Object.entries(picks)) { const { layers } = S.fx[name], [l] = layers; assert.deepEqual([layers.length, l.wave, l.from, l.to, l.sec], want, name); }
 });
 
@@ -122,7 +125,7 @@ const SCREENS = {
 const FROM = ['', 'title', 'island', 'port', 'sea', 'boss', ADMIRAL, 'cave'];
 
 test('SND-4 the tunes of each place are the owner\'s picks, and every tune is heard somewhere', () => {
-  assert.deepEqual(S.turns, { title: ['harbour', 'steel'], island: ['steel'], port: ['port', 'port2'], sea: ['sea', 'sea2', 'sea3', 'sea4'], boss: BOSSES, [ADMIRAL]: ['ghost'], cave: ['cave', 'cave2', 'cave3'] });
+  assert.deepEqual(S.turns, { title: ['harbour', 'steel'], island: ['steel'], port: ['port', 'port2', 'port3', 'port4'], sea: ['sea', 'sea2', 'sea3', 'sea4'], boss: BOSSES, [ADMIRAL]: ['ghost'], cave: ['cave', 'cave2', 'cave3'] });
   assert.deepEqual([...new Set(Object.values(S.turns).flat())].sort(), Object.keys(S.tunes).sort());
   assert.ok(ADMIRAL in DATA.whirlBosses); assert.equal(S.caveTuneLevels, 5);
 });
@@ -147,7 +150,7 @@ test('SND-4 SND-8 each screen has the music of its place, bosses have theirs, an
 });
 
 test('SND-4 the title, the port and the sea take turns, one a visit; the island always has the steel drums', () => {
-  for (const [place, list] of [['title', ['harbour', 'steel', 'harbour', 'steel', 'harbour']], ['island', Array(5).fill('steel')], ['port', ['port', 'port2', 'port', 'port2', 'port']], ['sea', ['sea', 'sea2', 'sea3', 'sea4', 'sea']], [ADMIRAL, Array(5).fill('ghost')]]) assert.deepEqual([0, 1, 2, 3, 4].map(v => tuneOf(S, place, v, 9)), list, place);
+  for (const [place, list] of [['title', ['harbour', 'steel', 'harbour', 'steel', 'harbour']], ['island', Array(5).fill('steel')], ['port', ['port', 'port2', 'port3', 'port4', 'port']], ['sea', ['sea', 'sea2', 'sea3', 'sea4', 'sea']], [ADMIRAL, Array(5).fill('ghost')]]) assert.deepEqual([0, 1, 2, 3, 4].map(v => tuneOf(S, place, v, 9)), list, place);
   const { f, sound } = setUp(), sunk = { sim: { ending: 'sunk' } }; sound.wake(); untilTune(f, sound, 'title', 'harbour'); untilTune(f, sound, 'play', 'sea'); untilTune(f, sound, 'port', 'port'); untilTune(f, sound, 'play', 'sea2'); untilTune(f, sound, 'port', 'port2');
   for (const m of SCREENS.port) { for (let i = 0; i < 90; i++) { f.ctx.currentTime += 1 / 60; at(sound, m); } assert.equal(sound.now.tune, 'port2', `${m} is the same visit`); }
   untilTune(f, sound, 'play', 'sea3'); untilTune(f, sound, 'over', '', sunk); untilTune(f, sound, 'play', 'sea4'); // "Sail again" from the results
@@ -164,13 +167,13 @@ test('SND-4 screens that open from the title and the island keep the music that 
 });
 
 test('SND-4 one tune at a time, going round; the last one fades out; a place left and entered again makes nothing twice', () => {
-  const { f, sound } = setUp(); sound.wake(); for (const [mode, name] of [['title', 'harbour'], ['play', 'sea'], ['port', 'port'], ['play', 'sea2'], ['port', 'port2'], ['play', 'sea3'], ['port', 'port'], ['play', 'sea4'], ['island', 'steel'], ['play', 'sea']]) untilTune(f, sound, mode, name);
-  assert.equal(f.log.length, 10); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[1].buffer, f.log[9].buffer); assert.equal(f.log[2].buffer, f.log[6].buffer); assert.equal(new Set(f.log.map(s => s.buffer)).size, 8);
-  for (let k = 0; k < 9; k++) {
+  const { f, sound } = setUp(); sound.wake(); for (const [mode, name] of [['title', 'harbour'], ['play', 'sea'], ['port', 'port'], ['play', 'sea2'], ['port', 'port2'], ['play', 'sea3'], ['port', 'port3'], ['play', 'sea4'], ['port', 'port4'], ['play', 'sea'], ['port', 'port'], ['island', 'steel']]) untilTune(f, sound, mode, name);
+  assert.equal(f.log.length, 12); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[1].buffer, f.log[9].buffer); assert.equal(f.log[2].buffer, f.log[10].buffer); assert.equal(new Set(f.log.map(s => s.buffer)).size, 10);
+  for (let k = 0; k < 11; k++) {
     const [a, b] = [f.log[k], f.log[k + 1]];
     assert.deepEqual(a.to.gain.ramp, [0, a.stopped], 'it fades to nothing'); assert.ok(b.at >= a.stopped, 'and only then the next starts');
   }
-  assert.ok(f.log[1].stopped > f.log[1].at && f.log[9].stopped === undefined);
+  assert.ok(f.log[1].stopped > f.log[1].at && f.log[11].stopped === undefined);
   const from = f.ctx.currentTime; at(sound, 'over', { sim: { ending: 'sunk' } }); assert.ok(Math.abs(f.log.find(s => s.loop && s.stopped > from).stopped - from - S.fadeSec) < 1e-9, 'the fade lasts as long as it says');
 });
 
@@ -273,7 +276,7 @@ test('SND-9 every sound is clean: heard, never too loud, and it ends without a c
 
 test('SND-9 the tunes: every voice keeps time, every note is in its key, the voices agree, and they are made in small bites', () => {
   assert.equal(pitch('A4'), 440); assert.ok(Math.abs(pitch('C4') - 261.63) < 0.01); assert.equal(pitch('Bb3'), pitch('A#3')); assert.throws(() => pitch('H2')); assert.throws(() => readNotes('A4:x'));
-  const keys = { harbour: 'G A B C D E F#', port: 'E F# G A B C D D#', port2: 'F G A Bb A# C D E B C#', sea3: 'C D E F G A B Bb A#', sea4: 'F# G G# A B C# D E F', steel: 'C D E F G A B', sea2: 'E F# G A B C D', boss2: 'D D# Eb E F G A A# Bb C C#', boss3: 'D E F G A Bb B C C#', boss4: 'E F# G A B C D D#', ghost: 'C D D# Eb F F# G G# Ab A# Bb B', cave2: 'A B C D E F G G#', cave3: 'C D D# Eb F G G# Ab B', sea: 'D E F G A B C', boss: 'A B C D E F G G#', cave: 'E F G A B C D' };
+  const keys = { harbour: 'G A B C D E F#', port: 'E F# G A B C D D#', port2: 'F G A Bb A# C D E B C#', port3: 'D E F# G A B C#', port4: 'C D Eb D# F G A Bb A#', sea3: 'C D E F G A B Bb A#', sea4: 'F# G G# A B C# D E F', steel: 'C D E F G A B', sea2: 'E F# G A B C D', boss2: 'D D# Eb E F G A A# Bb C C#', boss3: 'D E F G A Bb B C C#', boss4: 'E F# G A B C D D#', ghost: 'C D D# Eb F F# G G# Ab A# Bb B', cave2: 'A B C D E F G G#', cave3: 'C D D# Eb F G G# Ab B', sea: 'D E F G A B C', boss: 'A B C D E F G G#', cave: 'E F G A B C D' };
   assert.deepEqual(Object.keys(S.tunes).sort(), Object.keys(keys).sort());
   for (const [name, T] of Object.entries(S.tunes)) {
     for (const [p, voices] of Object.entries(T.parts)) {
@@ -293,30 +296,41 @@ test('SND-9 the tunes: every voice keeps time, every note is in its key, the voi
 // What a sound is, worked out the plain way: one sample at a time, each man of the crew by himself. The owner chose by these, so the game's quicker way has to come to the same.
 const OVERTONES = { sine: [[1, 1]], tri: [[1, 0.88], [3, -0.098], [5, 0.035]], reed: [[1, 0.5], [2, 0.3], [3, 0.2], [4, 0.12], [6, 0.05]], square: [[1, 0.7], [3, 0.233], [5, 0.14], [7, 0.1], [9, 0.078]], flute: [[1, 0.85], [2, 0.16], [3, 0.05]], fiddle: [[1, 0.42], [2, 0.3], [3, 0.2], [4, 0.13], [5, 0.12], [6, 0.06], [7, 0.05]], crew: [[1, 0.15], [2, 0.23], [3, 0.17], [4, 0.07], [5, 0.03], [6, 0.01], [9, 0.01], [10, 0.012], [11, 0.008]] };
 const SHAPES = Object.fromEntries(Object.entries(OVERTONES).map(([w, parts]) => [w, Float32Array.from({ length: 1024 }, (_, i) => parts.reduce((a, [n, v]) => a + v * Math.sin(Math.PI * 2 * n * i / 1024), 0))]));
-function plain(out, { wave, from, to = from, at = 0, sec, vol, pluck = true }, slide = 0) {
+// `many`: that many small copies, dealt out by a seed. The numbers are part of the sound the owner chose.
+function copies(l) {
+  let s = l.seed; const chance = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 2 ** 32;
+  return !l.many ? [l] : Array.from({ length: l.many }, () => {
+    const when = chance() ** 2, pitch = 2 ** ((chance() * 2 - 1) * (l.spread ?? 0.7)), long = 0.6 + 0.8 * chance(), loud = 0.25 + 0.75 * chance() ** 2;
+    return { ...l, from: l.from * pitch, to: (l.to ?? l.from) * pitch, at: (l.at ?? 0) + l.over * when, sec: l.sec * long, vol: l.vol * loud * (1 - when / 2) };
+  });
+}
+function plain(out, { wave, from, to = from, at = 0, sec, vol, pluck = true, q = 0, grow = 0, slide = 0 }) {
   const n = Math.max(2, Math.round(sec * S.rate)), start = Math.round(at * S.rate), rise = Math.min(n / 4, (slide ? 0.045 : 0.005) * S.rate), fall = Math.min(n / 3, 0.04 * S.rate);
-  let phase = 0, held = 0, noise = 0x7a35, left = 0;
+  let phase = 0, held = 0, noise = q ? start * 7919 + 1 : 0x7a35, left = 0, y1 = 0, y2 = 0;
   for (let i = 0; i < n; i++) {
     const k = i / n, hz = from * (to / from) ** k * (1 - slide * Math.exp(-i / S.rate / 0.04)); let v;
     if (wave !== 'noise') { phase += hz / S.rate * 1024; v = SHAPES[wave][phase & 1023]; }
-    else { if ((left -= hz / S.rate) <= 0) { left += 1; noise = (noise * 1103515245 + 12345) >>> 0; held += ((noise >>> 8) / 8388608 - 1 - held) * 0.7; } v = held; }
-    out[(start + i) % out.length] += v * vol * Math.min(1, i / rise, (n - 1 - i) / fall) * (pluck ? (1 - k) ** 2 : 1 - 0.35 * k);
+    else if (q) { // a filter that rings at `hz`, the longer the higher q is
+      const a = 2 * Math.PI * Math.min(hz / S.rate, 0.45), r = Math.exp(-a / 2 / q);
+      noise = (Math.imul(noise, 1103515245) + 12345) >>> 0; v = 2 * r * Math.cos(a) * y1 - r * r * y2 + (noise / 2 ** 31 - 1) * Math.sin(a) * Math.sqrt(2 - 2 * r * r); y2 = y1; y1 = v;
+    } else { if ((left -= hz / S.rate) <= 0) { left += 1; noise = (noise * 1103515245 + 12345) >>> 0; held += ((noise >>> 8) / 8388608 - 1 - held) * 0.7; } v = held; }
+    out[(start + i) % out.length] += v * vol * Math.min(1, i / (grow ? grow * S.rate : q ? 8 : rise), (n - 1 - i) / fall) * (pluck ? (1 - k) ** 2 : 1 - 0.35 * k);
   }
 }
 const levelled = a => { const top = a.reduce((m, v) => Math.max(m, Math.abs(v)), 0); return top > S.loudest ? a.map(v => v * S.loudest / top) : a; };
 const apart = (a, b) => { assert.equal(a.length, b.length); let most = 0; for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i])); return most; };
 
 test('SND-9 the quick way to make a tune or a sound gives what the plain way gives; the crew are three men, a little apart, who slide up to their note', () => {
-  for (const name of ['port', 'port2', 'sea3', 'cave3']) { // between them every wave there is
+  for (const name of ['port', 'port2', 'port3', 'port4', 'sea3', 'cave3']) { // between them every wave there is
     const T = S.tunes[name], want = new Float32Array(Math.round(tuneSec(T) * S.rate)); let at = 0;
     for (const p of T.order) {
-      for (const v of T.parts[p]) for (const n of readNotes(v.notes)) if (n.hz) for (const [off, late] of v.wave === 'crew' ? [[1, 0], [0.993, 0.02], [1.006, 0.035]] : [[1, 0]]) plain(want, { ...v, pluck: !!v.pluck, from: n.hz * off, at: (at + n.at) * T.stepSec + late, sec: n.steps * T.stepSec * (v.pluck ? 1.3 : 0.96) }, v.wave === 'crew' ? 0.07 : 0);
+      for (const v of T.parts[p]) for (const n of readNotes(v.notes)) if (n.hz) for (const [off, late] of v.wave === 'crew' ? [[1, 0], [0.993, 0.02], [1.006, 0.035]] : [[1, 0]]) plain(want, { ...v, pluck: !!v.pluck, from: n.hz * off, at: (at + n.at) * T.stepSec + late, sec: n.steps * T.stepSec * (v.pluck ? 1.3 : 0.96), slide: v.wave === 'crew' ? 0.07 : 0 });
       at += stepsIn(T.parts[p][0].notes);
     }
     const most = apart(startTune(S, name).work(1e9), levelled(want)); assert.ok(most < 1e-5, `${name}: ${most}`);
   }
   assert.deepEqual([...new Set(['port', 'port2', 'sea3', 'cave3'].flatMap(n => Object.values(S.tunes[n].parts).flat().map(v => v.wave)))].sort(), [...waveNames].sort());
-  for (const name of Object.keys(S.fx)) { const got = makeFx(S, name), want = new Float32Array(got.length); for (const l of S.fx[name].layers) plain(want, l); const most = apart(got.subarray(0, got.length - 1), levelled(want).subarray(0, got.length - 1)); assert.ok(most < 1e-5, `${name}: ${most}`); }
+  for (const name of Object.keys(S.fx)) { const got = makeFx(S, name), want = new Float32Array(got.length); for (const l of S.fx[name].layers.flatMap(copies)) plain(want, l); const most = apart(got.subarray(0, got.length - 1), levelled(want).subarray(0, got.length - 1)); assert.ok(most < 1e-5, `${name}: ${most}`); }
 });
 
 test('SND-9 the next tune is made while the last one fades, so what is ready in time starts as soon as it is gone', () => {
@@ -344,6 +358,22 @@ test('SND-9 the port\'s next tune is made in the storm before it (or while the F
     for (const near of [{ ...calm, phase: 'storm' }, { ...calm, openSea: true, market: { state: 'here' } }]) { const gap = dock(near); assert.ok(gap >= 0 && gap <= 1 / 60 + 1e-9, `${gap} s of silence`); }
     for (const far of [calm, { ...calm, openSea: true, market: { state: 'waits' } }]) assert.ok(dock(far) > 1, 'not before it is near');
     assert.equal(dock({ ...calm, phase: 'storm' }, { fx: true, music: false }), 0, 'nothing is made with the music off');
+  } finally { globalThis.performance.now = clock; }
+});
+
+test('SND-9 the sounds are made ahead, a little each frame, once the music is there: none is made at the moment it is heard', () => {
+  const clock = globalThis.performance.now, long = Object.keys(S.fx).map(n => makeFx(S, n).length); let t = 0;
+  const frames = (f, sound, n, each = () => {}) => { for (let i = 0; i < n; i++) { f.ctx.currentTime += 1 / 60; const had = f.buffers.length; at(sound, 'title'); each(f.buffers.length - had); } };
+  try {
+    globalThis.performance.now = () => (t += 1); // three pieces of work a frame
+    const busy = setUp(); busy.sound.wake(); for (const [mode, phase, n] of [['title', 'waves', 900], ['play', 'waves', 900], ['play', 'storm', 900]]) for (let i = 0; i < n; i++) { busy.f.ctx.currentTime += 1 / 60; const had = t; at(busy.sound, mode, { sim: { mode: 'sea', phase, arena: null } }); assert.ok(t - had <= 1 + S.sliceMs, `one frame, one bite: ${t - had}`); }
+    const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour'); assert.equal(f.buffers.length, 1, 'the tune goes first');
+    let quiet = 0, most = 0; frames(f, sound, 900, made => { assert.ok(made <= 1, 'at most one a frame'); quiet = made ? 0 : quiet + 1; if (f.buffers.length <= long.length) most = Math.max(most, quiet); });
+    assert.deepEqual(f.buffers.slice(1).sort((a, b) => a - b), long.sort((a, b) => a - b), 'every sound, once'); assert.ok(most >= 5, `one of many layers is spread over frames too: ${most}`);
+    for (const n of ['win', 'level', 'hurt', 'coin']) { assert.equal(sound.play(n), true); assert.equal(f.log.at(-1).buffer.length, makeFx(S, n).length); } assert.equal(f.buffers.length, 1 + long.length, 'they were ready');
+    const early = setUp(); early.sound.wake(); assert.equal(early.sound.play('win'), true, 'one that is wanted before that is made there and then'); frames(early.f, early.sound, 2500); assert.equal(early.f.buffers.length, 1 + long.length, 'and not again');
+    const off = setUp({ fx: false, music: true }); off.sound.wake(); untilTune(off.f, off.sound, 'title', 'harbour'); frames(off.f, off.sound, 300); assert.equal(off.f.buffers.length, 1, 'none with the sound off');
+    const alone = setUp({ fx: true, music: false }); alone.sound.wake(); frames(alone.f, alone.sound, 900); assert.equal(alone.f.buffers.length, long.length, 'with the music off too');
   } finally { globalThis.performance.now = clock; }
 });
 

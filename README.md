@@ -12,8 +12,8 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ### 1.4.35: new sounds, and a crew that sings (2026-12-30)
 
-- **The port has two songs of its own,** and the crew sings along.
-- **Fifteen sounds are new,** among them the cannons, explosions, lightning, chests, buttons and the bell when you sink.
+- **The port has four songs of its own,** and the crew sings along.
+- **Twenty-three sounds are new.** You hear what happens: planks that snap when you are hit, a plunk in the water, coins on coins, a sail that fills when you gain a level, a big wave that breaks.
 - **At sea** there are four tunes now, which take turns.
 
 ### 1.4.34: more music (2026-12-30)

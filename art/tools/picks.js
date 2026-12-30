@@ -16,7 +16,7 @@ const out = process.argv[2]; if (!out) throw new Error('say which folder to writ
 const root = path.join(import.meta.dirname, '..'), b64 = f => fs.readFileSync(path.join(root, 'review/fonts', f)).toString('base64');
 const face = (name, file, more = '') => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${b64(file)})${more}}`;
 
-// ---------- sounds: the game's own synth, with the bits of wood and water ----------
+// ---------- sounds: the game's own synth, and a shout that isn't in the game ----------
 const synth = withGrit(fs.readFileSync(path.join(root, '../web/js/synth.js'), 'utf8')), { makeFx, startTune, tuneSec } = await load(synth);
 // Loudness: the loudest 60 ms (a tune: the whole), with the lows cut as a phone's speaker does. Each option is brought to A's.
 const thin = a => { const o = new Float32Array(a.length), k = Math.exp(-2 * Math.PI * 500 / S.rate); for (let i = 1; i < a.length; i++) o[i] = k * (o[i - 1] + a[i] - a[i - 1]); return o; };

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broadside music and sounds</title>
-<meta name="claude:search" content="A page to choose the music and sounds of the pirate phone game Broadside. New tunes for the port and the sea come first, then 31 sounds in three versions each, then what is settled: title, bosses, caves, port scene and font. Tap Pick, then copy the list. A sound board and tune player.">
+<meta name="claude:search" content="A page to choose the music and sounds of the pirate phone game Broadside. Sounds tried again come first, then new tunes for the port, then what is settled: the other sounds, the sea, title, bosses, caves, port scene and font. Tap Pick, then copy the list. A sound board and tune player.">
 <style>/*FONTS*/
 :root{color-scheme:light dark;--paper:light-dark(#fff3d8,#1d1a2c);--ink:light-dark(#1f1220,#fbeed2);--card:light-dark(#ffe3b0,#2d2842);--on:light-dark(#bfe3a6,#2c5a3a);--edge:light-dark(#1f8048,#7fd08c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -16,48 +16,57 @@ nav{display:flex;gap:8px;flex-wrap:wrap}nav a{color:#fff;min-height:44px;padding
 .play{background:#1272a8;color:#fff;min-height:54px}.play.going{background:#a35e10}
 .pick{background:var(--paper);border:2px solid var(--ink)}.pick[aria-pressed=true]{background:var(--on);border:3px solid var(--edge)}
 .none{width:100%;margin-top:8px}
-.tune .opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.tune .opts>.opt{background:var(--paper);border-radius:8px;padding:10px;align-content:space-between}.tune .opt .opt{grid-template-columns:1fr 1fr}.tune .play{white-space:nowrap;padding:4px 2px}
+.tune .opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.tune .opts>.opt{background:var(--paper);border-radius:8px;padding:10px;align-content:space-between}.tune .opt .opt{grid-template-columns:1fr 1fr}.tune .play{white-space:nowrap;padding:4px 2px}.last{background:var(--paper);border-radius:8px;padding:8px 10px}.tune details{margin-top:12px}.tune .abc .opts{grid-template-columns:repeat(3,minmax(0,1fr))}.tune .abc .opts .opt{padding:0;background:none;grid-template-columns:1fr}
 .tune h4{font-size:16px;margin:14px 0 6px}.tune h4:first-child{margin-top:0}.tag{background:#ffe066;color:#1f1220;border-radius:6px;padding:0 8px;margin-left:6px;font-size:14px;white-space:nowrap}
 .kept{display:grid;place-items:center;min-height:46px;border-radius:8px;background:var(--on);border:3px solid var(--edge)}
 details{margin-top:4px}summary{cursor:pointer;min-height:46px;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--card)}summary:focus-visible{outline:3px solid #ff9a2e;outline-offset:2px}details[open]>summary{margin-bottom:12px}.done h3{margin-top:30px}
-@media(min-width:600px){.tune .fresh{grid-template-columns:1fr 1fr}}@media(min-width:1100px){.tune .fresh{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:800px){.tune .fresh{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:18px}.scene{position:relative;aspect-ratio:844/390;overflow:hidden;border-radius:8px;background:#0d4f7c;margin-bottom:8px}
 .scene canvas,.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.scene canvas{image-rendering:pixelated}.item>img{display:block;width:100%;height:auto;aspect-ratio:844/390;border-radius:8px;margin-bottom:8px}
 .shots .pick{width:100%}[hidden]{display:none!important}
 @media(max-width:600px){html{scroll-padding-top:112px}.bar div{gap:6px;padding:6px 10px}.bar button{padding:4px 8px;font-size:15px}#note{flex-basis:100%;font-size:14px;line-height:1.3}}
 textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:8px;border:2px solid #7cc4e8;background:#fff;color:#1f1220}label{display:block;margin:0 0 6px}
 </style></head><body>
-<header class="sea"><div class="in"><h1>Music and sounds</h1><p>New: four tunes for the port and four more for the sea. Tap a blue button to hear one, then tap Pick on the ones you like. When you're done, tap Copy list and paste it to Corvin. What you skip stays as it is.</p><p>No sound? Turn the volume up while one plays. The black bar at the top says what is playing, or what went wrong.</p><nav aria-label="Parts"><a href="#new">New music</a><a href="#sounds">Sounds</a><a href="#settled">Settled</a><a href="#yours">Your list</a></nav></div></header>
+<header class="sea"><div class="in"><h1>Music and sounds</h1><p>New: the sounds you wanted tried again, and three more tunes for the port. Tap a blue button to hear one, then tap Pick on the ones you like. When you're done, tap Copy list and paste it to Corvin. Your earlier picks are still here, and what you skip stays as it is.</p><p>No sound? Turn the volume up while one plays. The black bar at the top says what is playing, or what went wrong.</p><nav aria-label="Parts"><a href="#again">Sounds tried again</a><a href="#new">Port music</a><a href="#settled">Settled</a><a href="#yours">Your list</a></nav></div></header>
 <div class="bar"><div><button type="button" id="stop">Stop sound</button><button type="button" id="copy">Copy list</button><button type="button" id="clear">Clear</button><span id="note" role="status">Nothing picked</span></div></div>
 <main>
-<section class="in" id="new"><h2>New: port and sea music</h2><p>You can pick more than one tune for the port, and more than one for the sea. The game then takes turns. Each tune goes round and round, as in the game. Tap again to stop.</p><p>The new ones are not in the game yet.</p><div id="newlist"></div></section>
-<section class="in" id="sounds"><h2>Sounds</h2><p>These 31 still wait for you. A is what the game has now. B is "Wood and sea": softer, more like a real ship. C is "Arcade": like an old video game. Mix them any way you like, or take a whole set and change single ones after.</p><div class="tools"><button type="button" data-all="A">Pick A for all</button><button type="button" data-all="B">Pick B for all</button><button type="button" data-all="C">Pick C for all</button></div><div id="soundlist"></div></section>
-<section class="in done" id="settled"><h2>Settled</h2><p>You chose these already, so there is nothing to do here. Open one to hear or see it again, or to change your mind.</p><div id="tunelist"></div>
+<section class="in" id="again"><h2>Sounds tried again</h2><p>Each is made from what really happens, not from a game's beep. Pick one for each. Your earlier answer stays on your list until you pick something new.</p><div id="againlist"></div></section>
+<section class="in" id="new"><h2>New: port music</h2><p>You can pick more than one tune for the port. The game then takes turns. Each tune goes round and round, as in the game. Tap again to stop.</p><p>The new ones are not in the game yet.</p><div id="newlist"></div></section>
+<section class="in done" id="settled"><h2>Settled</h2><p>You chose these already, so there is nothing to do here. Open one to hear or see it again, or to change your mind.</p><h3>Sounds</h3><p>From version 1.4.35 the game has the ones you picked.</p><details><summary>Hear them again</summary><p>A is what the game had before.</p><div id="soundlist"></div></details><div id="tunelist"></div>
 <h3>P1 Port scene</h3><p>B, C and D are all in the game, a random one at each stop.</p><details><summary>See them again</summary><div class="tools"><button type="button" id="ui" aria-pressed="true">Buttons shown</button></div><div class="shots" id="portlist"></div></details>
 <h3>F1 Font</h3><p>Still on trial: F, Pirata One, everywhere in the game.</p><details><summary>See them again</summary><p>These are real screens of the game. First choose where the new font goes, then what it looks like.</p><div class="tools" id="where"><button type="button" data-where="titles" aria-pressed="true">Titles only</button><button type="button" data-where="all" aria-pressed="false">Everywhere</button></div><div class="tools" id="which"><button type="button" data-which="title" aria-pressed="true">Title screen</button><button type="button" data-which="level" aria-pressed="false">Level up screen</button></div><div class="shots" id="fontlist"></div></details></section>
 </main>
-<section class="sea" id="yours"><div class="in"><h2>Your list</h2><label for="words">Anything to add? For example: "M5 B should be slower".</label><textarea id="words"></textarea><label for="list" style="margin-top:14px">What gets copied</label><textarea id="list" readonly></textarea></div></section>
+<section class="sea" id="yours"><div class="in"><h2>Your list</h2><label for="words">Anything to add? For example: "S5 D should be deeper".</label><textarea id="words"></textarea><label for="list" style="margin-top:14px">What gets copied</label><textarea id="list" readonly></textarea></div></section>
 <script>/*DATA*/</script>
 <script type="module">
 /*SYNTH*/
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='broadside-picks-1';
-let picks={},words='',where='titles',which='title',ui=true;
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');picks=s.picks||{};words=s.words||'';if(/all$/.test(picks.F1))where='all'}catch{}
+let picks={},words='',was={},where='titles',which='title',ui=true;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');picks=s.picks||{};words=s.words||'';was=s.was||{};if(/all$/.test(picks.F1))where='all';
+  // A state saved before `v` is from the page that had no buttons for A and B at sea, only the word "Chosen": they were always in.
+  if(!s.v&&picks.M2&&picks.M2!=='none')picks.M2=[...new Set('AB'+picks.M2)].sort().join('')}catch{}
 const GROUPS=[['Fighting at sea','shot foeShot hit sink splash lob boom zap whip hurt'],['Good things','gem coin heal level chest buy'],['Big moments','horn thunder wave win lose'],['Caves and buttons','tap swing clang crack warn rumble stairs find nope chatter']];
 const PORTS=[['A','Now','The sea, darkened. No picture of a port.'],['B','Sunny harbor','A bright morning on the quay: the shipwright\'s shed, the tavern, a small town on the hill, and your ship on the right.'],['C','Lantern evening','Dusk: a row of lit houses under lanterns, their lights in the water, and a big dark ship.'],['D','Pirate cove','Inside a sea cave: a wrecked galleon, huts, a rope bridge and a treasure chest.']];
-const items=[];let count=0;
+const items=[],L='ABCDEFGHIJ';
 const pick=(id,v,say)=>`<button type="button" class="pick" data-id="${id}" data-v="${v}" aria-pressed="false" aria-label="Pick ${v}, ${say}">Pick ${v}</button>`;
 const none=(id,say)=>`<button type="button" class="pick none" data-id="${id}" data-v="none" aria-pressed="false" aria-label="${ASK[id]?'None of the new ones':'None'} for ${say}, try again">${ASK[id]?'None of the new ones':'None'}, try again</button>`;
-// Tunes: M1 to M5 as in TUNES. What is new comes first on the page; `fresh` are the new letters, `kept` the ones chosen for good, which stay whatever else is picked.
-const L='ABCDEFG',ASK={M5:{fresh:'BCDE',say:'For when you are in port. Pick as many as you like. Pick A too if you want to keep the tune of today.',old:'In the game now'},M2:{fresh:'DEFG',kept:'AB',say:'A and B are already chosen. They stay, whatever else you pick here. Pick as many new ones as you like.',old:'From last time'}};
-const DONE={M1:'The title takes turns between A and D. The island plays D.',M3:'A, B, D, E or F, a random one each time. The Ghost Admiral always has F.',M4:'All three. They change every 5 levels.'};
+// Tunes: M1 to M5 as in TUNES. ASK: still open. `fresh` are the new letters, `kept` the ones chosen for good, which stay whatever else is picked, `past` the older ones as shown.
+const ASK={M5:{fresh:'FGH',kept:'BD',past:'BDCEA',say:'B and D are already chosen. They stay, whatever else you pick here.',now:'Today the port takes turns between two tunes: A, the waltz, and "Quiet evening", which is B under M1. Both leave the port when the new ones go in. Pick A as well if you want the waltz to stay.'}};
+const DONE={M2:'From version 1.4.35 A, B, D and G take turns.',M1:'From version 1.4.34 the title takes turns between A and D, and the island plays D.',M3:'From version 1.4.34 each boss has A, B, D, E or F, a random one each time, and the Ghost Admiral always has F.',M4:'All three. They change every 5 levels.'};
 const tuneAt=id=>TUNES[id[1]-1],kept=id=>ASK[id]?.kept||'';
 const card=(id,i)=>{const t=tuneAt(id),o=t.o[i],v=L[i];return `<div class="opt"><div><b>${v} ${o.name}</b>${ASK[id]?.fresh.includes(v)?'<span class="tag">New</span>':''}<br><small>${o.text}. ${o.sec} seconds, then again.</small></div><div class="opt"><button type="button" class="play" data-tune="${id[1]-1}" data-i="${i}" aria-label="Play ${t.n}, ${o.name}">&#9654; Play ${v}</button>${kept(id).includes(v)?'<span class="kept">Chosen</span>':pick(id,v,t.n)}</div></div>`};
-const cards=(id,keep,cls='')=>`<div class="opts ${cls}">${tuneAt(id).o.map((o,i)=>keep(L[i])?card(id,i):'').join('')}</div>`;
-const tuneItems=ids=>ids.map(id=>{items.push([id,tuneAt(id).n]);return `<h3>${id} ${tuneAt(id).n}</h3>`+(ASK[id]?`<p>${ASK[id].say}</p><div class="item tune">${cards(id,v=>ASK[id].fresh.includes(v),'fresh')}<h4>${ASK[id].old}</h4>${cards(id,v=>!ASK[id].fresh.includes(v))}${none(id,tuneAt(id).n)}</div>`:`<p>${DONE[id]}</p><details><summary>Hear them again</summary><div class="item tune">${cards(id,()=>true)}${none(id,tuneAt(id).n)}</div></details>`)}).join('');
-$('newlist').innerHTML=tuneItems(['M5','M2']);
-$('soundlist').innerHTML=GROUPS.map(([h,ks])=>`<h3>${h}</h3><div class="rows">${ks.split(' ').map(k=>{const s=SOUNDS.find(s=>s.k===k),id=`S${++count}`;items.push([id,s.n]);return `<div class="item"><p><b>${id} ${s.n}</b><br><small>When ${s.t}</small></p><div class="opts">${['A','B','C'].map((v,i)=>`<div class="opt"><button type="button" class="play" data-fx="${k}" data-i="${i}" aria-label="Play ${s.n}, ${v}">&#9654; ${v}</button>${pick(id,v,s.n)}</div>`).join('')}</div>${none(id,s.n)}</div>`}).join('')}</div>`).join('');
-$('tunelist').innerHTML=tuneItems(['M1','M3','M4']);
+const cards=(id,which,cls='')=>`<div class="opts ${cls}">${[...which].map(v=>card(id,L.indexOf(v))).join('')}</div>`;
+const tuneItems=ids=>ids.map(id=>{const t=tuneAt(id),a=ASK[id];return `<h3>${id} ${t.n}</h3>`+(a?`<p>${a.say}</p><div class="item tune">${cards(id,a.fresh,'fresh')}<h4>From before</h4><p>${a.now}</p>${cards(id,a.past)}${none(id,t.n)}</div>`:`<p>${DONE[id]}</p><details><summary>Hear them again</summary><div class="item tune">${cards(id,L.slice(0,t.o.length))}${none(id,t.n)}</div></details>`)}).join('');
+$('newlist').innerHTML=tuneItems(['M5']);$('tunelist').innerHTML=tuneItems(['M2','M1','M3','M4']);
+// Sounds: S1 to S31 in the order of GROUPS, always. One with new versions (AGAIN in sounds.js) goes to the top of the page by itself.
+const SID=Object.fromEntries(GROUPS.flatMap(g=>g[1].split(' ')).map((k,i)=>[k,`S${i+1}`])),soundAt=k=>SOUNDS.find(s=>s.k===k),AGAIN=Object.keys(SID).filter(k=>soundAt(k).again),TRIED=AGAIN.map(k=>SID[k]);
+const CHOSE=Object.fromEntries(Object.entries({A:'4 17 18 23 24 30 31',B:'1 2 6 7 8 9 11 21 22 25 26 28 29',C:'15 27'}).flatMap(([v,ns])=>ns.split(' ').map(x=>['S'+x,v])));
+const playFx=(k,i,say)=>`<button type="button" class="play" data-fx="${k}" data-i="${i}" aria-label="Play ${soundAt(k).n}, ${say}">&#9654; ${i<3?'':'Play '}${L[i]}</button>`;
+const abc=k=>`<div class="opts">${[0,1,2].map(i=>`<div class="opt">${playFx(k,i,L[i])}${pick(SID[k],L[i],soundAt(k).n)}</div>`).join('')}</div>`;
+$('againlist').innerHTML=AGAIN.map(k=>{const s=soundAt(k),id=SID[k],news=s.again.map((_,i)=>L[i+3]);return `<h3>${id} ${s.n}</h3><p>${s.why}</p><div class="item tune"><div class="opts fresh">${s.again.map((v,i)=>`<div class="opt"><div><b>${news[i]} ${v.name}</b><span class="tag">New</span><br><small>${v.text}.</small></div><div class="opt">${playFx(k,i+3,v.name)}${pick(id,news[i],`${s.n}, ${v.name}`)}</div></div>`).join('')}</div><button type="button" class="pick none" data-id="${id}" data-v="none ${news.join('')}" aria-pressed="false" aria-label="None of the new ones for ${s.n}, try again">None of the new ones, try again</button><p class="last" data-last="${id}" style="margin:10px 0 0"></p><details><summary>The old ones: A, B and C</summary><div class="abc">${abc(k)}</div></details></div>`}).join('');
+$('soundlist').innerHTML=GROUPS.map(([h,ks])=>`<h3>${h}</h3><div class="rows">${ks.split(' ').filter(k=>!AGAIN.includes(k)).map(k=>{const s=soundAt(k),id=SID[k],v=CHOSE[id];return `<div class="item"><p><b>${id} ${s.n}</b><br><small>When ${s.t}.<br>You chose ${v}${v==='A'?', so it stays as it is':''}.</small></p>${abc(k)}${none(id,s.n)}</div>`}).join('')}</div>`).join('');
+// The list is copied in this order, wherever things are on the page.
+for(const id of ['M5','M2'])items.push([id,tuneAt(id).n]);for(const k in SID)items.push([SID[k],soundAt(k).n]);for(const id of ['M1','M3','M4'])items.push([id,tuneAt(id).n]);
 items.push(['P1','Port scene']);
 $('portlist').innerHTML=PORTS.map(([v,n,t],i)=>`<div class="item"><div class="scene">${i?`<canvas width="480" height="222" role="img" aria-label="${n}"></canvas><img class="ui" src="port-ui.png" alt="">`:'<img src="port-now.jpg" alt="The port screen today">'}</div><p><b>${v} ${n}</b><br><small>${t}</small></p>${pick('P1',v,n)}</div>`).join('')+`<div class="item"><p><b>None of these</b></p>${none('P1','the port')}</div>`;
 items.push(['F1','Font']);
@@ -65,13 +74,14 @@ $('fontlist').innerHTML=FONTS.map(f=>`<div class="item"><img data-f="${f.id}" lo
 
 // ---------- the list ----------
 const letters=(id,v)=>[...new Set(kept(id)+v)].sort().map(x=>`${x} ${tuneAt(id).o[L.indexOf(x)].name}`).join(' + ');
-const nameOf=(id,v)=>v==='none'?`${kept(id)?`${letters(id,'')}, `:''}none${ASK[id]?' of the new ones':''}, try again`:id==='P1'?`${v} ${PORTS.find(p=>p[0]===v)[1]}`:id==='F1'?`${v[0]} ${FONTS.find(f=>f.id===v[0]).n}${v[0]==='A'?'':v.endsWith('all')?', everywhere':', titles only'}`:id[0]==='M'?letters(id,v):v;
+const nameOf=(id,v)=>v==='none'?`${kept(id)?`${letters(id,'')}, `:''}none${ASK[id]?' of the new ones':''}, try again`:id==='P1'?`${v} ${PORTS.find(p=>p[0]===v)[1]}`:id==='F1'?`${v[0]} ${FONTS.find(f=>f.id===v[0]).n}${v[0]==='A'?'':v.endsWith('all')?', everywhere':', titles only'}`:id[0]==='M'?letters(id,v):v.startsWith('none ')?`none of the new ones (${[...v.slice(5)].join(', ')}), try again`:L.indexOf(v)>2?`${v} ${soundAt(AGAIN[TRIED.indexOf(id)]).again[L.indexOf(v)-3].name}`:v;
 function show(){
   for(const b of document.querySelectorAll('.pick')){const {id,v}=b.dataset,p=picks[id];b.setAttribute('aria-pressed',id==='F1'&&p&&p!=='none'&&v!=='none'?p[0]===v&&(v==='A'||p.endsWith(where)):id[0]==='M'&&p&&p!=='none'&&v!=='none'?p.includes(v):p===v)}
+  for(const e of document.querySelectorAll('[data-last]')){const p=was[e.dataset.last]||picks[e.dataset.last],old=p&&(p==='none'||L.indexOf(p)<3);e.hidden=!old;if(old)e.textContent=`Your answer before: ${nameOf(e.dataset.last,p)}. `+(picks[e.dataset.last]===p?'It stays on your list until you pick something new.':'Your new pick is on the list now.')}
   const got=items.filter(([id])=>picks[id]),text=got.map(([id,n])=>`${id} ${n}: ${nameOf(id,picks[id])}`);
   $('note').textContent=got.length?`${got.length} of ${items.length} picked`:'Nothing picked';
   $('list').value=got.length||words.trim()?['Broadside picks:',...text,...(words.trim()?[`Also: ${words.trim()}`]:[])].join('\n'):'';
-  try{localStorage.setItem(KEY,JSON.stringify({picks,words}))}catch{}
+  try{localStorage.setItem(KEY,JSON.stringify({picks,words,was,v:2}))}catch{}
 }
 function shots(){for(const i of document.querySelectorAll('[data-f]')){const f=i.dataset.f.toLowerCase();i.src=`font-${which}-${f}${where==='all'&&f!=='a'?'-all':''}.jpg`}for(const b of document.querySelectorAll('[data-where]'))b.setAttribute('aria-pressed',b.dataset.where===where);for(const b of document.querySelectorAll('[data-which]'))b.setAttribute('aria-pressed',b.dataset.which===which)}
 
@@ -98,14 +108,13 @@ document.querySelector('main').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.fx)start(b,`${d.fx}${d.i}`,()=>makeFx({...SET,fx:{x:{layers:SOUNDS.find(s=>s.k===d.fx).o[d.i]}}},'x'),SET.fxVol*1.4,false);
   else if(d.tune)start(b,`t${d.tune}${d.i}`,()=>startTune({...SET,tunes:{x:TUNES[d.tune].o[d.i].d}},'x').work(1e9),SET.musicVol*1.8,true);
-  else if(d.id){const v=d.id==='F1'&&!['none','A'].includes(d.v)?`${d.v} ${where}`:d.v;const had=picks[d.id];if(d.id[0]==='M'&&v!=='none'&&had&&had!=='none'){const now=had.includes(v)?had.replace(v,''):[...had+v].sort().join('');if(now)picks[d.id]=now;else delete picks[d.id]}else if(had===v)delete picks[d.id];else picks[d.id]=v;show()}
-  else if(d.all){for(const [id] of items)if(id[0]==='S')picks[id]=d.all;show()}
+  else if(d.id){const v=d.id==='F1'&&!['none','A'].includes(d.v)?`${d.v} ${where}`:d.v;const had=picks[d.id];if(d.id[0]==='M'&&v!=='none'&&had&&had!=='none'){const now=had.includes(v)?had.replace(v,''):[...had+v].sort().join('');if(now)picks[d.id]=now;else delete picks[d.id]}else if(had===v){if(was[d.id]&&was[d.id]!==v)picks[d.id]=was[d.id];else delete picks[d.id];delete was[d.id]}else{if(TRIED.includes(d.id)&&had&&!was[d.id])was[d.id]=had;picks[d.id]=v}show()}
   else if(d.where){where=d.where;shots();show()}
   else if(d.which){which=d.which;shots()}
   else if(b.id==='ui'){ui=!ui;b.setAttribute('aria-pressed',ui);b.textContent=ui?'Buttons shown':'Buttons hidden';for(const i of document.querySelectorAll('.ui'))i.hidden=!ui}
 });
 $('stop').addEventListener('click',stop);
-let sure=0;$('clear').addEventListener('click',()=>{if(Date.now()-sure>4000){sure=Date.now();$('note').textContent='Tap Clear again to empty the list';return}sure=0;picks={};words='';$('words').value='';show()});
+let sure=0;$('clear').addEventListener('click',()=>{if(Date.now()-sure>4000){sure=Date.now();$('note').textContent='Tap Clear again to empty the list';return}sure=0;picks={};was={};words='';$('words').value='';show()});
 $('copy').addEventListener('click',async()=>{if(!$('list').value){$('note').textContent='Pick something first';return}try{await navigator.clipboard.writeText($('list').value);$('note').textContent='Copied. Paste it to Corvin.'}catch{$('list').focus();$('list').select();$('note').textContent='Copy the list at the bottom'}});
 $('words').value=words;$('words').addEventListener('input',()=>{words=$('words').value;show()});
 

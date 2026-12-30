@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-30 (a heartbeat, a wave that breaks in time, and sounds for the caves, 1.4.37)
+
+The owner's words: "1. H, yes to 2-4". They answer four questions of Corvin's: "Healing: G, H or I"; "Big wave: time the crash to match the wave?"; "Caves: separate sounds for getting hurt, sharpening a weapon and hitting a wall?"; "Music at sea: change tune about every 5 minutes?"
+
+What the owner decided:
+- **Healing is H, "Heartbeat"**, for the heart in its bubble at sea and for eating in a cave (SND-1).
+- **The big wave's crash comes with the wave.**
+- **The caves have sounds of their own for being hurt, a sharper weapon and a shot in the wall.**
+- **At sea the tune changes about every five minutes (SND-4).**
+
+How we read it, open to change:
+- **The rogue wave's sound is in two: the water draws back when the path shows, and it breaks when the wave rolls, 3 seconds later.** Reason: Tern's pick. The crash is the owner's "Breaker" from where it breaks, sample for sample. The game starts it when the wave rolls, not by a clock, so a pause can't put it out of step. Starting the whole sound 0.85 seconds early would have been wrong after a pause.
+- **The part before it is as loud as the crash, and dies away in under two seconds.** Reason: Tern's pick; as it was it is 17 dB quieter, which nobody would hear over a fight, and it stopped dead where the crash should be. A whirlpool keeps the whole sound as picked.
+- **The three cave sounds:** a thump with the breath knocked out, a blade drawn twice over a whetstone, and a small crack with bits of stone. Reason: Tern's reading of the owner's "think of what the action is - and try to make that sound". Nobody has picked them by ear; they are S32 to S34 on the picks page.
+- **Only a shot in the rock has the new one; a shot that hits a creature, a crate or a door thuds as before.** Reason: Tern's; the game has one event for all of them, and stone would be wrong there.
+- **The bell, song and cannon stay for a cave boss and for coming out alive.** Reason: not part of the question.
+- **The tune changes where it comes round, at the round's end nearest to five minutes.** Reason: Tern's pick; that is 4 min 51 s to 5 min 11 s for the four there are, and no tune is cut off in the middle.
+- **After a boss, a port or a cave the next tune starts its own five minutes.** Reason: Tern's pick; coming back is a new visit, which brings the next tune as before.
+- **The last four tunes stay in memory, about 15 MB instead of 52.** Reason: Jack's review of 1.4.35; making one again takes less than the fade on an ordinary phone.
+
 ## 2026-12-30 (an update button, and updates that arrive, 1.4.36)
 
 - **The title has a button for updates, beside the version (SAFE-7).** Reason: the owner, "I have on phone and iPad - when I launch from homescreen it never updates the version can we add a button?"
@@ -19,7 +39,7 @@ Newest first. Each entry: date, decision, reason.
 - **Fifteen sounds are the owner's picks from the page.** B: your cannon, the enemy's cannon, throw, explosion, lightning, whip and harpoon, gem, you sink, button, breaking wood, danger near, going down and secret found. C: chest and stone moving. Reason: the owner, "I've made selections for all missing 31 sounds". They are as loud as on the page, set there against the sounds they replace.
 - **Seven stay as they were:** enemy sinks, boss horn, thunder, sword swing, metal clang, not allowed and monkey thief. Reason: the owner picked A.
 - **Eight more are the thing itself, not a game's beep.** The owner's second list: "S3 Hit: D Thunk", "S5 Splash: D Plunk", "S10 You are hit: E Plank snap", "S12 Coin: F Three coins", "S14 Level up: F Sail snaps full", "S16 Buying: F Purse on the counter", "S19 Big wave: D Breaker" and "S20 You win: F Bell, song and cannon". Reason: the owner had asked for them, "think of what the action is - and try to make that sound - you are hit - crunching wood, splash sound like something dropping into water as examples". The synth learned three things for it: noise in a narrow band, many small copies of a sound, and a slow start.
-- **Healing stays as it was.** Reason: the owner, "S13 Healing: none of the new ones (D, E, F), try again". Heron makes new ones.
+- **Healing stays as it was.** Reason: the owner, "S13 Healing: none of the new ones (D, E, F), try again". Heron makes new ones. (Picked for 1.4.37.)
 - **Each sound plays wherever the one it replaces did, so a few of a ship's sounds are heard in the caves too:** the plank when you are hurt on foot, the sail when a weapon gets sharper, the bell, song and cannon when a cave boss falls or you come out alive. Reason: Tern's; which sound belongs to what was not part of the picks. The owner is asked.
 - **The port has four songs, which take turns (SND-4): "Yo ho, haul away", "Last round", "Fill the mugs" and "Two tables".** Reason: the owner, "M5 Port: B Yo ho, haul away + D Last round + F Fill the mugs + H Two tables".
 - **The waltz and "Quiet evening" leave the port.** Reason: Corvin's reading; the owner asked for a sound of its own there. The waltz stays at the title. "Quiet evening" has no other place, so it is out of the game; its notes stay in `art/review/sketches/sounds.js`.

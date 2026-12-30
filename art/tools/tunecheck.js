@@ -11,8 +11,11 @@ const { startTune, tuneSec, stepsIn, readNotes, waveNames } = await load(withCre
 // The notes each new tune may use, written as in the test.
 const KEYS = {
   'sea D': 'C D E F G A B Bb A#', 'sea E': 'G A Bb A# C D Eb D# E F F#', 'sea F': 'A B C# D E F# G G#', 'sea G': 'F# G G# A B C# D E F',
+  'port F': 'D E F# G A B C#', 'port G': 'A B C D E F G G#', 'port H': 'C D Eb D# F G A Bb A#',
   'port B': 'E F# G A B C D D#', 'port C': 'A B C# D E F# G', 'port D': 'F G A Bb A# C D E B C#', 'port E': 'B C C# D E F# G A A#',
 };
+// Tunes from before this check, each heard and answered by the owner. Any other needs a line in KEYS.
+const BEFORE = new Set('harbour A,harbour B,harbour C,harbour D,harbour E,harbour F,sea A,sea B,sea C,boss A,boss B,boss C,boss D,boss E,boss F,cave A,cave B,cave C,port A'.split(','));
 const db = v => 20 * Math.log10(v), rms = a => Math.sqrt(a.reduce((q, v) => q + v * v, 0) / a.length), semis = (a, b) => Math.round(12 * Math.log2(a / b));
 const phone = a => { const o = new Float32Array(a.length), k = Math.exp(-2 * Math.PI * 500 / S.rate); for (let i = 1; i < a.length; i++) o[i] = k * (o[i - 1] + a[i] - a[i - 1]); return o; }; // a phone's speaker has no lows
 const make = (t, loudest = S.loudest) => startTune({ ...S, loudest, tunes: { x: t } }, 'x').work(1e9);
@@ -25,9 +28,9 @@ const steps4 = (t, long) => { const l = line(t), out = new Set(); for (let i = 4
 
 let bad = 0; const all = [];
 for (const { k, o } of TUNES) o.forEach(({ d: t, name }, n) => {
-  const id = `${k} ${'ABCDEFG'[n]}`, isNew = id in KEYS, wrong = [], ok = (yes, say) => { if (!yes) wrong.push(say); };
+  const id = `${k} ${'ABCDEFGHIJ'[n]}`, isNew = id in KEYS, wrong = [], ok = (yes, say) => { if (!yes) wrong.push(say); };
   if (n || k !== 'port') all.push({ id, t });
-  if (!isNew) return;
+  if (!isNew) { if (!BEFORE.has(id)) { bad++; console.log(`${id} ${name}: WRONG: not checked, it has no line in KEYS`); } return; }
   // SND-9
   for (const [p, vs] of Object.entries(t.parts)) {
     ok(new Set(vs.map(v => stepsIn(v.notes))).size === 1, `${p}: voices of different lengths`);

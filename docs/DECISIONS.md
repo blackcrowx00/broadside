@@ -8,9 +8,10 @@ Newest first. Each entry: date, decision, reason.
 - **The port keeps today's two tunes for now.** Reason: the owner wants "a soundtrack for when we're at the port- think pirate cove or pirate tavern yo ho type - give me 4 options". Corvin's reading: until one is picked, nothing changes there. "Quiet evening" comes first, as it did at the first stop after opening the game, so the title's waltz isn't heard again at once.
 - **The sea has two: the jig and the fast fiddle.** Reason: the owner, "At sea keep A and B but I need more options".
 - **Bosses have five tunes by chance; none comes back before all five were heard.** Reason: the owner, "Boss battle rotate through A, B, D, E, F random for every boss except F is always for ghost ship". "Rotate" and "random" together are read as a shuffled round.
-- **The ghost ship is the Ghost Admiral, not the Skeleton Ship, and it always has F ("Ghost ship").** Reason: Corvin's reading; the owner's own words for the Admiral were "a giant Ghost Ship" (ADM rules).
+- **The ghost ship is the Ghost Admiral, not the Skeleton Ship, and it always has F ("Ghost ship").** Reason: Corvin's reading; when the owner picked this boss, it was "Build ghost ship and let's keep it that for now".
 - **F stays in the other bosses' draw too.** Reason: Corvin's reading; the owner listed it there. Heard at the Admiral's, it counts as heard, so the next boss never has it straight after.
 - **The caves stay as they are.** Reason: the owner, "Caves- rotate through all 3 changes every few levels", which they do since 1.4.32, every 5 levels.
+- **Screens that open from both the title and the island keep the music that plays there; from the results they count as the title.** Reason: Corvin's pick; the owner chose tunes for the title and the island and said nothing of these.
 - **The end of a run ends the visit.** Reason: Tern's pick; "Sail again" from the results would otherwise bring the same sea tune every time.
 - **One bass note is changed in "Broadside!" and one in "Ghost ship".** Reason: SND-9's test lets no tune and bass strike a semitone apart; the melodies are as picked. The volumes are the picks page's, set there against today's tunes.
 - **This replaces 1.4.32's one list for the title, port, island and menus.** The draw is the browser's own chance, never the run's, so runs play the same (SND-10).

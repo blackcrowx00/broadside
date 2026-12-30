@@ -1073,14 +1073,14 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 - **SND-1** What happens is heard: shots, hits, foes going under, pickups, being hurt, a level, chests, bosses, the storm, and the same for the cave, the shop, the Shipyard and the tavern. Every event of the game has its sound or is silent on purpose. The Wheel is heard only when it stops, so it never gives the result away.
 - **SND-2** Nothing sounds before the first touch (phones don't allow it). With the iPhone's silent switch on, it is silent too, and it plays along with your own music instead of stopping it, on phones new enough to be told so. It stops when the game is out of sight and goes on when you are back.
 - **SND-3** "Sound" and "Music" are switched on and off apart, on the title and on both pause screens. Both start on. The phone remembers it. It isn't part of the progress, so it doesn't move with a code and playtest mode doesn't change it.
-- **SND-4** Each place has its own music (`sound.turns`), as the owner picked it (1.4.34):
+- **SND-4** Each place has its own music (`sound.turns`, 1.4.34). The owner picked the tunes of the title, the island, the sea, the bosses and the caves, and that the ghost ship always has its own. The rest is our reading and may change: the port's two for now, the ghost ship being the Ghost Admiral, his tune counting as heard, the end of a run ending the visit, and what the shared screens play (`docs/DECISIONS.md`, 2026-12-30):
   - **The title:** the waltz and the steel drums. **The island:** the steel drums, always. Going from one to the other while they play, they go on.
   - **The port,** with its quick list, the shop, the tavern and its games, and the bottle: the quiet evening and the waltz.
   - **The sea:** the jig and the fast fiddle.
   - **Bosses** (Fort Barnacle, the whirlpool's, and a cave boss that is awake): five tunes by chance. None comes back before all five were heard, and never the same one twice running. A boss keeps its tune for the whole fight: under a pause, a level, a chest, with the phone upright, and with the music switched off and on.
   - **The Ghost Admiral:** always the ghost ship's. It is one of the five as well, and counts there as heard.
   - **The caves:** three tunes; the next one every `sound.caveTuneLevels` levels, going round.
-  - Where a place has more than one and nothing else is said, they take turns: each time you come there, the next one. The end of a run ends the visit, so "Sail again" brings the next one too.
+  - Where a place has more than one and nothing else is said, they take turns: each time you come there, the next one. The end of a run ends the visit, so "Sail again" brings the next one too. The turns and the bosses' draw aren't saved: they start over when the game is opened.
   - Screens that open from both the title and the island (the Ships, the Shipyard, the Voyage log and so on: `sound.screens.either`) keep what is playing there. From the results they count as the title.
   - Tunes go round without a gap, and one fades out (`sound.fadeSec`) before the next starts.
 - **SND-5** The same sound never starts twice within its own short gap, and at most `sound.mostAtOnce` play at once, so a crowded sea isn't a roar. Being hurt, a level, a chest, a boss, the storm and the end of a run are always heard.

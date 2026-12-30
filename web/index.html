@@ -80,6 +80,7 @@
   <p id="testnote" hidden></p>
   <button id="accountbtn" class="corner">Account</button>
   <button id="fullbtn" class="corner" hidden>Full screen</button>
+  <button id="updatebtn" aria-live="polite" hidden>Check for update</button>
   <button id="version" aria-label="Playtest options"></button>
   <div class="sounds"><button data-snd="fx"></button><button data-snd="music"></button></div>
 </section>
@@ -256,6 +257,14 @@
   <div class="row"><button id="keptgo" class="big">Go on with it</button></div>
   <div class="row"><button id="keptend">End it, start anew</button><button id="keptback">Back</button></div>
   <p class="small" id="keptpays"></p>
+</section>
+
+<section id="update" class="screen" hidden>
+  <h2 id="updatetitle"></h2>
+  <p id="updatewhy"></p>
+  <p id="updaterun"></p>
+  <div class="row"><button id="updatekeep" class="big">Keep my run</button><button id="updateend">End it and update</button></div>
+  <p class="small" id="updatepays" aria-live="polite"></p>
 </section>
 
 <section id="sail" class="screen" hidden>

@@ -34,6 +34,7 @@ import { checkIsland } from './island-checks.js';
 import { checkPort } from './port-checks.js';
 import { checkFull } from './full-checks.js';
 import { checkAccount } from './account-checks.js';
+import { checkUpdate } from './update-checks.js';
 import { checkSound } from './sound-checks.js';
 import { checkMotion } from './motion-checks.js';
 import { checkBoss, checkAdmiral, checkStrikers } from './boss-checks.js';
@@ -43,7 +44,7 @@ const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
 // process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
 //   npm run check:browser -- --only run,seas   (just those)
-const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'port', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
+const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'port', 'full', 'account', 'google', 'update', 'sound', 'motion', 'gamepad', 'play', 'fps'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
 if (!only) {
@@ -799,6 +800,8 @@ if (part('full')) await checkFull({ browser, base, ok, shotsDir });
 if (part('motion')) await checkMotion({ browser, base, ok, shotsDir });
 if (part('account')) await checkAccount({ browser, base, ok, shotsDir });
 if (part('google')) await checkAccount({ browser, base, ok, shotsDir, google: true });
+// Newer versions: the button, the choices and broken downloads (SAFE-7 to SAFE-10).
+if (part('update')) await checkUpdate({ browser, ok, shotsDir });
 if (part('gamepad')) await checkGamepad({ browser, base, ok, shotsDir });
 if (part('sound')) await checkSound({ browser, base, ok, shotsDir });
 if (part('strikers')) await checkStrikers({ browser, base, ok, shotsDir });

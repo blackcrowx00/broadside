@@ -3,7 +3,7 @@
 // package.json) for every release; a test checks they match and that FILES
 // lists every file under web/. `node tools/update-sw.js` rewrites FILES.
 
-const VERSION = '1.4.34';
+const VERSION = '1.4.36';
 const CACHE = `broadside-${VERSION}`;
 
 const FILES = [
@@ -209,6 +209,7 @@ const FILES = [
   'js/tavern.js',
   'js/tempest-ui.js',
   'js/terrain-art.js',
+  'js/update.js',
   'js/view.js',
   'js/voyage.js',
   'js/walk-draw.js',
@@ -225,6 +226,7 @@ const FILES = [
 // and after TRIES openings without that the newest version opens. If anything here fails, nothing is held.
 const HOLD = 'hold-broadside', TRIES = 3;
 const note = async name => { const r = await caches.match(name, { cacheName: HOLD }); return r ? r.text() : ''; };
+const whole = async name => !!(await caches.match('./version.js', { cacheName: name })); // SAFE-10: it is the last file to come
 async function held(opening) {
   try {
     const v = await note('./held'), name = `broadside-${v}`;
@@ -235,23 +237,64 @@ async function held(opening) {
   } catch { return ''; }
 }
 
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
-});
+// SAFE-10: the files come a few at a time and are kept one by one, so a download that breaks off (a phone stops it when
+// the game goes away) goes on where it stopped the next time. version.js comes last: it makes the version whole, and it
+// shows that the site still gives this version and hasn't moved on halfway. The site's files may say that the browser can
+// use them again for some minutes; ours say no, or a page loaded anew would get the old version's from its memory.
+const AT_ONCE = 8, FILE_MS = 90000;
+async function bring(file) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), FILE_MS);
+  try {
+    const r = await fetch(new Request(file, { cache: 'reload', signal: stop.signal }));
+    if (!r.ok || r.redirected) throw new Error(`no ${file}`);
+    const body = await r.arrayBuffer();
+    return { body, keep: new Response(body, { headers: { 'Content-Type': r.headers.get('Content-Type') || '', 'Cache-Control': 'no-cache' } }) };
+  } finally { clearTimeout(timer); }
+}
+async function ours() { const { body, keep } = await bring('version.js'); return (await new Response(body).text()).includes(`'${VERSION}'`) ? keep : null; }
+async function arrive() {
+  if (!(await ours())) throw new Error('not out yet');
+  const anew = await whole(CACHE), cache = await caches.open(CACHE), rest = FILES.filter(f => f !== 'version.js'); // anew: this version once more, changed
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    try { while (rest.length) { const f = rest.shift(); if (anew || !(await cache.match(f))) await cache.put(f, (await bring(f).catch(() => bring(f))).keep); } }
+    catch (e) { rest.length = 0; throw e; } // the others stop too
+  }));
+  const last = await ours();
+  if (!last) { await caches.delete(CACHE); throw new Error('the site moved on'); }
+  await cache.put('version.js', last);
+}
+self.addEventListener('install', event => { event.waitUntil(arrive().then(() => self.skipWaiting())); });
 
-// Old versions go, but not the held one, nor the last one before this: a page may still be open in it, and set sail.
+// Old versions go, but not the held one, nor the one the game is open in now, nor the last whole one before this: a page may still be open in it, and set sail.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keep = await held(), old = (await caches.keys()).filter(k => k.startsWith('broadside-') && k !== CACHE);
-    await Promise.all(old.slice(0, -1).filter(k => k !== keep).map(k => caches.delete(k)));
+    const keep = [await held(), await opened()], old = (await caches.keys()).filter(k => k.startsWith('broadside-') && k !== CACHE), all = [];
+    for (const k of old) if (await whole(k)) all.push(k);
+    keep.push(all[all.length - 1]);
+    await Promise.all(old.filter(k => !keep.includes(k)).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
-// Cache first (the files are versioned by CACHE); the start page for any page visit.
+// SAFE-10: an update may come in while the game is open. The page goes on with the files of the version it was opened in,
+// also after the phone has stopped this worker and started it again. `page` is that version's cache; '' if it isn't known.
+let page = null;
+async function opened() {
+  if (page == null) { const name = await note('./page').catch(() => ''); if (page == null) page = name && await whole(name).catch(() => false) ? name : ''; }
+  return page;
+}
+function opens(name) {
+  page = name;
+  const kept = caches.open(HOLD).then(c => (name ? c.put('./page', new Response(name)) : c.delete('./page'))).catch(() => {});
+  return Promise.race([kept, new Promise(done => setTimeout(done, 500))]); // the page never waits long for this
+}
+
+// Cache first (the files are versioned by CACHE); the start page for any page visit. Gives the file, or null, and the version it is from.
 async function saved(req) {
-  const cacheName = await held(req.mode === 'navigate') || CACHE, hit = await caches.match(req, { ignoreSearch: true, cacheName });
-  return hit || (req.mode === 'navigate' && await caches.match('./', { cacheName })) || null;
+  const nav = req.mode === 'navigate', mine = nav ? '' : await opened(), name = mine || await held(nav);
+  const find = async cacheName => await caches.match(req, { ignoreSearch: true, cacheName }) || (nav && await caches.match('./', { cacheName })) || null;
+  if (name) { const [hit, good] = await Promise.all([find(name), mine || whole(name)]); if (good) return [hit, name]; }
+  return [await find(CACHE), CACHE];
 }
 // SAFE-6: now and then the browser's cache stops answering, and the page would stay blank for good. So a page that has
 // had no answer after SLOW ms comes from the internet if that is quicker. `stuck` says where the last page came from, and
@@ -262,16 +305,17 @@ const SLOW = 4000;
 let stuck = false;
 const online = async what => { const r = await fetch(what, { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error('no good'); return r; };
 async function openPage(req) {
-  const copy = saved(req).catch(() => null);
-  if (await Promise.race([copy.then(() => true), new Promise(done => setTimeout(done, SLOW, false))])) { stuck = false; return await copy || fetch(req); }
-  const cached = copy.then(r => { if (!r) throw new Error('none'); return [r, false]; });
-  const [page, line] = await Promise.any([cached, online(req.url).then(r => [r, true])]);
+  const copy = saved(req).catch(() => [null, '']);
+  if (await Promise.race([copy.then(() => true), new Promise(done => setTimeout(done, SLOW, false))])) { stuck = false; const [hit, name] = await copy; await opens(hit ? name : ''); return hit || fetch(req); }
+  const cached = copy.then(([hit, name]) => { if (!hit) throw new Error('none'); return [hit, name, false]; });
+  const [answer, name, line] = await Promise.any([cached, online(req.url).then(r => [r, '', true])]);
   stuck = line;
-  return page;
+  await opens(name);
+  return answer;
 }
 
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return; // accounts (ACCT rules) go straight to the internet
-  event.respondWith(req.mode === 'navigate' ? openPage(req) : stuck ? online(req) : saved(req).then(hit => hit || fetch(req)));
+  event.respondWith(req.mode === 'navigate' ? openPage(req) : stuck ? online(req) : saved(req).then(([hit]) => hit || fetch(req)));
 });

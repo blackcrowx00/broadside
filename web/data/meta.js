@@ -52,3 +52,12 @@ export const save = {
   // "<key>.unreadable.2" ...); past this the oldest goes. (Tern's value, storage only.)
   unreadableKeep: 3,
 };
+
+// Newer versions of the game (SAFE-7, SAFE-8). (Tern's values.)
+export const update = {
+  askEverySec: 600, // SAFE-8: once it was answered, the game doesn't ask again by itself for this long
+  askAgainSec: 20, // SAFE-8: nor for this long after no answer, or a download that broke off
+  checkMostSec: 10, // SAFE-7: "Checking..." never shows for longer
+  saySec: 6, // SAFE-7: how long the button says what a tap found
+  startMostSec: 3, // SAFE-9: how long a tap on "Update to" waits for the new version to take over
+};

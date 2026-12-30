@@ -15,6 +15,18 @@ export function createHold(caches, version) {
     },
     // The game has started, so the held version works: the service worker's count of openings begins again.
     started() { if (caches) last = last.then(async () => (await caches.open(HOLD)).delete('./tries')).catch(() => {}); return last; },
+    // SAFE-10: a newer version that is still on its way, or was broken off: { v, share }, or null. `share` is how much of it is
+    // here, measured in files against this version's own.
+    async coming() {
+      try {
+        const names = (await caches.keys()).filter(k => k.startsWith(OURS)), size = async k => (await (await caches.open(k)).keys()).length;
+        let best = '';
+        for (const k of names) { const v = k.slice(OURS.length); if (isNewer(v, best || version)) best = v; }
+        if (!best || await caches.match('./version.js', { cacheName: OURS + best })) return null;
+        const all = names.includes(OURS + version) ? await size(OURS + version) : 0;
+        return { v: best, share: all ? Math.min(1, await size(OURS + best) / all) : 0 };
+      } catch { return null; }
+    },
     // The newest version that has arrived whole and is newer than this one, or ''.
     async waiting() {
       try {

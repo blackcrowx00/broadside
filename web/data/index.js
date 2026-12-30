@@ -27,7 +27,7 @@ import { shop } from './shop.js';
 import { openSea } from './opensea.js';
 import { treasure } from './treasure.js';
 import { tavern, highTide, wheel, bones, kegs, wager } from './tavern.js';
-import { meta, save, playtest } from './meta.js';
+import { meta, save, playtest, update } from './meta.js';
 import { account } from './account.js';
 import { captain } from './captain.js';
 import { foot, cave } from './cave.js';
@@ -47,6 +47,6 @@ export const DATA = {
   chest, foe, foes, healthPack, boss, flotsam, terrain,
   waves, wave, swarm, caps, coverage,
   whirl, arena, whirlBosses, bounty, hazards, fittings, captains, tempest, logbook, openSea,
-  treasure, shop, tavern, highTide, wheel, bones, kegs, wager, meta, save, playtest, account, captain,
+  treasure, shop, tavern, highTide, wheel, bones, kegs, wager, meta, save, playtest, update, account, captain,
   foot, cave, island, ports, cat, sound,
 };

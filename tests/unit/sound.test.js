@@ -105,7 +105,7 @@ test('SND-3 sound and music are switched apart, on until switched off, kept on t
 
 // Every screen, by whose music it has (the owner, 2026-12-30). `either`: they open from the title and from the island, and keep what plays there.
 const SCREENS = {
-  title: ['title', 'playtest', 'storm', 'full', 'move', 'backups', 'account', 'news'], island: ['island', 'museum', 'combos', 'cat'],
+  title: ['title', 'playtest', 'storm', 'full', 'move', 'backups', 'account', 'update', 'news'], island: ['island', 'museum', 'combos', 'cat'],
   port: ['port', 'shop', 'bottle', 'tavern', 'tide', 'wheel', 'wheelPick', 'bones', 'kegs', 'wager'],
   either: ['ships', 'shipyard', 'fittings', 'hauls', 'captains', 'voyage', 'log', 'caveStart', 'sail', 'kept'],
   sea: ['play', 'paused', 'levelUp', 'chest', 'treasure'], cave: ['cave', 'caveAsk', 'caveDeal', 'cavePaused'], '': ['over', 'caveOver', 'quitting'],

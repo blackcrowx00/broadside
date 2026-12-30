@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-30 (an update button, and updates that arrive, 1.4.36)
+
+- **The title has a button for updates, beside the version (SAFE-7).** Reason: the owner, "I have on phone and iPad - when I launch from homescreen it never updates the version can we add a button?"
+- **The game also asks by itself, when it opens and when it comes back to the front (SAFE-8).** Reason: Corvin's brief. A game on the Home Screen is usually woken, not loaded, and until now only loading it asked. Once in 10 minutes at most: Tern's pick.
+- **With a run waiting the button asks first: keep the run, or end it, paid, and update (SAFE-9).** Reason: Corvin's brief; the owner's "people to not lose their progress every time there's an update" (SAFE-1) stands.
+- **A broken-off download goes on where it stopped (SAFE-10).** Reason: all 210 files had to come in one go, or none was kept, so short visits on a slow line could go on for ever. The files now come eight at a time, and the version's own small file last, as the sign that all are there.
+- **An open game keeps to its own version's files, and that version isn't thrown away.** Reason: Tern's finding; with updates now arriving while the game is open, a second one would have thrown away the version on the screen, and a run begun in it would have been ended at the next opening.
+- **The phone's copy of each file tells the browser to look again.** Reason: Tern's finding; GitHub Pages lets a browser use a file again for 10 minutes. After an update within 10 minutes of the last, "Sail again" loaded the old files from the browser's memory.
+- **Ending a waiting run lets its version go at once.** Reason: Tern's finding; after "End it, start anew" and Back, the old version opened once more.
+- **No button in playtest mode, in a test run, or without a service worker.** Reason: Tern's pick; a test run doesn't see the real run that may be waiting, so it must not let it go.
+- **On the lowest phones (340 px high or less) the title moves up a little.** Reason: Tern's pick; room for the button.
+
 ## 2026-12-30 (each place has its own music, 1.4.34)
 
 - **The title has today's waltz and the steel drums, which take turns; the island always has the steel drums (SND-4).** Reason: the owner, "Title music: A- keep at title, D should be music for island and title".

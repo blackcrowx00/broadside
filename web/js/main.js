@@ -71,6 +71,7 @@ import { runSec } from '../engine/rarity.js';
 import { legToPrepare } from './seas.js';
 import { waterOf } from './water.js';
 import { createHold } from './hold.js';
+import { createUpdateUI } from './update.js';
 import { createBackupsUI } from './backups.js';
 import { createAccount } from './account.js';
 import { createAccountUI, accountLine } from './account-ui.js';
@@ -154,7 +155,7 @@ const input = createInput(DATA.pad, {
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'port' || flow.mode === 'shop' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'log' || flow.mode === 'bottle' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'port' || flow.mode === 'shop' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'log' || flow.mode === 'bottle' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'update' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -487,11 +488,13 @@ function endOfRun() {
   showBank();
 }
 const titleLine = $('titleline').textContent; let account = null, accountUI = null; // made further down
-let endedLine = '', update = ''; // SAFE-1: the newer version that has arrived, if one has
+let endedLine = '';
+// SAFE-7: made further down. SAFE-6: should that fail, the game goes on without the button, and still keeps its copy for offline play.
+let updateUI = { ready: '', show() {}, look() {}, start() {}, open() { if (navigator.serviceWorker) navigator.serviceWorker.register('./sw.js').catch(() => {}); } };
 const showBank = () => {
   voyageUI.title();
-  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : waiting() ? `A run is waiting. Set sail to go on with it.${update ? ' An update comes when it is over.' : ''}` : endedLine || (account && accountLine(account.view().state)) || titleLine; // CPT-8
-  $('accountbtn').hidden = !cloud.cloudReady(); if (account) account.changed(); // ACCT-3
+  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : waiting() ? `A run is waiting. Set sail to go on with it.${updateUI.ready ? ' An update comes when it is over.' : ''}` : endedLine || (account && accountLine(account.view().state)) || titleLine; // CPT-8
+  $('accountbtn').hidden = !cloud.cloudReady(); if (account) account.changed(); updateUI.show(); // ACCT-3, SAFE-7
   $('stormbtn').hidden = !stormOpen(DATA, save); $('stormbtn').textContent = `Storm ${pickedStorm(DATA, save)}`; $('stormbtn').setAttribute('aria-label', `Storm level ${pickedStorm(DATA, save)}: change it`); // DIAL-4
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
   shipPicture($('titleship'), DATA, opts.hull || save.hull, save.paint, 2); // the picked ship on the title (HULL-2, LOOK-3)
@@ -564,11 +567,11 @@ let runId = ''; // MID-4: this run's own id, so that it is paid once
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 // SAFE-1: the phone keeps this version for as long as a run is on or waiting; then an update that has arrived may start.
 const hold = createHold(globalThis.caches, VERSION);
-const lookForUpdate = () => hold.waiting().then(v => { update = v; if (v) showBank(); });
-function release() { if (!isTestRun(opts)) hold.set(!!waiting()).then(lookForUpdate); } // another window's run may still be waiting
+function release() { if (!isTestRun(opts)) hold.set(!!waiting()).then(() => updateUI.look()); } // another window's run may still be waiting
 let atSea = false; // a run is on: from Set sail to its results
 function putAway() { if (atSea && !isTestRun(opts)) keepRun(storage, DATA, sim, { id: runId, version: VERSION, day: dayOf(new Date()) }) && hold.set(true); }
-function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } return r; }
+function endWaiting() { const r = endKept(storage, DATA, VERSION); if (r) { save = r.save; showBank(); } release(); return r; }
+try { updateUI = createUpdateUI({ data: DATA, flow, hold, off: () => isTestRun(opts), getRun: waiting, endRun: endWaiting, onChange: () => showBank() }); } catch (e) { console.warn(e); } // SAFE-7 to SAFE-9
 $('keptgo').addEventListener('click', () => {
   if (flow.mode !== 'kept') return;
   const k = waiting(), s = takeUp(storage, DATA, VERSION);
@@ -607,7 +610,7 @@ function begin(run, id = newId()) {
   }
 }
 for (const btn of document.querySelectorAll('[data-leg]')) btn.addEventListener('click', () => start(opts.leg));
-for (const btn of document.querySelectorAll('[data-again]')) btn.addEventListener('click', () => { if (update && !isTestRun(opts) && !waiting()) location.reload(); else flowEvent(flow, 'home'); }); // SAFE-1, ISLE-5
+for (const btn of document.querySelectorAll('[data-again]')) btn.addEventListener('click', () => { if (updateUI.ready && !isTestRun(opts) && !waiting()) updateUI.start(); else flowEvent(flow, 'home'); }); // SAFE-1, ISLE-5
 $('continue').addEventListener('click', () => { flowEvent(flow, 'continue'); input.reset(); });
 $('quit').addEventListener('click', () => flowEvent(flow, 'quit'));
 
@@ -620,7 +623,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); portUI.resize(); });
 
-const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', update: 'update', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, port: portUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
 // EVO-17: what the ship has, and what each weapon can become.
@@ -639,7 +642,7 @@ function showScreen() {
   const left = inCave; inCave = caveMode(); if (left && !inCave && account) account.changed(); // ACCT-5: what waited for the end of the trip
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode && !(id === 'port' && now === 'portList');
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'sail' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'update' || flow.mode === 'sail' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   $('hud').classList.toggle('quay', quay);
   caveUI.show(flow.mode); islandUI.show(flow.mode); portUI.show(quay);
@@ -657,7 +660,7 @@ function showScreen() {
   else if (flow.mode === 'combos') { combosUI.show(); focusFirst('combos'); }
   else if (flow.mode === 'cat') { catUI.show(); focusFirst('cat'); }
   else if (flow.mode === 'hauls') { haulsUI.render(); focusFirst('hauls'); }
-  else if (flow.mode === 'kept' || flow.mode === 'sail') focusFirst(flow.mode);
+  else if (flow.mode === 'kept' || flow.mode === 'sail' || flow.mode === 'update') focusFirst(flow.mode);
   else if (flow.mode === 'log') { logUI.render(); focusFirst('log'); }
   else if (flow.mode === 'storm') { stormUI.render(); focusFirst('storm'); }
   else if (flow.mode === 'captains') { captainsUI.render(); focusFirst('captains'); }
@@ -710,7 +713,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'update', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, get port() { return portUI; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
@@ -772,12 +775,9 @@ paintIcons();
 $('debug').hidden = !opts.debug;
 requestAnimationFrame(frame);
 
-// Offline: keep a copy of every file (web/sw.js).
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', lookForUpdate); // SAFE-1: one that arrives while the game is open is noticed too
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // SAFE-5
-}
+// Offline: keep a copy of every file (web/sw.js), and ask whether there is a newer version (SAFE-8).
+updateUI.open();
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // SAFE-5
 
 // MID-5: a run kept by another version of the game can't go on: it is ended and banked.
 { const k = waiting(); if (k && !k.fits) { const r = endWaiting(); if (r) { endedLine = endedWords(r.doubloons, r.saved); showBank(); } } }

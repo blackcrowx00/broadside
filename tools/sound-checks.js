@@ -88,6 +88,17 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     ok((await now(page)).last.some(n => n === 'shot' || n === 'swing'), 'and its weapon is heard');
     clean(page, 'the cave with sound'); await context.close();
   }
+  { // the rogue wave: its water draws back when the path shows, and it breaks when it rolls, a pause or not (SND-1)
+    const { context, page } = await open('?weapon=deckCannons&god=1&seed=7&wild=2');
+    await setSail(page);
+    await page.waitForFunction(() => window.__game.sound.now.last.swell > 0, null, { timeout: 20000 });
+    await page.tap('#pausebtn'); await page.waitForSelector('#pause:not([hidden])'); await page.waitForTimeout(3500);
+    ok(!('crash' in (await page.evaluate(() => ({ ...window.__game.sound.now.last })))), 'under a pause the wave does not break');
+    await page.evaluate(() => { window.__broke = null; const look = () => { const g = window.__game, q = g.sim.wild && g.sim.wild.wave; if (g.sound.now.last.crash > 0) window.__broke = q ? q.age >= q.ticks && Math.round((q.at + g.sim.data.hazards.wave.thickPx / 2) / g.sim.data.hazards.wave.speedPxPerSec * 1000) : 'gone'; else requestAnimationFrame(look); }; look(); document.getElementById('continue').click(); });
+    await page.waitForFunction(() => window.__broke !== null, null, { timeout: 20000 }); const late = await page.evaluate(() => window.__broke);
+    ok(typeof late === 'number' && late <= 300, `it breaks as it starts to roll (${late} ms of the game later)`);
+    clean(page, 'the rogue wave with sound'); await context.close();
+  }
   { // a browser without any
     const { context, page } = await open('', { init: () => { delete window.AudioContext; delete window.webkitAudioContext; } });
     await setSail(page); await page.waitForFunction(() => window.__game.sim.tick > 30);

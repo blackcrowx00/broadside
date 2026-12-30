@@ -1071,15 +1071,18 @@ For the owner's own testing (asked for on 2026-12-23).
 Asked for by the owner on 2026-12-24. The game makes every sound itself from the numbers in `web/data/sound.js`; there are no audio files, so it works offline and adds almost nothing to load.
 
 - **SND-1** What happens is heard: shots, hits, foes going under, pickups, being hurt, a level, chests, bosses, the storm, and the same for the cave, the shop, the Shipyard and the tavern. Every event of the game has its sound or is silent on purpose. The Wheel is heard only when it stops, so it never gives the result away.
+  - **The rogue wave** is heard twice: the water draws back when its path shows (`sound.sea.WAVE`), and it breaks at the moment the wave itself rolls (`sound.breaks`, WILD-2). A pause or a card pick in between moves both together, and a wave that never rolls doesn't break. A whirlpool has the whole sound in one.
+  - **On foot in a cave** a blow, a weapon that gets sharper and a shot in the rock have sounds of their own, not the ship's. A shot that hits a creature or a crate thuds as at sea (`sound.inRock`). Which sounds these are is our reading and may change.
 - **SND-2** Nothing sounds before the first touch (phones don't allow it). With the iPhone's silent switch on, it is silent too, and it plays along with your own music instead of stopping it, on phones new enough to be told so. It stops when the game is out of sight and goes on when you are back.
 - **SND-3** "Sound" and "Music" are switched on and off apart, on the title and on both pause screens. Both start on. The phone remembers it. It isn't part of the progress, so it doesn't move with a code and playtest mode doesn't change it.
-- **SND-4** Each place has its own music (`sound.turns`, 1.4.34 and 1.4.35). The owner picked the tunes of every place, and that the ghost ship always has its own. The rest is our reading and may change: that the port's earlier two are gone from it, the ghost ship being the Ghost Admiral, his tune counting as heard, the end of a run ending the visit, and what the shared screens play (`docs/DECISIONS.md`, 2026-12-30):
+- **SND-4** Each place has its own music (`sound.turns`, 1.4.34 to 1.4.37). The owner picked the tunes of every place, and that the ghost ship always has its own. The rest is our reading and may change: that the port's earlier two are gone from it, the ghost ship being the Ghost Admiral, his tune counting as heard, the end of a run ending the visit, and what the shared screens play (`docs/DECISIONS.md`, 2026-12-30):
   - **The title:** the waltz and the steel drums. **The island:** the steel drums, always. Going from one to the other while they play, they go on.
   - **The port,** with its quick list, the shop, the tavern and its games, and the bottle: four songs the crew sings, "Yo ho, haul away", "Last round", "Fill the mugs" and "Two tables".
   - **The sea:** the jig, the fast fiddle, "Full sail" and "Surrounded".
   - **Bosses** (Fort Barnacle, the whirlpool's, and a cave boss that is awake): five tunes by chance. None comes back before all five were heard, and never the same one twice running. A boss keeps its tune for the whole fight: under a pause, a level, a chest, with the phone upright, and with the music switched off and on.
   - **The Ghost Admiral:** always the ghost ship's. It is one of the five as well, and counts there as heard.
   - **The caves:** three tunes; the next one every `sound.caveTuneLevels` levels, going round.
+  - **At sea** the next tune also comes after about five minutes (`sound.seaTuneSec`), where the one that plays comes round. The time counts from when a tune starts. After a boss, a port or a cave it is the next one's turn, with its own five minutes. Under a pause, a card pick or a chest the tune doesn't change.
   - Where a place has more than one and nothing else is said, they take turns: each time you come there, the next one. The end of a run ends the visit, so "Sail again" brings the next one too. The turns and the bosses' draw aren't saved: they start over when the game is opened.
   - Screens that open from both the title and the island (the Ships, the Shipyard, the Voyage log and so on: `sound.screens.either`) keep what is playing there. From the results they count as the title.
   - Tunes go round without a gap, and one fades out (`sound.fadeSec`) before the next starts.
@@ -1087,7 +1090,7 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 - **SND-6** Under a pause, a card pick, a chest or a question, the music goes down to `sound.quietTimes` of its volume.
 - **SND-7** In the cave, what is further away is quieter, and nothing further than `sound.farPx` is heard.
 - **SND-8** A run and a cave trip end with their own few notes, for a win or a loss, and no tune over them.
-- **SND-9** Sounds and tunes are made on the phone, a little each frame (`sound.sliceMs`), so nothing stutters. A tune is made the first time it is needed, while the last one still fades out, so there is little or no silence between them. The port's next tune is made at sea, once the storm has come or the Floating Market is here. The sounds are made ahead, one after the other, as soon as the music is there; one needed before that is made at once. Some tunes, and the sound of a win, have a crew that sings "oh": three men, a little apart, made from numbers like every other voice. No sound lasts two seconds but one: the bell of a lost run rings for 2.6, because it is heard once and nothing follows it.
+- **SND-9** Sounds and tunes are made on the phone, a little each frame (`sound.sliceMs`), so nothing stutters. A tune is made the first time it is needed, while the last one still fades out, so there is little or no silence between them. The sea's next one is made while the last one plays its last round. The port's next tune is made at sea, once the storm has come or the Floating Market is here. The sounds are made ahead, one after the other, as soon as the music is there; one needed before that is made at once. The last `sound.keepTunes` tunes are kept, and always the one that plays and those made ahead; an older one is made again when its turn comes. Some tunes, and the sound of a win, have a crew that sings "oh": three men, a little apart, made from numbers like every other voice. No sound lasts two seconds but one: the bell of a lost run rings for 2.6, because it is heard once and nothing follows it.
 - **SND-10** Sound only listens. The same run plays out the same with it on or off. The game goes on if the browser has no sound or its sound fails; after a failure it stays silent until the game is opened again.
 
 ## Movement that is only drawn (0.9.2)
@@ -2083,6 +2086,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `sound.quietTimes` | 0.4 | `web/data/sound.js` |
 | `sound.fadeSec` | 0.6 | `web/data/sound.js` |
 | `sound.caveTuneLevels` | 5 | `web/data/sound.js` |
+| `sound.seaTuneSec` | 300 | `web/data/sound.js` |
+| `sound.keepTunes` | 4 | `web/data/sound.js` |
 | `sound.mostAtOnce` | 14 | `web/data/sound.js` |
 | `sound.sliceMs` | 3 | `web/data/sound.js` |
 | `sound.nearPx` | 90 | `web/data/sound.js` |

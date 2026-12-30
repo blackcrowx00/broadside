@@ -88,8 +88,9 @@ function copies(l) {
   });
 }
 export function startFx(sound, name, now = () => performance.now()) {
-  const layers = sound.fx[name].layers.flatMap(copies), out = new Float32Array(Math.ceil(Math.max(...layers.map(l => (l.at || 0) + l.sec)) * sound.rate));
-  return inBites(sound, name, out, layers.map(l => ({ ...l, starts: [Math.round((l.at || 0) * sound.rate)] })), false, now);
+  const all = sound.fx[name].layers, layers = all.flatMap(copies), from = Math.min(...all.map(l => l.at || 0)); // it starts with its first layer
+  const out = new Float32Array(Math.ceil((Math.max(...layers.map(l => (l.at || 0) + l.sec)) - from) * sound.rate));
+  return inBites(sound, name, out, layers.map(l => ({ ...l, starts: [Math.round((l.at || 0) * sound.rate) - Math.round(from * sound.rate)] })), false, now);
 }
 export const makeFx = (sound, name) => startFx(sound, name).work(Infinity); // all of it now
 export function tuneSec(tune) { return [...tune.order].reduce((a, p) => a + stepsIn(tune.parts[p][0].notes), 0) * tune.stepSec; }

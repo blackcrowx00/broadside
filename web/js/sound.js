@@ -1,6 +1,9 @@
 // Plays the sounds and the music (SND rules). It only listens to the simulation's events and never changes it.
 // Nothing here may stop the game: with no sound in the browser, or none allowed yet, it does nothing.
 import { EV } from '../engine/sim.js';
+import { WALL, CRACK } from '../engine/cavegen.js';
+import { STONE } from '../engine/cavepuzzle.js';
+import { tileAt } from '../engine/walk.js';
 import { makeFx, startFx, startTune } from './synth.js';
 import { portAhead } from './ports.js';
 
@@ -45,9 +48,11 @@ export function mayPlay(sound, last, playing, name, now) {
 // SND-7: how loud something `px` away in the cave is, of 1.
 export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px) / (sound.farPx - sound.nearPx)));
 
+const inRock = (map, x, y) => { const t = tileAt(map, x, y); return t < 0 || [WALL, CRACK, STONE].includes(map.block[t]); };
+
 export function createSound({ data, prefs, keep = () => {}, random = Math.random, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
   const S = data.sound, made = {}, tunes = {}, last = {}, bosses = shuffler(S.turns.boss, random); // never the simulation's own chance
-  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, fxJob = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '';
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, fxJob = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '', coming = null, ahead = [];
   const visits = {};
 
   // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
@@ -87,13 +92,15 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
   }
   // Before the renderer empties them: this frame's events, each sound once.
   function sea(sim) {
-    const ev = sim.ev;
+    const ev = sim.ev, q = sim.wild && sim.wild.wave;
+    // SND-1: a rogue wave whose path was seen here breaks when it rolls. The sea says when, so a pause can't put it out of step.
+    if (q && q.age < q.ticks) coming = q; else if (coming) { if (coming === q) play(S.breaks); coming = null; }
     if (!prefs.fx || !ready()) return;
     for (let i = 0; i < ev.n; i++) play(S.sea[NAMES[ev.type[i]]]);
   }
   function cave(s) {
     if (s !== trip) { trip = s; gold = s.gold; }
-    for (const e of s.ev) if (e.k !== 'got' || e.kind !== 'gold') play(S.cave[e.k], nearness(S, Math.hypot(e.x - s.me.x, e.y - s.me.y)));
+    for (const e of s.ev) if (e.k !== 'got' || e.kind !== 'gold') play(S.inRock[e.k] && inRock(s.map, e.x, e.y) ? S.inRock[e.k] : S.cave[e.k], nearness(S, Math.hypot(e.x - s.me.x, e.y - s.me.y)));
     if (s.gold > gold) play('coin');
     gold = s.gold;
   }
@@ -110,8 +117,12 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     if (tunes[name]) return true;
     if (!job || job.name !== name) job = startTune(S, name);
     const out = job.work(S.sliceMs);
-    if (out) { tunes[name] = buffer(out); job = null; }
+    if (out) { tunes[name] = buffer(out); job = null; letGo(); }
     return !!out;
+  }
+  // SND-9: the last few heard or made stay, and whatever is still needed.
+  function letGo() {
+    for (const n of Object.keys(tunes)) if (Object.keys(tunes).length > S.keepTunes && n !== onName && !ahead.includes(n)) delete tunes[n];
   }
   // SND-9: with nothing else to make, the sounds not heard yet, so none is made at the moment it is needed.
   function soundsAhead() {
@@ -129,7 +140,8 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     src.buffer = tunes[want]; src.loop = true;
     src.connect(g); g.connect(musicOut);
     src.start();
-    on = { src, g }; onName = want;
+    on = { src, g, at: ctx.currentTime }; onName = want;
+    const b = tunes[want]; delete tunes[want]; tunes[want] = b; // now it is the last one heard
   }
   // SND-4: this visit's tune, drawn the first time it is wanted; it stays until the place is left.
   function tuneHere(c) {
@@ -137,6 +149,13 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     const name = tuneOf(S, place, visits[place], c ? c.level : 1);
     bosses.heard(name); // the Admiral's is one of the bosses' too
     return name;
+  }
+  // SND-4: at sea the next tune's turn comes after about `sound.seaTuneSec`, where the one that plays comes round. Which one, or ''.
+  function nextAtSea(m) {
+    if (place !== 'sea' || !on || onName !== tuneOf(S, 'sea', visits.sea)) return '';
+    const round = on.src.buffer.length / S.rate, sec = ctx.currentTime - on.at;
+    if (m === 'play' && sec > S.seaTuneSec - round / 2 && sec % round >= round - S.fadeSec) { visits.sea++; return ''; }
+    return sec > S.seaTuneSec - round * 1.5 ? tuneOf(S, 'sea', visits.sea + 1) : '';
   }
   // Once a frame. `money`: what the open screen spends from.
   function frame({ mode: m, before, sim, cave: c, money }) {
@@ -149,11 +168,13 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
     const to = tuneFor(S, m, before, sim, c, place);
     if (to !== place) { place = to; drawn = ''; visits[to] = (visits[to] ?? -1) + 1; } // the music switched off and on is still the same visit; a run's end is the end of one
     if (!ready()) return;
-    const want = prefs.music && place ? tuneHere(c) : '';
-    const there = !want || !!tunes[want];
+    const next = nextAtSea(m), port = sim && place !== 'port' && portAhead(data, sim) ? tuneOf(S, 'port', (visits.port ?? -1) + 1) : '';
+    const want = prefs.music && place ? tuneHere(c) : '', there = !want || !!tunes[want];
+    ahead = [next, port].filter(Boolean);
     music(want);
-    const port = want && want === onName && place === 'sea' && sim && portAhead(data, sim) ? tuneOf(S, 'port', (visits.port ?? -1) + 1) : '';
-    if (port && !tunes[port]) atHand(port); // SND-9: one bite a frame: this place's tune, then near a port the port's, then the sounds
+    // SND-9: one bite a frame: this place's tune, then at sea the next one there and the port's when they are near, then the sounds
+    const todo = place === 'sea' && want && want === onName ? ahead.find(n => !tunes[n]) : '';
+    if (todo) atHand(todo);
     else if (there && prefs.fx) soundsAhead();
     const v = S.musicVol * (isQuiet(m) ? S.quietTimes : 1);
     if (musicOut.want !== v) { musicOut.want = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, S.fadeSec / 4); }
@@ -167,7 +188,7 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
       if (which === 'fx') play('tap');
     })();
   }
-  return { wake, sleep, play: safe(play), sea: safe(sea), cave: safe(cave), frame: safe(frame), toggle, prefs, get now() { return { state: ctx ? ctx.state : '', tune: onName, playing, last }; } };
+  return { wake, sleep, play: safe(play), sea: safe(sea), cave: safe(cave), frame: safe(frame), toggle, prefs, get now() { return { state: ctx ? ctx.state : '', tune: onName, playing, last, kept: Object.keys(tunes) }; } };
 }
 
 // The buttons (SND-3), the taps, and the phone's own rules (SND-2).

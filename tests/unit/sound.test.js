@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
+import { WALL, THING, CRACK } from '../../web/engine/cavegen.js';
+import { STONE, DOOR } from '../../web/engine/cavepuzzle.js';
+import { WATER } from '../../web/engine/walk.js';
 import { EV, createRun, step, emit, fingerprint } from '../../web/engine/sim.js';
 import { makeRng, rand } from '../../web/engine/rng.js';
 import { botInput } from '../../web/engine/bot.js';
@@ -11,6 +14,7 @@ import { makeFx, startTune, tuneSec, stepsIn, readNotes, pitch, waveNames } from
 import { createSound, tuneFor, tuneOf, shuffler, isQuiet, mayPlay, nearness } from '../../web/js/sound.js';
 import { loadSoundPrefs, saveSoundPrefs, playtestStorage, progressCode, emptySave } from '../../web/js/save.js';
 import { meet } from './boss-kit.js';
+import { run } from './helpers.js';
 
 const S = DATA.sound, read = f => readFileSync(new URL(`../../web/${f}`, import.meta.url), 'utf8');
 
@@ -72,10 +76,58 @@ test('SND-1 the owner\'s picks (2026-12-30) are the ones heard: how many layers,
     chest: [6, 'square', 392, undefined, 0.09], lose: [7, 'sine', 196, undefined, 1.3], tap: [2, 'tri', 420, 336, 0.07], crack: [5, 'tri', 260, 208, 0.07], warn: [4, 'tri', 500, 400, 0.07], rumble: [4, 'square', 82, 62, 0.07], stairs: [6, 'tri', 240, 192, 0.07], find: [12, 'sine', 1047, undefined, 0.6],
     sink: [2, 'sine', 420, 130, 0.2], horn: [4, 'reed', 147, undefined, 0.5], thunder: [2, 'noise', 1500, 90, 1.3], swing: [1, 'noise', 1200, 4200, 0.1], clang: [2, 'tri', 1480, 1380, 0.12], nope: [2, 'reed', 196, undefined, 0.1], chatter: [3, 'reed', 900, 1300, 0.07], // these stay as they were
     hit: [4, 'noise', 430, 330, 0.05], splash: [5, 'noise', 1500, 700, 0.03], hurt: [6, 'sine', 190, 80, 0.09], coin: [7, 'sine', 3300, undefined, 0.09], level: [15, 'noise', 450, 1300, 0.2], buy: [5, 'noise', 210, 130, 0.11], wave: [7, 'noise', 1700, 700, 0.5], win: [30, 'sine', 490, undefined, 0.4], // the owner's second list
-    heal: [3, 'sine', 523, undefined, 0.12], // still open, so it stays as it was
-  };
-  assert.deepEqual(Object.keys(picks).sort(), Object.keys(S.fx).sort());
+    heal: [16, 'sine', 134.4, 67.2, 0.13], // and the last one, "H"
+  }, ours = ['swell', 'crash', 'ouch', 'whet', 'stone']; // the Breaker in two, and the caves' own: ours, open to change
+  assert.deepEqual([...Object.keys(picks), ...ours].sort(), Object.keys(S.fx).sort());
   for (const [name, want] of Object.entries(picks)) { const { layers } = S.fx[name], [l] = layers; assert.deepEqual([layers.length, l.wave, l.from, l.to, l.sec], want, name); }
+});
+
+// The loudest 60 ms, with the lows left out as a phone's speaker does.
+const loudest = name => { const a = makeFx(S, name), k = Math.exp(-2 * Math.PI * 500 / S.rate), n = Math.round(S.rate * 0.06); let y = 0, top = 0, q = 0; const b = a.map((v, i) => (y = k * (y + v - (a[i - 1] || 0)))); for (let i = 0; i < b.length; i++) { q += b[i] ** 2 - (i >= n ? b[i - n] ** 2 : 0); top = Math.max(top, q); } return 10 * Math.log10(top / n); };
+
+test('SND-1 the caves have their own sounds for a blow, a sharper blade and a shot in the rock; the rest is heard as before', () => {
+  assert.deepEqual([S.cave.ouch, S.cave.sharper, S.cave.ate, S.inRock], ['ouch', 'whet', 'heal', { spark: 'stone' }]);
+  assert.ok(!Object.values(S.cave).some(n => ['hurt', 'level'].includes(n)), 'no plank and no sail down there');
+  assert.ok(loudest('stone') < loudest('hit') && makeFx(S, 'stone').length < 0.15 * S.rate, `the rock is heard often, so it is short and quieter than the thunk: ${loudest('stone')} dB`);
+  const { f, sound } = setUp(), px = 16, map = { w: 7, h: 1, px, block: [WALL, 0, THING, WATER, DOOR, CRACK, STONE] }, s = { map, gold: 0, me: { x: 24, y: 8 }, ev: [] }; sound.wake();
+  const heard = (x, k = 'spark') => { f.ctx.currentTime += 5; s.ev = [{ k, x, y: 8 }]; sound.cave(s); const { last } = sound.now; return Object.keys(last).filter(n => last[n] === f.ctx.currentTime).join(); };
+  for (const x of [15, 88, 104, -3]) assert.equal(heard(x), 'stone', `at ${x}: rock, a cracked wall, a boulder, beyond the edge`);
+  for (const x of [24, 40, 56, 72]) assert.equal(heard(x), 'hit', `at ${x}: a creature, a crate, over the water, a door`);
+  assert.equal(heard(15, 'ouch'), 'ouch', 'only a shot'); assert.equal(heard(24, 'sharper'), 'whet');
+});
+
+// The rogue wave on the real sea, a frame at a time as main.js does. `log`: when the water draws back, when it breaks and when it rolls.
+const openWater = wild => run(d => { d.hazards.enabled = wild; d.hazards.rocks.fromSec = d.hazards.tornado.fromSec = 1e6; d.caps.maxAlive = [0, 0, 0]; d.weapons.deckCannons.rangePx = 0; d.flotsam.maxOnSea = 0; }, { waves: true, wildSec: 0, god: true });
+function rogue() {
+  const { f, sound } = setUp(), sim = openWater(true); sound.wake(); f.ctx.currentTime = 1;
+  const log = [], seen = { swell: sound.now.last.swell, crash: sound.now.last.crash }; let rolls = false;
+  const hear = () => { sound.sea(sim); sim.ev.n = 0; for (const n of ['swell', 'crash', 'wave']) if (sound.now.last[n] !== seen[n]) { seen[n] = sound.now.last[n]; log.push([n, sim.tick]); } };
+  return { f, sound, sim, log, frame: (stopped = false) => { f.ctx.currentTime += 1 / 60; if (!stopped) { step(sim, {}); const q = sim.wild.wave; if (!rolls && q && q.age >= q.ticks) { rolls = true; log.push(['due', sim.tick]); } } hear(); }, hear };
+}
+const only = (log, n) => log.filter(e => e[0] === n).map(e => e[1]);
+
+test('SND-1 the rogue wave: the water draws back when its path shows, and it breaks when the wave itself rolls, however long the game stood still', () => {
+  const W = DATA.hazards.wave, HZ = DATA.sim.tickHz;
+  assert.deepEqual([S.sea.WAVE, S.breaks, S.sea.WHIRL, S.sea.WHIRL_OUT], ['swell', 'crash', 'wave', 'wave'], 'a whirlpool has the whole of it');
+  assert.ok(Math.abs(loudest('swell') - loudest('wave')) < 1, `the warning is as loud as the wave: ${loudest('swell')} and ${loudest('wave')} dB`);
+  const whole = makeFx(S, 'wave'), end = makeFx(S, 'crash'), from = Math.round(0.85 * S.rate), tail = Math.ceil(0.88 * S.rate) - from; let most = 0;
+  assert.ok(Math.abs(whole.length - from - end.length) <= 1 && end[0] < 0.02 && end.subarray(0, 0.05 * S.rate).some(v => Math.abs(v) > 0.05), 'it starts at once');
+  for (let i = tail; i < end.length - 1; i++) most = Math.max(most, Math.abs(end[i] - whole[from + i])); assert.ok(most < 1e-6, `the owner's Breaker, from where it breaks: ${most}`);
+  for (const stops of [[], [30], [0, 100, W.warnSec * HZ - 1]]) { // a pause or a card pick so many ticks after its path showed
+    const t = rogue(); let ticks = -1;
+    for (let i = 0; i < 6 * HZ; i++) { t.frame(); if (only(t.log, 'swell').length) ticks++; if (stops.includes(ticks)) { const n = t.log.length; for (let k = 0; k < 900; k++) t.frame(true); assert.equal(t.log.length, n, 'nothing while the game stands still'); } }
+    const [swell] = only(t.log, 'swell'), [due] = only(t.log, 'due');
+    assert.deepEqual([only(t.log, 'swell').length, only(t.log, 'crash'), only(t.log, 'wave')], [1, [due], []]); assert.ok(Math.abs(due - swell - W.warnSec * HZ) <= 1, `${due - swell} ticks`);
+  }
+});
+
+test('SND-1 a wave that never rolls doesn\'t break: the run ends, another begins, or one is taken up with the wave on its way', () => {
+  const HZ = DATA.sim.tickHz, half = () => { const t = rogue(); for (let i = 0; i < 1.5 * HZ; i++) t.frame(); assert.equal(only(t.log, 'swell').length, 1); return t; };
+  { const t = half(); for (let i = 0; i < 6 * HZ; i++) t.frame(true); assert.equal(only(t.log, 'crash').length, 0, 'the run ended'); }
+  { const t = half(), calm = openWater(false); calm.ev.n = 0; t.sound.sea(calm); t.sound.sea({ ...calm, wild: null }); const n = t.sound.now.last.crash; assert.equal(n, undefined, 'another run'); t.sound.sea(t.sim); t.frame(); assert.equal(t.sound.now.last.crash, undefined); }
+  { const t = half(); while (t.sim.wild.wave.age < t.sim.wild.wave.ticks) { step(t.sim, {}); t.sim.ev.n = 0; } for (let i = 0; i < 20; i++) step(t.sim, {}); t.sim.ev.n = 0; const { f, sound } = setUp(); sound.wake(); f.ctx.currentTime = 1; sound.sea(t.sim); assert.equal(sound.now.last.crash, undefined, 'taken up with the wave rolling'); }
+  { const t = half(); t.sound.toggle('fx'); for (let i = 0; i < 30; i++) t.frame(); t.sound.toggle('fx'); for (let i = 0; i < 3 * HZ; i++) t.frame(); assert.deepEqual(only(t.log, 'crash'), only(t.log, 'due'), 'the sound switched off and on in between'); }
+  { const t = half(); t.sound.toggle('fx'); while (!only(t.log, 'due').length) t.frame(); for (let i = 0; i < 20; i++) t.frame(); t.sound.toggle('fx'); for (let i = 0; i < HZ; i++) t.frame(); assert.deepEqual(only(t.log, 'crash'), [], 'switched on after it broke: not late'); }
 });
 
 test('SND-1 the Wheel is heard only when it stops', () => {
@@ -166,15 +218,38 @@ test('SND-4 screens that open from the title and the island keep the music that 
   const over = setUp(); over.sound.wake(); untilTune(over.f, over.sound, 'play', 'sea'); untilTune(over.f, over.sound, 'over', '', { sim: { ending: 'sunk' } }); untilTune(over.f, over.sound, 'shipyard', 'harbour'); // from the results it counts as the title
 });
 
-test('SND-4 one tune at a time, going round; the last one fades out; a place left and entered again makes nothing twice', () => {
+test('SND-4 one tune at a time, going round; the last one fades out; each starts from its own notes', () => {
   const { f, sound } = setUp(); sound.wake(); for (const [mode, name] of [['title', 'harbour'], ['play', 'sea'], ['port', 'port'], ['play', 'sea2'], ['port', 'port2'], ['play', 'sea3'], ['port', 'port3'], ['play', 'sea4'], ['port', 'port4'], ['play', 'sea'], ['port', 'port'], ['island', 'steel']]) untilTune(f, sound, mode, name);
-  assert.equal(f.log.length, 12); assert.ok(f.log.every(s => s.loop)); assert.equal(f.log[1].buffer, f.log[9].buffer); assert.equal(f.log[2].buffer, f.log[10].buffer); assert.equal(new Set(f.log.map(s => s.buffer)).size, 10);
+  assert.equal(f.log.length, 12); assert.ok(f.log.every(s => s.loop)); const names = ['harbour', 'sea', 'port', 'sea2', 'port2', 'sea3', 'port3', 'sea4', 'port4', 'sea', 'port', 'steel']; f.log.forEach((s, i) => assert.equal(s.buffer.length, Math.round(tuneSec(S.tunes[names[i]]) * S.rate), names[i]));
   for (let k = 0; k < 11; k++) {
     const [a, b] = [f.log[k], f.log[k + 1]];
     assert.deepEqual(a.to.gain.ramp, [0, a.stopped], 'it fades to nothing'); assert.ok(b.at >= a.stopped, 'and only then the next starts');
   }
   assert.ok(f.log[1].stopped > f.log[1].at && f.log[11].stopped === undefined);
   const from = f.ctx.currentTime; at(sound, 'over', { sim: { ending: 'sunk' } }); assert.ok(Math.abs(f.log.find(s => s.loop && s.stopped > from).stopped - from - S.fadeSec) < 1e-9, 'the fade lasts as long as it says');
+});
+
+test('SND-4 at sea the tune changes about every five minutes, where it comes round; a boss or a port in between starts them anew', () => {
+  assert.equal(S.seaTuneSec, 300); const long = name => Math.round(tuneSec(S.tunes[name]) * S.rate) / S.rate;
+  const on = (f, sound, mode, sec, more) => { for (let i = 0; i < sec * 60; i++) { f.ctx.currentTime += 1 / 60; at(sound, mode, more); } }, loops = f => f.log.filter(s => s.loop);
+  const clock = globalThis.performance.now; let slow = 0;
+  try { // all four go by, each for a whole number of rounds, and nothing in between, on a phone that does three pieces of work a frame
+    globalThis.performance.now = () => (slow += 1);
+    const { f, sound } = setUp({ fx: false, music: true }); sound.wake(); untilTune(f, sound, 'play', 'sea'); on(f, sound, 'play', 1700); const l = loops(f), names = ['sea', 'sea2', 'sea3', 'sea4', 'sea', 'sea2'];
+    assert.equal(l.length, 6); assert.equal(sound.now.tune, 'sea2');
+    for (let i = 0; i < 5; i++) {
+      const L = long(names[i]), sec = l[i].stopped - l[i].at, rounds = Math.round(sec / L); assert.equal(l[i].buffer.length, Math.round(tuneSec(S.tunes[names[i]]) * S.rate));
+      assert.ok(Math.abs(sec - rounds * L) <= 1 / 60 + 1e-6, `${names[i]}: it ends where it comes round (${sec} s)`); assert.ok(Math.abs(sec - S.seaTuneSec) <= L / 2 + 0.1, `about five minutes: ${sec}`);
+      assert.ok(l[i + 1].at - l[i].stopped >= 0 && l[i + 1].at - l[i].stopped <= 1 / 60 + 1e-6, 'the next one is ready'); assert.deepEqual(l[i].to.gain.ramp, [0, l[i].stopped]);
+    }
+  } finally { globalThis.performance.now = clock; }
+  { // a boss at four minutes: after it the next one, for its own five minutes; a pause doesn't change the tune
+    const { f, sound } = setUp({ fx: false, music: true }); sound.wake(); untilTune(f, sound, 'play', 'sea'); on(f, sound, 'play', 240); nextTune(f, sound, 'play', { sim: fort }); on(f, sound, 'play', 400, { sim: fort }); assert.ok(BOSSES.includes(sound.now.tune) && loops(f).length === 2, 'a boss keeps its own, however long');
+    untilTune(f, sound, 'play', 'sea2'); on(f, sound, 'play', 240); assert.equal(sound.now.tune, 'sea2'); on(f, sound, 'paused', 400); assert.equal(sound.now.tune, 'sea2', 'not under a pause'); assert.equal(loops(f).length, 3);
+    on(f, sound, 'play', long('sea2') + 1); assert.equal(sound.now.tune, 'sea3', 'but the next time it comes round'); const l = loops(f)[2]; assert.ok(Math.abs((l.stopped - l.at) / long('sea2') % 1) < 0.001);
+    untilTune(f, sound, 'port', 'port'); on(f, sound, 'port', 700); untilTune(f, sound, 'play', 'sea4', undefined); assert.equal(loops(f).length, 6, 'only the sea does this');
+  }
+  for (const [mode, name, more] of [['title', 'harbour'], ['island', 'steel'], ['cave', 'cave', { cave: { level: 1, foes: [], data: DATA } }], ['play', 'ghost', { sim: whirl(ADMIRAL) }]]) { const { f, sound } = setUp({ fx: false, music: true }); sound.wake(); untilTune(f, sound, mode, name, more); on(f, sound, mode, 700, more); assert.equal(loops(f).length, 1, name); }
 });
 
 test('SND-4 the caves change their tune every five levels', () => {
@@ -330,7 +405,7 @@ test('SND-9 the quick way to make a tune or a sound gives what the plain way giv
     const most = apart(startTune(S, name).work(1e9), levelled(want)); assert.ok(most < 1e-5, `${name}: ${most}`);
   }
   assert.deepEqual([...new Set(['port', 'port2', 'sea3', 'cave3'].flatMap(n => Object.values(S.tunes[n].parts).flat().map(v => v.wave)))].sort(), [...waveNames].sort());
-  for (const name of Object.keys(S.fx)) { const got = makeFx(S, name), want = new Float32Array(got.length); for (const l of S.fx[name].layers.flatMap(copies)) plain(want, l); const most = apart(got.subarray(0, got.length - 1), levelled(want).subarray(0, got.length - 1)); assert.ok(most < 1e-5, `${name}: ${most}`); }
+  for (const name of Object.keys(S.fx)) { const got = makeFx(S, name), from = Math.round(Math.min(...S.fx[name].layers.map(l => l.at ?? 0)) * S.rate), want = new Float32Array(from + got.length); for (const l of S.fx[name].layers.flatMap(copies)) plain(want, l); const most = apart(got.subarray(0, got.length - 1), levelled(want.subarray(from)).subarray(0, got.length - 1)); assert.ok(most < 1e-5, `${name}: ${most}`); }
 });
 
 test('SND-9 the next tune is made while the last one fades, so what is ready in time starts as soon as it is gone', () => {
@@ -359,6 +434,21 @@ test('SND-9 the port\'s next tune is made in the storm before it (or while the F
     for (const far of [calm, { ...calm, openSea: true, market: { state: 'waits' } }]) assert.ok(dock(far) > 1, 'not before it is near');
     assert.equal(dock({ ...calm, phase: 'storm' }, { fx: true, music: false }), 0, 'nothing is made with the music off');
   } finally { globalThis.performance.now = clock; }
+});
+
+test('SND-9 the last four tunes are kept, never without the one that plays or the one made ahead; going back to one of them makes nothing', () => {
+  assert.equal(S.keepTunes, 4); const { f, sound } = setUp({ fx: false, music: true }); sound.wake();
+  const kept = () => sound.now.kept, go = (mode, name, more) => { for (let i = 0; i < 3000 && sound.now.tune !== name; i++) { f.ctx.currentTime += 1 / 60; at(sound, mode, more); assert.ok(kept().length <= 4, kept().join()); } assert.equal(sound.now.tune, name); assert.ok(kept().includes(name)); };
+  go('title', 'harbour'); go('play', 'sea'); go('port', 'port'); go('play', 'sea2'); assert.deepEqual(kept(), ['harbour', 'sea', 'port', 'sea2']);
+  go('title', 'steel'); assert.deepEqual(kept(), ['sea', 'port', 'sea2', 'steel']); go('title', 'steel'); go('play', 'sea3'); go('island', 'steel'); assert.deepEqual(kept(), ['port', 'sea2', 'sea3', 'steel'], 'heard again, it is the last one'); assert.equal(f.buffers.length, 6, 'and not made again');
+  go('port', 'port2'); go('title', 'harbour'); assert.equal(f.buffers.length, 8, 'one let go of is made again');
+  // the Floating Market is here: the port's tune is made; then three bosses in a row, and it is still there
+  const one = setUp({ fx: false, music: true }), near = { mode: 'sea', phase: 'waves', openSea: true, arena: null, seed: 5, leg: 1, market: { state: 'here' } }; one.sound.wake(); let made = 0;
+  for (let k = 0; k < 4; k++) { for (let i = 0; i < 400; i++) { one.f.ctx.currentTime += 1 / 60; at(one.sound, 'play', { sim: near }); } if (!k) { assert.ok(one.sound.now.kept.includes('port')); } nextTune(one.f, one.sound, 'play', { sim: { ...near, arena: { boss: 'kraken' } } }); assert.ok(one.sound.now.kept.length <= 4 && one.sound.now.kept.includes('port') && one.sound.now.kept.includes(one.sound.now.tune), one.sound.now.kept.join()); }
+  assert.equal(one.f.buffers.length, 9, 'four at sea, four bosses and the port\'s, each made once');
+  made = one.f.buffers.length; for (let i = 0; i < 90; i++) { one.f.ctx.currentTime += 1 / 60; at(one.sound, 'port', { sim: { ...near, mode: 'port' } }); } assert.equal(one.sound.now.tune, 'port'); assert.equal(one.f.buffers.length, made, 'nothing to make on arriving');
+  const { f: g, sound: bare } = (() => { const f = fake(); return { f, sound: createSound({ data: { ...DATA, sound: { ...S, keepTunes: 1 } }, prefs: { fx: false, music: true }, Context: f.Context, random: dice(1) }) }; })(); bare.wake();
+  untilTune(g, bare, 'title', 'harbour'); untilTune(g, bare, 'play', 'sea', { sim: near }); for (let i = 0; i < 400; i++) { g.ctx.currentTime += 1 / 60; at(bare, 'play', { sim: near }); } assert.deepEqual(bare.now.kept, ['sea', 'port'], 'whatever the number, what plays and what is made ahead stay');
 });
 
 test('SND-9 the sounds are made ahead, a little each frame, once the music is there: none is made at the moment it is heard', () => {

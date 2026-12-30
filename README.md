@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.35: new sounds, and a crew that sings (2026-12-30)
+
+- **The port has two songs of its own,** and the crew sings along.
+- **Fifteen sounds are new,** among them the cannons, explosions, lightning, chests, buttons and the bell when you sink.
+- **At sea** there are four tunes now, which take turns.
+
 ### 1.4.34: more music (2026-12-30)
 
 - **The island has steel drums,** and the title takes turns between them and the waltz.

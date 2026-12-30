@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-30 (the owner's sounds, and a crew that sings, 1.4.35)
+
+- **Fifteen sounds are the owner's picks from the page.** B: your cannon, the enemy's cannon, throw, explosion, lightning, whip and harpoon, gem, you sink, button, breaking wood, danger near, going down and secret found. C: chest and stone moving. Reason: the owner, "I've made selections for all missing 31 sounds". They are as loud as on the page, set there against the sounds they replace.
+- **Seven stay as they were:** enemy sinks, boss horn, thunder, sword swing, metal clang, not allowed and monkey thief. Reason: the owner picked A.
+- **Nine wait for new versions:** hit, splash, you are hit, coin, healing, level up, buying, big wave and you win. Reason: the owner, "for items that I ask you to try again - think of what the action is - and try to make that sound - you are hit - crunching wood, splash sound like something dropping into water as examples". Until one is picked, today's stay.
+- **The port has "Yo ho, haul away" and "Last round", which take turns (SND-4).** Reason: the owner, "for what you just created for port - I like D and B but need 2-3 more options".
+- **The waltz and "Quiet evening" leave the port.** Reason: Corvin's reading; the owner asked for a sound of its own there. The waltz stays at the title. "Quiet evening" has no other place, so it is out of the game; its notes stay in `art/review/sketches/sounds.js`.
+- **The sea has four tunes: "Full sail" and "Surrounded" join the jig and the fast fiddle.** Reason: the owner picked "A As now + B Fast fiddle + D Full sail + G Surrounded".
+- **The game's music may have a crew that sings "oh", made by the synth like every other sound.** Reason: Heron's; the owner asked for "yo ho" in port.
+- **A note that comes back is made once and laid in at each of its places, a tune is made while the last one fades, and the port's is made in the storm before it (SND-9).** Reason: Tern's; the singing tunes took five to nine times as long to make as the waltz, which was over a second of silence on arriving in port. What is heard is the same: a test makes them the plain way too and compares.
+- **The bell of a lost run may ring for 2.6 seconds; our own test let no sound last two (SND-9).** Reason: the owner picked it. It is heard once, with no tune over it. Every other sound keeps the limit.
+
 ## 2026-12-30 (each place has its own music, 1.4.34)
 
 - **The title has today's waltz and the steel drums, which take turns; the island always has the steel drums (SND-4).** Reason: the owner, "Title music: A- keep at title, D should be music for island and title".

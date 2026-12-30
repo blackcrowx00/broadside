@@ -43,6 +43,10 @@ export const FX = {
   find: ['Secret found', 'you find a secret or a relic', bells([1047, 1245, 1568, 2093], 0.14, 0.6, 0.24), run(q, [784, 740, 622, 440, 415, 659, 831, 1047], 0.075, 0.08, 0.2, 0.3)],
   nope: ['Not allowed', 'a door is locked', [...knock(130, 0.5), ...knock(110, 0.5, 0.13)], [q(147, 0, 0.09, 0.26), q(147, 0, 0.16, 0.26, 0.12)]],
   chatter: ['Monkey thief', 'the monkey steals from you', [f(1100, 1700, 0.06, 0.25), f(1300, 1900, 0.06, 0.25, 0.09), f(1200, 1800, 0.06, 0.25, 0.18), f(1700, 800, 0.16, 0.25, 0.27)], [0, 0.06, 0.12, 0.18].map((at, i) => q(i % 2 ? 1175 : 1568, 0, 0.05, 0.18, at))],
+  // no options yet: their one version is A, in before.js
+  ouch: ['Hurt in a cave', 'something hits you in a cave: a dull thump, and it knocks the breath out of you'],
+  whet: ['Sharper weapon', 'your weapon gets sharper in a cave: a blade drawn twice over a whetstone'],
+  stone: ['Shot in the rock', 'a shot hits the wall of a cave: a small crack, and bits of stone that fly'],
 };
 
 // ---------- sounds the owner asked to try again: made from what really happens, not from a game's beep. The `hey` wave is not in the game (grit.js) ----------

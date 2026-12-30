@@ -5,18 +5,33 @@ import { makeFx, startTune } from './synth.js';
 
 const NAMES = Object.fromEntries(Object.entries(EV).map(([name, n]) => [n, name]));
 
-// SND-4: whose tunes belong to where the player is (`sound.turns`); '' is silence.
-export function tuneFor(mode, before, sim, cave) {
+// SND-4: whose tunes belong to where the player is (a line of `sound.turns`); '' is silence. `place`: whose played until now.
+export function tuneFor(sound, mode, before, sim, cave, place) {
   if (mode === 'rotate') mode = before || 'title';
   if (mode === 'over' || mode === 'caveOver' || mode === 'quitting') return ''; // SND-8: the last notes are the win or the loss
-  if (['play', 'paused', 'levelUp', 'chest', 'treasure'].includes(mode)) return sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
+  if (['play', 'paused', 'levelUp', 'chest', 'treasure'].includes(mode)) {
+    const who = sim && sim.arena && sim.arena.boss;
+    return who in sound.turns ? who : sim && (sim.phase === 'boss' || sim.arena) ? 'boss' : 'sea';
+  }
   if (['cave', 'caveAsk', 'caveDeal', 'cavePaused'].includes(mode)) return cave && cave.foes.some(f => f.awake && cave.data.cave.foes[f.kind].boss) ? 'boss' : 'cave';
-  return 'harbour';
+  const { island, port, either } = sound.screens;
+  return port.includes(mode) ? 'port' : island.includes(mode) || (place === 'island' && either.includes(mode)) ? 'island' : 'title';
 }
-// SND-4: which of a place's tunes, the `visit`th time there. In the caves the level says it.
+// SND-4: which of a place's tunes, the `visit`th time there. In the caves the level says it; the bosses draw theirs (`shuffler`).
 export function tuneOf(sound, place, visit, level = 1) {
   const all = sound.turns[place];
   return all[(place === 'cave' ? Math.floor((level - 1) / sound.caveTuneLevels) : visit) % all.length];
+}
+// SND-4: `all` in an order by chance, over and over: none comes back before the others were heard, and none twice running.
+export function shuffler(all, random) {
+  let left = [...all], last = '';
+  const heard = name => { if (name !== last && all.includes(name)) { last = name; left = left.filter(n => n !== name); } };
+  return { heard, next() {
+    if (!left.length) left = [...all];
+    const from = left.length > 1 ? left.filter(n => n !== last) : left, name = from[Math.floor(random() * from.length)];
+    heard(name);
+    return name;
+  } };
 }
 export const isQuiet = mode => ['paused', 'cavePaused', 'levelUp', 'chest', 'treasure', 'caveAsk', 'caveDeal', 'rotate'].includes(mode); // SND-6
 
@@ -29,9 +44,9 @@ export function mayPlay(sound, last, playing, name, now) {
 // SND-7: how loud something `px` away in the cave is, of 1.
 export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px) / (sound.farPx - sound.nearPx)));
 
-export function createSound({ data, prefs, keep = () => {}, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
-  const S = data.sound, made = {}, tunes = {}, last = {};
-  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '';
+export function createSound({ data, prefs, keep = () => {}, random = Math.random, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
+  const S = data.sound, made = {}, tunes = {}, last = {}, bosses = shuffler(S.turns.boss, random); // never the simulation's own chance
+  let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '';
   const visits = {};
 
   // SND-10: whatever the game calls goes through here. One error from the browser's sound, and it stays off until the
@@ -105,6 +120,13 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
     src.start();
     on = { src, g }; onName = want;
   }
+  // SND-4: this visit's tune, drawn the first time it is wanted; it stays until the place is left.
+  function tuneHere(c) {
+    if (place === 'boss') return drawn ||= bosses.next();
+    const name = tuneOf(S, place, visits[place], c ? c.level : 1);
+    bosses.heard(name); // the Admiral's is one of the bosses' too
+    return name;
+  }
   // Once a frame. `money`: what the open screen spends from.
   function frame({ mode: m, before, sim, cave: c, money }) {
     if (m !== mode) {
@@ -113,10 +135,10 @@ export function createSound({ data, prefs, keep = () => {}, Context = globalThis
       mode = m; purse = null;
     }
     if (S.spendIn.includes(m)) { if (purse !== null && money !== purse) play(money < purse ? 'buy' : 'coin'); purse = money; }
+    const to = tuneFor(S, m, before, sim, c, place);
+    if (to !== place) { place = to; drawn = ''; visits[to] = (visits[to] ?? -1) + 1; } // the music switched off and on is still the same visit; a run's end is the end of one
     if (!ready()) return;
-    const to = tuneFor(m, before, sim, c);
-    if (to && to !== place) { place = to; visits[to] = (visits[to] ?? -1) + 1; } // the music switched off and on is still the same visit
-    music(prefs.music && to ? tuneOf(S, to, visits[to], c ? c.level : 1) : '');
+    music(prefs.music && place ? tuneHere(c) : '');
     const v = S.musicVol * (isQuiet(m) ? S.quietTimes : 1);
     if (musicOut.want !== v) { musicOut.want = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, S.fadeSec / 4); }
   }

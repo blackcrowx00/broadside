@@ -119,7 +119,7 @@ test('PORT-5 PORT-8 the shop, the tavern and the bottle go back to where they we
   flowEvent(f, 'portList'); assert.equal(flowEvent(f, 'castOff'), 'play'); flowEvent(f, 'port'); assert.equal(f.list, false, 'the next port begins with the walk again');
   for (const ev of ['pauseKey', 'hidden', 'blur', 'pauseButton']) assert.equal(flowEvent(f, ev), 'port', 'nothing to pause');
   flowEvent(f, 'portrait'); assert.equal(flowEvent(f, 'landscape'), 'port');
-  assert.equal(legToPrepare('port', 1, 1), 2); assert.equal(tuneFor('port', null, null, null), 'harbour');
+  assert.equal(legToPrepare('port', 1, 1), 2); for (const from of ['', 'sea', 'title']) assert.equal(tuneFor(DATA.sound, 'port', null, null, null, from), 'port');
 });
 
 test('PORT-6 the ports come in an order drawn from the seed: the same for the same seed, none twice in a run, each first about equally often', () => {

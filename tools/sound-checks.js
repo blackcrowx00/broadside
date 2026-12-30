@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage, openPortList } from './browser-kit.js';
 import { setSail } from './set-sail.js';
+import { sound as S } from '../web/data/sound.js';
 
 export async function checkSound({ browser, base, ok, shotsDir }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -16,6 +17,9 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   };
   const now = page => page.evaluate(() => { const { state, tune, last } = window.__game.sound.now; return { state, tune, last: Object.keys(last) }; });
   const tune = (page, t) => page.waitForFunction(t => window.__game.sound.now.tune === t, t, { timeout: 15000 }).then(() => true, () => false);
+  // Every tune from now on, in order, '' for none: what a look now and then would miss.
+  const listen = page => page.evaluate(() => { const all = window.__tunes = [window.__game.sound.now.tune], look = () => { if (window.__tunes !== all) return; const t = window.__game.sound.now.tune; if (t !== all[all.length - 1]) all.push(t); requestAnimationFrame(look); }; look(); });
+  const heardSince = page => page.evaluate(() => window.__tunes.join(' > '));
   const clean = (page, what) => ok(!page.errors.length && !page.remote.length, `${what}: no errors, nothing off the phone ${page.errors.join(' ')}`);
 
   { // one long visit
@@ -23,7 +27,7 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     await page.waitForTimeout(400);
     ok((await now(page)).state === '', 'nothing sounds before a touch (SND-2)');
     await page.tap('#title h1');
-    ok(await tune(page, 'harbour'), 'the first touch starts the harbour tune');
+    ok(await tune(page, 'harbour'), 'the first touch starts the title\'s first tune, the waltz');
     await setSail(page);
     ok(await tune(page, 'sea'), 'at sea it is the jig');
     await page.waitForFunction(() => window.__game.sound.now.last.shot > 0, null, { timeout: 20000 });
@@ -46,14 +50,38 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
     ok((await now(page)).tune === 'harbour', 'out of sight it stops, and it goes on after');
     clean(page, 'a visit with sound'); await context.close();
   }
-  { // the boss, then the cave
+  { // the title and the island (SND-4): the steel drums go on from one to the other
+    const { context, page } = await open();
+    const to = async (tap, mode) => { await page.tap(tap); await page.waitForFunction(m => window.__game.flow.mode === m, mode); await page.waitForTimeout(900); };
+    await page.tap('#title h1'); ok(await tune(page, 'harbour'), 'the title: the waltz');
+    await listen(page); await to('#title [data-yard]', 'shipyard'); await to('#yardback', 'title');
+    ok(await heardSince(page) === 'harbour', `the Shipyard keeps the title's tune (${await heardSince(page)})`);
+    await to('#ashore', 'island'); ok(await tune(page, 'steel'), 'the island has the steel drums');
+    await listen(page); await to('#isleback', 'title'); await to('#title [data-ships]', 'ships'); await to('#shipsback', 'title'); await to('#ashore', 'island');
+    ok(await heardSince(page) === 'steel', `the title's second visit has them too, and they never stop between the two (${await heardSince(page)})`);
+    clean(page, 'the title and the island with sound'); await context.close();
+  }
+  { // the bosses, then the cave
     const { context, page } = await open('?boss=1&god=1');
     await setSail(page);
-    ok(await tune(page, 'boss'), 'Fort Barnacle has the boss tune (SND-4)');
-    await page.tap('#pausebtn'); await page.tap('#quit');
+    await page.waitForFunction(() => window.__game.sound.now.tune !== '', null, { timeout: 15000 });
+    const drawn = (await now(page)).tune;
+    ok(S.turns.boss.includes(drawn), `Fort Barnacle has one of the bosses' five tunes (SND-4: ${drawn})`);
+    await listen(page); await page.tap('#pausebtn'); await page.waitForTimeout(900);
+    await page.setViewportSize({ width: 393, height: 852 }); await page.waitForSelector('#rotate:not([hidden])'); await page.waitForTimeout(900); await page.setViewportSize({ width: 852, height: 393 }); await page.waitForSelector('#pause:not([hidden])');
+    ok(await heardSince(page) === drawn, `it plays on under the pause and with the phone upright (${await heardSince(page)})`);
+    await page.tap('#pause [data-snd="music"]'); await page.waitForTimeout(300); await page.tap('#pause [data-snd="music"]'); await page.waitForFunction(() => window.__game.sound.now.tune !== '');
+    ok(await heardSince(page) === `${drawn} >  > ${drawn}`, `and the music off and on brings the same one back (${await heardSince(page)})`);
+    await page.tap('#quit');
     await page.waitForFunction(() => window.__game.sound.now.tune === '' && window.__game.sound.now.last.lose >= 0);
     ok(true, 'a run left ends with its own notes, and no tune over them (SND-8)');
     clean(page, 'the boss with sound');
+    await page.goto(`${base}?seed=1000&leg=3&hull=frigate&god=1&whirl=0&whirlboss=ghostAdmiral`); await page.waitForFunction(() => window.__game);
+    await setSail(page); await page.waitForFunction(() => window.__game.sim.whirl && window.__game.sim.whirl.open);
+    await page.evaluate(() => { const s = window.__game.sim; for (const g of s.guns) g.timer = 1e9; s.ship.x = s.whirl.x; s.ship.y = s.whirl.y; });
+    await page.waitForFunction(() => window.__game.sim.arena); await listen(page);
+    ok(await tune(page, 'ghost') && /^(sea > )?( > )?ghost$/.test(await heardSince(page)), `the Ghost Admiral has the ghost ship's (${await heardSince(page)})`);
+    clean(page, 'the Ghost Admiral with sound');
     await page.goto(`${base}?cave=2&seed=5&god=1`); await page.waitForFunction(() => window.__game && window.__game.cave);
     await page.tap('#cavefire');
     ok(await tune(page, 'cave'), 'the cave has its own tune');
@@ -69,11 +97,11 @@ export async function checkSound({ browser, base, ok, shotsDir }) {
   { // the tavern: what a result sounds like, and never before it is on screen
     const { context, page } = await open('?god=1&seed=7');
     const heard = () => page.evaluate(() => { const n = window.__game.sound.now.last; const was = Object.keys(n); for (const k of was) delete n[k]; return was.filter(k => k !== 'tap').join(); });
-    await page.tap('#title h1'); ok(await tune(page, 'harbour'), 'the first visit to land has the first tune');
+    await page.tap('#title h1'); ok(await tune(page, 'harbour'), 'the title has the waltz');
     await setSail(page);
     await page.evaluate(() => { const s = window.__game.sim; s.ship.gold = 500; s.toPort = true; });
     await openPortList(page);
-    ok(await tune(page, 'harbour2'), 'the port, the second visit to land, has the other tune');
+    ok(await tune(page, 'harbour2'), 'the first port has the quiet evening');
     await page.tap('#tavern'); await page.waitForTimeout(450); await page.tap('#tavgames .game:nth-child(1)'); await page.waitForTimeout(450);
     await page.tap('#tidemore'); await heard(); await page.tap('#tideplace');
     ok(await heard() === '', 'placing a stake at High Tide is only a tap');

@@ -369,6 +369,7 @@ From the Lab's first plan; the owner said to build them on 2026-12-25. The numbe
 - **PORT-9** Until a port's pictures are in, or if they don't come, the quick list is what shows, so a port never waits for a picture. They are asked for again after `ports.retrySec`, then twice as long each time.
 - **PORT-10** The hull, the gold and what the dockhands repaired are on the screen, and so is what leaving the tavern paid.
 - **PORT-11** Every place in every port can be reached on foot from where you start, and nobody walks into the water, a wall or a stall. You start by the ship but out of reach of every place, so the first touch can't cast off. Where the player walked isn't kept: a run taken up again in port (MID-3) begins there again.
+- **PORT-12** (1.4.38) The words in a port never cover the pirate or the cat: they walk in front of them, as on the island (ISLE-10). That goes for the places' signs, also one that waits at the edge of the screen, and for the dockhands' words in the corner (PORT-10). Where a crate or a stall hides them, the words over it stay whole.
 
 ### The Shipwright (shop)
 
@@ -1004,6 +1005,7 @@ The owner's idea of 2026-12-22: start the game on an island as a little pirate, 
 - **ISLE-7** "Go inside" walks the pirate through the door (`island.enterSec`), and then the place opens. Coming back, they stand before that door. A cave that isn't open yet has its board, and nobody walks in.
 - **ISLE-8** The old gunner stands on the beach by the boat shed, and from any side of him the button says "Ask about combos". His screen lists every final form (evolutions, then unions), from the start and whatever was found: its two parts and what it does, with a tick on those a finished run has had (LOG-3) and how many that is. One line on top says how it is done, from `evo.weaponLevel`, `evo.unionLevel` and `evo.minLeg`. "Back" goes back to the island.
 - **ISLE-9** The island is drawn in the look the owner picked, Green: grass and straw roofs. These are only pictures: every place, wall and door is where the map has it, the doors open (ISLE-6), and the sea round the island is the next run's (SEA-1). Its palms and rocks stand only where nobody can walk (ISLE-2). Until the pictures are in, the plain tiles show; if they don't come, they are asked for again after `island.retrySec`, then twice as long each time. A look chosen in 1.4.14, which had two, stays in the save but isn't read, and isn't progress (ACCT-4).
+- **ISLE-10** (1.4.38) No sign ever covers the pirate, wherever they stand or walk, nor the cat: they pass in front of it, and it hangs behind them. The board on a shut cave (ISLE-7) is a sign like the others. What stands nearer than they do, such as a wall or a palm, still covers them, and where it does the sign over it stays whole: only what can be seen of them passes in front. A sign never moves, fades or blinks for them. The bank and the buttons in the corners are no signs and stay on top.
 
 ## The Ship's Cat (1.4.7)
 
@@ -1970,6 +1972,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `captain.costStep` | 30 | `web/data/captain.js` |
 | `foot.viewWPx`, `foot.viewHPx`, `foot.tilePx` | 300, 138, 16 | `web/data/cave.js` |
 | `foot.speedPxPerSec`, `foot.radiusPx`, `foot.reachPx` | 72, 5, 15 | `web/data/cave.js` |
+| `foot.signNearPx` | 8 | `web/data/cave.js` |
 | `island.doorSec` | 0.25 | `web/data/island.js` |
 | `island.enterSec` | 0.45 | `web/data/island.js` |
 | `island.retrySec`, `island.retryMostSec` | 2, 60 | `web/data/island.js` |

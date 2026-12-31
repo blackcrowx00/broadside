@@ -10,6 +10,10 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.38: signs that stay behind you (2026-12-30)
+
+- **On the island and in the ports you walk in front of the signs.** They never cover you or the cat any more.
+
 ### 1.4.37: a heartbeat, and a wave that breaks in time (2026-12-30)
 
 - **Healing sounds like a heartbeat.**

@@ -5,6 +5,7 @@ export const foot = {
   speedPxPerSec: 72,          // CAVE-2
   radiusPx: 5,
   reachPx: 15,                // how near a ladder or a door must be for its button
+  signNearPx: 8,              // ISLE-10, PORT-12: how near a sign, in CSS px, who walks there is drawn over it too: about two frames before they meet
 };
 
 export const cave = {

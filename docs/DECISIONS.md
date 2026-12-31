@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-30 (an update button, and updates that arrive, 1.4.36)
+
+- **The title has a button for updates, beside the version (SAFE-7).** Reason: the owner, "I have on phone and iPad - when I launch from homescreen it never updates the version can we add a button?"
+- **The game also asks by itself, when it opens and when it comes back to the front (SAFE-8).** Reason: Corvin's brief. A game on the Home Screen is usually woken, not loaded, and until now only loading it asked. Once in 10 minutes at most: Tern's pick.
+- **With a run waiting the button asks first: keep the run, or end it, paid, and update (SAFE-9).** Reason: Corvin's brief; the owner's "people to not lose their progress every time there's an update" (SAFE-1) stands.
+- **A broken-off download goes on where it stopped (SAFE-10).** Reason: all 210 files had to come in one go, or none was kept, so short visits on a slow line could go on for ever. The files now come eight at a time, and the version's own small file last, as the sign that all are there.
+- **An open game keeps to its own version's files, and that version isn't thrown away.** Reason: Tern's finding; with updates now arriving while the game is open, a second one would have thrown away the version on the screen, and a run begun in it would have been ended at the next opening.
+- **The page says which version it is, once it has started (SAFE-10).** Reason: Jack's finding; no service worker opens the very first page on a phone, so an update gave it the next version's island, and a run begun after two updates was ended at the next opening. For pages of 1.4.35 and before, which can't say it, the new version works it out: the version of the run, or else the last whole one.
+- **A new version takes over only when no page has been opened for 3 seconds (SAFE-10).** Reason: Tern's finding while checking Jack's; a page that was still loading lost files at that moment, or got a mixture. In a forced test 9 of 12 openings went wrong before, and none of 30 now. The 3 seconds are Tern's pick.
+- **Only a version that the next opening would bring is offered (SAFE-9).** Reason: Jack's finding; after the site went back to a lower number, "End it and update" would have ended a run for nothing.
+- **A bad release is always replaced by one with a higher number, and no number is used twice.** Reason: Tern's pick; see the known limits in SAFE-10.
+- **The phone's copy of each file tells the browser to look again.** Reason: Tern's finding; GitHub Pages lets a browser use a file again for 10 minutes. After an update within 10 minutes of the last, "Sail again" loaded the old files from the browser's memory.
+- **Ending a waiting run lets its version go at once.** Reason: Tern's finding; after "End it, start anew" and Back, the old version opened once more.
+- **No button in playtest mode, in a test run, or without a service worker.** Reason: Tern's pick; a test run doesn't see the real run that may be waiting, so it must not let it go.
+- **On the lowest phones (340 px high or less) the title moves up a little.** Reason: Tern's pick; room for the button.
+
 ## 2026-12-30 (the owner's sounds, and a crew that sings, 1.4.35)
 
 - **Fifteen sounds are the owner's picks from the page.** B: your cannon, the enemy's cannon, throw, explosion, lightning, whip and harpoon, gem, you sink, button, breaking wood, danger near, going down and secret found. C: chest and stone moving. Reason: the owner, "I've made selections for all missing 31 sounds". They are as loud as on the page, set there against the sounds they replace.
@@ -13,8 +29,8 @@ Newest first. Each entry: date, decision, reason.
 - **The waltz and "Quiet evening" leave the port.** Reason: Corvin's reading; the owner asked for a sound of its own there. The waltz stays at the title. "Quiet evening" has no other place, so it is out of the game; its notes stay in `art/review/sketches/sounds.js`.
 - **The sea has four tunes: "Full sail" and "Surrounded" join the jig and the fast fiddle.** Reason: the owner picked "A As now + B Fast fiddle + D Full sail + G Surrounded".
 - **The game's music may have a crew that sings "oh", made by the synth like every other sound.** Reason: Heron's; the owner asked for "yo ho" in port.
-- **A note that comes back is made once and laid in at each of its places, a tune is made while the last one fades, and the port's is made in the storm before it (SND-9).** Reason: Tern's; the singing tunes took five to nine times as long to make as the waltz, which was over a second of silence on arriving in port. What is heard is the same: a test makes them the plain way too and compares.
-- **The sounds are made ahead, a little each frame, as soon as the music is there (SND-9).** Reason: Tern's; you win and the big wave are some hundred small pieces each, and making one at the moment it is needed could cost a frame.
+- **A note that comes back is made once and laid in at each of its places, a tune is made while the last one fades, and the port's is made in the storm before it (SND-9).** Reason: Tern's; the singing tunes took 2 to 3.5 times as long to make as the waltz, which was over a second of silence on arriving in port. What is heard is the same: a test makes them the plain way too and compares.
+- **The sounds are made ahead, a little each frame, as soon as the music is there (SND-9).** Reason: Tern's; you win is 48 small pieces and the big wave 50, and making one at the moment it is needed could cost a frame.
 - **The picks page's A stays what the game had in 1.4.34** (`art/review/sketches/before.js`). Reason: Corvin's; the page read it from the game, where it is now the owner's pick.
 - **The bell of a lost run may ring for 2.6 seconds; our own test let no sound last two (SND-9).** Reason: the owner picked it. It is heard once, with no tune over it. Every other sound keeps the limit.
 

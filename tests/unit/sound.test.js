@@ -71,7 +71,7 @@ test('SND-1 the owner\'s picks (2026-12-30) are the ones heard: how many layers,
     shot: [3, 'noise', 2600, 260, 0.24], foeShot: [2, 'noise', 1300, 200, 0.28], lob: [2, 'noise', 500, 1700, 0.18], boom: [3, 'noise', 1100, 90, 0.7], zap: [2, 'noise', 10000, 1800, 0.07], whip: [2, 'noise', 700, 2600, 0.09], gem: [3, 'sine', 1568, undefined, 0.16],
     chest: [6, 'square', 392, undefined, 0.09], lose: [7, 'sine', 196, undefined, 1.3], tap: [2, 'tri', 420, 336, 0.07], crack: [5, 'tri', 260, 208, 0.07], warn: [4, 'tri', 500, 400, 0.07], rumble: [4, 'square', 82, 62, 0.07], stairs: [6, 'tri', 240, 192, 0.07], find: [12, 'sine', 1047, undefined, 0.6],
     sink: [2, 'sine', 420, 130, 0.2], horn: [4, 'reed', 147, undefined, 0.5], thunder: [2, 'noise', 1500, 90, 1.3], swing: [1, 'noise', 1200, 4200, 0.1], clang: [2, 'tri', 1480, 1380, 0.12], nope: [2, 'reed', 196, undefined, 0.1], chatter: [3, 'reed', 900, 1300, 0.07], // these stay as they were
-    hit: [4, 'noise', 430, 330, 0.05], splash: [5, 'noise', 1500, 700, 0.03], hurt: [6, 'sine', 190, 80, 0.09], coin: [7, 'sine', 3300, undefined, 0.09], level: [15, 'noise', 450, 1300, 0.2], buy: [5, 'noise', 210, 130, 0.11], wave: [7, 'noise', 1700, 700, 0.5], win: [30, 'sine', 490, undefined, 0.4], // his second list
+    hit: [4, 'noise', 430, 330, 0.05], splash: [5, 'noise', 1500, 700, 0.03], hurt: [6, 'sine', 190, 80, 0.09], coin: [7, 'sine', 3300, undefined, 0.09], level: [15, 'noise', 450, 1300, 0.2], buy: [5, 'noise', 210, 130, 0.11], wave: [7, 'noise', 1700, 700, 0.5], win: [30, 'sine', 490, undefined, 0.4], // the owner's second list
     heal: [3, 'sine', 523, undefined, 0.12], // still open, so it stays as it was
   };
   assert.deepEqual(Object.keys(picks).sort(), Object.keys(S.fx).sort());
@@ -117,7 +117,7 @@ test('SND-3 sound and music are switched apart, on until switched off, kept on t
 
 // Every screen, by whose music it has (the owner, 2026-12-30). `either`: they open from the title and from the island, and keep what plays there.
 const SCREENS = {
-  title: ['title', 'playtest', 'storm', 'full', 'move', 'backups', 'account', 'news'], island: ['island', 'museum', 'combos', 'cat'],
+  title: ['title', 'playtest', 'storm', 'full', 'move', 'backups', 'account', 'update', 'news'], island: ['island', 'museum', 'combos', 'cat'],
   port: ['port', 'shop', 'bottle', 'tavern', 'tide', 'wheel', 'wheelPick', 'bones', 'kegs', 'wager'],
   either: ['ships', 'shipyard', 'fittings', 'hauls', 'captains', 'voyage', 'log', 'caveStart', 'sail', 'kept'],
   sea: ['play', 'paused', 'levelUp', 'chest', 'treasure'], cave: ['cave', 'caveAsk', 'caveDeal', 'cavePaused'], '': ['over', 'caveOver', 'quitting'],

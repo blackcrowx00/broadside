@@ -10,6 +10,13 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.36: a button for updates (2026-12-30)
+
+- **The title has a button beside the version.** It looks for a newer version, says when one is there, and one tap loads it.
+- **The game looks by itself too,** when it opens and when you come back to it.
+- **If a run is waiting it asks first:** keep the run, or end it, paid, and update.
+- An update that is broken off goes on where it stopped.
+
 ### 1.4.35: new sounds, and a crew that sings (2026-12-30)
 
 - **The port has four songs of its own,** and the crew sings along.

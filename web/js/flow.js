@@ -9,7 +9,7 @@
 // from the title or the results, and back to `yardFrom`), ships (the Ships screen,
 // from the title or the Shipyard, and back to `shipsFrom`), fittings, hauls and captains (from the Ships screen), bottle (from the port), playtest (the Playtest screen, from the title),
 // kept (a run is waiting, MID-3), voyage (the Voyage log, from the title), museum (the relics, from the island), combos (the old gunner's recipes, from the island), cat (its hats and bows, from the island), sail (three legs or the Open Sea, from the pier, OSEA-1), caveStart (choose a gun for the cave), cave (walking in it), caveAsk (climb out?), caveDeal (the trader or a shrine),
-// cavePaused and caveOver (how the trip went), full (how to play full screen) and move (move progress), both from the title, and island (the start island, ISLE rules). A screen opened on the
+// cavePaused and caveOver (how the trip went), full (how to play full screen), move (move progress) and update (keep the waiting run, or end it and update, SAFE-9), all from the title, and island (the start island, ISLE rules). A screen opened on the
 // island goes back there, and so does a run or a trip that began there (`home`).
 export function createFlow() {
   return { mode: 'title', before: null, menu: [], yardFrom: 'title', shipsFrom: 'title', moveFrom: 'title', home: 'title', list: false };
@@ -100,6 +100,8 @@ export function flowEvent(f, ev) {
     case 'caveEnd': if (m === 'cave' || m === 'caveAsk' || m === 'cavePaused') set(f, 'caveOver'); break;
     case 'full': if (m === 'title') set(f, 'full'); break; // FULL-3
     case 'fullBack': if (m === 'full') set(f, 'title'); break;
+    case 'update': if (m === 'title') set(f, 'update'); break; // SAFE-9: a run is waiting; never during one
+    case 'updateBack': if (m === 'update') set(f, 'title'); break;
     case 'account': if (m === 'title') set(f, 'account'); break; // ACCT-1
     case 'accountReturn': if (m === 'title') set(f, 'account'); else if (m === 'rotate' && (f.before || 'title') === 'title') f.before = 'account'; break; // ACCT-8: back from Google, maybe with the phone upright
     case 'accountBack': if (m === 'account') set(f, 'title'); break;

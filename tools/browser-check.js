@@ -16,6 +16,7 @@
 // The ports to walk about in (PORT-5 to PORT-11): port-checks.js.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
+// The update button, a waiting run's two choices and broken-off downloads, with two versions really served (SAFE-7 to SAFE-10): update-checks.js.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,7 @@ import { checkIsland } from './island-checks.js';
 import { checkPort } from './port-checks.js';
 import { checkFull } from './full-checks.js';
 import { checkAccount } from './account-checks.js';
+import { checkUpdate } from './update-checks.js';
 import { checkSound } from './sound-checks.js';
 import { checkMotion } from './motion-checks.js';
 import { checkBoss, checkAdmiral, checkStrikers } from './boss-checks.js';
@@ -43,7 +45,7 @@ const args = process.argv.slice(2);
 // The checks come in parts that don't depend on each other. Without --only this starts each part as a
 // process of its own, three at a time, and then the frame rates alone, so nothing else slows them.
 //   npm run check:browser -- --only run,seas   (just those)
-const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'port', 'full', 'account', 'google', 'sound', 'motion', 'gamepad', 'play', 'fps'];
+const PARTS = ['open', 'run', 'ships', 'games', 'misc', 'seas', 'weapons', 'boss', 'admiral', 'strikers', 'cave', 'island', 'port', 'full', 'account', 'google', 'update', 'sound', 'motion', 'gamepad', 'play', 'fps'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 if (only && only.some(p => !PARTS.includes(p))) throw new Error(`--only: the parts are ${PARTS.join(', ')}`);
 if (!only) {
@@ -799,6 +801,8 @@ if (part('full')) await checkFull({ browser, base, ok, shotsDir });
 if (part('motion')) await checkMotion({ browser, base, ok, shotsDir });
 if (part('account')) await checkAccount({ browser, base, ok, shotsDir });
 if (part('google')) await checkAccount({ browser, base, ok, shotsDir, google: true });
+// Newer versions: the button, the choices and broken downloads (SAFE-7 to SAFE-10).
+if (part('update')) await checkUpdate({ browser, ok, shotsDir });
 if (part('gamepad')) await checkGamepad({ browser, base, ok, shotsDir });
 if (part('sound')) await checkSound({ browser, base, ok, shotsDir });
 if (part('strikers')) await checkStrikers({ browser, base, ok, shotsDir });

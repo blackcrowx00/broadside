@@ -12,3 +12,4 @@ For the owner: about 15 minutes, on a real iPhone. Nobody but you can do these. 
 8. **Heat and battery.** After 15 minutes, is the phone hot, or did the battery drop more than about 5%?
 9. **Updates, on the phone and the iPad.** Tap "Check for update" on the title. Does it say "You have the newest"? Then, after the next release, open the game from the Home Screen without closing it first: does the button turn gold by itself within a minute, and does one tap bring the new version? With a run waiting, does it ask first?
 10. **Gamepad, if you have one.** Pair it in Settings, Bluetooth, then press a button on the title. Can you play a run without touching the screen, and does the screen stay on for a few minutes? iPhones allow sound only after a touch, so tap the screen once first.
+11. **Signs.** Walk past a sign on the island, such as "Pier". Does the pirate have a double edge? There should be none.

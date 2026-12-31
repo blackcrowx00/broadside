@@ -14,6 +14,7 @@ How we read it, open to change:
 - **"Pier" keeps its place on the planks.** Reason: Heron tried it over the water beside the pier. On an iPad it then hung in a row with "Cat" and "Old gunner" and no longer clearly belonged to the pier.
 - **It goes for the cat, for the board on the shut cave and for the ports as well (PORT-12).** Reason: Corvin's brief.
 - **In the ports it is the dockhands' words in the corner that covered the pirate, not the signs.** Reason: tried at every spot of the three ports, on three sizes of screen; no place's sign ever hangs over the pirate there. Those words now go behind them too.
+- **Where a crate or a wall hides the pirate, the sign over it stays whole.** Reason: Jack's review. At first the pirate's whole shape was cut out of the words, so someone behind the crates in a port's corner left a hole of their own shape in "The dockhands patched the hull". Now only what can be seen of them lies over a sign: whatever is drawn after them is taken out of their shape.
 - **The bank and the buttons stay on top.** Reason: Heron's; they belong to the screen, not to the island, and a button must be seen whole.
 
 ## 2026-12-30 (a heartbeat, a wave that breaks in time, and sounds for the caves, 1.4.37)

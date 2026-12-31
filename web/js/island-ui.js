@@ -38,14 +38,14 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
   function draw(dt) {
     time += dt;
     const { b } = view, { map, me } = s, [cx, cy] = view.camera(map, me.x, me.y), save = getSave(), hull = getHull();
-    const put = (spr, k, x, y, flip = false) => bank.draw(b, spr, spr.frames[k], x - cx, y - cy, flip);
+    const put = (g, spr, k, x, y, flip, hard) => bank.draw(g, spr, spr.frames[k], x - cx, y - cy, flip, hard);
     const wave = Math.floor(time * 3) % 3, surf = Math.floor(time * 2), pic = pics.get(LOOK), wet = !!pic && sea.draw(b, cx, cy, view.w, view.h, time, calm);
     for (let ty = Math.floor(cy / px); ty * px < cy + view.h; ty++) for (let tx = Math.floor(cx / px); tx * px < cx + view.w; tx++) {
       const shore = tx < 0 || ty < 0 || tx >= map.w || ty >= map.h ? 0 : s.shore[ty * map.w + tx];
-      if (!wet) put(TILES.deepWater, wave, tx * px, ty * px);
+      if (!wet) put(b, TILES.deepWater, wave, tx * px, ty * px);
       if (pic) continue;
-      if (shore) { const spr = TILES[`shore${shore}`]; put(spr, surf % spr.frames.length, tx * px, ty * px); }
-      if (s.kind(tx, ty) === '=') put(FOOT.pier, 0, tx * px, ty * px);
+      if (shore) { const spr = TILES[`shore${shore}`]; put(b, spr, surf % spr.frames.length, tx * px, ty * px); }
+      if (s.kind(tx, ty) === '=') put(b, FOOT.pier, 0, tx * px, ty * px);
     }
     const all = [];
     if (pic) {
@@ -54,19 +54,19 @@ export function createIslandUI({ data, flow, canvas, input, getSave, getHull, op
       addThings(all, THINGS[LOOK], pic.things, doors, b, cx, cy);
     } else I.map.forEach((row, ty) => [...row].forEach((c, tx) => {
       const x = (tx + 0.5) * px, y = (ty + 0.5) * px;
-      if (c === 'T') all.push({ y, draw: () => put(TILES.palm, 0, x, y + 6) });
-      else if (c === 'o') all.push({ y, draw: () => put(FOOT.caveRock, 0, x, y) });
-      else if (c === 'b') all.push({ y, draw: () => put(FOOT.barrel, 0, x, y) });
-      else if (c === '=' && ty % 2 === 0 && s.shore[ty * map.w + tx] < 15) all.push({ y: y - 8, draw: () => put(FOOT.pierPost, 0, s.kind(tx - 1, ty) === '=' ? x + 8 : x - 8, y) });
+      if (c === 'T') all.push({ y, draw: g => put(g, TILES.palm, 0, x, y + 6) });
+      else if (c === 'o') all.push({ y, draw: g => put(g, FOOT.caveRock, 0, x, y) });
+      else if (c === 'b') all.push({ y, draw: g => put(g, FOOT.barrel, 0, x, y) });
+      else if (c === '=' && ty % 2 === 0 && s.shore[ty * map.w + tx] < 15) all.push({ y: y - 8, draw: g => put(g, FOOT.pierPost, 0, s.kind(tx - 1, ty) === '=' ? x + 8 : x - 8, y) });
     }));
-    for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: () => put(spr, doorFrame(doors, id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4) }); }
+    for (const [id, p] of Object.entries(I.places)) if (p.sprite && (!pic || id === 'gunner')) { const y = p.base * px, spr = FOOT[p.sprite]; all.push({ y, draw: (g, hard) => put(g, spr, doorFrame(doors, id, spr.frames.length), (p.solid[0] + p.solid[2] / 2) * px, y - 4, false, hard) }); }
     // Your ship, in its own paint, at the pier (ISLE-4).
     if (shipKey !== paintKey(hull, save.paint)) { shipKey = paintKey(hull, save.paint); ship = dressShip(hull, save.paint, 'moored'); }
-    all.push({ y: I.ship[1] * px, draw: () => drawShip(b, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
-    const who = addWalkers(all, s, data, save, put, b, cx, cy);
-    drawSorted(all);
+    all.push({ y: I.ship[1] * px, draw: g => drawShip(g, bank, ship, I.ship[0] * px - cx, I.ship[1] * px - cy + Math.max(0, ship.anchor[1] - LONG), SHIP_DIR, Math.floor(time * 2) % ship.bob.length, []) });
+    addWalkers(all, s, data, save, put, cx, cy);
+    drawSorted(all, b);
     view.show();
-    front(view, cx, cy, who, bank, placeSigns(signs, view, cx, cy));
+    front(view, cx, cy, all, put, placeSigns(signs, view, cx, cy));
   }
 
   return {

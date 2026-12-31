@@ -53,20 +53,20 @@ export function createPortUI({ data, flow, canvas, input, getSim, getSave, inPor
     view ||= createFootView(canvas, data, (w, h, dpr) => coverScale(w, h, dpr, ...SIZE)); view.fit();
     const { tint, things } = PORTS[id], { b } = view, [cx, cy] = view.camera(s.map, s.me.x, s.me.y), save = getSave(), [W, H] = SIZE, all = [];
     if (!bank || bankFor !== id) { if (bank) bank.free(); bankFor = id; bank = createSpriteBank('sunny', undefined, tint); }
-    const put = (spr, k, x, y, flip = false) => bank.draw(b, spr, spr.frames[k], x - cx, y - cy, flip);
+    const put = (g, spr, k, x, y, flip) => bank.draw(g, spr, spr.frames[k], x - cx, y - cy, flip);
     const f = Math.floor(time * (calm ? CALM_FPS : FPS)) % FRAMES;
     b.drawImage(pic.ground, -cx, -cy); b.drawImage(pic.moves, (f % 2) * W, (f >> 1) * H, W, H, -cx, -cy, W, H);
     addThings(all, things, pic.things, doors, b, cx, cy);
     // PORT-7: your own ship, large, in its paint and with this run's parts.
     const big = !!fleet.art(sim.hull), key = `${big ? 'large' : 'small'} ${paintKey(sim.hull, save.paint)}`;
     if (key !== shipKey) { if (ship) for (const [rows] of ship.jobs) bank.forget(rows); shipKey = key; ship = big ? { ...dressShip(sim.hull, save.paint, 'moored', fleet), flagTimes: FLAG_TIMES, sternRight: true } : dressShip(sim.hull, save.paint, 'moored'); }
-    const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: () => drawShip(b, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim)) });
-    const who = addWalkers(all, s, data, save, put, b, cx, cy);
-    drawSorted(all); view.show();
+    const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: g => drawShip(g, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim)) });
+    addWalkers(all, s, data, save, put, cx, cy);
+    drawSorted(all, b); view.show();
     if (flow.mode !== 'port' || flow.list || $('portwalk').hidden) return;
     const { offsetLeft: left, offsetTop, offsetWidth, offsetHeight } = $('portsay');
     const at = keepSigns(signs, view, cx, cy, { left, right: $('quicklist').getBoundingClientRect().right, top: $('castoff').getBoundingClientRect().bottom + 8 }); // under the HUD and the buttons
-    front(view, cx, cy, who, bank, [...at, [left, offsetTop, offsetWidth, offsetHeight]]); // PORT-12: the dockhands' words too
+    front(view, cx, cy, all, put, [...at, [left, offsetTop, offsetWidth, offsetHeight]]); // PORT-12: the dockhands' words too
   }
 
   const free = () => walking() && !s.enter && lockAllows(lock, nowSec()); // a tap meant for the screen before does nothing here

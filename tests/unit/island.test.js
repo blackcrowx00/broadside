@@ -8,6 +8,7 @@ import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { comboList, comboHow, comboCount } from '../../web/js/combos.js';
 import { allRecipes } from '../../web/engine/sim.js';
 import { readFileSync, readdirSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { emptySave, bankRun, loadSave } from '../../web/js/save.js';
 import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
@@ -196,21 +197,38 @@ function fakeLayer(w = 0, h = 0) {
   const log = [], g = { globalAlpha: 1, globalCompositeOperation: 'source-over', clearRect: () => log.push('clear'), drawImage: (pic, x, y) => log.push(`${g.globalCompositeOperation} ${pic.name} ${x},${y} ${g.globalAlpha}`) };
   return { log, width: w, height: h, style: {}, getContext: () => g };
 }
-test('ISLE-10 near a sign who walks there is drawn once more above it: the finished picture in their shape, and nothing while no sign is near', () => {
+test('ISLE-10 near a sign what can be seen of who walks there is shown once more above it, and nothing while no sign is near', () => {
   globalThis.devicePixelRatio = 2;
   const el = fakeLayer(), front = createFront(el, 4), view = { scale: 4, w: 300, h: 138, b: { canvas: { name: 'picture' } } }; // 2 CSS px a game px
-  const spr = { w: 16, h: 24, anchor: [8, 22], frames: ['a', 'b'] }, hat = { w: 8, h: 4, anchor: [4, 4], frames: ['hat'] }, bank = { draw: (g, s, rows, x, y, flip) => g.drawImage({ name: rows + (flip ? ' flipped' : '') }, x, y) };
-  const pirate = { alpha: 1, draw: put => put(spr, 1, 100, 60, true) }, cat = { alpha: 0.5, draw: put => { put(spr, 0, 200, 60, false); put(hat, 0, 200, 40, false); } };
-  const go = signs => { el.log.length = 0; front(view, 10, 5, [pirate, cat], bank, signs); const out = el.log.join(' | '); assert.equal(el.style.visibility === 'hidden', !out.includes('source-in'), 'an empty layer is hidden'); return out; };
+  const spr = { w: 16, h: 24, anchor: [8, 22], frames: ['a', 'b'] }, hat = { w: 8, h: 4, anchor: [4, 4], frames: ['hat'] };
+  const put = (g, s, n, x, y, flip) => g.drawImage({ name: s.frames[n] + (flip ? ' flipped' : '') }, x - 10, y - 5), thing = name => ({ draw: (g, hard) => g.drawImage({ name: name + (hard ? ' hard' : '') }, 0, 0) });
+  const pirate = { alpha: 1, shape: pen => pen(spr, 1, 100, 60, true) }, cat = { alpha: 0.5, shape: pen => { pen(spr, 0, 200, 60, false); pen(hat, 0, 200, 40, false); } };
+  const go = (signs, all = [pirate, cat]) => { el.log.length = 0; front(view, 10, 5, all, put, signs); const out = el.log.join(' | '); assert.equal(el.style.visibility === 'hidden', !out.includes('source-in'), 'an empty layer is hidden'); return out; };
   assert.equal(el.style.visibility, 'hidden');
   assert.equal(go([[0, 0, 40, 20]]), '', 'no sign near, nothing drawn or cleared');
   // The pirate is at 90, 55 in the view: from 83 to 99 across and 33 to 57 down, in CSS px 166 to 198 and 66 to 114.
   assert.equal(go([[190, 70, 60, 20]]), 'source-over b flipped 90,55 1 | source-in picture 0,0 1', 'the pirate, then the picture inside that shape only');
   assert.deepEqual([el.width, el.height, el.style.transform], [300, 138, 'scale(2)'], 'a dot of the layer is a dot of the picture');
-  assert.equal(go([[190, 70, 60, 20], [380, 40, 30, 24]]), 'clear | source-over b flipped 90,55 1 | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | source-in picture 0,0 1', 'both of them, with the hat, as see-through as they are');
+  const both = [[190, 70, 60, 20], [380, 40, 30, 24]];
+  assert.equal(go(both), 'clear | source-over b flipped 90,55 1 | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | source-in picture 0,0 1', 'both of them, with the hat, as see-through as they are');
   assert.equal(go([[380, 40, 30, 19]]), 'clear | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | source-in picture 0,0 1', 'a sign over the hat alone is enough');
   assert.equal(go([]), 'clear', 'away from it the layer is wiped'); assert.equal(go([]), '', 'once');
   for (const [box, near] of [[[201, 70, 9, 9], true], [[203, 70, 9, 9], false], [[100, 70, 63, 9], true], [[100, 70, 61, 9], false], [[170, 117, 9, 9], true], [[170, 119, 9, 9], false], [[170, 40, 9, 23], true], [[170, 40, 9, 21], false]]) assert.equal(go([box]).includes('source-in'), near, `from 4 px off: ${box}`);
+  // What is drawn after a figure is taken out of its shape, in the picture's own order; what is drawn before it isn't.
+  assert.equal(go(both, [thing('wall'), pirate, thing('crate'), cat, thing('palm')]), 'source-over b flipped 90,55 1 | destination-out crate hard 0,0 1 | source-over a 190,55 0.5 | source-over hat 190,35 0.5 | destination-out palm hard 0,0 1 | source-in picture 0,0 1', 'the crate hides the pirate but not the cat before it');
+  assert.equal(go(both.slice(0, 1), [cat, thing('wall'), pirate, thing('crate')]), 'clear | source-over b flipped 90,55 1 | destination-out crate hard 0,0 1 | source-in picture 0,0 1', 'a cat far from the signs stays out of it');
+});
+test('ISLE-10 PORT-12 the pictures of what can stand before the pirate have no see-through dots, so none leaves him half behind a sign', () => {
+  for (const f of ['island/green', 'port/sunny', 'port/lantern', 'port/cove']) {
+    const png = readFileSync(new URL(`../../web/art/${f}-things.png`, import.meta.url)), w = png.readUInt32BE(16), h = png.readUInt32BE(20), parts = []; assert.deepEqual([...png.subarray(24, 26)], [8, 6], 'red, green, blue and how solid, 8 bits each');
+    for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+    const raw = inflateSync(Buffer.concat(parts)), row = w * 4 + 1, px = Buffer.alloc(row * h); let soft = 0;
+    for (let y = 0; y < h; y++) for (let i = 1; i < row; i++) { // each line is written as what differs from its neighbours
+      const a = i > 4 ? px[y * row + i - 4] : 0, b = y ? px[(y - 1) * row + i] : 0, c = i > 4 && y ? px[(y - 1) * row + i - 4] : 0, d = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
+      const v = px[y * row + i] = raw[y * row + i] + [0, a, b, (a + b) >> 1, d[0] <= d[1] && d[0] <= d[2] ? a : d[1] <= d[2] ? b : c][raw[y * row]]; if (i % 4 === 0 && (v & 255) > 0 && (v & 255) < 255) soft++;
+    }
+    assert.equal(soft, 0, f);
+  }
 });
 test('ISLE-10 the layer lies over the signs and under the buttons and the bank, on the island and in the ports', () => {
   const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), at = t => { const i = html.indexOf(t); assert.ok(i > 0, t); return i; };

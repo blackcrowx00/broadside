@@ -220,8 +220,9 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.34 | done: the owner's music picks: steel drums for the island and the title, the fast fiddle at sea, five boss tunes by chance and the Ghost Admiral's own (SND-4) | the owner, 2026-12-30 |
 | 1.4.35 | done: twenty-three of the owner's sounds, four songs for the port with a crew that sings, and two more tunes at sea (SND-1, SND-4, SND-9) | the owner, 2026-12-30 |
 | 1.4.36 | done: a button for updates on the title, the game asks for them by itself, and a broken-off download goes on where it stopped (SAFE-7 to SAFE-10) | the owner, 2026-12-30 |
-| later | a small follow-up to 1.4.36: if one file never comes, the button says "Getting ... 99%" for up to 3 minutes before "It broke off, try again" (Jack, 2026-12-30) | not asked for yet |
-| next | the owner picks from the page (`node art/tools/picks.js <folder>`): new versions of one sound, healing. Also: should the caves keep the ship's sounds they share (the plank when you are hurt, the sail when a weapon gets sharper, the bell, song and cannon after a cave boss), and does the owner want the ports drawn as a real island seen from above? | the owner |
+| 1.4.37 | done: a heartbeat for healing, a big wave that breaks when it comes, three sounds for the caves, and another tune at sea about every five minutes (SND-1, SND-4, SND-9) | the owner, 2026-12-30 |
+| later | small follow-ups to 1.4.36: if one file never comes, the button says "Getting ... 99%" for up to 3 minutes before "It broke off, try again"; `web/js/hold.js` should clear `./tries` before it writes `./page`; the test for a game opened over and over has no upper limit; SAFE-10 should say "put off four times at most" (Jack, 2026-12-30) | not asked for yet |
+| next | does the owner like the three cave sounds (S32 to S34 on the page, `node art/tools/picks.js <folder>`) and the big wave's new warning? Small, for later: a cave shot that runs out in the open air makes the sound of a hit, as it always did (Jack, 2026-12-30). Also: does the owner want the ports drawn as a real island seen from above? | the owner |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

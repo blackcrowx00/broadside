@@ -10,6 +10,13 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.37: a heartbeat, and a wave that breaks in time (2026-12-30)
+
+- **Healing sounds like a heartbeat.**
+- **The big wave** draws back when its path shows, and breaks when it comes.
+- **The caves have sounds of their own** when you are hurt, when your weapon gets sharper and when a shot hits the rock.
+- **At sea the music changes** about every five minutes.
+
 ### 1.4.36: a button for updates (2026-12-30)
 
 - **The title has a button beside the version.** It looks for a newer version, says when one is there, and one tap loads it.

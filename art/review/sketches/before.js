@@ -33,6 +33,10 @@ export const A = {
     find: [{ wave: 'sine', from: 784, sec: 0.12, vol: 0.35 }, { wave: 'sine', from: 1047, sec: 0.12, vol: 0.35, at: 0.1 }, { wave: 'sine', from: 1568, sec: 0.4, vol: 0.35, at: 0.2 }],
     nope: [{ wave: 'reed', from: 196, sec: 0.1, vol: 0.32 }, { wave: 'reed', from: 165, sec: 0.18, vol: 0.32, at: 0.12 }],
     chatter: [{ wave: 'reed', from: 900, to: 1300, sec: 0.07, vol: 0.25 }, { wave: 'reed', from: 1000, to: 1400, sec: 0.07, vol: 0.25, at: 0.1 }, { wave: 'reed', from: 1100, to: 700, sec: 0.12, vol: 0.25, at: 0.2 }],
+    // S32 to S34 came in 1.4.37, when the caves got sounds of their own. Nobody picked them: this is what the game plays.
+    ouch: [{ wave: 'sine', from: 120, to: 58, sec: 0.14, vol: 0.144 }, { wave: 'tri', from: 330, to: 190, sec: 0.1, vol: 0.258 }, { wave: 'noise', from: 430, to: 300, sec: 0.08, vol: 0.574, q: 2.5, grow: 0.003 }, { wave: 'noise', from: 1800, to: 600, sec: 0.025, vol: 0.115 }, { wave: 'crew', from: 205, to: 138, sec: 0.18, vol: 0.316, at: 0.05, grow: 0.018, slide: 0.05 }, { wave: 'noise', from: 1300, to: 850, sec: 0.2, vol: 0.069, at: 0.07, q: 1, grow: 0.05 }],
+    whet: [{ wave: 'noise', from: 2600, to: 4800, sec: 0.2, vol: 0.134, q: 2.5, grow: 0.05, pluck: false }, { wave: 'noise', from: 6800, to: 8400, sec: 0.19, vol: 0.049, at: 0.01, q: 2, grow: 0.06, pluck: false }, { wave: 'noise', from: 3000, to: 6000, sec: 0.23, vol: 0.167, at: 0.27, q: 2.5, grow: 0.05, pluck: false }, { wave: 'noise', from: 7200, to: 8800, sec: 0.21, vol: 0.062, at: 0.28, q: 2, grow: 0.06, pluck: false }, { wave: 'sine', from: 3120, sec: 0.42, vol: 0.022, at: 0.34, grow: 0.06 }, { wave: 'sine', from: 5180, sec: 0.28, vol: 0.011, at: 0.34, grow: 0.06 }, { wave: 'sine', from: 8060, sec: 0.14, vol: 0.006, at: 0.34, grow: 0.04 }],
+    stone: [{ wave: 'noise', from: 6500, to: 3000, sec: 0.008, vol: 0.073 }, { wave: 'noise', from: 2300, to: 1700, sec: 0.022, vol: 0.145, q: 3 }, { wave: 'noise', from: 3900, to: 3200, sec: 0.007, vol: 0.087, at: 0.02, q: 5, many: 5, over: 0.07, seed: 5, spread: 0.4 }],
   },
   tunes: {
     harbour: { stepSec: 0.25, order: 'aab', parts: {

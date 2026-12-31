@@ -43,6 +43,10 @@ export const FX = {
   find: ['Secret found', 'you find a secret or a relic', bells([1047, 1245, 1568, 2093], 0.14, 0.6, 0.24), run(q, [784, 740, 622, 440, 415, 659, 831, 1047], 0.075, 0.08, 0.2, 0.3)],
   nope: ['Not allowed', 'a door is locked', [...knock(130, 0.5), ...knock(110, 0.5, 0.13)], [q(147, 0, 0.09, 0.26), q(147, 0, 0.16, 0.26, 0.12)]],
   chatter: ['Monkey thief', 'the monkey steals from you', [f(1100, 1700, 0.06, 0.25), f(1300, 1900, 0.06, 0.25, 0.09), f(1200, 1800, 0.06, 0.25, 0.18), f(1700, 800, 0.16, 0.25, 0.27)], [0, 0.06, 0.12, 0.18].map((at, i) => q(i % 2 ? 1175 : 1568, 0, 0.05, 0.18, at))],
+  // no options yet: their one version is A, in before.js
+  ouch: ['Hurt in a cave', 'something hits you in a cave: a dull thump, and it knocks the breath out of you'],
+  whet: ['Sharper weapon', 'your weapon gets sharper in a cave: a blade drawn twice over a whetstone'],
+  stone: ['Shot in the rock', 'a shot hits the wall of a cave: a small crack, and bits of stone that fly'],
 };
 
 // ---------- sounds the owner asked to try again: made from what really happens, not from a game's beep. The `hey` wave is not in the game (grit.js) ----------
@@ -57,6 +61,11 @@ const tok = (hz, sec, vol, at) => [...modes([[hz, 1, 0.8], [hz * 1.06, 0.7, 0.3]
 const saw = (from, to, sec, vol, at) => [band(from, to, 1.4, sec, vol * 0.4, at, swell(0.04)), ...Array.from({ length: Math.round(sec * 80) }, (_, i) => band(from * 1.5, to * 1.5, 3, 0.008, vol, at + i / 80))]; // its teeth, 80 a second
 const cannon = (vol, at) => [n(1900, 160, 0.5, vol, at), s(125, 45, 0.3, vol * 0.45, at), n(6000, 1500, 0.03, vol * 0.7, at)];
 const shout = (wave, from, to, sec, vol, at, more) => ({ ...layer(wave)(from, to, sec, vol, at), slide: 0.12, grow: 0.02, ...more });
+// What the player hears on healing: a soft chord that swells and glides up to its notes, each sung by three that are not quite in tune; a heart, lub and dub; a swallow.
+const glow = (up, notes, sec, vol, at, seed) => notes.map((hz, i) => ({ ...t(hz * up, hz, sec, vol / (1 + i * 0.35), at), slide: 0.1, grow: sec * 0.45, ...bits(3, 0.05, seed + i, 0.012) }));
+const thump = (hz, sec, vol, at) => [s(hz * 0.24, hz * 0.12, sec * 1.3, vol * 0.3, at), t(hz * 0.8, hz * 0.45, sec, vol * 0.45, at), { ...band(hz, hz * 0.75, 3, sec * 0.8, vol, at), grow: 0.005 }]; // the chest, and the knock a phone can play
+const beat = (vol, at) => [...thump(560, 0.1, vol, at), ...thump(700, 0.075, vol * 0.8, at + 0.14)];
+const gulp = (up, vol, at) => [band(560 * up, 400 * up, 3, 0.03, vol * 0.6, at), { ...s(340 * up, 590 * up, 0.08, vol, at + 0.01), grow: 0.018 }, { ...s(680 * up, 1180 * up, 0.07, vol * 0.2, at + 0.01), grow: 0.018 }, s(600 * up, 860 * up, 0.03, vol * 0.45, at + 0.078)];
 export const AGAIN = {
   hit: ['A cannonball knocks into another ship, some way off: a short thunk, and a chip or two.',
     ['Thunk', 'Dull: a low knock on thick planks', [band(430, 330, 5, 0.05, 1), band(900, 700, 6, 0.022, 0.5), band(2300, 1900, 6, 0.008, 0.3, 0.034), band(2900, 2500, 6, 0.006, 0.2, 0.056)]],
@@ -66,10 +75,14 @@ export const AGAIN = {
     ['Clink', 'One coin on a pile, with a small bounce', [...coin(3050, 0.1, 0.5), ...coin(3420, 0.07, 0.35, 0.004), ...coin(3180, 0.06, 0.28, 0.07), ...coin(3560, 0.04, 0.16, 0.112), band(6500, 5500, 1, 0.005, 0.3)]],
     ['Coin on deck', 'One coin drops on wood and rattles till it lies still', [0, 0.075, 0.13, 0.17, 0.2, 0.222, 0.238].flatMap((at, i) => [...coin(2700 + i * 40, 0.035, 0.5 * 0.8 ** i, at), band(700 + i * 30, 620, 6, 0.018, 0.55 * 0.8 ** i, at)])],
     ['Three coins', 'A few coins at once, light and jingly', [...coin(3300, 0.09, 0.7, 0, bits(5, 0.11, 6, 0.3)), ...coin(2850, 0.08, 0.4), band(6500, 5500, 1, 0.005, 0.25)]]],
-  heal: ['The ship\'s carpenter at work on your hull.',
+  heal: ['A heart in a bubble floats out of a broken crate and flies into your ship. It is also what you hear when you eat something in a cave.',
+    // D, E and F are a carpenter at work, which is not what happens: the owner turned all three down (2026-12-30). G, H and I are the heart in its bubble, and something good to eat or drink
     ['Hammer and nail', 'Three good blows drive a nail in, and one light tap', [...nail(1900, 0.8), ...nail(2080, 0.9, 0.16), ...nail(2300, 1, 0.32), ...nail(2300, 0.4, 0.45)]],
     ['Wooden mallet', 'A wooden mallet taps the planks tight', [...tok(820, 0.09, 0.7), ...tok(750, 0.09, 0.7, 0.12), ...tok(820, 0.09, 0.7, 0.24), ...tok(930, 0.11, 0.9, 0.42)]],
-    ['Saw and hammer', 'Two strokes of a saw, then two blows', [...saw(1500, 2300, 0.15, 0.8, 0), ...saw(2100, 1400, 0.14, 0.7, 0.17), ...nail(2000, 0.9, 0.36), ...nail(2250, 1, 0.5)]]],
+    ['Saw and hammer', 'Two strokes of a saw, then two blows', [...saw(1500, 2300, 0.15, 0.8, 0), ...saw(2100, 1400, 0.14, 0.7, 0.17), ...nail(2000, 0.9, 0.36), ...nail(2250, 1, 0.5)]],
+    ['Bubble pop', 'The bubble bursts with a wet little pop, then something soft and warm rises', [n(9000, 3500, 0.006, 0.4), s(520, 1500, 0.034, 1, 0.002), s(1150, 2100, 0.018, 0.35, 0.032), { ...s(1700, 2500, 0.014, 0.25, 0.04), ...bits(5, 0.08, 4) }, ...glow(0.64, [392, 587, 784, 988], 0.46, 0.5, 0.07, 5), band(700, 1200, 2, 0.34, 0.04, 0.08, { grow: 0.15 })]],
+    ['Heartbeat', 'Two heartbeats, the second one stronger, with a warm hum under it', [...beat(0.6, 0), ...beat(1, 0.38), ...glow(0.94, [220, 330, 440, 554], 0.36, 0.7, 0.33, 7)]],
+    ['Swig of rum', 'A cork pops, two gulps, and a happy "ahh"', [n(7000, 2500, 0.004, 0.5), band(950, 800, 5, 0.03, 0.8), s(520, 880, 0.04, 0.7, 0.001), band(640, 610, 12, 0.08, 0.45, 0.004), ...gulp(1, 0.5, 0.14), ...gulp(1.12, 0.5, 0.29), shout('ah', 170, 132, 0.6, 0.75, 0.46, { grow: 0.06 }), shout('ah', 164, 146, 0.32, 0.3, 0.47, { pluck: false, grow: 0.07, ...bits(3, 0.03, 5, 0.02) }), band(1500, 1050, 1.5, 0.5, 0.08, 0.43, { grow: 0.07 }), band(2700, 2300, 2, 0.45, 0.07, 0.43, { grow: 0.07 })]]],
   level: ['Good news on board: your ship is stronger.',
     ['Ship\'s bell', 'The bell on deck, rung twice', [...shipBell(980, 0.5, 0.45), ...shipBell(980, 0.95, 0.6, 0.19)]],
     ['Crew shouts hey', 'Stamp, stamp, and the whole crew shouts', [0, 0.15].flatMap(at => [band(260, 160, 1.5, 0.08, 0.6, at), n(1800, 500, 0.03, 0.4, at)]).concat(band(2300, 1700, 1, 0.05, 0.3, 0.29, swell(0.02)), shout('hey', 300, 225, 0.3, 0.7, 0.31, { pluck: false, ...bits(12, 0.04, 3, 0.3) }), shout('crew', 210, 165, 0.28, 0.7, 0.31, { pluck: false, ...bits(6, 0.04, 8, 0.25) }))],

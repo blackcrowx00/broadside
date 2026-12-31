@@ -13,16 +13,19 @@ const SAVE = { version: 3, captainXp: 8830, hull: 'sloop', hulls: ['junkyardRaft
 const [A, B, C] = ['1.4.900', '1.4.901', '1.4.902'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// `version`: what it gives. `files`: what it has given. `slow`: ms for each file of the download. `cutAfter`: after that many files more it breaks every line. `shut`: no answer at all.
+// `version`: what it gives. `files`: what it has given. `slow`: ms for each file of the download. `cutAfter`: after that many files more it breaks every line. `shut`: no answer at all. `bad`: a file that is an error page. `edit(path, text, version)`: a version that is different.
+// `gate(path)`: a file waits for it. The island's pictures end with their version.
 export async function startSite(version) {
-  const site = { version, slow: 0, cutAfter: Infinity, shut: false, files: [], asks: 0 };
+  const site = { version, slow: 0, cutAfter: Infinity, shut: false, bad: '', edit: null, gate: null, files: [], asks: 0 };
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
     if (site.shut) { req.socket.destroy(); return; }
     if (path === '/sw.js') site.asks++; else { if (site.slow) await sleep(site.slow); if (site.cutAfter-- <= 0) { req.socket.destroy(); return; } site.files.push(path); }
+    if (site.gate) await site.gate(path); if (path === site.bad) { res.writeHead(404, { 'Content-Type': 'text/html' }).end('<h1>404</h1>'); return; }
     try {
       let body = await readFile(new URL(`../web${path}`, import.meta.url));
       if (path === '/version.js' || path === '/sw.js') body = String(body).replaceAll(`'${VERSION}'`, `'${site.version}'`);
+      if (path.startsWith('/art/island/')) body = Buffer.concat([body, Buffer.from(`#${site.version}`)]); if (site.edit) body = site.edit(path, body, site.version);
       res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }).end(body); // as GitHub Pages sends them
     } catch { res.writeHead(404).end(); }
   });
@@ -33,8 +36,8 @@ export async function startSite(version) {
 export async function checkUpdate({ browser, ok, shotsDir }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
   // A phone with version A of the game on it. `restart`: the game was closed, and is opened from its icon again.
-  const phone = async ({ size = { width: 844, height: 390 }, safe = [47, 21], query = '' } = {}) => {
-    const site = await startSite(A), { context, page: first } = await newPage(browser, 2, size), p = { site, context, page: null, errors: [] };
+  const phone = async ({ size = { width: 844, height: 390 }, safe = [47, 21], query = '', edit = null } = {}) => {
+    const site = Object.assign(await startSite(A), { edit }), { context, page: first } = await newPage(browser, 2, size), p = { site, context, page: null, errors: [] };
     await context.addInitScript(css => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }), `:root { --safe-l: ${safe[0]}px; --safe-r: ${safe[0]}px; --safe-b: ${safe[1]}px; }`);
     await context.addInitScript(s => { if (!localStorage.getItem('broadside.save')) localStorage.setItem('broadside.save', s); }, JSON.stringify(SAVE));
     p.watch = page => { p.page = page; page.on('pageerror', e => p.errors.push(String(e))); };
@@ -48,6 +51,7 @@ export async function checkUpdate({ browser, ok, shotsDir }) {
     p.wake = (later = 0) => p.page.evaluate(sec => { window.__ahead = (window.__ahead || 0) + sec * 1000; if (!window.__now) { window.__now = Date.now; Date.now = () => window.__now.call(Date) + window.__ahead; } for (const h of [true, false]) { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); } }, later);
     p.names = () => p.page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('broadside-')).sort().join());
     p.whole = v => p.until(() => p.page.evaluate(async n => !!(await caches.match('./version.js', { cacheName: n })), `broadside-${v}`));
+    p.island = () => p.page.evaluate(async () => new TextDecoder().decode((await (await fetch('./art/island/green-ground.png')).arrayBuffer()).slice(-7))); // the version of a file the page asks for later
     p.done = async what => { ok(!p.errors.length, `${what}: no page errors ${p.errors.join(' | ')}`); await context.close(); site.close(); };
     p.watch(first); await p.start(); await p.page.waitForFunction(() => navigator.serviceWorker.controller); await p.until(async () => await p.names() === `broadside-${A}`);
     return p;
@@ -108,6 +112,28 @@ export async function checkUpdate({ browser, ok, shotsDir }) {
     const p = await phone(), { site } = p; site.version = B; site.cutAfter = 60; await p.wake(700); await p.says(/^It broke off/); site.cutAfter = Infinity; site.version = C; await p.wake(30); ok(await p.says(/^Update to 1\.4\.902$/), 'SAFE-10 half a version, then a newer one: the newest is offered'); await p.until(async () => !/901/.test(await p.names())); ok(await p.names() === `broadside-${A},broadside-${C}`, `SAFE-10 and the half is thrown away: ${await p.names()}`);
     await p.page.tap('#ashore'); await p.page.waitForSelector('#isleback:not([hidden])'); await sleep(600); ok(!p.errors.length && await p.shown() === A, 'SAFE-10 the open game goes on in its own version'); await p.page.tap('#isleback'); await sail(p); await p.wake(); await p.restart(); ok(await p.shown() === A && /A run is waiting/.test(await p.page.textContent('#titleline')), 'SAFE-1 and so does a run begun in it after the update came'); 
     await p.page.tap('#title [data-leg]'); await p.page.tap('#keptend'); await sleep(200); await p.page.tap('#sailback'); await sleep(400); ok(await p.words() === `Update to ${C}`, 'the run is ended on the title'); await p.restart(); ok(await p.shown() === C, 'SAFE-1 so the very next opening is the newest version'); await p.done('two updates while the game is open');
+  });
+  job(async () => { // The very first session: the page came from the internet, and no service worker opened it.
+    const p = await phone(), { site } = p; site.version = B; await p.wake(700); ok(await p.says(/^Update to/) && await p.shown() === A && await p.island() === A, `SAFE-10 the first session, and an update comes: the page gets its own files (${await p.island()})`);
+    site.version = C; await p.wake(700); await p.whole(C); await p.says(new RegExp(`^Update to ${C}$`)); await sleep(800); await sail(p); await p.wake(); await p.restart();
+    ok(await p.shown() === A && /A run is waiting/.test(await p.page.textContent('#titleline')) && await bank(p) === 100, `SAFE-10 SAFE-1 and after a second one a run begun in it is still there: "${await p.page.textContent('#titleline')}"`); await p.done('the first session');
+  });
+  job(async () => { // A version from before these rules, which never says which it is, and an update that is ready in the middle of its loading.
+    const mute = (path, body, v) => (v !== A ? body : path === '/js/hold.js' ? String(body).replace("await c.put('./page', new Response(OURS + version));", '') : path === '/sw.js' ? String(body).replace("return jot('./page', name || INTERNET);", '') : body);
+    for (const at of [3, 40]) {
+      const p = await phone({ edit: mute }), { site, context } = p; await p.restart(); ok(await p.page.evaluate(async () => !(await caches.match('./page', { cacheName: 'hold-broadside' }))), 'the old version keeps no note');
+      let go, asked = 0; const free = new Promise(done => { go = done; }), last = p.until(async () => asked > 0, 40000); site.gate = path => { if (path === '/styles.css') { asked++; return free; } }; site.version = B; await p.wake(700); await last; await sleep(1500);
+      const old = p.page, page = await context.newPage(); let n = 0, anew = -1; p.watch(page); page.on('framenavigated', () => anew++); page.on('request', () => { if (++n === at) go(); }); await old.close(); await p.start(); await sleep(1500);
+      ok(await p.shown() === A && await p.island() === A && !anew && !p.errors.length, `SAFE-10 the update is ready when the old page has asked for ${at} files: it opens at once, in one version (${await p.shown()}, ${await p.island()}, loaded anew ${anew} times)`);
+      await p.whole(B); ok(await p.says(/^Update to/) && await p.island() === A, `SAFE-10 it keeps to its own files afterwards (${await p.island()})`); await p.page.tap('#updatebtn'); ok(await p.until(async () => await p.shown() === B) && await p.island() === B, 'SAFE-9 and one tap brings the new one'); await p.done('an update in the middle of loading');
+    }
+  });
+  job(async () => { // The site has a file missing; then a version is taken back.
+    const p = await phone(), { site } = p; site.version = B; site.bad = '/js/render.js'; await p.wake(700); ok(await p.says(/^(It broke off, try again|No answer, try later)$/), `SAFE-10 a file is missing on the site: "${await p.words()}"`); await p.restart(); ok(await p.shown() === A, 'SAFE-10 the old version goes on opening');
+    site.bad = ''; await p.wake(700); ok(await p.says(/^Update to/), 'SAFE-10 the file is back, and so is the update'); await p.page.tap('#updatebtn'); ok(await p.until(async () => await p.shown() === B), 'and it opens');
+    site.version = A; await p.wake(700); await p.until(() => p.page.evaluate(async () => !!(await caches.match('./back', { cacheName: 'hold-broadside' })))); await p.restart(); ok(await p.shown() === A, 'SAFE-9 the site goes back to a lower number: so does the phone');
+    await sail(p); await p.wake(); await p.restart(); await sleep(1500); ok(new RegExp(B).test(await p.names()) && await p.words() === 'Check for update', `SAFE-9 the higher one is still on the phone, but isn't offered, so no run is ended for it: "${await p.words()}"`);
+    site.version = C; await p.wake(700); ok(await p.says(new RegExp(`^Update to ${C}$`)), 'SAFE-9 a higher number puts it right'); await p.done('a missing file, and a version taken back');
   });
   job(async () => { // Sail again; a test run; playtest mode; a browser without service workers.
     const p = await phone(), { site } = p; await setSail(p.page); await sleep(500); site.version = B; await p.wake(700); await p.whole(B); await sleep(500); ok(await p.mode() === 'paused' && await p.shown() === A, 'SAFE-8 an update that comes during a run changes nothing'); await p.page.tap('#quit'); await p.page.waitForSelector('#over:not([hidden])', { timeout: 8000 }); await sleep(600);

@@ -60,4 +60,8 @@ export const update = {
   checkMostSec: 10, // SAFE-7: "Checking..." never shows for longer
   saySec: 6, // SAFE-7: how long the button says what a tap found
   startMostSec: 3, // SAFE-9: how long a tap on "Update to" waits for the new version to take over
+  reloadMostSec: 10, // SAFE-9: is the game still here this long after that, the button is itself again
+  lookEverySec: 1, // SAFE-7: how often the button looks how far a download is
+  lookMostSec: 2, // SAFE-8: how long it waits for the phone to tell what is here
+  stepSec: 0.1, // the pause between two looks while something is about to change
 };

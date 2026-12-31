@@ -39,23 +39,25 @@ test('SAFE-1 a run holds its version until it is over, in the order things happe
 // The site gives each file with its version as its text, and version.js as it is. An install that fails leaves the worker before it at work, as a browser does.
 function phone() {
   const src = readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8'), all = new Map(), name = f => String(f.url || f).replace(/^\.\//, '');
-  let on = {}, online = true, shut = false, hung = false, wait = 0, lag = 0, lost = '', site = '', left = Infinity, then = null; const got = [], kept = [];
+  let on = {}, online = true, shut = false, hung = false, wait = 0, lag = 0, late = 0, tabs = [], early = null, lost = '', site = '', left = Infinity, then = null; const got = [], kept = [], bad = new Map();
   const cache = m => ({ put: async (f, r) => { m.set(name(f), await r.text()); if (r.init) kept.push([name(f), r.init]); }, delete: async f => m.delete(name(f)), match: async f => (m.has(name(f)) ? {} : undefined), keys: async () => [...m.keys()] });
   const caches = { keys: async () => [...all.keys()], has: async n => all.has(n), delete: async n => all.delete(n), open: async n => { if (shut) throw new Error('shut'); if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); },
-    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (wait && !n.startsWith('hold')) await new Promise(r => setTimeout(r, wait)); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
+    match: async (f, { cacheName: n }) => { if (hung) await new Promise(() => {}); if (wait && !n.startsWith('hold')) await new Promise(r => setTimeout(r, wait)); if (shut && n.startsWith('hold')) throw new Error('shut'); const m = all.get(n), k = name(f); if (late && k === 'version.js') await new Promise(r => setTimeout(r, late)); return m && m.has(k) ? { text: async () => m.get(k) } : undefined; } };
   const fire = async (type, e = {}, who = on) => { let p; who[type]({ ...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
   const get = async (url, mode) => (await fire('fetch', { request: { url, method: 'GET', mode } })).text();
-  const download = f => { if (left-- <= 0) { if (!then) throw new Error('cut off'); site = then; then = null; left = Infinity; } got.push(name(f)); const text = name(f) === 'version.js' ? `export const VERSION = '${site}';` : site; return { ok: true, text: async () => text, arrayBuffer: async () => text, headers: { get: () => 'text/javascript' } }; };
-  const phone = { all, caches, got, kept, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; }, slow: (cache, line) => { wait = cache; lag = line; }, lose: f => { lost = f; }, get,
+  const download = f => { if (left-- <= 0) { if (!then) throw new Error('cut off'); site = then; then = null; left = Infinity; } got.push(name(f)); const text = name(f) === 'version.js' ? `export const VERSION = '${site}';` : site; const status = bad.get(name(f)) || 200; return { ok: status < 300, status, redirected: status === 302, text: async () => (status < 300 ? text : 'an error page'), arrayBuffer: async () => (status < 300 ? text : 'an error page'), headers: { get: () => 'text/javascript' } }; };
+  const phone = { all, caches, got, kept, bad, late: ms => { late = ms; }, tabs: (...ids) => { tabs = ids; }, // what is open: a page, or what each look finds in turn (the last one stays)
+    early: f => { early = f; }, shut: v => { shut = v; }, offline: () => { online = false; }, hang: v => { hung = v; }, slow: (cache, line) => { wait = cache; lag = line; }, lose: f => { lost = f; }, get,
     cut: (n, moves = null) => { left = n; then = moves; }, // after n more files the line is cut off, or the site moves on to another version
+    // `early`: what is asked of the new worker before it is told to activate, as Chrome does.
     restart() { return phone.ship(null); }, // the phone stopped the worker and starts it again: what it only remembered is gone
     async ship(v) {
       const was = on.v, w = { v: v || was }; if (v) site = v;
       vm.runInNewContext(src.replace(/const VERSION = '[^']+'/, `const VERSION = '${w.v}'`), { caches, AbortController, clearTimeout, Request: class { constructor(url, o = {}) { this.url = url; this.cache = o.cache; } }, Response: class { constructor(t, init) { this.t = t; this.init = init; } async text() { return this.t; } },
-        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async f => { if (f.cache === 'reload') return download(f); if (lag) await new Promise(r => setTimeout(r, lag)); if (!online || (lost && name(f).endsWith(lost))) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { w[t] = f; }, skipWaiting() {}, registration: { scope: '' }, clients: { claim: async () => {} } } });
+        setTimeout: (f, ms, v) => setTimeout(f, ms / 100, v), fetch: async f => { if (f.cache === 'reload') return download(f); if (lag) await new Promise(r => setTimeout(r, lag)); if (!online || (lost && name(f).endsWith(lost))) throw new Error('offline'); return { ok: true, text: async () => 'network' }; }, self: { addEventListener: (t, f) => { w[t] = f; }, skipWaiting() {}, registration: { scope: '', active: was ? {} : null }, clients: { claim: async () => {}, matchAll: async () => { const id = tabs.length > 1 ? tabs.shift() : tabs[0]; return id === null ? new Promise(() => {}) : id ? [{ id }] : []; } } } });
       if (!v) { on = w; return true; }
       try { await fire('install', {}, w); } catch { return false; }
-      on = w; await fire('activate'); return true;
+      on = w; if (early) await early(); await fire('activate'); return true;
     },
     async open(starts = true) { const v = await get('./', 'navigate'), js = await get('js/main.js', 'cors'); assert.equal(js, v, 'the page and its files are of one version'); if (starts) await createHold(caches, v).started(); return v; } };
   return phone;
@@ -79,7 +81,7 @@ test('SAFE-1 the service worker: a held version that never starts is let go afte
 });
 
 const files = JSON.parse(readFileSync(new URL('../../web/sw.js', import.meta.url), 'utf8').match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']')).length;
-const versions = p => [...p.all.keys()].filter(k => k.startsWith('broadside-')).sort();
+const versionFile = 'version.js', versions = p => [...p.all.keys()].filter(k => k.startsWith('broadside-')).sort();
 test('SAFE-10 a download that breaks off goes on where it stopped, however often, and until it is whole the version before goes on opening', async () => {
   const p = phone(); await p.ship('1.4.8'); assert.equal(await p.open(), '1.4.8'); const h = createHold(p.caches, '1.4.8'), before = p.got.length;
   let tries = 0, whole = false; while (!whole && tries < 50) { p.cut(30); whole = await p.ship('1.4.9'); tries++; if (!whole) { assert.equal(await p.open(), '1.4.8'); assert.equal(await h.waiting(), '', 'it isn\'t called ready'); } }
@@ -107,6 +109,61 @@ test('SAFE-10 SAFE-1 the game stays open while updates come: its files stay its 
   for (const v of ['1.4.9', '1.4.10', '1.4.11', '1.4.12']) { await p.ship(v); assert.equal(await p.get('art/island/green-ground.png', 'cors'), '1.4.8', `with ${v} in`); await p.restart(); assert.equal(await p.get('art/island/green-ground.png', 'cors'), '1.4.8', 'also when the worker was stopped between'); }
   assert.deepEqual(versions(p), ['broadside-1.4.11', 'broadside-1.4.12', 'broadside-1.4.8']);
   await h.set(true); assert.equal(await p.open(), '1.4.8'); await h.set(false); assert.equal(await p.get('art/island/green-ground.png', 'cors'), '1.4.8', 'the run is over, the page is still the same'); assert.equal(await p.open(), '1.4.12');
+});
+// The version a file comes from that the page asks for later: an island, the port.
+const later = p => p.get('art/island/green-ground.png', 'cors');
+test('SAFE-10 SAFE-1 the first session on a phone, where the page came from the internet: it keeps to its own files, and a run begun after two updates is still there', async () => {
+  const p = phone(), h = createHold(p.caches, '1.4.8'); await h.started(); await p.ship('1.4.8'); // no worker opened this page: only the page itself knows what it is
+  for (const v of ['1.4.9', '1.4.10', '1.4.11']) { await p.ship(v); assert.equal(await later(p), '1.4.8', `with ${v} in`); await p.restart(); assert.equal(await later(p), '1.4.8', 'and the worker started again'); }
+  assert.deepEqual(versions(p), ['broadside-1.4.10', 'broadside-1.4.11', 'broadside-1.4.8']); await h.set(true); await p.ship('1.4.12'); assert.equal(await p.open(), '1.4.8', 'closed, and opened with a run waiting');
+  await h.set(false); assert.equal(await p.open(), '1.4.12');
+});
+test('SAFE-10 an update in the middle of opening a version that doesn\'t say which it is (1.4.35 and before): the page gets the rest of its own files', async () => {
+  const old = (...list) => { const p = phone(); for (const [v, whole = true] of list) p.all.set(`broadside-${v}`, new Map([['', v], ['js/main.js', v], ['art/island/green-ground.png', v], ...(whole ? [['version.js', v]] : [])])); return p; };
+  const p = old(['1.4.6'], ['1.4.7']); await p.ship('1.4.8'); assert.equal(await later(p), '1.4.7'); await p.restart(); assert.equal(await later(p), '1.4.7'); for (const v of ['1.4.9', '1.4.10']) { await p.ship(v); assert.equal(await later(p), '1.4.7', `with ${v} in`); }
+  await createHold(p.caches, '1.4.7').set(true); assert.equal(await p.open(), '1.4.7', 'a run begun in it'); await createHold(p.caches, '1.4.7').set(false); assert.equal(await p.open(), '1.4.10');
+  const c = old(['1.4.7']); let first; c.early(async () => { first = await later(c); }); await c.ship('1.4.8'); assert.equal(first, '1.4.7', 'asked before the new worker was told to activate'); assert.equal(await later(c), '1.4.7');
+  const q = old(['1.4.5'], ['1.4.7']); await createHold(q.caches, '1.4.5').set(true); await q.ship('1.4.8'); assert.equal(await later(q), '1.4.5', 'opened in the version of its run');
+  const r = old(['1.4.6', false], ['1.4.7'], ['1.4.75', false]); await createHold(r.caches, '1.4.6').set(true); await r.ship('1.4.8'); assert.equal(await later(r), '1.4.7', 'one that is only half there was never open'); assert.equal(await r.open(), '1.4.8');
+  const s = old(['1.4.7']); await s.ship('1.4.8'); assert.equal(await s.open(), '1.4.8', 'nothing was open: the next opening is the newest as always'); assert.equal(await later(s), '1.4.8');
+});
+test('SAFE-10 a new version takes over only when no page has just been opened, as one that is still loading would lose files; with none open, at once', async () => {
+  const p = phone(), time = async f => { const t = Date.now(); await f; return Date.now() - t; }; // its 3 seconds are 30 ms here
+  const atOnce = async v => { let waited = false; const t = setTimeout(() => { waited = true; }, 0); await p.ship(v); clearTimeout(t); return !waited; };
+  p.tabs('a'); assert.ok(await atOnce('1.4.8'), 'nothing to take over from on the first visit'); await p.open();
+  const h = createHold(p.caches, '1.4.8'), one = p.ship('1.4.9'); while (!p.all.has('broadside-1.4.9') || p.all.get('broadside-1.4.9').size < files - 1) await null; assert.equal(await h.waiting(), '', 'it isn\'t called ready'); assert.equal((await h.coming()).v, '1.4.9'); await one; assert.equal(await h.waiting(), '1.4.9');
+  p.tabs('a', 'b', 'c'); const two = await time(p.ship('1.4.10')); assert.ok(two > 55, `opened anew twice meanwhile: ${two} ms`);
+  p.tabs('a', ...Array.from({ length: 99 }, (_, k) => `d${k}`)); const over = await time(p.ship('1.4.11')); assert.ok(over > 110, `opened over and over: ${over} ms`); assert.equal(await h.waiting(), '1.4.11', 'and then it comes all the same');
+  p.tabs(null); await p.ship('1.4.12'); assert.equal(await h.waiting(), '1.4.12', 'nor does a browser that never says what is open hold it up');
+  p.tabs(); assert.ok(await atOnce('1.4.13'), 'nothing is open'); assert.equal(await p.open(), '1.4.13');
+});
+test('SAFE-10 SAFE-6 a page that came from the internet, because the cache didn\'t answer, is not taken for an old one when an update comes', async () => {
+  const p = phone(); await p.ship('1.4.8'); await p.open(); p.slow(200, 0); assert.equal(await p.get('./', 'navigate'), 'network'); p.slow(0, 0); assert.equal(await later(p), 'network');
+  await p.ship('1.4.9'); assert.equal(await later(p), '1.4.9', 'the site gave this one, and it is here now'); await createHold(p.caches, '1.4.9').started(); await p.ship('1.4.10'); assert.equal(await later(p), '1.4.9', 'and once it has started, it says so itself');
+});
+test('SAFE-1 SAFE-10 a run waits, and the page that was open isn\'t that version: the run\'s version stays through any number of updates', async () => {
+  for (const page of ['internet', 'broadside-1.4.2']) {
+    const p = phone(), h = createHold(p.caches, '1.4.8'); await p.ship('1.4.8'); await p.open(); await h.set(true);
+    for (const v of ['1.4.9', '1.4.10', '1.4.11']) { p.all.get('hold-broadside').set('page', page); await p.ship(v); assert.ok(versions(p).includes('broadside-1.4.8'), `${page}, with ${v} in`); }
+    assert.equal(await p.open(), '1.4.8');
+  }
+});
+test('SAFE-10 a file asked for just before the game is opened anew never brings the older version back', async () => {
+  const p = phone(); await p.ship('1.4.8'); await p.open(); await p.ship('1.4.9'); await p.restart(); p.late(20); // looking up the old page's version takes a while
+  const file = later(p); assert.equal(await p.get('./', 'navigate'), '1.4.9'); await file; p.late(0); assert.equal(await p.get('js/main.js', 'cors'), '1.4.9'); assert.equal(await later(p), '1.4.9');
+});
+test('SAFE-10 the site has a file missing, an error or another page in its place: nothing of it is kept, the old version goes on, and the update comes once the file is back', async () => {
+  for (const status of [404, 503, 302]) for (const file of [versionFile, 'js/main.js', 'art/island/green-ground.png']) {
+    const p = phone(); await p.ship('1.4.8'); await p.open(); const h = createHold(p.caches, '1.4.8'), at = `${file}, ${status}`; p.bad.set(file, status);
+    for (let k = 0; k < 2; k++) { assert.equal(await p.ship('1.4.9'), false, at); assert.equal(await h.waiting(), '', at); assert.equal(await p.open(), '1.4.8', at); assert.equal(await later(p), '1.4.8', at); }
+    p.bad.clear(); assert.equal(await p.ship('1.4.9'), true, at); assert.equal(p.all.get('broadside-1.4.9').size, files); assert.ok(![...p.all.get('broadside-1.4.9').values()].includes('an error page'), at); assert.equal(await p.open(), '1.4.9', at); assert.equal(await later(p), '1.4.9', at);
+  }
+});
+test('SAFE-9 SAFE-10 the site goes back to a lower number: the phone goes back too, and the higher one is not offered, as it would not come', async () => {
+  const p = phone(); await p.ship('1.4.9'); await p.open(); await p.ship('1.4.10'); assert.equal(await p.open(), '1.4.10'); await p.ship('1.4.9');
+  assert.equal(await createHold(p.caches, '1.4.10').waiting(), '', 'the page that is open: nothing newer'); assert.equal(await p.open(), '1.4.9');
+  const h = createHold(p.caches, '1.4.9'); assert.ok(versions(p).includes('broadside-1.4.10'), 'it is still here'); assert.equal(await h.waiting(), '', 'a run is never ended for it'); assert.equal(await createHold(p.caches, '1.4.8').waiting(), '1.4.9', 'a page older than both is offered the one it would get');
+  await p.ship('1.4.11'); assert.equal(await h.waiting(), '1.4.11', 'a higher number puts it right'); assert.equal(await p.open(), '1.4.11');
 });
 test('SAFE-10 what is kept asks to be looked at again, so a page loaded anew never takes an old file the browser still remembers', async () => {
   const p = phone(); await p.ship('1.4.8'); const kept = p.kept.filter(([f]) => f !== './page'); assert.equal(kept.length, files);

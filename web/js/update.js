@@ -32,13 +32,13 @@ export function createUpdates({ cfg, hold, register, reload, change, off, still 
     if (worker) again();
   }
   // Once a second while one is fetched, and only where it is shown: at sea and in port the frames belong to the game (and to its sounds, SND-9).
-  function again() { if (looking) return; looking = true; wait(() => { looking = false; if (still()) look(); else again(); }, 1); }
+  function again() { if (looking) return; looking = true; wait(() => { looking = false; if (still()) look(); else again(); }, cfg.lookEverySec); }
   // Is there a newer version? 'newest' if not; one that there is shows by itself.
   async function find() {
     if (!reg) await join();
     if (reg.active && !reg.installing) await reg.update();
     const worker = reg.installing;
-    for (let k = 0; k < 10; k++) { await look(); if (ready || coming || !reg.active || !reg.installing) break; await pause(0.2); } // it has only just begun
+    for (let sec = 0; sec < cfg.lookMostSec; sec += cfg.stepSec) { await look(); if (ready || coming || !reg.active || !reg.installing) break; await pause(cfg.stepSec); } // it has only just begun
     if (reg.active && worker && worker.state === 'redundant' && !ready) return 'silent'; // the site doesn't have all of it yet
     answered = true;
     return 'newest';
@@ -58,17 +58,17 @@ export function createUpdates({ cfg, hold, register, reload, change, off, still 
     hold, view, look,
     get ready() { return ready; },
     // The page has opened. The service worker comes in any case (it also keeps the game for offline play), and is asked only now.
-    async open() { try { await join(); } catch { return; } await within(look(), 2); await ask(false); },
-    async front() { if (reg) await within(look(), 2); await ask(false); },
+    async open() { try { await join(); } catch { return; } await within(look(), cfg.lookMostSec); await ask(false); },
+    async front() { if (reg) await within(look(), cfg.lookMostSec); await ask(false); },
     check() { if (said !== 'checking') ask(true); },
     // SAFE-9: the next page is the newest version: nothing is held, and the new service worker is at work.
     async start() {
       if (off() || !ready || starting) return;
       starting = ready; change();
       await within(hold.set(false), cfg.startMostSec);
-      const settled = async () => { while (reg.waiting || reg.installing || !reg.active || reg.active.state !== 'activated') await pause(0.1); };
+      const settled = async () => { while (reg.waiting || reg.installing || !reg.active || reg.active.state !== 'activated') await pause(cfg.stepSec); };
       await within(settled(), cfg.startMostSec);
-      if (still()) { reload(); await pause(10); } // should the page still be here after that, or a run have begun, the button is itself again
+      if (still()) { reload(); await pause(cfg.reloadMostSec); } // should the page still be here after that, or a run have begun, the button is itself again
       starting = ''; look();
     },
   };

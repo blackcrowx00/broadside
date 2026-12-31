@@ -226,6 +226,8 @@ const FILES = [
 // and after TRIES openings without that the newest version opens. If anything here fails, nothing is held.
 const HOLD = 'hold-broadside', TRIES = 3;
 const note = async name => { const r = await caches.match(name, { cacheName: HOLD }); return r ? r.text() : ''; };
+// The page never waits long for a note to be kept.
+const jot = (file, text) => Promise.race([caches.open(HOLD).then(c => (text ? c.put(file, new Response(text)) : c.delete(file))).catch(() => {}), new Promise(done => setTimeout(done, 500))]);
 const whole = async name => !!(await caches.match('./version.js', { cacheName: name })); // SAFE-10: it is the last file to come
 async function held(opening) {
   try {
@@ -252,7 +254,26 @@ async function bring(file) {
   } finally { clearTimeout(timer); }
 }
 async function ours() { const { body, keep } = await bring('version.js'); return (await new Response(body).text()).includes(`'${VERSION}'`) ? keep : null; }
+// When this worker takes over, a page that is still loading can lose the files it is waiting for. So the last file is kept only
+// when no page has been opened for QUIET ms: at once if none is open, or on the first visit; after four times it isn't put off again.
+const QUIET = 3000, pause = ms => new Promise(done => setTimeout(done, ms));
+const pages = async () => (self.registration.active ? Promise.race([self.clients.matchAll({ includeUncontrolled: true }).then(all => all.map(c => c.id).sort().join()), pause(QUIET).then(() => '')]) : '');
+async function calm(seen, still) {
+  for (let k = 0; k < 4; k++) {
+    const now = await pages(); if (!now) return;
+    if (now !== seen) { seen = now; still = pause(QUIET); }
+    await still; if (await pages() === seen) return;
+  }
+}
+// The versions here besides this one, and those of them that are whole.
+async function others() {
+  const old = (await caches.keys()).filter(k => k.startsWith('broadside-') && k !== CACHE), all = [];
+  for (const k of old) if (await whole(k)) all.push(k);
+  return { old, all };
+}
+const number = v => v.split('.').reduce((n, part) => n * 1000 + (Number(part) || 0), 0);
 async function arrive() {
+  const seen = await pages().catch(() => ''), still = pause(QUIET);
   if (!(await ours())) throw new Error('not out yet');
   const anew = await whole(CACHE), cache = await caches.open(CACHE), rest = FILES.filter(f => f !== 'version.js'); // anew: this version once more, changed
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
@@ -261,6 +282,9 @@ async function arrive() {
   }));
   const last = await ours();
   if (!last) { await caches.delete(CACHE); throw new Error('the site moved on'); }
+  await calm(seen, still).catch(() => {});
+  // SAFE-9: if a version with a higher number is here, the site went back to this one. The page doesn't offer the other then (hold.js).
+  await jot('./back', (await others()).all.some(k => number(k.slice(10)) > number(VERSION)) ? VERSION : '');
   await cache.put('version.js', last);
 }
 self.addEventListener('install', event => { event.waitUntil(arrive().then(() => self.skipWaiting())); });
@@ -268,26 +292,31 @@ self.addEventListener('install', event => { event.waitUntil(arrive().then(() => 
 // Old versions go, but not the held one, nor the one the game is open in now, nor the last whole one before this: a page may still be open in it, and set sail.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keep = [await held(), await opened()], old = (await caches.keys()).filter(k => k.startsWith('broadside-') && k !== CACHE), all = [];
-    for (const k of old) if (await whole(k)) all.push(k);
-    keep.push(all[all.length - 1]);
+    const { old, all } = await others(), keep = [await held(), await opened(), all[all.length - 1]];
     await Promise.all(old.filter(k => !keep.includes(k)).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
 // SAFE-10: an update may come in while the game is open. The page goes on with the files of the version it was opened in,
-// also after the phone has stopped this worker and started it again. `page` is that version's cache; '' if it isn't known.
-let page = null;
+// also after the phone has stopped this worker and started it again. `page` is that version's cache once this worker has
+// opened a page ('' if it isn't one of the cache's), and only that sets it. Until then the note tells: written at each
+// opening, and by the page itself once it has started (hold.js), as no worker opens the first one on a phone.
+const INTERNET = 'internet';
+let page = null, guessed = null;
 async function opened() {
-  if (page == null) { const name = await note('./page').catch(() => ''); if (page == null) page = name && await whole(name).catch(() => false) ? name : ''; }
-  return page;
+  if (page != null) return page;
+  const name = await note('./page').catch(() => INTERNET) || await guess(), here = !!name && await whole(name).catch(() => false);
+  return page != null ? page : here ? name : ''; // the game may have been opened anew while this looked
 }
-function opens(name) {
-  page = name;
-  const kept = caches.open(HOLD).then(c => (name ? c.put('./page', new Response(name)) : c.delete('./page'))).catch(() => {});
-  return Promise.race([kept, new Promise(done => setTimeout(done, 500))]); // the page never waits long for this
+// No note at all: the page is of 1.4.35 or before, which never says what it is, and may be only half loaded (the browser asks
+// this worker for the rest even before it tells it to activate). It is the version of its run, or else the last whole one:
+// those are what the worker before this one gave.
+function guess() {
+  if (!guessed) guessed = (async () => { const run = await held(), { all } = await others(), name = all.includes(run) ? run : all[all.length - 1]; if (name && page == null) await jot('./page', name); return name || ''; })().catch(() => '');
+  return guessed;
 }
+function opens(name) { page = name; return jot('./page', name || INTERNET); }
 
 // Cache first (the files are versioned by CACHE); the start page for any page visit. Gives the file, or null, and the version it is from.
 async function saved(req) {

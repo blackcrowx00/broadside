@@ -11,6 +11,8 @@ export const ACCOUNT_WORDS = {
   newer: 'Your account was used with a newer Broadside. Close this game, open it again, and try once more.',
   expired: 'Please sign in again. Your progress is still here.', signedOut: 'Please sign in again.',
   phoneFull: 'This phone\'s storage is full or blocked, so your account\'s progress couldn\'t be put here.',
+  fresh: 'You start new. What was here is kept under "Move progress", "Earlier saves".',
+  noRoom: 'This phone\'s storage is full or blocked, so nothing has changed.',
   full: 'The cloud is full for today. Your progress is safe here, and is backed up tomorrow.',
   server: 'Something went wrong in the cloud. Your progress is safe here. Try again later.',
   wait: 'Too many tries. Wait a few minutes.', taken: 'There is already an account with that email. Tap "Sign in".',
@@ -22,24 +24,28 @@ export const ACCOUNT_WORDS = {
 };
 // ACCT-1: why these can't be sent yet, or ''.
 export const entryProblem = (data, email, password, isNew) => (!/^\S+@\S+\.\S+$/.test(email) ? ACCOUNT_WORDS.email : !password ? 'Type your password.' : isNew && password.length < data.account.passwordMin ? `Pick a password of at least ${data.account.passwordMin} letters.` : '');
+// ACCT-9: what is on this phone, and what becomes of it if the player starts new. `run`: one is waiting.
+export const whoseWords = (data, save, run) => `${progressWords(data, save)}${run ? ', and a run that is waiting' : ''}`;
+export const freshWords = run => `You begin at level 1. What is here now is kept under "Move progress", "Earlier saves".${run ? ' The waiting run ends, and its pay is kept with it.' : ''}`;
 // What the title says about it, or ''.
-export const accountLine = state => (state === 'ask' ? 'Your account holds other progress. Tap "Account" to choose.' : state === 'expired' ? 'You were signed out. Tap "Account" to sign in again.' : state === 'took' ? ACCOUNT_WORDS.took : '');
+export const accountLine = state => (state === 'ask' ? 'Your account holds other progress. Tap "Account" to choose.' : state === 'whose' ? 'Is the progress here yours? Tap "Account" to answer.' : state === 'expired' ? 'You were signed out. Tap "Account" to sign in again.' : state === 'took' ? ACCOUNT_WORDS.took : '');
 
-export function createAccountUI({ data, storage, cloud, flow, account, isTest, getSave, go = url => location.assign(url) }) {
+export function createAccountUI({ data, storage, cloud, flow, account, isTest, getSave, hasRun = () => false, go = url => location.assign(url) }) {
   const $ = id => document.getElementById(id), email = $('acctemail'), pass = $('acctpass'), again = $('acctdelpass');
   let said = '', working = false, removing = false;
   function show() {
-    const v = account.view(), off = isTest(), signed = !['out', 'expired'].includes(v.state), ask = v.state === 'ask';
+    const v = account.view(), off = isTest(), signed = !['out', 'expired'].includes(v.state), ask = v.state === 'ask', whose = v.state === 'whose';
     if (!signed) removing = false;
-    $('acctout').hidden = signed; $('acctin').hidden = !signed || ask || removing; $('acctask').hidden = !ask || removing; $('acctdel').hidden = !signed || !removing;
+    $('acctout').hidden = signed; $('acctin').hidden = !signed || ask || whose || removing; $('acctwhose').hidden = !whose || removing; $('acctask').hidden = !ask || removing; $('acctdel').hidden = !signed || !removing;
     $('acctdelpass').hidden = v.google; $('acctdelgo').textContent = v.google ? 'Go on with Google' : 'Delete for good';
     $('acctwho').textContent = signed ? v.email : '';
     if (ask) {
       $('accthere').textContent = progressWords(data, getSave());
       $('acctthere').textContent = `${progressWords(data, v.other.save)}${dateWords(v.other.day)}`;
     }
+    if (whose) { const run = hasRun(); $('acctwhosehas').textContent = whoseWords(data, getSave(), run); $('acctfreshwords').textContent = freshWords(run); }
     for (const el of $('account').querySelectorAll('button:not(header button), input')) el.disabled = working || off;
-    $('acctmsg').textContent = off ? ACCOUNT_WORDS.off : working ? 'One moment...' : said || (removing ? `This deletes your account and its backup for good. The progress on this phone stays.${v.google ? ' Google asks who you are first, then it is deleted.' : ''}` : ask ? 'Which one do you want to go on with? The other is kept under "Move progress", "Earlier saves".' : v.state === 'out' ? '' : ACCOUNT_WORDS[v.state] || ACCOUNT_WORDS.server);
+    $('acctmsg').textContent = off ? ACCOUNT_WORDS.off : working ? 'One moment...' : said || (removing ? `This deletes your account and its backup for good. The progress on this phone stays.${v.google ? ' Google asks who you are first, then it is deleted.' : ''}` : ask ? 'Which one do you want to go on with? The other is kept under "Move progress", "Earlier saves".' : v.state === 'out' || whose ? '' : ACCOUNT_WORDS[v.state] || ACCOUNT_WORDS.server);
   }
   async function work(f) {
     if (working || isTest()) return;
@@ -69,6 +75,10 @@ export function createAccountUI({ data, storage, cloud, flow, account, isTest, g
   $('acctleave').addEventListener('click', () => { account.signOut(); said = 'Signed out. Your progress stays on this phone.'; show(); });
   $('acctusehere').addEventListener('click', () => work(() => account.choose('here')));
   $('acctusethere').addEventListener('click', () => work(() => account.choose('there')));
+  // ACCT-9: whose is the progress on this phone?
+  $('acctmine').addEventListener('click', () => work(() => account.choose('mine')));
+  $('acctfresh').addEventListener('click', () => work(async () => { const r = await account.choose('new'); return r.started && account.view().state !== 'took' ? { said: ACCOUNT_WORDS.fresh } : r; }));
+  $('acctwhoseout').addEventListener('click', () => { account.signOut(); said = 'Signed out. Everything here is as it was.'; show(); });
   $('acctdelete').addEventListener('click', () => { removing = true; said = ''; again.value = ''; show(); });
   $('acctkeep').addEventListener('click', () => { removing = false; said = ''; show(); });
   $('acctdelform').addEventListener('submit', e => {

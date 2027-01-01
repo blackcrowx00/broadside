@@ -734,16 +734,18 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #full li::before { content: counter(step); position: absolute; left: 8px; top: 5px; width: 26px; text-align: center; font-weight: 900; background: var(--gold); border: 2px solid var(--ink); border-radius: 2px; }
 #move header button:last-child, #account header button:last-child { justify-self: end; }
 #movehere, #backupshere { font-weight: 800; }
-#acctout, #acctin, #acctdel { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 700px); }
+#acctout, #acctin, #acctdel, #acctwhose { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 700px); }
 #account [hidden] { display: none; }
 #account p { margin: 0; }
 #acctwho { font-weight: 800; overflow-wrap: anywhere; }
 #account form { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; }
 #account input { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 260px; height: 44px; padding: 6px 10px; font: 16px var(--plain); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 3px; touch-action: auto; -webkit-user-select: text; user-select: text; }
-#acctask { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 640px); }
-#acctask > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; font-size: 14px; line-height: 1.3; color: var(--ink); background: var(--sand); border: 3px solid var(--ink); border-radius: 6px; }
-@media (max-height: 340px) { #account { gap: 5px; } #acctout { gap: 5px; } #account p { font-size: 13px; line-height: 1.25; } }
-#backuplist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 720px); }
+#acctask, #acctwhose .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 640px); }
+#acctask > div, #acctwhose .cards > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; font-size: 14px; line-height: 1.3; color: var(--ink); background: var(--sand); border: 3px solid var(--ink); border-radius: 6px; }
+#acctwhose .cards > div { justify-content: space-between; } #acctwhose p:first-child { color: var(--gold-l); }
+@media (max-height: 340px) { #account { gap: 5px; } #acctout, #acctwhose { gap: 5px; } #acctwhose .cards > div { padding: 6px; font-size: 13px; line-height: 1.25; } #acctwhose button { min-height: 44px; } #account p { font-size: 13px; line-height: 1.25; } }
+@media (max-height: 310px) { #acctwhose { gap: 3px; } #acctwhose .cards > div { padding: 4px 6px; gap: 4px; } }
+#backuplist { overflow: hidden auto; min-height: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 720px); }
 #backuplist > div { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 3px 4px 3px 10px; font-size: 13px; line-height: 1.25; text-align: left; color: var(--ink); background: var(--sand); border: 3px solid var(--ink); border-radius: 6px; }
 #backuplist b { align-self: end; } #backuplist span { align-self: start; }
 #backuplist button { grid-column: 2; grid-row: 1 / 3; width: 92px; min-height: 44px; padding: 4px; font-size: 14px; line-height: 1.15; }

@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-31 (whose progress is it? 1.4.40)
+
+The owner's words: "1-3 and 5 please". One of the four they answer was Corvin's: "Shared phones: a new account made on a phone someone else has used starts with that person's progress, without asking. We'd make the game ask first."
+
+What the owner decided:
+- **On a phone somebody has played on, the game asks before a new account gets that progress (ACCT-9).**
+
+How we read it, open to change:
+- **"New" is an account that holds no save, whatever the way in:** a sign-up, a first sign-in by email, or Google. Reason: the phone can't tell who is holding it, but it can tell that this account has never played.
+- **One tap, "Yes, it's mine", for somebody who has played alone so far.** It is the gold button. Tapped by mistake it takes nothing from anybody: deleting the account and making it again asks again.
+- **"No, start new" keeps what was there in a place of its own, and nothing pushes it out.** Reason: "Earlier saves" had one place for a replaced save. The new player's own progress, coming from another phone, would have taken it the first time, and with it the only copy of somebody who has no account. What ACCT-4's question puts aside is kept there too now, for the same reason.
+- **A waiting run is ended and paid into the progress it was sailed with.** Reason: it belongs to whoever sailed it. Left waiting, it would pay the new player, or be theirs to sail on with. Put aside whole, it would be ended by the next update anyway (MID-5). So only the sailing on is lost, as when they quit, and not the pay. This goes for a run that is still open in another window too.
+- **A phone with nothing but a first run waiting asks as well, if that run would pay anything.** Reason: that is something earned.
+- **The answer counts at once, without internet.** Reason: it is about this phone. If another phone has given the account a save meanwhile, ACCT-4 decides as always.
+- **The question stands on the title before "A run is waiting", which follows it in the same line.** Reason: the run may be somebody else's. The same for ACCT-4's question.
+- **After a sign-out the phone remembers the account's id and a mark of the progress it left.** Reason: an account whose progress never reached the cloud isn't asked about its own when it comes back.
+- **"Put back" says, while somebody is signed in, that it goes into the account too.** Reason: what is put back may be somebody else's now. It always went there; only the words are new.
+
 ## 2026-12-30 (signs that stay behind the pirate, 1.4.38)
 
 The owner's words: "Also noticed island that the text for various things sits above the character and when you walk over it it covers the character please fix".

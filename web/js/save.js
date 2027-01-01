@@ -256,16 +256,39 @@ export function backUp(storage, data, version, day) {
   }
   return false;
 }
-function backupList(storage, data) {
+function savesUnder(storage, key) {
   try {
-    const list = JSON.parse(storage.getItem(data.save.backupsKey));
-    return Array.isArray(list) ? list.filter(b => b && typeof b === 'object' && typeof b.v === 'string' && typeof b.raw === 'string' && parse(b.raw).ok) : [];
+    const list = JSON.parse(storage.getItem(key));
+    return Array.isArray(list) ? list.filter(b => b && typeof b === 'object' && typeof b.raw === 'string' && parse(b.raw).ok) : [];
   } catch { return []; }
 }
-// SAFE-3: what can be put back: { v, day, raw, save }, and the save that a code or a backup last took the place of (`v` is '').
+const backupList = (storage, data) => savesUnder(storage, data.save.backupsKey).filter(b => typeof b.v === 'string');
+// ACCT-4, ACCT-9: a save (as it was written) that an answer put aside: { day, raw }, the newest first. Nothing that comes later
+// takes its place. False if the phone has no room for it, and then the list is as it was.
+export function putAside(storage, data, day, raw) {
+  const k = data.save.putAsideKey;
+  try { const text = JSON.stringify([{ day, raw }, ...savesUnder(storage, k).filter(b => b.raw !== raw)]); storage.setItem(k, text); return storage.getItem(k) === text; } catch { return false; }
+}
+// ACCT-9: an empty save in place of the one here, which goes aside as `raw`. { save }, or { error } and nothing has changed.
+// The ids of the runs that are paid stay, so that one which is still open in another window isn't paid into the empty save (MID-4).
+export function beginAnew(storage, data, day, raw) {
+  const k = data.save.putAsideKey, save = { ...blank(data), runsPaid: paidRuns(plain(parse(raw).v)) };
+  let was = null; try { was = storage.getItem(k); } catch { return { error: 'notSaved' }; }
+  if ((raw == null || putAside(storage, data, day, raw)) && writeSave(storage, data, save)) return { save };
+  try { if (storage.getItem(k) !== was) storage.setItem(k, was ?? ''); } catch { /* listed, though it is still here as well */ }
+  return { error: 'notSaved' };
+}
+// A copy in memory of what the phone holds under these keys, to try something out on.
+export function inMemory(storage, keys) {
+  const m = new Map(); for (const k of keys) try { const v = storage.getItem(k); if (v != null) m.set(k, v); } catch { /* storage is off */ }
+  return { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); } };
+}
+// SAFE-3: what can be put back: { v, day, raw, save }: the save that a code, a backup or the account last took the place of (`v` and
+// `day` are ''), those that an answer put aside (`v` is ''), and the backups.
 export function earlierSaves(storage, data) {
   let old = null; try { old = storage.getItem(data.save.replacedKey); } catch { /* storage is off */ }
-  return [...(old != null && parse(old).ok ? [{ v: '', day: '', raw: old }] : []), ...backupList(storage, data)].map(b => ({ ...b, day: typeof b.day === 'string' ? b.day : '', save: migrateSave(parse(b.raw).v, data) }));
+  const aside = savesUnder(storage, data.save.putAsideKey).filter(b => b.raw !== old).map(b => ({ ...b, v: '' }));
+  return [...(old != null && parse(old).ok ? [{ v: '', day: '', raw: old }] : []), ...aside, ...backupList(storage, data)].map(b => ({ ...b, day: typeof b.day === 'string' ? b.day : '', save: migrateSave(parse(b.raw).v, data) }));
 }
 // Put one back. The save it replaces is kept aside like CODE-4's, so this can be undone.
 export const putBack = (storage, data, b) => replaceSave(storage, data, b.save);
@@ -273,12 +296,17 @@ export const putBack = (storage, data, b) => replaceSave(storage, data, b.save);
 // ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, google, last, time, sent }
 // or null, under its own key: it is no part of the save, so it never moves with a code and is in no backup.
 export function rawSave(storage, data) { const p = parse(readRaw(storage, data)); return p.ok ? p.v : null; }
+export const saveText = readRaw; // the same, as text
 export function setAside(storage, data, save) { try { const text = JSON.stringify(save); storage.setItem(data.save.replacedKey, text); return storage.getItem(data.save.replacedKey) === text; } catch { return false; } } // full, or off
 const ACCOUNT_KEY = 'broadside.account';
 export function readAccount(storage) {
   try { const v = JSON.parse(storage.getItem(ACCOUNT_KEY)); return v && typeof v.email === 'string' && (!v.refresh || (typeof v.refresh === 'string' && typeof v.uid === 'string')) ? v : null; } catch { return null; }
 }
 export function writeAccount(storage, me) { try { storage.setItem(ACCOUNT_KEY, me ? JSON.stringify(me) : ''); } catch { /* storage is off or full: signed in until the game is closed */ } }
+// ACCT-9: which account signed out here last, and the mark of the progress it left: { uid, at }.
+const LEFT_KEY = 'broadside.left';
+export function readLeft(storage) { try { return JSON.parse(storage.getItem(LEFT_KEY)) || {}; } catch { return {}; } }
+export function writeLeft(storage, left) { try { storage.setItem(LEFT_KEY, JSON.stringify(left)); } catch { /* storage is off or full: it may be asked once more */ } }
 // ACCT-8: the trip to Google that is under way, { why, session, state, at } or null.
 const TRIP_KEY = 'broadside.google';
 export function readTrip(storage) { try { const v = JSON.parse(storage.getItem(TRIP_KEY)); return v && typeof v === 'object' ? v : null; } catch { return null; } }

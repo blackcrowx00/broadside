@@ -114,6 +114,15 @@
     <div><b>On this phone</b><span id="accthere"></span><button id="acctusehere">Use this one</button></div>
     <div><b>In your account</b><span id="acctthere"></span><button id="acctusethere">Use this one</button></div>
   </div>
+  <div id="acctwhose">
+    <p><b>There is progress on this phone already. Is it yours?</b></p>
+    <p id="acctwhosehas"></p>
+    <div class="cards">
+      <div><span>You go on with it, and it is backed up.</span><button id="acctmine" class="big">Yes, it's mine</button></div>
+      <div><span id="acctfreshwords"></span><button id="acctfresh">No, start new</button></div>
+    </div>
+    <button id="acctwhoseout">Sign out</button>
+  </div>
   <div id="acctdel"><form id="acctdelform" novalidate><input id="acctdelpass" type="password" aria-label="Your password" placeholder="Your password" autocomplete="current-password"><button id="acctdelgo">Delete for good</button><button type="button" id="acctkeep">Keep it</button></form></div>
   <p id="acctmsg" aria-live="polite"></p>
 </section>

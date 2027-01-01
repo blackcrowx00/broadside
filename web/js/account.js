@@ -1,7 +1,8 @@
 // Keeping this phone's progress and the account's in step (ACCT rules). No screen and no network of its own: the calls
 // come in as `cloud` (cloud.js), so Node tests all of it. The phone's save always comes first; play never waits.
 import { isNewer } from './hold.js';
-import { loadSave, emptySave, readProgress, progressCode, useProgress, rawSave, setAside, readAccount, writeAccount } from './save.js';
+import { loadSave, emptySave, readProgress, progressCode, useProgress, rawSave, saveText, setAside, putAside, readAccount, writeAccount, readLeft, writeLeft } from './save.js';
+import { runPays, startNew } from './midrun.js';
 
 // What a save holds, whatever the order it was written in: two that say the same are the same.
 const sorted = v => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
@@ -14,11 +15,14 @@ export function mark(save) {
 
 // ACCT-4: what to do. `there`: the account holds a save; `same`: it says what this phone's says; `moved` and `movedThere`:
 // which of them changed since they last agreed (both, if they never did); `fresh`: nothing has been earned here yet.
-export const decide = ({ there, same, moved, movedThere, fresh }) => (!there ? 'send' : same ? 'same' : fresh || !moved ? 'take' : movedThere ? 'ask' : 'send');
+// ACCT-9: with no save in the account, `own` says that the progress here is this account's, and `run` that one is waiting here that would pay.
+export const decide = ({ there, same, moved, movedThere, fresh, own, run }) => (!there ? (own || (fresh && !run) ? 'send' : 'whose') : same ? 'same' : fresh || !moved ? 'take' : movedThere ? 'ask' : 'send');
 
-// `canTake()`: may the progress here be replaced now (anywhere but in a cave; a run at sea banks onto whatever save is there)? `onSave(save)`: it was. `onChange()`: something to show.
-export function createAccount({ data, storage, cloud, version, today, isOff, canTake, onSave, onChange, now = Date.now, wait = (f, ms) => setTimeout(f, ms) }) {
-  let me = readAccount(storage), token = '', until = 0, busy = null, again = false, timer = null, fails = 0, notBefore = 0, failedAt = '', state = !me ? 'out' : me.refresh ? 'waiting' : 'expired', other = null;
+// `canTake()`: may the progress here be replaced now (anywhere but in a cave; a run at sea banks onto whatever save is there)? `onSave(save)`: it was.
+// `onNew(save)`: somebody started new, and no run is waiting any more (ACCT-9). `onChange()`: something to show.
+export function createAccount({ data, storage, cloud, version, today, isOff, canTake, onSave, onNew, onChange, now = Date.now, wait = (f, ms) => setTimeout(f, ms) }) {
+  let me = readAccount(storage), token = '', until = 0, busy = null, again = false, timer = null, fails = 0, notBefore = 0, failedAt = '', state = known(), other = null;
+  function known() { return !me ? 'out' : !me.refresh ? 'expired' : me.whose ? 'whose' : 'waiting'; } // where it stands before the cloud is asked. ACCT-9: an open question is open at once
   const show = (s, o = null) => { state = s; other = o; onChange(); };
   let wrote = JSON.stringify(readAccount(storage)); const write = () => { writeAccount(storage, me); wrote = JSON.stringify(readAccount(storage)); };
   const keep = more => { Object.assign(me, more); write(); };
@@ -28,12 +32,20 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   const failed = e => {
     failedAt = stored(); fails++;
     const A = data.account; notBefore = e === 'offline' ? 0 : now() + 1000 * (e === 'full' ? A.fullWaitSec : Math.min(A.retryMostSec, A.retrySec * 2 ** (fails - 1)));
-    show(e);
+    show(me && me.whose ? 'whose' : e); // ACCT-9: the question and its answers need no internet
   };
   const forget = why => { me = why === 'expired' && me ? { ...me, refresh: '' } : null; token = ''; other = null; write(); show(why); }; // an expired one is remembered, so the title goes on saying so
   const stored = () => mark(rawSave(storage, data)); // as it was written, so that an update of the game alone changes nothing
-  const enter = s => { me = { last: '', time: '', sent: '', ...(me && me.uid === s.uid ? me : {}), uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write(); };
   const fresh = save => mark({ ...save, runsPaid: undefined, isle: undefined }) === mark({ ...emptySave(data), runsPaid: undefined, isle: undefined }); // 1.4.14 kept a look for the island there, which isn't progress
+
+  const clean = () => fresh(loadSave(storage, data)) && !runPays(storage, data, version);
+  // ACCT-9: is what was earned on this phone this account's own? It is once they have agreed, or the player has said so (`own`), and
+  // if nothing was earned here when it came, or nothing since it left.
+  const owns = a => !!(a.own || a.time || a.sent);
+  const enter = s => {
+    const old = me && me.uid === s.uid ? me : {}, left = readLeft(storage);
+    me = { last: '', time: '', sent: '', ...old, own: owns(old) || clean() || (left.uid === s.uid && left.at === stored()), uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write();
+  };
 
   async function ready(who) { // a token that still works, or an error
     if (token && now() < until) return {};
@@ -45,7 +57,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   }
   // Is there something new to do, that hasn't just failed?
   function worth() {
-    if (!on() || isOff() || state === 'ask' || now() < notBefore) return false;
+    if (!on() || isOff() || state === 'ask' || state === 'whose' || now() < notBefore) return false;
     const at = stored(); return state === 'later' ? canTake() : at !== me.last && at !== failedAt;
   }
   // `choice`: 'here' or 'there', the player's answer to 'ask' for the save seen then (`other.time`).
@@ -59,25 +71,28 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     if (got.none) { token = ''; const t2 = await ready(who); if (t2.error) return t2.error; } // a new account, or one deleted on another phone? An old token would go on working for a while (ACCT-6)
     let there = null;
     if (!got.none) {
+      if (who.whose) keep({ whose: false }); // it holds something by now: no longer that question
       const r = readProgress(data, got.code);
       if (r.error === 'newer' || (r.error && isNewer(got.game, version))) return 'newer';
       there = r.save || null; // a damaged one is worth nothing: it is written over
     }
     const save = loadSave(storage, data), here = mark(save), theirs = there ? mark(there) : '';
     const at = stored();
-    let what = decide({ there: !!there, same: here === theirs, moved: at !== who.last, movedThere: got.time !== who.time && theirs !== who.sent, fresh: fresh(save) });
-    if (what === 'ask' && choice && seen && seen.time === got.time) what = choice === 'here' ? 'send' : 'take';
+    let what = decide({ there: !!there, same: here === theirs, moved: at !== who.last, movedThere: got.time !== who.time && theirs !== who.sent, fresh: fresh(save), own: owns(who), run: !there && runPays(storage, data, version) });
+    if (what === 'whose') { keep({ whose: true }); show('whose'); return; }
+    const picked = what === 'ask' && choice && seen && seen.time === got.time; if (picked) what = choice === 'here' ? 'send' : 'take';
     if (what === 'ask') { show('ask', { save: there, day: got.day, time: got.time }); return; }
     if (what === 'take') {
       if (!canTake()) return 'later';
-      const r = useProgress(storage, data, got.code); // what was here is kept aside (CODE-4)
+      const was = saveText(storage, data), r = useProgress(storage, data, got.code); // what was here is kept aside (CODE-4)
       if (r.error) return 'phoneFull';
+      if (picked) putAside(storage, data, today(), was); // ACCT-4: and stays, whatever comes later
       keep({ last: stored(), time: got.time, sent: '' }); show('took'); onSave(loadSave(storage, data)); return;
     }
     let time = got.time;
     if (what === 'send') {
-      if (choice === 'here' && there && !setAside(storage, data, there)) return 'phoneFull'; // it can still be put back (SAFE-3), or it isn't written over
-      keep({ sent: here }); // so that one which arrives without an answer is known as ours
+      if (choice === 'here' && there) { if (!setAside(storage, data, there)) return 'phoneFull'; putAside(storage, data, today(), JSON.stringify(there)); } // it can still be put back (SAFE-3), or it isn't written over
+      keep({ sent: here, whose: false }); // so that one which arrives without an answer is known as ours
       const r = await cloud.putSave(who.uid, token, { code: progressCode(storage, data), day: today(), game: version }, got.none ? '' : got.time);
       if (me !== who) return 'gone';
       if (r.error === 'changed') { again = true; return; } // another phone was first: look again
@@ -107,7 +122,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   function reread() {
     const kept = readAccount(storage), text = JSON.stringify(kept);
     if (busy || isOff() || text === wrote) return;
-    me = kept; wrote = text; token = ''; fails = 0; notBefore = 0; failedAt = ''; onSave(loadSave(storage, data)); show(!me ? 'out' : me.refresh ? 'waiting' : 'expired');
+    me = kept; wrote = text; token = ''; fails = 0; notBefore = 0; failedAt = ''; onSave(loadSave(storage, data)); show(known());
   }
   // Signed in or signed up: anything the last account left behind goes first.
   async function come(way, email, password) {
@@ -117,6 +132,20 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     other = null; enter(s); fails = 0; notBefore = 0; failedAt = ''; state = 'waiting'; await sync();
     return {};
   }
+  // ACCT-9: 'mine' or 'new', the answer to 'whose'. It counts at once and on this phone alone; the cloud hears of it as soon as it can.
+  async function answer(which) {
+    while (busy) await busy;
+    reread(); // it may have been answered in another window
+    if (!on() || isOff()) return {};
+    if (state !== 'whose') { await sync(); return {}; }
+    if (which === 'new') {
+      if (!canTake()) return { error: 'later' };
+      const r = startNew(storage, data, version, today()); if (r.error) return { error: 'noRoom' };
+      onNew(r.save);
+    }
+    keep({ own: true, whose: false }); state = 'waiting'; await sync();
+    return { started: which === 'new' };
+  }
   return {
     view: () => ({ state, email: me ? me.email : '', google: !!(me && me.google), other }),
     sync,
@@ -125,9 +154,9 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     changed() {
       if (!timer && !busy && worth()) timer = wait(() => { timer = null; if (worth()) sync(); }, data.account.sendAfterSec * 1000);
     },
-    choose: which => sync(which),
+    choose: which => (which === 'mine' || which === 'new' ? answer(which) : sync(which)),
     signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), google: (cameBackTo, session) => come('googleFinish', cameBackTo, session), reset: e => cloud.sendReset(e),
-    signOut() { forget('out'); },
+    signOut() { if (me && owns(me)) writeLeft(storage, { uid: me.uid, at: stored() }); forget('out'); },
     // ACCT-6: the password again (or Google again: `google` is what came back, { url, session }), then the save, then the account itself. The phone's progress stays.
     async remove(password, google) {
       if (!on()) return { error: 'signedOut' };

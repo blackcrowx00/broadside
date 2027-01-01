@@ -491,9 +491,10 @@ const titleLine = $('titleline').textContent; let account = null, accountUI = nu
 let endedLine = '';
 // SAFE-7: made further down. SAFE-6: should that fail, the game goes on without the button, and still keeps its copy for offline play.
 let updateUI = { ready: '', show() {}, look() {}, start() {}, open() { if (navigator.serviceWorker) navigator.serviceWorker.register('./sw.js').catch(() => {}); } };
+const asked = () => !!account && ['ask', 'whose'].includes(account.view().state); // ACCT-4, ACCT-9: the player's answer comes before a run that may be somebody else's
 const showBank = () => {
   voyageUI.title();
-  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : waiting() ? `A run is waiting. Set sail to go on with it.${updateUI.ready ? ' An update comes when it is over.' : ''}` : endedLine || (account && accountLine(account.view().state)) || titleLine; // CPT-8
+  $('titleline').textContent = isOldSave(storage, DATA) ? 'New: captain levels, and a fresh start on the raft. Your doubloons and paint stay.' : asked() ? `${accountLine(account.view().state)}${waiting() ? ' A run is waiting.' : ''}` : waiting() ? `A run is waiting. Set sail to go on with it.${updateUI.ready ? ' An update comes when it is over.' : ''}` : endedLine || (account && accountLine(account.view().state)) || titleLine; // CPT-8
   $('accountbtn').hidden = !cloud.cloudReady(); if (account) account.changed(); updateUI.show(); // ACCT-3, SAFE-7
   $('stormbtn').hidden = !stormOpen(DATA, save); $('stormbtn').textContent = `Storm ${pickedStorm(DATA, save)}`; $('stormbtn').setAttribute('aria-label', `Storm level ${pickedStorm(DATA, save)}: change it`); // DIAL-4
   $('bank').textContent = `${coins(save.doubloons)} ${opts.playtest ? 'to play with' : 'banked'}`;
@@ -528,11 +529,11 @@ createPlaytestUI({ flow, apply(p, was) {
 
 // Full screen and moving progress (FULL and CODE rules), from the title.
 const fullUI = createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); } });
-createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); fullUI.here(); } }); // SAFE-3
+createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); fullUI.here(); }, hasAccount: () => !['out', 'expired', 'whose'].includes(account.view().state) }); // SAFE-3
 // Accounts (ACCT rules). A test run or playtest mode sends and takes nothing; in a cave nothing is taken.
 account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !caveMode(),
-  onSave: s => { save = s; showBank(); }, onChange: () => { showBank(); accountUI.show(); } });
-accountUI = createAccountUI({ data: DATA, storage, cloud, flow, account, isTest: () => !!opts.playtest, getSave: () => save });
+  onSave: s => { save = s; showBank(); }, onNew: s => { save = s; endedLine = ''; showBank(); release(); }, onChange: () => { showBank(); accountUI.show(); } });
+accountUI = createAccountUI({ data: DATA, storage, cloud, flow, account, isTest: () => !!opts.playtest, getSave: () => save, hasRun: () => !!waiting() });
 addEventListener('online', () => account.look());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) account.look(); });
 

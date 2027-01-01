@@ -15,4 +15,7 @@ Accounts and their saves live in the owner's Google Firebase project `broadside-
 - **Someone asks to be deleted:** they can do it on the Account screen. By hand: delete the account under Authentication > Users,
   and the document with the same id under Firestore Database > saves.
 - **Free limits:** past them Firestore refuses until the next day. The game says so and goes on; progress stays on the phone.
+- **A shared phone:** signing in to an account without a save, on a phone where somebody has played, asks whose the progress is (ACCT-9).
+  What is put aside stays on that phone only; nothing more goes to the cloud, and `firestore.rules` is as it was. After a sign-out the phone
+  remembers the account's id (not the email), so that the same account isn't asked when it comes back.
 - **What is kept:** the email, and the game progress. The game never keeps the password; Firebase holds only a scrambled form of it.

@@ -44,6 +44,7 @@ export const save = {
   runKey: 'broadside.run', // MID-2: the run in progress, apart from the save
   runsPaid: 12, // MID-4: how many of the last paid runs the save remembers, so that none is paid twice
   replacedKey: 'broadside.save.before-code', // CODE-4: what a pasted code took the place of (the last one)
+  putAsideKey: 'broadside.save.put-aside', // ACCT-4, ACCT-9: every save that an answer on the Account screen put aside
   // What the ranks cost while games kept saves without a record of what was paid (every
   // release up to 0.2.6): [costBase, costStep]. A rank with no record was bought at these,
   // so that is what its record says (META-7). History: never change it, whatever the prices do.

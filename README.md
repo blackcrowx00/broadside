@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.40: a shared phone (2026-12-31)
+
+- **A new account asks first** if somebody has already played on the phone: "Yes, it's mine" or "No, start new". Until then nothing is sent and nothing is replaced.
+- **"Start new" loses nothing.** What was there stays on the phone under "Move progress", "Earlier saves", and a run that was waiting is paid into it.
+- "Earlier saves" says when what you put back goes into your account too.
+
 ### 1.4.38: signs that stay behind you (2026-12-30)
 
 - **On the island and in the ports you walk in front of the signs.** They never cover you or the cat any more.

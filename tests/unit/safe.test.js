@@ -195,10 +195,35 @@ test('SAFE-3 an earlier save can be put back, and that can be undone', () => {
   putBack(st, DATA, undo); assert.equal(loadSave(st, DATA).doubloons, 7); assert.equal(earlierSaves(st, DATA)[0].save.doubloons, 500);
   const code = progressCode(store(S3(40)), DATA); useProgress(st, DATA, code); assert.equal(earlierSaves(st, DATA)[0].save.doubloons, 7, "what a code replaced is there too");
   const full = { getItem: st.getItem, setItem() { throw new Error('full'); } }; assert.equal(putBack(full, DATA, undo).error, 'notSaved'); assert.equal(loadSave(st, DATA).doubloons, 40);
-  assert.ok(st.getItem(replacedKey));
+  assert.deepEqual(earlierSaves(st, DATA).map(b => b.save.doubloons), [7, 500, 500], 'and the list is as it was');
+});
+const where = st => [loadSave(st, DATA).doubloons, ...earlierSaves(st, DATA).map(b => b.save.doubloons)];
+test('SAFE-3 "Put back" is a swap: what was here goes into the list, and what was put back leaves it', () => {
+  const st = store(S3(900)); assert.ok(!useProgress(st, DATA, progressCode(store(S3(50)), DATA), '2027-01-01').error); assert.deepEqual(where(st), [50, 900]);
+  for (let k = 0; k < 400; k++) { const was = loadSave(st, DATA).doubloons, next = earlierSaves(st, DATA)[0]; assert.ok(putBack(st, DATA, next, '2027-01-02').save); bankRun(st, DATA, 1); assert.deepEqual(where(st), [next.save.doubloons + 1, was], `swap ${k}`); }
+  assert.equal(earlierSaves(st, DATA)[0].day, '2027-01-02'); assert.equal(st.getItem(DATA.save.putAsideKey).length < 3 * st.getItem(key).length, true);
+});
+test('SAFE-3 CODE-4 what the games before 1.4.40 kept in their one place is never pushed out, and leaves it when it is put back', () => {
+  const st = store(S3(7)); st.m.set(replacedKey, JSON.stringify(S3(900))); backUp(st, DATA, '1', '');
+  for (const n of [40, 41, 42]) useProgress(st, DATA, progressCode(store(S3(n)), DATA)); putBack(st, DATA, earlierSaves(st, DATA).find(b => b.v === '1')); assert.deepEqual(where(st), [7, 42, 41, 40, 900, 7], 'what is here again is not in the list as well');
+  const old = earlierSaves(st, DATA).find(b => b.save.doubloons === 900); assert.deepEqual([old.v, old.day], ['', '']); putBack(st, DATA, old); assert.deepEqual(where(st), [900, 7, 42, 41, 40, 7]); assert.ok(!st.getItem(replacedKey));
+});
+test('SAFE-3 CODE-4 a write that fails, or the game closed there: neither of the two is ever nowhere', () => {
+  const start = { list: st => { st.m.set(DATA.save.putAsideKey, JSON.stringify([{ day: '', raw: JSON.stringify(S3(900)) }, { day: '', raw: JSON.stringify(S3(3)) }])); }, 'the old place': st => { st.m.set(replacedKey, JSON.stringify(S3(900))); st.m.set(DATA.save.putAsideKey, JSON.stringify([{ day: '', raw: JSON.stringify(S3(3)) }])); } };
+  const expired = JSON.stringify({ uid: 'u', email: 'a@b.co', refresh: '', last: 'x', time: 'y', sent: '', own: true });
+  for (const [from, lay] of Object.entries(start)) for (const how of ['put back', 'code']) for (const mode of ['this one', 'all after', 'closed']) for (const account of ['', expired]) {
+    let n = 1; for (; n < 20; n++) {
+      const st = store(S3(50)); lay(st); st.m.set('broadside.account', account); const real = st.setItem; let k = 0, hit = false, r;
+      st.setItem = (a, b) => { k++; if (k === n || (k > n && mode !== 'this one')) { hit = true; throw new Error(mode); } real(a, b); };
+      r = how === 'code' ? useProgress(st, DATA, progressCode(store(S3(77)), DATA)) : putBack(st, DATA, earlierSaves(st, DATA).find(b => b.save.doubloons === 900)); st.setItem = real;
+      const all = where(st), at = `${from}, ${how}, ${mode}, write ${n}: ${all}`; assert.ok([50, 900, 3].every(v => all.includes(v)), at); assert.equal(all[0], r.error ? 50 : how === 'code' ? 77 : 900, at);
+      if (!hit) { assert.equal(all.length, how === 'code' ? 4 : 3, at); break; }
+      if (all[0] !== 50 && account) assert.ok(!JSON.parse(st.getItem('broadside.account')).own, `${at}: and the account that was signed out is asked`);
+    } assert.ok(n > 2 && n < 20);
+  }
 });
 test('SAFE-3 the words, and the way there: from "Move progress" only', () => {
-  assert.equal(backupWords({ v: '1.4.8', day: '2026-12-06' }), 'Before 1.4.8, Dec 6'); assert.equal(backupWords({ v: '1.4.8', day: '' }), 'Before 1.4.8'); assert.equal(backupWords({ v: '', day: '' }), 'The one you last replaced');
+  assert.equal(backupWords({ v: '1.4.8', day: '2026-12-06' }), 'Before 1.4.8, Dec 6'); assert.equal(backupWords({ v: '1.4.8', day: '' }), 'Before 1.4.8'); assert.equal(backupWords({ v: '', day: '' }), 'Replaced earlier');
   const f = createFlow(); assert.equal(flowEvent(f, 'backups'), 'title'); flowEvent(f, 'move'); assert.equal(flowEvent(f, 'backups'), 'backups'); assert.equal(flowEvent(f, 'backupsBack'), 'move'); assert.equal(flowEvent(f, 'moveBack'), 'title');
   flowEvent(f, 'start'); assert.equal(flowEvent(f, 'backups'), 'play');
 });

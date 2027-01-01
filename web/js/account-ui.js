@@ -19,6 +19,7 @@ export const ACCOUNT_WORDS = {
   wrong: 'That email and password don\'t go together.', email: 'That doesn\'t look like an email address.',
   weak: 'Pick a longer password.',
   google: 'Signing in with Google didn\'t work out. Please try again.', cancelled: 'You didn\'t finish signing in with Google.', otherGoogle: 'That is another Google account. Nothing was deleted.',
+  other: 'Somebody else has signed in on this phone. Nothing was deleted.',
   byPassword: 'That email already has an account with a password. Sign in with the password.',
   off: 'Playtest mode is on. Turn it off first.',
 };
@@ -28,6 +29,8 @@ export const entryProblem = (data, email, password, isNew) => (!/^\S+@\S+\.\S+$/
 export const whoseWords = (data, save, run) => `${progressWords(data, save)}${run ? ', and a run that is waiting' : ''}`;
 export const freshWords = run => `You begin at level 1. What is here now is kept under "Move progress", "Earlier saves".${run ? ' The waiting run ends, and its pay is kept with it.' : ''}`;
 // What the title says about it, or ''.
+// SAFE-3, CODE-3: does progress that is put back or comes by a code go into the account by itself? Not before signing in or an answer.
+export const goesIn = state => !['out', 'expired', 'whose', 'ask'].includes(state);
 export const accountLine = state => (state === 'ask' ? 'Your account holds other progress. Tap "Account" to choose.' : state === 'whose' ? 'Is the progress here yours? Tap "Account" to answer.' : state === 'expired' ? 'You were signed out. Tap "Account" to sign in again.' : state === 'took' ? ACCOUNT_WORDS.took : '');
 
 export function createAccountUI({ data, storage, cloud, flow, account, isTest, getSave, hasRun = () => false, go = url => location.assign(url) }) {
@@ -51,7 +54,7 @@ export function createAccountUI({ data, storage, cloud, flow, account, isTest, g
     if (working || isTest()) return;
     working = true; said = ''; show();
     let r; try { r = await f(); } catch { r = { error: 'server' }; }
-    working = false; said = r && r.error ? (r.error === 'offline' ? 'No internet right now. Try again when you are online.' : ACCOUNT_WORDS[r.error] || ACCOUNT_WORDS.server) : (r && r.said) || '';
+    working = false; if (r && r.error === 'other') removing = false; said = r && r.error ? (r.error === 'offline' ? 'No internet right now. Try again when you are online.' : ACCOUNT_WORDS[r.error] || ACCOUNT_WORDS.server) : (r && r.said) || '';
     show();
   }
   function enter(way) {
@@ -72,13 +75,13 @@ export function createAccountUI({ data, storage, cloud, flow, account, isTest, g
   });
   $('acctgoogle').addEventListener('click', () => google('in'));
   $('acctsync').addEventListener('click', () => work(() => account.sync()));
-  $('acctleave').addEventListener('click', () => { account.signOut(); said = 'Signed out. Your progress stays on this phone.'; show(); });
+  $('acctleave').addEventListener('click', () => { account.signOut(); said = account.view().state === 'out' ? 'Signed out. Your progress stays on this phone.' : ''; show(); });
   $('acctusehere').addEventListener('click', () => work(() => account.choose('here')));
   $('acctusethere').addEventListener('click', () => work(() => account.choose('there')));
   // ACCT-9: whose is the progress on this phone?
   $('acctmine').addEventListener('click', () => work(() => account.choose('mine')));
   $('acctfresh').addEventListener('click', () => work(async () => { const r = await account.choose('new'); return r.started && account.view().state !== 'took' ? { said: ACCOUNT_WORDS.fresh } : r; }));
-  $('acctwhoseout').addEventListener('click', () => { account.signOut(); said = 'Signed out. Everything here is as it was.'; show(); });
+  $('acctwhoseout').addEventListener('click', () => { account.signOut(); said = account.view().state === 'out' ? 'Signed out. Everything here is as it was.' : ''; show(); });
   $('acctdelete').addEventListener('click', () => { removing = true; said = ''; again.value = ''; show(); });
   $('acctkeep').addEventListener('click', () => { removing = false; said = ''; show(); });
   $('acctdelform').addEventListener('submit', e => {

@@ -5,12 +5,12 @@ import { progressWords } from './fullscreen.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export function dateWords(day) { const [, m, d] = /^\d{4}-(\d\d)-(\d\d)$/.exec(day) || []; return m && MONTHS[m - 1] ? `, ${MONTHS[m - 1]} ${Number(d)}` : ''; }
-export const backupWords = ({ v, day }) => (v ? `Before ${v}${dateWords(day)}` : day ? `Put aside${dateWords(day)}` : 'The one you last replaced');
+export const backupWords = ({ v, day }) => (v ? `Before ${v}${dateWords(day)}` : day ? `Put aside${dateWords(day)}` : 'Replaced earlier'); // without either, from a game before 1.4.40
 
 // ACCT-9: somebody else's may be in the list by now, and what is put back while signed in is sent like any other change (ACCT-3).
 export const putBackWords = signed => `It takes the place of what is here now, which is kept, so you can undo this.${signed ? ' It goes into your account too: if it isn\'t yours, sign out first.' : ''}`;
 
-export function createBackupsUI({ data, flow, storage, isTest, getSave, setSave, hasAccount = () => false }) {
+export function createBackupsUI({ data, flow, storage, isTest, getSave, setSave, hasAccount = () => false, today = () => '' }) {
   const $ = id => document.getElementById(id);
   let asked = -1, said = '';
   function show() {
@@ -23,7 +23,7 @@ export function createBackupsUI({ data, flow, storage, isTest, getSave, setSave,
       btn.addEventListener('click', () => {
         if (flow.mode !== 'backups') return;
         if (asked !== k) { asked = k; said = putBackWords(hasAccount()); show(); const sure = $('backuplist').children[k].querySelector('button'); sure.focus({ preventScroll: true }); sure.scrollIntoView({ block: 'nearest' }); return; } // the list is made anew, and the words may take some of its room
-        const r = putBack(storage, data, b); asked = -1;
+        const r = putBack(storage, data, b, today()); asked = -1;
         if (r.save) setSave(r.save);
         said = r.error ? "This phone couldn't save it, so nothing has changed." : 'Done. That progress is back.'; show(); $('backupsback').focus({ preventScroll: true });
       });

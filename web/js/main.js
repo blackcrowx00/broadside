@@ -74,7 +74,7 @@ import { createHold } from './hold.js';
 import { createUpdateUI } from './update.js';
 import { createBackupsUI } from './backups.js';
 import { createAccount } from './account.js';
-import { createAccountUI, accountLine } from './account-ui.js';
+import { createAccountUI, accountLine, goesIn } from './account-ui.js';
 import { cameBack } from './google.js';
 import * as cloud from './cloud.js';
 import { paintIcons, setIcon, iconFor, kindOf, setTier } from './icons.js';
@@ -528,8 +528,8 @@ createPlaytestUI({ flow, apply(p, was) {
 } });
 
 // Full screen and moving progress (FULL and CODE rules), from the title.
-const fullUI = createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); } });
-createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); fullUI.here(); }, hasAccount: () => !['out', 'expired', 'whose'].includes(account.view().state) }); // SAFE-3
+const fullUI = createFullscreenUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); }, hasAccount: () => goesIn(account.view().state), today: () => dayOf(new Date()) });
+createBackupsUI({ data: DATA, flow, storage, isTest: () => !!opts.playtest, getSave: () => save, setSave: s => { save = s; showBank(); fullUI.here(); }, hasAccount: () => goesIn(account.view().state), today: () => dayOf(new Date()) }); // SAFE-3
 // Accounts (ACCT rules). A test run or playtest mode sends and takes nothing; in a cave nothing is taken.
 account = createAccount({ data: DATA, storage, cloud, version: VERSION, today: () => dayOf(new Date()), isOff: () => isTestRun(opts) || !cloud.cloudReady(), canTake: () => !caveMode(),
   onSave: s => { save = s; showBank(); }, onNew: s => { save = s; endedLine = ''; showBank(); release(); }, onChange: () => { showBank(); accountUI.show(); } });

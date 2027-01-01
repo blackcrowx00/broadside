@@ -4,7 +4,8 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage } from './browser-kit.js';
-import { toCode } from '../web/js/savecode.js';
+import { toCode, fromCode } from '../web/js/savecode.js';
+import { DATA } from '../web/data/index.js';
 import { fakeFirebase } from '../tests/unit/cloud-kit.js';
 import { setSail } from './set-sail.js';
 
@@ -149,6 +150,8 @@ export async function checkAccount({ browser, base, ok, shotsDir, google = false
     await page.tap('#accountbtn'); await page.tap('#movebtn'); await page.tap('#movebackups'); const row = page.locator('#backuplist > div').first(); ok(/^Put aside, \w+ \d+Level \d+, 1284 doubloons, 3 ships/.test(await row.textContent()), `ACCT-9 what was here is the first of the earlier saves, its run paid into it (${await row.textContent()})`); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'whose-earlier-844.png') });
     await row.locator('button').tap(); ok(/goes into your account too: if it isn't yours, sign out first/.test(await page.textContent('#backupsmsg')), 'ACCT-9 SAFE-3 putting one back while signed in says where it goes'); await page.locator('#backuplist > div').first().locator('button').tap(); ok(await bank(page) === 1284, 'ACCT-9 the wrong tap is put right'); ok(!page.errors.filter(e => !/Failed to load resource/.test(e)).length, `ACCT-9 no page errors ${page.errors.join(' | ').slice(0, 200)}`); await context.close();
 
+    await checkShared();
+
     // The fit: long numbers, a long address, a run, and a phone with no room for the answer's message under it all.
     const RICHER = { ...RICH, doubloons: 1234567, captainXp: 99999 }; let n = 0;
     for (const [name, size, safe] of [['the smallest phone', { width: 568, height: 320 }, [0, 0]], ['iPhone SE', { width: 667, height: 375 }, [0, 0]], ['iPhone SE with bars', { width: 667, height: 300 }, [0, 0]], ['iPhone 15 with bars', { width: 734, height: 316 }, [0, 0]], ['iPhone 14, notch left', { width: 844, height: 390 }, [47, 21, 0]], ['iPhone 14, notch right', { width: 844, height: 390 }, [0, 21, 47]], ['iPad', { width: 1180, height: 820 }, [0, 20]], ['an older iPad', { width: 1024, height: 768 }, [0, 20]]]) {
@@ -169,6 +172,33 @@ export async function checkAccount({ browser, base, ok, shotsDir, google = false
       await page.evaluate(() => localStorage.setItem('broadside.save.put-aside', JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ day: `2027-01-0${n}`, raw: JSON.stringify({ version: 3, doubloons: 1234560 + n, captainXp: 8830 }) }))))); await page.tap('#accountback'); await page.tap('#accountbtn'); await page.tap('#movebtn'); await page.tap('#movebackups'); const last = page.locator('#backuplist button').last();
       await last.scrollIntoViewIfNeeded(); await last.tap(); const fit = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), b = [...document.querySelectorAll('#backuplist button')].at(-1).getBoundingClientRect(), m = r('#backupsmsg'), l = r('#backuplist'); return b.top >= l.top - 1 && b.bottom <= l.bottom + 1 && l.bottom <= m.top + 1 && m.bottom <= innerHeight && b.height >= 44; }); ok(fit && /Sure/.test(await last.textContent()), 'SAFE-3 a long list scrolls, and its words stay on the screen'); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'whose-list-568x320.png') });
       await context.close(); }
+    // A code put in while signed in: where it goes, on the smallest screens.
+    for (const size of [{ width: 568, height: 320 }, { width: 667, height: 300 }]) {
+      const { context, page } = await open(RICHER, size); await page.tap('#accountbtn'); await page.fill('#acctemail', `code${size.width}.${E}`); await page.fill('#acctpass', P); await page.tap('#acctnew'); await mine(page); await msg(page, /backed up/); await page.tap('#movebtn'); await page.fill('#movecode', toCode(RICHER));
+      const fit = await page.evaluate(() => { const r = document.getElementById('movemsg').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && ![...document.querySelectorAll('#move button, #movecode')].some(e => { const q = e.getBoundingClientRect(); return r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1; }); });
+      ok(fit && /and goes into your account too/.test(await page.textContent('#movemsg')), `CODE-3 ${size.width}x${size.height}: a code says that it goes into the account too, and it fits`); if (shotsDir) await page.screenshot({ path: join(shotsDir, `shared-code-${size.width}x${size.height}.png`) }); await context.close();
+    }
     [fb.accounts, fb.saves].forEach((m, k) => { for (const id of [...m.keys()]) if (!had[k].has(id)) m.delete(id); });
+  }
+  // One phone, two people, and the buttons alone: "Put back" is a swap, a sign-in that ran out asks, and a second window follows.
+  async function checkShared() {
+    const A = 'ann@example.com', B = 'ben@example.com', holds = mail => { const u = fb.accounts.get(mail), d = u && fb.saves.get(u.uid); return d ? fromCode(d.fields.code.stringValue, DATA).raw.doubloons : null; }, until = async f => { for (let k = 0; k < 60 && !await f(); k++) await one.page.waitForTimeout(100); return f(); };
+    const one = await open({ version: 3, doubloons: 900, captainXp: 900 }, { width: 844, height: 390 }, [47, 21, 0]), p = one.page;
+    const ready = page => page.waitForFunction(() => window.__game && window.__game.stats.frames > 3), home = async page => { for (const b of ['#backupsback', '#moveback', '#accountback']) if (await page.isVisible(b)) { await page.tap(b); await page.waitForSelector(b, { state: 'hidden' }); await page.waitForTimeout(100); } };
+    const earn = async n => { await home(p); await p.evaluate(n => { const s = JSON.parse(localStorage.getItem('broadside.save')); s.doubloons += n; localStorage.setItem('broadside.save', JSON.stringify(s)); }, n); await p.reload(); await ready(p); };
+    const sign = async (page, mail, how) => { await home(page); await page.tap('#accountbtn'); if (await page.isVisible('#acctleave')) await page.tap('#acctleave'); await page.fill('#acctemail', mail); await page.fill('#acctpass', P); await page.tap(how); };
+    const put = async () => (await list()).filter(Boolean).join(); const list = async () => { await home(p); await p.tap('#accountbtn'); await p.tap('#movebtn'); await p.tap('#movebackups'); await p.waitForSelector('#backupsback'); return p.evaluate(() => [...document.querySelectorAll('#backuplist > div')].map(e => (/^Before/.test(e.textContent) ? 0 : Number(/, (\d+) doubloon/.exec(e.textContent)[1])))); };
+    const back = async n => { const k = (await list()).indexOf(n), btn = p.locator('#backuplist button').nth(k); await btn.tap(); const said = await p.textContent('#backupsmsg'); await btn.tap(); ok(k >= 0 && /Done/.test(await p.textContent('#backupsmsg')) && await bank(p) === n, `SAFE-3 ${n} is put back`); return said; };
+    await sign(p, B, '#acctnew'); await asked(p); await p.tap('#acctfresh'); await msg(p, /You start new/); await earn(50); ok(await until(() => holds(B) === 50), 'the second player has an account'); await p.tap('#accountbtn'); await p.tap('#acctleave');
+    await back(900); ok(await put() === '50', `SAFE-3 "Put back" is a swap (${await put()})`); await earn(300); await back(50); ok(await put() === '1200', `SAFE-3 and back again (${await put()})`); await back(1200);
+    await sign(p, B, '#acctform button'); ok(await msg(p, /Which one/) && holds(B) === 50, 'ACCT-4 the second player comes back: asked, nothing sent'); await p.tap('#acctusethere'); ok(await msg(p, /from your account is here/) && await bank(p) === 50 && (await list()).includes(1200), 'ACCT-4 SAFE-3 and the first one\'s is in the earlier saves'); if (shotsDir) await p.screenshot({ path: join(shotsDir, 'shared-list-844.png') });
+    // The cloud signs the phone out, and the first player puts theirs back.
+    fb.tokens.clear(); fb.refreshes.clear(); await earn(20); await until(async () => /signed out/i.test(await p.textContent('#titleline'))); const said = await back(1200); ok(!/into your account/.test(said) && /so you can undo this/.test(said), 'SAFE-3 signed out by the cloud, "Put back" doesn\'t say that it goes into the account'); await home(p); ok(/signed out/i.test(await p.textContent('#titleline')), 'ACCT-6 the title goes on saying it');
+    await sign(p, B, '#acctform button'); ok(await msg(p, /Which one/) && holds(B) === 50, 'ACCT-6 signing in again asks, and sends nothing'); if (shotsDir) await p.screenshot({ path: join(shotsDir, 'shared-expired-844.png') }); await p.tap('#acctusethere'); await msg(p, /from your account is here/); ok(await bank(p) === 50 && (await list()).includes(1200) && (await list()).includes(70), `ACCT-6 SAFE-3 all three are on the phone (${await list()})`);
+    // Two windows: the first player's stays open beside the second's.
+    await home(p); await p.tap('#accountbtn'); await p.tap('#acctleave'); await back(1200); await sign(p, A, '#acctnew'); await asked(p); await p.tap('#acctmine'); await msg(p, /backed up/); await home(p); ok(holds(A) === 1200 && holds(B) === 50, 'the first player has an account as well');
+    const w = await one.context.newPage(); await w.goto(base); await ready(w); await sign(w, 'cat@example.com', '#acctnew'); await asked(w); await w.tap('#acctfresh'); await msg(w, /You start new/);
+    await setSail(p); await p.waitForTimeout(700); await p.evaluate(() => { window.__game.sim.goldEarned = 300; }); await p.tap('#pausebtn'); await p.tap('#quit'); await until(() => holds('cat@example.com') > 0);
+    ok(holds(A) === 1200 && holds('cat@example.com') > 0 && holds('cat@example.com') < 1200, `ACCT-3 a run that ends in the first player's window sends nothing into their account (${holds(A)}, ${holds('cat@example.com')})`); ok(!p.errors.filter(e => !/Failed to load resource/.test(e)).length, `no page errors ${p.errors.join(' | ').slice(0, 200)}`); await one.context.close();
   }
 }

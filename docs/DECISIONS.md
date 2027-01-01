@@ -13,12 +13,17 @@ How we read it, open to change:
 - **"New" is an account that holds no save, whatever the way in:** a sign-up, a first sign-in by email, or Google. Reason: the phone can't tell who is holding it, but it can tell that this account has never played.
 - **One tap, "Yes, it's mine", for somebody who has played alone so far.** It is the gold button. Tapped by mistake it takes nothing from anybody: deleting the account and making it again asks again.
 - **"No, start new" keeps what was there in a place of its own, and nothing pushes it out.** Reason: "Earlier saves" had one place for a replaced save. The new player's own progress, coming from another phone, would have taken it the first time, and with it the only copy of somebody who has no account. What ACCT-4's question puts aside is kept there too now, for the same reason.
+- **So is everything else that is replaced, and "Put back" is a swap (SAFE-3, CODE-4).** Reason: Jack's review. On a shared phone nobody's only copy may be pushed out by what somebody else does; the old place for one save lost the first player's progress when two of them took turns. What is put back leaves the list, or two children who swap every day would have 366 saves there in a year. What the old place still holds is listed, and never written over.
+- **Of copies that an account's cloud held as well, only the newest stays on the phone.** Reason: the same year of swapping. They are that account's own older states, and the cloud has gone on from them.
+- **Signed out by the cloud, the account no longer owns what "Put back" or a code brings (ACCT-6).** Reason: Jack's review. It counted as the account's own newer progress and was sent without a question. Whoever only played on is still asked nothing.
+- **A window left open follows whoever is signed in on the phone, before it sends anything (ACCT-3).** Reason: Jack's review. It sent the new player's progress into the old player's account.
+- **A phone with no room to write down who has signed in keeps them signed in until the game is closed, and then nobody.** Reason: it would otherwise open again as the account before, with the new player's progress.
 - **A waiting run is ended and paid into the progress it was sailed with.** Reason: it belongs to whoever sailed it. Left waiting, it would pay the new player, or be theirs to sail on with. Put aside whole, it would be ended by the next update anyway (MID-5). So only the sailing on is lost, as when they quit, and not the pay. This goes for a run that is still open in another window too.
 - **A phone with nothing but a first run waiting asks as well, if that run would pay anything.** Reason: that is something earned.
 - **The answer counts at once, without internet.** Reason: it is about this phone. If another phone has given the account a save meanwhile, ACCT-4 decides as always.
 - **The question stands on the title before "A run is waiting", which follows it in the same line.** Reason: the run may be somebody else's. The same for ACCT-4's question.
 - **After a sign-out the phone remembers the account's id and a mark of the progress it left.** Reason: an account whose progress never reached the cloud isn't asked about its own when it comes back.
-- **"Put back" says, while somebody is signed in, that it goes into the account too.** Reason: what is put back may be somebody else's now. It always went there; only the words are new.
+- **"Put back" says, while somebody is signed in, that it goes into the account too.** Reason: what is put back may be somebody else's now. It always went there; only the words are new. A pasted code says the same, for the same reason.
 
 ## 2026-12-30 (signs that stay behind the pirate, 1.4.38)
 

@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import * as cloud from '../../web/js/cloud.js';
 import { createAccount, decide, mark } from '../../web/js/account.js';
-import { entryProblem, accountLine, whoseWords, freshWords, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
+import { entryProblem, accountLine, whoseWords, freshWords, goesIn, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
 import { backupWords, putBackWords } from '../../web/js/backups.js';
-import { emptySave, loadSave, bankRun, earlierSaves, putBack, progressCode, backUp } from '../../web/js/save.js';
+import { emptySave, loadSave, bankRun, earlierSaves, putBack, useProgress, progressCode, backUp } from '../../web/js/save.js';
 import { keepRun, keptRun, endKept } from '../../web/js/midrun.js';
 import { finishRun } from '../../web/js/results.js';
 import { createRun, command, step } from '../../web/engine/sim.js';
@@ -144,8 +144,8 @@ test('ACCT-6 a deleted account\'s save never comes back: not from another phone 
   await e.a.remove(P); await e.rounds(5); globalThis.fetch = f; assert.equal(fb.saves.size, 0);
 }));
 test('ACCT-4 no room on the phone for the save that isn\'t picked: nothing is replaced', async () => run(async fb => {
-  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.up(E, P); await b.a.signIn(E, P); const set = b.st.setItem; b.st.setItem = (k, v) => { if (k === DATA.save.replacedKey) throw new Error('full'); set(k, v); };
-  for (const w of ['here', 'there']) { await b.a.choose(w); assert.equal(b.a.view().state, 'phoneFull', w); assert.equal(there(fb), 50); assert.equal(b.coins(), 900); b.st.setItem = set; await b.a.sync(); assert.equal(b.a.view().state, 'ask'); b.st.setItem = (k, v) => { if (k === DATA.save.replacedKey) throw new Error('full'); set(k, v); }; }
+  const a = phone(fb, S(50)), b = phone(fb, S(900)); await a.up(E, P); await b.a.signIn(E, P); const set = b.st.setItem; b.st.setItem = (k, v) => { if (k === DATA.save.putAsideKey) throw new Error('full'); set(k, v); };
+  for (const w of ['here', 'there']) { await b.a.choose(w); assert.equal(b.a.view().state, 'phoneFull', w); assert.equal(there(fb), 50); assert.equal(b.coins(), 900); b.st.setItem = set; await b.a.sync(); assert.equal(b.a.view().state, 'ask'); b.st.setItem = (k, v) => { if (k === DATA.save.putAsideKey) throw new Error('full'); set(k, v); }; }
 }));
 test('ACCT-6 signing out while something is under way: whatever comes back, the phone is signed out and nothing is shown or taken', async () => run(async fb => {
   for (const [what, hit] of [['a read', r => r.method === 'GET'], ['a write', r => r.method === 'PATCH'], ['a renewal', r => r.url.includes('securetoken')]]) for (const fails of [false, true]) {
@@ -308,3 +308,73 @@ test('ACCT-4 what an answer put aside stays under "Earlier saves", whatever the 
   for (const which of ['here', 'there']) { fb.saves.clear(); fb.accounts.clear(); const a = phone(fb, S(50)), b = phone(fb, S(900)), other = which === 'here' ? 50 : 900; await a.up(E, P); await b.a.signIn(E, P); await b.a.choose(which); assert.deepEqual(earlier(b), [other], 'listed once');
     await a.a.sync(); for (let k = 1; k < 4; k++) { a.earn(k); await a.a.sync(); await b.a.sync(); assert.equal(b.coins(), a.coins()); } assert.ok(earlier(b).includes(other), which); }
 }));
+
+// A shared phone. `back(p, n)` puts back the earlier save with n doubloons; `cloudOf(fb, email)` is what an account holds; `over(p, fb)`: the cloud has signed this phone out.
+const back = (p, n) => { const b = earlierSaves(p.st, DATA).find(x => x.save.doubloons === n); assert.ok(b, `${n} is not in ${earlier(p)}`); return putBack(p.st, DATA, b, '2027-01-01'); };
+const cloudOf = (fb, email) => { const a = fb.accounts.get(email), k = a ? [...fb.saves.keys()].indexOf(a.uid) : -1; return k < 0 ? null : there(fb, k); }, B = 'b@b.co', C = 'c@b.co';
+const over = (p, fb) => { p.flags.now += 3 * 3600e3; fb.tokens.clear(); fb.refreshes.clear(); };
+const startsNew = async (p, e, coins) => { await p.a.signUp(e, P); await p.a.choose('new'); p.earn(coins); await p.a.sync(); };
+test('ACCT-4 SAFE-3 on a shared phone nobody\'s progress is pushed out by what somebody else does', async () => run(async fb => {
+  { const p = phone(fb, S(900)), t = phone(fb); await startsNew(p, B, 50); p.a.signOut(); back(p, 900); p.earn(300); back(p, 50); await p.a.signIn(B, P); assert.equal(p.a.view().state, 'ok'); await t.a.signIn(B, P); // the one without an account has 1200
+    for (let k = 1; k < 5; k++) { t.earn(1); await t.a.sync(); await p.a.look(); assert.equal(p.coins(), 50 + k); assert.ok(earlier(p).includes(1200), `${k}: ${earlier(p)}`); } }
+  fb.accounts.clear(); fb.saves.clear();
+  const p = phone(fb, S(900)); await startsNew(p, B, 50); fb.down = true; p.earn(200); await p.a.sync(); p.a.signOut(); back(p, 900); p.earn(5); fb.down = false; // 250 never reached the cloud
+  await p.a.signIn(B, P); assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); assert.equal(p.coins(), 50); for (const n of [250, 905]) assert.ok(earlier(p).includes(n), String(n));
+  for (let k = 0; k < 4; k++) { p.earn(1); await p.a.sync(); p.a.signOut(); back(p, 905 + k); p.earn(1); await p.a.signIn(B, P); await p.a.choose('there'); assert.ok(earlier(p).includes(250) && earlier(p).includes(906 + k), `${k}: ${earlier(p)}`); }
+}));
+test('SAFE-3 two who take turns on one phone: the list doesn\'t grow', async () => run(async fb => {
+  const p = phone(fb, S(900)); await startsNew(p, B, 50); // one of them without an account
+  for (let k = 0; k < 40; k++) { p.a.signOut(); back(p, 900 + k); p.earn(1); await p.a.signIn(B, P); assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); assert.equal(p.coins(), 50 + k); p.earn(1); await p.a.sync(); assert.equal(cloudOf(fb, B), 51 + k); assert.ok(earlier(p).includes(901 + k)); assert.ok(earlier(p).length <= 2, `turn ${k}: ${earlier(p)}`); }
+  p.a.signOut(); await startsNew(p, C, 10); // and both with one
+  for (let k = 0; k < 40; k++) for (const [e, n] of [[B, 90 + k], [C, 10 + k]]) { p.a.signOut(); await p.a.signIn(e, P); assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); assert.equal(p.coins(), n); p.earn(1); await p.a.sync(); assert.equal(cloudOf(fb, e), n + 1); assert.ok(earlier(p).length <= 3 && earlier(p).includes(940), `turn ${k}: ${earlier(p)}`); }
+}));
+test('SAFE-3 put back while signed in: the account gets it, and what it held is kept until it is put back', async () => run(async fb => {
+  const p = phone(fb, S(900)), t = phone(fb); await startsNew(p, B, 50); await t.a.signIn(B, P); back(p, 900); await p.a.sync(); assert.equal(cloudOf(fb, B), 900); assert.ok(earlier(p).includes(50));
+  for (let k = 1; k < 4; k++) { await t.a.sync(); t.earn(k); await t.a.sync(); await p.a.sync(); } p.a.signOut(); p.earn(1); await p.a.signIn(B, P); await p.a.choose('there'); back(p, 907); await p.a.sync(); assert.ok(earlier(p).includes(50), String(earlier(p)));
+}));
+test('ACCT-6 signed out by the cloud: once "Put back" or a code has brought another progress, signing in asks', async () => run(async fb => {
+  const code = progressCode(phone(fb, S(900)).st, DATA);
+  for (const how of ['put back', 'code']) for (const window of ['this', 'another']) for (const holds of ['a save', 'no save']) {
+    const at = `${how}, ${window} window, ${holds}`; fb.accounts.clear(); fb.saves.clear(); fb.down = false; const p = phone(fb, S(900)); await p.a.signUp(B, P); if (holds === 'no save') over(p, fb); await p.a.choose('new'); if (holds === 'a save') { p.earn(50); await p.a.sync(); over(p, fb); p.earn(20); await p.a.sync(); } assert.equal(p.a.view().state, 'expired', at);
+    const mine = p.coins(); if (how === 'code') useProgress(p.st, DATA, code); else back(p, 900); p.earn(5); if (window === 'another') p.reopen(); else await p.a.look(); assert.deepEqual([p.a.view().state, p.a.view().email], ['expired', B], `${at}: still said`);
+    await p.a.signIn(B, P); assert.equal(p.a.view().state, holds === 'a save' ? 'ask' : 'whose', at); assert.equal(cloudOf(fb, B), holds === 'a save' ? 50 : null, at); assert.ok(earlier(p).includes(mine), at);
+    await p.a.choose(holds === 'a save' ? 'there' : 'new'); assert.equal(cloudOf(fb, B), holds === 'a save' ? 50 : BLANK, at); assert.ok(earlier(p).includes(905), at); p.earn(1); await p.a.sync(); assert.equal(p.a.view().state, 'ok', at);
+  }
+  const p = phone(fb, S(900)); await p.up(C, P); over(p, fb); p.earn(5); await p.a.sync(); assert.equal(p.a.view().state, 'expired'); p.earn(5); await p.a.signIn(C, P); assert.equal(p.a.view().state, 'ok', 'who only played on is asked nothing'); assert.equal(cloudOf(fb, C), 910);
+}));
+test('ACCT-3 ACCT-8 two windows: one that is still signed in as somebody else sends nothing and takes nothing for them', async () => run(async fb => {
+  const two = async () => { fb.accounts.clear(); fb.saves.clear(); fb.down = false; const p = phone(fb, S(900)), one = p.a; await p.up(E, P); p.reopen(); await p.a.look(); return [p, one, p.a]; }, record = p => JSON.parse(p.st.getItem('broadside.account')).email;
+  { const [p, one, other] = await two(); other.signOut(); await other.signUp(B, P); await other.choose('new'); p.earn(10); one.changed(); await p.rounds(5); await one.sync(); // a run ended in the window that stayed
+    assert.deepEqual([cloudOf(fb, E), cloudOf(fb, B), record(p), one.view().email], [900, 10, B, B]); }
+  // Somebody else signs in during each of the calls of a look or a send.
+  const GET = r => r.method === 'GET', PATCH = r => r.method === 'PATCH', RENEW = r => r.url.includes('securetoken');
+  for (const [what, hit, fails] of [['a look', GET], ['a send', PATCH], ['a renewal', RENEW], ['a look that fails', GET, 500], ['a renewal that is refused', RENEW, 400], ['a send that fails', PATCH, 500]]) for (const mine of [5, 0]) {
+    const [p, one, other] = await two(), real = globalThis.fetch; if (what.includes('renewal')) p.flags.now += 2 * 3600e3; p.earn(mine); if (what.includes('send') && !mine) continue;
+    let held = false, go; const gate = new Promise(r => { go = r; }); globalThis.fetch = async (u, o = {}) => { if (!held && hit({ method: o.method || 'GET', url: String(u) })) { held = true; if (fails) { await gate; return new Response('{"error":{"message":"TOKEN_EXPIRED"}}', { status: fails }); } const r = await real(u, o); await gate; return r; } return real(u, o); };
+    const s = one.sync(); for (let k = 0; k < 50 && !held; k++) await new Promise(r => setTimeout(r)); assert.ok(held, what); other.signOut(); await other.signUp(B, P); await other.choose('new'); go(); await s; globalThis.fetch = real; await p.rounds(3);
+    assert.deepEqual([p.coins(), cloudOf(fb, B), record(p), one.view().email], [BLANK, BLANK, B, B], what); assert.ok(cloudOf(fb, E) >= 900, what); assert.ok(earlier(p).includes(900 + mine), what); p.earn(3); await other.sync(); await one.sync(); assert.equal(cloudOf(fb, B), 3, what); assert.ok(cloudOf(fb, E) >= 900, what); assert.equal(one.view().state, 'ok', what);
+  }
+  { const [p, one, other] = await two(); other.signOut(); await other.signUp(B, P); await other.choose('new'); one.signOut(); assert.deepEqual([record(p), one.view().email], [B, B], 'an old "Sign out" signs nobody else out'); }
+  { const [p, one, other] = await two(); other.signOut(); await other.signUp(B, P); await other.choose('new'); assert.equal((await one.remove(P)).error, 'other'); assert.ok(ACCOUNT_WORDS.other); assert.deepEqual([record(p), one.view().email, cloudOf(fb, B), cloudOf(fb, E), fb.accounts.size], [B, B, BLANK, 900, 2], 'an old "Delete account" deletes nobody, not even with the same password'); }
+  { const [p, one, other] = await two(), real = globalThis.fetch; globalThis.fetch = async (u, o) => { const r = await real(u, o); if (String(u).includes('accounts:delete')) { globalThis.fetch = real; other.signOut(); await other.signUp(B, P); await other.choose('new'); } return r; }; await one.remove(P); assert.equal(fb.accounts.has(E), false); assert.deepEqual([record(p), one.view().email], [B, B], 'deleting an account signs nobody else out'); }
+  { const [p, one, other] = await two(); for (let k = 0; k < 5; k++) { p.earn(1); await Promise.all([one.sync(), other.sync()]); await one.sync(); p.earn(1); await other.sync(); } assert.deepEqual([one.view().state, other.view().state, cloudOf(fb, E)], ['ok', 'ok', 910], 'the same account in both: no question'); }
+  for (const [x, y] of [['new', 'new'], ['mine', 'new'], ['new', 'mine']]) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), one = p.a; await one.signUp(B, P); p.reopen(); await p.a.look(); await Promise.all([one.choose(x), p.a.choose(y)]); assert.deepEqual([one.view().state, p.a.view().state, p.coins()], ['ok', 'ok', x === 'new' ? BLANK : 900], `${x} and ${y} at once: the first counts`); }
+  { fb.accounts.clear(); fb.saves.clear(); const t = phone(fb, S(50)), p = phone(fb, S(900)), one = p.a; await t.up(B, P); await one.signIn(B, P); p.reopen(); p.flags.now += 2 * 3600e3; await p.a.look(); await one.choose('there'); assert.deepEqual([one.view().state, p.coins()], ['took', 50], 'ACCT-4\'s answer counts though the other window has looked since'); await p.a.choose('here'); assert.deepEqual([p.a.view().state, p.coins(), cloudOf(fb, B)], ['ok', 50, 50], 'and the old question there no longer does'); }
+}));
+test('ACCT-3 a phone that can\'t write who is signed in: signed in until it is closed, and then not as somebody else', async () => run(async fb => {
+  const p = phone(fb, S(900)); await p.up(E, P); over(p, fb); p.earn(1); await p.a.sync(); assert.equal(p.a.view().state, 'expired'); const was = p.st.getItem('broadside.account'), set = p.st.setItem; p.st.setItem = (k, v) => { if (k === 'broadside.account' && String(v).length > 20) throw new Error('full'); set(k, v); };
+  await p.a.signUp(B, P); assert.equal(p.a.view().state, 'whose'); await p.a.choose('new'); p.earn(7); await p.a.sync(); assert.deepEqual([p.a.view().email, cloudOf(fb, B), cloudOf(fb, E)], [B, 7, 900]); assert.notEqual(p.st.getItem('broadside.account'), was);
+  p.reopen(); assert.equal(p.a.view().state, 'out'); p.st.setItem = set; await p.a.signIn(E, P); assert.equal(p.a.view().state, 'ask'); assert.equal(cloudOf(fb, E), 900);
+}));
+test('ACCT-4 an answer whose other save can\'t be put aside replaces nothing, here or in the account', async () => run(async fb => {
+  for (const which of ['there', 'here']) for (let n = 1; n < 9; n++) {
+    fb.accounts.clear(); fb.saves.clear(); const t = phone(fb, S(50)), p = phone(fb, S(900)); await t.up(B, P); await p.a.signIn(B, P); assert.equal(p.a.view().state, 'ask');
+    const set = p.st.setItem; let k = 0, hit = ''; p.st.setItem = (a, v) => { if (++k === n) { hit = a; throw new Error('full'); } set(a, v); }; await p.a.choose(which); p.st.setItem = set; if (!hit) { assert.ok(n > 2); break; }
+    const at = `${which}, write ${n} (${hit})`; if (hit !== 'broadside.account') { assert.equal(p.a.view().state, 'phoneFull', at); assert.equal(p.coins(), 900, at); assert.equal(cloudOf(fb, B), 50, at); } else assert.ok([p.coins(), ...earlier(p)].includes(900) && [p.coins(), ...earlier(p)].includes(50), at);
+    await t.a.sync(); for (let j = 0; j < 3; j++) { t.earn(1); await t.a.sync(); await p.a.sync(); } assert.ok([p.coins(), ...earlier(p), cloudOf(fb, B)].some(v => v >= 900), `${at}: ${[p.coins(), ...earlier(p)]}`);
+  }
+}));
+test('ACCT-9 SAFE-3 "it goes into your account too" is said when it does, and only then', () => {
+  for (const s of ['ok', 'took', 'waiting', 'offline', 'later', 'server', 'full', 'phoneFull', 'newer']) assert.equal(goesIn(s), true, s);
+  for (const s of ['out', 'expired', 'whose', 'ask']) assert.equal(goesIn(s), false, `${s}: signing in or an answer comes first`);
+});

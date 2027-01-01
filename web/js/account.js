@@ -103,7 +103,11 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   function sync(choice) {
     if (!busy && !isOff() && moved() && !adopt()) choice = undefined; // the question was for somebody else
     if (!on() || isOff()) return Promise.resolve();
-    if (busy) { if (choice) return busy.then(() => sync(choice)); again = true; return busy; }
+    if (busy) {
+      if (!choice) { again = true; return busy; }
+      const uid = me.uid, time = other && other.time; // a pick counts for the question that was on the screen
+      return busy.then(() => sync(me && me.uid === uid && (!other || other.time === time) ? choice : undefined));
+    }
     busy = (async () => {
       for (let k = 0, pick = choice; k < 4; k++) {
         again = false;
@@ -163,7 +167,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     choose: which => (which === 'mine' || which === 'new' ? answer(which) : sync(which)),
     signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), google: (cameBackTo, session) => come('googleFinish', cameBackTo, session), reset: e => cloud.sendReset(e),
     signOut() {
-      const kept = readAccount(storage); if (!isOff() && moved() && kept && me && kept.uid !== me.uid) { reread(); return; } // somebody else has signed in in another window: not them
+      const kept = isOff() ? null : readAccount(storage); if (kept && me && moved()) { if (kept.uid !== me.uid) { reread(); return; } me = kept; } // somebody else has signed in in another window: not them
       if (me && owns(me)) writeLeft(storage, { uid: me.uid, at: stored(), brought: !!me.brought }); forget('out');
     },
     // ACCT-6: the password again (or Google again: `google` is what came back, { url, session }), then the save, then the account itself. The phone's progress stays.

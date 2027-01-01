@@ -9,7 +9,7 @@ import { EV, MOVE, isDiving, bossIndex, foeTypes, dmgIdsOf, weaponKind, evolvedS
 import { createSpriteBank, rotateGrid } from './sprites.js';
 import { createSeas, paletteOf } from './seas.js';
 import { createWater } from './water.js';
-import { createHurt, foeShare, barWide } from './hurt.js';
+import { createHurt, createBars, foeShare, barWide } from './hurt.js';
 import { PALETTES, LEGEND } from '../art/palettes.js';
 import { seaScale, dirIndex, screenOf, misfits } from './view.js';
 import { buoyArrow } from './hud.js';
@@ -127,7 +127,7 @@ export function createRenderer(canvas, data) {
     for (const [rows, , white] of ship.jobs) if (!white) steady.add(rows);
     seas.setShip(ship.jobs);
   }
-  const hurt = createHurt(); let hurtFor = null; // FOE-26
+  const hurt = createHurt(), foeBars = createBars(data.hud.foeBars); let hurtFor = null; // FOE-26
   let sea = null, bank = null; // the ones being drawn, set by draw()
   const hudBank = createSpriteBank('sunny'); // the Port Buoy arrow is part of the HUD, which stays Sunny
 
@@ -389,14 +389,14 @@ export function createRenderer(canvas, data) {
     if (!shipDrawn) drawShip();
     for (let k = 0; k < n; k++) if (f.mv[sorted[k]] === MOVE.thief) drawFoe(sorted[k]); // FOE-19: gulls fly over everything afloat
     // FOE-26: a small bar over every foe that took a hit and lived. The ones with a bar of their own at the top, and a boss's body, have none.
-    if (s !== hurtFor) { hurtFor = s; hurt.clear(); }
+    if (s !== hurtFor) { hurtFor = s; hurt.clear(); foeBars.clear(); }
     for (let i = 0; i < f.n; i++) {
       const d = defs[f.type[i]], left = foeShare(s, i, hurt);
-      if (left >= 1 || d.boss || d.body || f.mv[i] === MOVE.spikes || f.mv[i] === MOVE.fixed || (s.bounty && f.uid[i] === s.bounty.uid) || isDiving(s, i)) continue;
+      if (left >= 1 || d.boss || d.body || f.mv[i] === MOVE.spikes || f.mv[i] === MOVE.fixed || (s.bounty && f.uid[i] === s.bounty.uid) || isDiving(s, i) || f.x[i] < x0 || f.x[i] > x1 || f.y[i] < y0 || f.y[i] > y1) continue;
       const w = barWide(f.r[i]), x = Math.round(f.x[i] - w / 2), y = Math.round(f.y[i] - (foeSprites[f.type[i]].anchor || [0, f.r[i]])[1]) - 4;
-      b.fillStyle = sea.ink; b.fillRect(x - 1, y - 1, w + 2, 4); b.fillStyle = sea.red; b.fillRect(x, y, Math.max(1, Math.round(w * left)), 2);
+      foeBars.add(f.uid[i], x, y, w, left);
     }
-    hurt.done();
+    hurt.done(); foeBars.draw(b, frameDt, sea.ink, sea.red);
 
     drawBoarders(s);
     if (wave && wave.age >= wave.ticks) drawWave(wave);

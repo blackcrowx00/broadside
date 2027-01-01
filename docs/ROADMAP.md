@@ -222,8 +222,9 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.36 | done: a button for updates on the title, the game asks for them by itself, and a broken-off download goes on where it stopped (SAFE-7 to SAFE-10) | the owner, 2026-12-30 |
 | 1.4.37 | done: a heartbeat for healing, a big wave that breaks when it comes, three sounds for the caves, and another tune at sea about every five minutes (SND-1, SND-4, SND-9) | the owner, 2026-12-30 |
 | 1.4.38 | done: on the island and in the ports the pirate and the cat walk in front of the signs, never behind them (ISLE-10, PORT-12) | the owner, 2026-12-30 |
+| 1.4.39 | done: health bars that don't lie on one another in a crowd, silence for a cave shot that hits nothing, and the longest results whole on every phone (FOE-26, CAVE-43, SND-1, RUN-9) | the owner, 2026-12-31 |
 | later | small follow-ups to 1.4.36: if one file never comes, the button says "Getting ... 99%" for up to 3 minutes before "It broke off, try again"; `web/js/hold.js` should clear `./tries` before it writes `./page`; the test for a game opened over and over has no upper limit; SAFE-10 should say "put off four times at most" (Jack, 2026-12-30) | not asked for yet |
-| next | does the owner like the three cave sounds (S32 to S34 on the page, `node art/tools/picks.js <folder>`) and the big wave's new warning? Small, for later: a cave shot that runs out in the open air makes the sound of a hit, as it always did (Jack, 2026-12-30). Also: does the owner want the ports drawn as a real island seen from above? | the owner |
+| next | does the owner like the three cave sounds (S32 to S34 on the page, `node art/tools/picks.js <folder>`) and the big wave's new warning? Also: does the owner want the ports drawn as a real island seen from above? | the owner |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

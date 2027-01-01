@@ -508,6 +508,19 @@ canvas[hidden] { display: none !important; }
   #overdmg.many th, #overdmg.many td { padding: 0 6px; }
 }
 
+/* `tight`: a run with more to tell than the screen holds (fitOver in main.js): the title over the run, the weapons beside both, and the
+   ship and the seed beside the buttons. Should even that not be enough, the run and the weapons scroll; the buttons stay whole. */
+#over.tight { display: grid; justify-content: center; align-content: center; gap: 0 10px; grid-template: ". dmg" auto "head dmg" 32px "sum dmg" minmax(0, max-content) "under dmg" auto "seed row" auto / minmax(0, max-content) auto; }
+#over.tight .results { display: contents; }
+#over.tight .overhead { grid-area: head; justify-content: center; align-self: start; }
+#over.tight h2 { font-size: 20px; } #over.tight #overicon { max-height: 28px; width: auto !important; object-fit: contain; }
+#over.tight .sum { grid-area: sum; align-self: center; box-sizing: border-box; max-height: 100%; overflow: hidden auto; touch-action: pan-y; }
+#over.tight #overdmg { grid-area: dmg; place-self: center; display: block; box-sizing: border-box; max-height: 100%; padding-top: 1px; overflow: hidden auto; touch-action: pan-y; }
+#over.tight #overseed { grid-area: seed; align-self: center; width: 0; min-width: 100%; max-width: none; padding-top: 4px; line-height: 1.2; }
+#over.tight .row { grid-area: row; align-self: center; flex-wrap: nowrap; padding-top: 4px; }
+#over.tight .row button { min-height: 44px; }
+@media (max-height: 340px) { #over.tight .sum { gap: 0; padding: 4px 8px; } #over.tight #overseed, #over.tight .row { padding-top: 2px; } }
+
 /* Pause. */
 #pause h2 { font-size: 30px; }
 

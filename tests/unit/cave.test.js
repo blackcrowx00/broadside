@@ -284,6 +284,24 @@ test('CAVE-8 the gun: at the nearest foe in sight, or ahead; it uses a shot, wai
   assert.ok(!k.things.includes(rock), 'and the rock'); assert.equal(k.me.hp, C.health);
 });
 
+// What the cave says of its shots, tick by tick: how often one hit ('spark') and ran out in the open air ('spent'), and where.
+function shotsIn(s, n, fire = true) { const said = []; for (let i = 0; i < n; i++) { caveStep(s, { ...STILL, fire: fire && i === 0 }); said.push(...s.ev.filter(e => ['spark', 'spent', 'blast'].includes(e.k)).map(e => [e.k, Math.round(e.x)])); s.ev.length = 0; } return said; }
+const kinds = said => said.map(e => e[0]).join();
+
+test('SND-1 CAVE-8 a shot that runs out in the open air hits nothing; one that hits says so where it hits, also when it flies on', () => {
+  const G = C.guns, asleep = { ready: 1e9, awake: false, hp: 500 }, quiet = { ...DATA, cave: { ...C, wakeTiles: 0 } }, room = gun => { const s = hall({ gun }); s.data = quiet; s.me.face = 0; s.me.x = 60; return s; };
+  for (const gun of ['swivel', 'grape']) { const s = room(gun); if (gun === 'swivel') s.me.y = 160; const said = shotsIn(s, 90); assert.equal(kinds(said), Array(G[gun].count).fill('spent').join(), gun); assert.ok(!s.balls.length); }
+  { const s = room('swivel'); foe(s, 'skeleton', 120, 160, asleep); const said = shotsIn(s, 90); assert.equal(kinds(said), 'spark,spent', 'through one, and on'); assert.ok(Math.abs(said[0][1] - 120) < 12 && said[1][1] > 200, JSON.stringify(said)); }
+  { const s = room('swivel'); for (const x of [100, 130, 160]) foe(s, 'skeleton', x, 160, asleep); const said = shotsIn(s, 90); assert.equal(kinds(said), 'spark,spark', 'it ends in the second'); assert.ok(said[1][1] < 142); }
+  { const s = room('swivel'); thing(s, 'crate', 120, 160); assert.equal(kinds(shotsIn(s, 90)), 'spark', 'a crate'); }
+  { const s = room('swivel'); s.me.x = 260; const said = shotsIn(s, 90); assert.equal(kinds(said), 'spark', 'the rock'); assert.equal(s.map.block[tileAt(s.map, said[0][1], 160)], WALL); }
+  { const s = room('keg'); assert.equal(kinds(shotsIn(s, 90)), 'blast', 'a keg always goes off'); }
+  for (const hits of [true, false]) { // a skeleton's bone: into you, or past you
+    const s = room('swivel'), F = C.foes.skeleton; s.balls.push({ mine: false, x: 20, y: 160, vx: F.throws.speedPxPerSec / HZ, vy: 0, r: F.throws.radiusPx, damage: 1, left: 60, hits: [] }); if (!hits) s.me.y = 60;
+    assert.equal(kinds(shotsIn(s, 90, false)), hits ? 'spark' : 'spent'); assert.equal(s.me.hp < s.me.maxHp, hits);
+  }
+});
+
 test('CAVE-9 foes sleep until you are near; a slime splits in two; strikes and throws show first and can be stepped out of', () => {
   const s = hall(), z = foe(s, 'caveCrab', 40, 40, { awake: false });
   go(s, 30); assert.deepEqual([z.x, z.y, z.awake], [40, 40, false]);

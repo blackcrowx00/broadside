@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.41: your ship in the cave's mouth (2027-01-01)
+
+- **In the Pirate cove your ship lies in the open water,** in the middle of the cave's mouth. It used to lie half in front of the rocks.
+- **In every port your ship lies in the water,** with foam and a dark reflection along its side.
+- **The Captain's Log has its star for sailing after 100 minutes** in a ship; it was 240. If you have sailed that much already, you have the star.
+
 ### 1.4.39: three small fixes (2026-12-31)
 
 - **Health bars no longer cover each other** in a crowd. Where there is no room for two, you see the bigger enemy's.

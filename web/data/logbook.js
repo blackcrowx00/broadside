@@ -5,7 +5,7 @@ export const logbook = {
     { key: 'leg', count: 3, words: 'Reach leg 3' },
     { key: 'whirls', count: 1, words: 'Beat a whirlpool boss' },
     { key: 'wins', count: 1, words: 'Sink Fort Barnacle' },
-    { key: 'minutes', count: 240, words: 'Sail 240 minutes' },
+    { key: 'minutes', count: 100, words: 'Sail 100 minutes' }, // the owner, 2027-01-01; it was 240
     { key: 'storm', count: 3, words: 'Win at Storm level 3' },
   ],
 };

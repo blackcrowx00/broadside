@@ -10,10 +10,11 @@ import { barrel, bush, palm, house, door, win, lantern, coil, openDoors } from '
 import { person } from '../review/sketches/people.js';
 import * as T from '../review/sketches/port.js';
 import { QUAY, BOLLARDS, drawShips } from './portships.js';
+import { ports as MAPS } from '../../web/data/ports.js';
 const { mix, code, step, allMats, sky, cloud, sea, mirror, gull, layer, stand, made, post, bollard, box, stall, basket, tavern, ribs, foam, lamps, halo, tall, lampPost, skiff, strings, rockface, spikes, ladder, crags, planks, chest } = T;
 
 const W = 512, H = 256, N = 4, PI = Math.PI, { sin, cos, max, min, floor, abs, hypot } = Math; T.size(W, H);
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), SHIP = [424, 148], EDGE = SHIP[1] + QUAY, BASE = 172; // px: the ship's anchor, the quay's far edge, the foot of the buildings' front walls
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), berth = id => MAPS.list[id].ship[0] * 16, EDGE = MAPS.list.sunny.ship[1] * 16 + QUAY, BASE = 172; // px: where the ship's anchor lies across, the quay's far edge, the foot of the buildings' front walls
 const blend = (c, k) => c.map((v, i) => min(255, v * k[i]));
 
 // ---------- townsfolk (nobody a player can be) ----------
@@ -64,7 +65,7 @@ class Stage {
   constructor(view, mats, opts = {}) { this.V = view; this.S = sin(view * PI / 180); this.mats = mats; this.opts = opts; this.things = []; this.doors = []; }
   y(px) { return (H - px) / this.S; }
   draw(M) { return layer(M, this.mats, this.V, this.opts); }
-  put(px, fn) { const M = new Mesh(); fn(M, this.y(px)); this.things.push({ y: px, M, imgs: [this.draw(M)] }); }
+  put(px, fn) { const M = new Mesh(); fn(M, this.y(px)); const t = { y: px, M, imgs: [this.draw(M)] }; this.things.push(t); return t; }
   // a building stands in the ground picture; only the door and the wall around it lie over whoever goes in. `build` draws everything that touches it.
   way(id, build, x, w = 34, h = 46) { this.doors.push({ id, build, x, w, h }); }
   finish(cover, L = [], r = 40) { // the door pictures, all lit by the lamps, and the shadows of the things on the ground
@@ -76,7 +77,11 @@ class Stage {
 }
 const cover = img => Uint8Array.from(img.col, c => (c ? 1 : 0));
 const shadeOn = (p, shade, k) => { for (let o = 0; o < W * H; o++) if (shade[o]) for (let i = 0; i < 3; i++) p.d[o * 4 + i] = Math.round(p.d[o * 4 + i] * k[i]); };
-const bollards = (M, st, z = 0) => { for (const x of [...BOLLARDS.map(b => SHIP[0] + b), 236]) stand(M, made(B => bollard(B, 0, 0)), x, st.y(EDGE + 5), z, { scale: 1.1 }); };
+const bollards = (M, st, id, more = [236]) => { for (const x of [...BOLLARDS.map(b => berth(id) + b), ...more]) stand(M, made(B => bollard(B, 0, 0)), x, st.y(EDGE + 5), 0, { scale: 1.1 }); };
+const posts = (M, st, id, at, r) => { // the quay's posts: where the ship lies they are a thing by themselves, for they stand before her
+  const own = at.filter(x => x - berth(id) > BOLLARDS[0] && x - berth(id) < BOLLARDS[1]); for (const x of at) if (!own.includes(x)) post(M, x, st.y(EDGE) - 1, -8, 9, r);
+  st.put(EDGE, (M, y) => own.forEach(x => post(M, x, y - 1, 2, 9, r)));
+};
 
 // ---------- sunny harbor: a bright morning on the quay ----------
 function sunny() {
@@ -97,7 +102,7 @@ function sunny() {
   low.group().box(-20, 540, -30, edge, -12, 0, 'pave'); low.group().box(-20, 192, edge, base + 6, -12, 0, 'pave'); low.group().box(192, 540, edge - 5, edge + 1, -2, 2.4, 'cap'); const quay = st.draw(low);
   const front = () => { const M = new Mesh(); stand(M, made(B => yard(B)), 52, base, 0, { scale: 1.06 }); stand(M, made(B => inn(B, { walls: 'plaster', roof: 'tile' })), 148, base, 0, { scale: 1.4 }); return M; };
   low.add(front()); st.way('shipwright', front, 52 + 31 * 1.06); st.way('tavern', front, 148 - 8 * 1.4, 32);
-  bollards(low, st); stand(low, made(M => coil(M, 0, 0)), 300, st.y(EDGE + 8), 0, { scale: 1.4 }); stand(low, made(M => coil(M, 0, 0)), 470, st.y(EDGE + 8), 0, { scale: 1.3 });
+  bollards(low, st, 'sunny'); stand(low, made(M => coil(M, 0, 0)), 300, st.y(EDGE + 8), 0, { scale: 1.4 }); stand(low, made(M => coil(M, 0, 0)), 470, st.y(EDGE + 8), 0, { scale: 1.3 });
   folk(low, 'fisher', 214, st.y(EDGE + 4), 0, 2.2, { armR: 2 }); low.group().tube([[217, st.y(EDGE + 2), 13], [240, st.y(EDGE - 14), 34]], 0.5, 'beam', 4); for (const [x, y] of [[196, 3], [203, 5]]) basket(low, x, st.y(EDGE + y));
   net(low, 196, 8, 54, 44); anchor(low, 366, 14);
   // what stands about
@@ -135,10 +140,10 @@ function evening() {
   // the old town piled up behind the street
   stand(back, made(M => tall(M, 38, 5, 'plaster', 'tile', { k: 1 })), 18, base + 66, 0, { scale: 1.2 }); stand(back, made(M => tall(M, 30, 5, 'ochre', 'blue', { k: 2 })), 66, base + 70, 0, { scale: 1.12 }); stand(back, made(M => tall(M, 34, 4, 'rose', 'tile', { k: 4 })), 110, base + 64, 0, { scale: 1.2 }); stand(back, made(M => tall(M, 30, 4, 'plaster', 'blue', { k: 5 })), 154, base + 66, 0, { scale: 1.1 }); stand(back, made(M => tall(M, 24, 3, 'ochre', 'tile', { k: 7 })), 190, base + 62, 0, { scale: 1.12 });
   // the boardwalk
-  low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 214, edge, base + 80, -4, 0, 'beam', 'walk'); low.group().box(214, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); for (let i = 214; i < 520; i += 34) if (abs(i - 362) > 26) post(low, i, edge - 1, -8, 9, 2.2); const walk = st.draw(low);
+  low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 214, edge, base + 80, -4, 0, 'beam', 'walk'); low.group().box(214, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); posts(low, st, 'lantern', [214, 248, 282, 316, 418, 452, 486], 2.2); const walk = st.draw(low);
   const front = () => { const M = new Mesh(); stand(M, made(B => inn(B, { walls: 'rose', roof: 'blue' })), 56, base, 0, { scale: 1.4 }); stand(M, made(B => yard(B, { walls: 'wall', roof: 'tile', stone: true })), 152, base, 0, { scale: 1.06 }); return M; };
-  low.add(front()); st.way('tavern', front, 56 - 8 * 1.4, 32); st.way('shipwright', front, 152 + 31 * 1.06); bollards(low, st);
-  for (const [a, w] of [[224, -1], [304, 1], [488, -1]]) lampPost(low, a, st.y(EDGE + 4), 0, 50, w); stand(low, made(M => coil(M, 0, 0)), 456, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 284, st.y(EDGE + 4), 0, 2.3);
+  low.add(front()); st.way('tavern', front, 56 - 8 * 1.4, 32); st.way('shipwright', front, 152 + 31 * 1.06); bollards(low, st, 'lantern');
+  for (const [a, w] of [[224, -1], [304, 1]]) lampPost(low, a, st.y(EDGE + 4), 0, 50, w); const near = st.put(EDGE + 4, (M, y) => lampPost(M, 488, y, 0, 50, -1)); // before her stern stand(low, made(M => coil(M, 0, 0)), 456, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 284, st.y(EDGE + 4), 0, 2.3);
   st.put(BASE + 2, (M, y) => stand(M, made(bottleSpot(true)), 246, y, 0, { scale: 1.12 }));
   st.put(236, (M, y) => { stand(M, made(B => { stall(B, 'cloth', [['fish', 1.9], ['red2', 1.8], ['gold', 1.8]]); for (const q of [-14, 14]) { B.group().tube([[q, 0, 26], [q, 0, 23]], 0.4, 'iron', 4); B.group().ball([q, 0, 21], [1.8, 1.8, 2.3], 'lamp', 0, 0, 7); } }), 306, y, 0, { scale: 1.2 }); folk(M, 'cook', 306, y + 26, 0, 0.1); });
   st.put(250, (M, y) => { stand(M, made(cask3), 12, y + 8, 0, { scale: 1.35 }); stand(M, made(B => { box(B, 0, 0, 0, 14); box(B, 16, 2, 0, 11); }), 40, y, 0, { scale: 1.2 }); });
@@ -152,7 +157,7 @@ function evening() {
     sea(p, f, { y0: shore, y1: EDGE + 8, far: '#d87a78', ramp: ['#c0607c', '#9c4e84', '#7c4286', '#603880', '#4c3078', '#3e2a70', '#342666', '#2c225c'], glint: '#f2a07c', is: wet, gleam: -0.1 });
     p.put(a, 0, H); mirror(p, a, 0, H, f, { a: 0.62, foot: shore, is: wet, long: 1.15, wob: 1.2 }); const lk = skiff0(p, st, 270, 147, f, { lamp: true, heading: 0.32 }, wet, true, 34);
     p.put(b, 0, H); strings(p, f, [[60, 34, 236, 42, 10], [236, 42, 392, 46, 11], [392, 46, 512, 40, 9]]); p.put(c, 0, H); shadeOn(p, done.shade, [0.8, 0.76, 0.84]); strings(p, f, [[224, 121, 304, 121, 4]]);
-    for (const [L, r] of [[la, 9], [lb, 10], [lc, 17], [lk, 16]]) halo(p, L, f, r); frames.push(p);
+    for (const [L, r] of [[la, 9], [lb, 10], [lc, 17], [lk, 16], [lamps(near.imgs[0]), 17]]) halo(p, L, f, r); frames.push(p);
   }
   return { frames, things: done.things, tint: '#b79cce' };
 }
@@ -162,49 +167,48 @@ function cove() {
   const V = 18, grade = c => [c[0] * 0.62 + 6, c[1] * 0.66 + 8, c[2] * 0.76 + 24], mats = allMats(grade, { ...MORE, walk: { ramp: T.own.deck.ramp, tex: (u, v) => T.own.deck.tex(u * 0.55, v * 0.34) } }), O = { sun: [-0.8, -0.45, 1.3], amb: 0.25, dif: 0.62 }, st = new Stage(V, mats, O), shore = 116, hor = 96, bg = new Pic(W, H), edge = st.y(EDGE), base = st.y(BASE);
   mats.rock = { edge: '#120e22', ramp: ['#17162f', '#20213f', '#2c3252', '#3c4766', '#50607e', '#6a7f98', '#8fa9b8'], tex: (u, v, P) => { const x = P[0] / 11 + P[1] / 30, y = (P[2] + P[1] * 0.4) / 9, X = floor(x), Y = floor(y); let a = 9, b = 9, n = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const d = hypot(X + i + hash(X + i, Y + j, 1) - x, Y + j + hash(X + i, Y + j, 2) - y); if (d < a) { b = a; a = d; n = hash(X + i, Y + j, 3); } else if (d < b) b = d; } const g = fbm(P[0] / 9 + 40, P[2] / 7 + 40, 13); return g > 0.62 && P[2] > 6 ? { m: 'moss', d: (n - 0.8) * 0.3 } : (n - 0.5) * 0.3 - (b - a < 0.09 ? 0.2 : 0); } };
   // out there: the bay in the sun
-  const cx = 276; sky(bg, ['#2f86cc', '#4298d6', '#58aade', '#70bae4', '#8acaea', '#a4d8ee', '#c6e8f0'], hor, 2); cloud(bg, 316, 62, 15, 3, ['#a8cbe6', '#c6def0', '#e2f0f8', '#ffffff']); cloud(bg, 232, 46, 10, 5, ['#a8cbe6', '#c6def0', '#e2f0f8', '#ffffff']);
-  for (let x = 262; x < 366; x++) { const y = hor - 10 * sin((x - 262) / 104 * PI) ** 0.6 * (0.6 + 0.7 * fbm(x / 14, 3, 1)); for (let j = Math.round(y); j < hor; j++) bg.set(x, j, hex(j - y < 1 ? '#9fd0c8' : '#7ab8c4')); }
-  sea(bg, 0, { y0: hor, y1: shore + 4, far: '#dff4ee', ramp: ['#62c4dc', '#48b2d6', '#38a4d0', '#30a0cc'], glint: '#f4feff', gleam: 1.4 });
-  const open = (x, y) => { const q = (x - cx - (y - 60) * 0.12) / (112 + 16 * (fbm(y / 17, 3, 9) - 0.5) * 2), w = (118 - y) / (104 - 16 * (fbm(x / 21, 7, 9) - 0.5) * 2); return Math.sqrt(q * q + max(0, w) ** 2.4) + (noise(x / 6, y / 6, 4) - 0.5) * 0.09; };
+  const cx = berth('cove') - 6, wide = 132; sky(bg, ['#2f86cc', '#4298d6', '#58aade', '#70bae4', '#8acaea', '#a4d8ee', '#c6e8f0'], hor, 2); for (const [x, y, s, k] of [[266, 68, 13, 3], [472, 74, 12, 4], [438, 47, 9, 5]]) cloud(bg, x, y, s, k, ['#a8cbe6', '#c6def0', '#e2f0f8', '#ffffff']);
+  for (const [a, l, h] of [[226, 92, 11], [436, 78, 7]]) for (let x = a + 1; x < a + l; x++) { const y = hor - h * sin((x - a) / l * PI) ** 0.6 * (0.6 + 0.7 * fbm(x / 14, 3, 1)); for (let j = Math.round(y); j < hor; j++) bg.set(x, j, hex(j - y < 1 ? '#9fd0c8' : '#7ab8c4')); }
+  const open = (x, y) => { const q = (x - cx - (y - 60) * 0.12) / (wide + 16 * (fbm(y / 17, 3, 9) - 0.5) * 2), w = (118 - y) / (104 - 16 * (fbm(x / 21, 7, 9) - 0.5) * 2); return Math.sqrt(q * q + max(0, w) ** 2.4) + (noise(x / 6, y / 6, 4) - 0.5) * 0.09; };
   const hole = (x, y) => hypot((x - 122 - y * 0.5) / 24, (y - 2) / 15) + (noise(x / 5, y / 4, 6) - 0.5) * 0.3;
   for (let y = 0; y < 18; y++) for (let x = 84; x < 170; x++) if (hole(x, y) < 1) bg.set(x, y, hex(step(['#a8dcf4', '#d4eef6', '#fbfbe8'], 0.2 + y / 16)));
-  const wall = (x, y) => y < EDGE + 4 && (y < shore + 2 ? open(x, y) > 1 : false) && hole(x, y) > 1, rim = (x, y) => 0.42 * Math.exp(-(open(x, y) - 1) * 5.5) + 0.36 * Math.exp(-(hole(x, y) - 1) * 2.2);
-  rockface(bg, wall, { k: 3, base: 0.27, light: rim }); for (let i = 0; i < 28; i++) { const a = PI * (0.12 + 0.76 * i / 27), x0 = cx + cos(a) * 110 + 8; let y = 0; while (y < 100 && wall(x0 | 0, y)) y++; if (y > 3 && y < 90 && hash(i, 8) > 0.35) for (let j = -3; j < 5 + 12 * hash(i, 9); j++) { const x = x0 + sin(j / 3 + i); bg.set(x, y + j, hex(j % 3 ? '#2f7a4c' : '#5aa855')); if (j % 3 === 1) bg.set(x + (j % 2 ? 1 : -1), y + j, hex('#7cc45c')); } }
-  const seen = { w: W, h: H, ax: 0, ay: H, col: Array.from({ length: W * H }, (_, o) => (o < W * shore ? [...bg.d.subarray(o * 4, o * 4 + 3)] : null)) };
+  const rough = new Uint8Array(W * shore).map((_, o) => (open(o % W, floor(o / W)) > 1 && hole(o % W, floor(o / W)) > 1 ? 1 : 0)), held = [...Array(W).keys()].filter(x => rough[x]); for (const o of held) { rough[o] = 2; for (const q of [o - 1, o + 1, o - W, o + W]) if (rough[q] === 1 && abs(q % W - o % W) < 2) { rough[q] = 2; held.push(q); } } // no stone hangs in the air
+  const wall = (x, y) => y < shore - 5 * noise(x / 4, 3, 5) && rough[y * W + x] === 2, rim = (x, y) => 0.42 * Math.exp(-(open(x, y) - 1) * 5.5) + 0.36 * Math.exp(-(hole(x, y) - 1) * 2.2);
+  rockface(bg, wall, { k: 3, base: 0.27, light: rim }); for (let i = 0; i < 34; i++) { const a = PI * (0.1 + 0.8 * i / 33), x0 = cx + cos(a) * (wide - 2) + 8; let y = 0; while (y < 100 && wall(x0 | 0, y)) y++; if (y > 3 && y < 90 && hash(i, 8) > 0.35) for (let j = -3; j < 5 + 12 * hash(i, 9); j++) { const x = x0 + sin(j / 3 + i); bg.set(x, y + j, hex(j % 3 ? '#2f7a4c' : '#5aa855')); if (j % 3 === 1) bg.set(x + (j % 2 ? 1 : -1), y + j, hex('#7cc45c')); } }
+  const seen = { w: W, h: H, ax: 0, ay: H, col: Array.from({ length: W * H }, (_, o) => (o < W * hor || wall(o % W, floor(o / W)) ? [...bg.d.subarray(o * 4, o * 4 + 3)] : null)) };
   // on the left: a galleon thrown up on the rocks long ago, huts on her back, and the shipwright's shop built against her side
   const cool = q => { for (const m of Object.values(q.mats)) if (!m.glow) { m.ramp = m.ramp.map(c => code(grade(hex(c)))); m.edge = '#120e22'; } return q; }, wreck = cool(T.ship('galleon', 2.55, 3.5, { bare: true })), Y = 280, side = wreck.mats['ship hull'], planking = side.tex, left = new Mesh(), right = new Mesh(), low = new Mesh();
   side.tex = (u, v, P) => { const d = hypot((u - 0.5) / 0.17, (v - 0.52) / 0.3) + (noise(u * 34, floor(v * 9), 4) - 0.5) * 0.7; return d < 1 ? (floor(u / 0.055) !== floor(u / 0.055 - 0.24) ? -0.12 : { m: 'ship dark', d: -0.2 }) : planking(u, v, P); };
-  crags(left, [[-4, Y + 40, 4, 40, 26, 46], [44, Y + 34, -4, 40, 24, 34], [84, Y + 26, -6, 24, 18, 26], [130, Y + 40, -6, 34, 20, 40], [172, Y + 46, -8, 30, 18, 26], [112, Y + 60, 0, 30, 20, 60]]);
+  crags(left, [[-4, Y + 40, 4, 40, 26, 46], [44, Y + 34, -4, 40, 24, 34], [84, Y + 26, -6, 24, 18, 26], [130, Y + 40, -6, 34, 20, 40], [172, Y + 46, -8, 30, 18, 26], [112, Y + 60, 0, 30, 20, 60], [204, Y + 96, -8, 30, 20, 40], [222, Y + 78, -8, 18, 14, 26], [236, Y + 92, -10, 13, 12, 14], [246, Y + 70, -12, 9, 8, 9]]);
   left.add(turned(wreck.M, { roll: 0.05, pitch: -0.05, at: [34, Y + 14, 30] })); planks(left, -10, 62, Y + 40, 26, 90, [[4, 50], [56, 40]]); stand(left, made(M => T.shack(M, 34, 21, { roof: 'thatch', k: 1 })), 24, Y + 48, 90); planks(left, 20, 112, Y + 46, 24, 118, [[100, 40]]);
   for (const x of [22, 58]) post(left, x, Y + 48, 90, 118, 1.5); stand(left, made(M => T.shack(M, 31, 18, { roof: 'cloth2', walls: 'wall' })), 46, Y + 54, 118, { scale: 0.94 }); ladder(left, 68, Y + 44, 80, 121); stand(left, made(M => { barrel(M, 0, 0); }), 72, Y + 52, 118, { scale: 0.8 });
-  // on the right: a ledge with huts, one of them an upturned boat
-  const R = 34; crags(right, [[474 + R, Y + 60, 20, 50, 30, 78], [432 + R, Y + 64, 10, 38, 26, 66], [398 + R, Y + 58, 0, 24, 20, 50], [480 + R, Y + 32, -6, 34, 18, 38], [372 + R, Y + 52, -8, 16, 12, 20]]); planks(right, 376 + R, 540, Y + 32, 34, 86, [[384 + R, 0], [414 + R, 0], [446 + R, 10]]);
-  stand(right, made(M => T.shack(M, 34, 20, { roof: 'red', k: 1 })), 414 + R, Y + 46, 86); { const B = new Mesh(); B.group().surf((u, v) => { const t = u * 2 - 1, a = v * PI, w = 13 * Math.sqrt(max(0, 1 - abs(t) ** 2.5)); return [t * 25, 9 - cos(a) * w, 15 + sin(a) * 14 * (1 - 0.25 * t * t)]; }, 24, 12, 'board', (u, v) => [v * 40, u * 40]); B.group().tube([[-26, 9, 25], [-15, 9, 28.6], [0, 9, 30], [15, 9, 28.6], [26, 9, 25]], 1.2, 'trimBlue', 6); B.group().box(-20, 20, 0, 18, 0, 17, 'board'); door(B, -8, 7.4, 14); win(B, 8, 9.6); lantern(B, 0, -1.4, 13); stand(right, B, 459 + R, Y + 44, 86); }
-  planks(right, 424 + R, 540, Y + 50, 26, 118, [[430 + R, 86], [470 + R, 86]]); stand(right, made(M => T.shack(M, 32, 18, { roof: 'cloth', walls: 'wall' })), 452 + R, Y + 58, 118, { scale: 0.94 }); ladder(right, 432 + R, Y + 46, 86, 121); folk(right, 'cook', 434 + R, Y + 37, 86, -0.4);
+  // on the right: the foot of the arch, and the landing of the bridge up on it
+  crags(right, [[520, Y + 74, 0, 30, 26, 92], [506, Y + 54, -8, 18, 16, 44], [524, Y + 26, -6, 24, 18, 40], [492, Y + 42, -12, 11, 9, 12]]); planks(right, 488, 540, Y + 44, 26, 118, []); for (const y of [45, 64]) right.group().tube([[491, Y + y, 115], [508, Y + y, 97]], 1.5, 'beam', 6);
   // the rope bridge under the arch
-  const [b0, b1] = [108, 424 + R], deck = t => [b0 + (b1 - b0) * t, Y + 54, 121 - 11 * 4 * t * (1 - t)], sway = f => 0.9 * sin(2 * PI * f / N), bridge = f => { const M = new Mesh(), P = (t, dy = 0, dz = 0) => { const p = deck(t); return [p[0], p[1] + dy, p[2] + dz + sway(f) * sin(PI * t * 2)]; }; for (let i = 0; i < 70; i++) { const [x, y, z] = P((i + 0.5) / 70); if (hash(i, 77) > 0.06) M.group().box(x - 1.9, x + 1.9, y - 6, y + 6, z - 1, z + 0.4, 'board'); }
+  const [b0, b1] = [108, 490], deck = t => [b0 + (b1 - b0) * t, Y + 54, 121 - 12 * 4 * t * (1 - t)], sway = f => 0.9 * sin(2 * PI * f / N), bridge = f => { const M = new Mesh(), P = (t, dy = 0, dz = 0) => { const p = deck(t); return [p[0], p[1] + dy, p[2] + dz + sway(f) * sin(PI * t * 2)]; }; for (let i = 0; i < 70; i++) { const [x, y, z] = P((i + 0.5) / 70); if (hash(i, 77) > 0.06) M.group().box(x - 1.9, x + 1.9, y - 6, y + 6, z - 1, z + 0.4, 'board'); }
     for (const s of [-6, 6]) { M.group().tube(Array.from({ length: 41 }, (_, i) => P(i / 40, s, 9 - 2.4 * sin(PI * (i / 40 * 5 % 1)))), 0.55, 'rope', 4); for (let i = 0; i <= 20; i++) M.ropes.push({ a: P(i / 20, s, 0), b: P(i / 20, s, 8), c: '#6e5a50' }); }
     for (const t of [0.16, 0.5, 0.84]) { const q = P(t, -6.4, -2); M.group().tube([q, [q[0], q[1], q[2] - 3]], 0.4, 'iron', 4); M.group().ball([q[0], q[1], q[2] - 5.4], [1.9, 1.9, 2.5], 'lamp', 0, 0, 7); } stand(M, person(FOLK.hand, { step: f % 2 ? 1 : 0, armR: 2 }), ...P(0.3), { heading: 1.1, scale: 0.8 }); return M; };
   // the landing
-  low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 204, edge, base + 30, -4, 0, 'beam', 'walk'); low.group().box(204, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); for (let i = 204; i < 520; i += 36) if (abs(i - 362) > 26) post(low, i, edge - 1, -8, 9, 2.3); const walk = st.draw(low);
+  low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 204, edge, base + 30, -4, 0, 'beam', 'walk'); low.group().box(204, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); posts(low, st, 'cove', [204, 392, 422], 2.3); const walk = st.draw(low);
   const front = () => { const M = new Mesh(); // the shop: ship's planks between two old ribs, under a scrap of sail; and the tavern, a hut of driftwood
     stand(M, made(B => { B.group().box(-26, 26, 0, 24, 0, 31, 'board'); for (const x of [-25, -9, 9, 25]) B.group().box(x - 1.5, x + 1.5, -1.4, 1.4, 0, 32, 'beam'); B.group().box(-28, 28, -2, 25, 31, 33, 'beam'); door(B, 0, 13, 25.5); win(B, -17.4, 15); lantern(B, 12.6, -1.8, 22); B.group().surf((u, v) => [-29 + 58 * u, 25 - 34 * v, 45 - 14 * v - 1.4 * sin(PI * u * 4) * v], 24, 8, 'cloth', (u, v) => [u * 58, v * 34]); for (const s of [-1, 1]) B.group().tube([[s * 29, -4, 0], [s * 30, -4, 20], [s * 26, -4, 38], [s * 18, -4, 48]], 1.8, 'trunk', 7); B.group().tube([[17, -2, 0], [17, -2, 14]], 0.8, 'beam', 5); B.group().tube([[14, -2.6, 12], [21, -2.6, 16]], 1.2, 'iron', 6); }), 62, base, 0, { scale: 1.06 });
     stand(M, made(B => { house(B, { w: 40, d: 20, wall: 24, ridge: 41, roof: 'thatch', walls: 'wall', base: 'beam' }); door(B, -6, 9.4, 19); win(B, 9, 13); lantern(B, 1.6, -1.6, 17); B.group().surf((u, v) => [2 + 16 * u, -0.6 - 6 * v, 22 - 3.4 * v], 8, 4, 'cloth2', u => [u * 16, 0]); B.group().box(8, 14, 8, 14, 32, 48, 'block'); B.group().tube([[19, -2, 27], [27, -2, 27]], 0.8, 'iron', 5); B.group().box(21, 27, -2.6, -1.6, 16, 25, 'beam'); B.group().box(22, 25.2, -3.2, -2.2, 17.6, 22, 'gold'); B.group().box(21.8, 25.4, -3.3, -2.2, 21.8, 23.2, 'white'); }), 160, base, 0, { scale: 1.4 }); return M; };
-  low.add(front()); st.way('shipwright', front, 62, 34, 42); st.way('tavern', front, 160 - 6 * 1.4, 28, 40); bollards(low, st);
-  for (const [a, w] of [[214, 1], [308, -1], [486, -1]]) lampPost(low, a, st.y(EDGE + 4), 0, 48, w); crags(low, [[-8, base + 4, 0, 34, 14, 30]]); stand(low, made(M => coil(M, 0, 0)), 456, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 290, st.y(EDGE + 4), 0, 2.2);
-  st.put(BASE + 2, (M, y) => stand(M, made(bottleSpot(true)), 246, y, 0, { scale: 1.12 }));
-  st.put(236, (M, y) => { stand(M, made(chest), 318, y, 0, { scale: 1.5, heading: 0.12 }); });
+  low.add(front()); st.way('shipwright', front, 62, 34, 42); st.way('tavern', front, 160 - 6 * 1.4, 28, 40); bollards(low, st, 'cove', []);
+  for (const [a, w] of [[214, 1], [494, -1]]) lampPost(low, a, st.y(EDGE + 4), 0, 48, w); crags(low, [[-8, base + 4, 0, 34, 14, 30]]); stand(low, made(M => coil(M, 0, 0)), 404, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 474, st.y(EDGE + 4), 0, 2.2);
+  st.put(BASE + 2, (M, y) => stand(M, made(bottleSpot(true)), 231, y, 0, { scale: 1.12 }));
+  st.put(BASE, (M, y) => stand(M, made(B => { barrel(B, 0, 0, 0, 0.8); B.group().tube([[0, 0, 9], [0, 0, 10.6]], 2.4, 'iron', 7); B.group().ball([0, 0, 13.4], [2.1, 2.1, 2.7], 'lamp', 0, 0, 7); B.group().tube([[0, 0, 16], [0, 0, 17.6]], t => 2.4 - 1.6 * t, 'iron', 7); }), 364, y, 0, { scale: 1.1 })); // a light by the gangway
+  st.put(236, (M, y) => { stand(M, made(chest), 302, y, 0, { scale: 1.5, heading: 0.12 }); });
   st.put(250, (M, y) => { stand(M, made(crates), 18, y, 0, { scale: 1.2 }); stand(M, made(B => { barrel(B, 0, 0); barrel(B, 11, -2); }), 68, y, 0, { scale: 1.2 }); });
   st.put(250, (M, y) => { stand(M, made(cask3), 474, y + 8, 0, { scale: 1.3 }); stand(M, made(B => { box(B, 0, 0, 0, 14); }), 448, y, 0, { scale: 1.2 }); cannonballs(M, 426, y); });
   st.put(231, (M, y) => { stand(M, made(B => table(B, 0, 0)), 128, y, 0, { scale: 1.15 }); folk(M, 'grocer', 113, y + 6, 0, 1.1); M.group().ball([128, y, 14.6], [1.7, 1.7, 2.3], 'lamp', 0, 0, 7); });
   st.put(244, (M, y) => lampPost(M, 388, y, 0, 50, -1)); crags(low, [[-6, 4, -8, 40, 20, 20], [520, 4, -8, 40, 20, 20]]);
   const wreckMats = { ...mats, ...wreck.mats }, A = layer(left, wreckMats, V, O), B = st.draw(right), C = st.draw(low), ti = st.things.map(t => lamps(t.imgs[0])).flat(), [la, lb, lc] = [A, B, C].map(lamps), pools = poolsOf(lc, st, 42), flat = floorOf(walk, C), done = st.finish(cover(walk), [...lc, ...ti], 34), frames = [];
-  const edgeRock = (x, y) => hole(x, y) > 1.12 && y < 5 + spikes(x, 5) * (x > 150 && x < 440 ? 0.62 : 0) || (y < EDGE - 10 && (x < 3 + 7 * noise(y / 13, 2, 3) - max(0, y - 90) * 0.4 || x > W - 3 - 7 * noise(y / 13, 5, 3) + max(0, y - 90) * 0.4)), dark = new Pic(W, H); rockface(dark, edgeRock, { k: 8, base: 0.16, cw: 12, ch: 12 });
+  const edgeRock = (x, y) => hole(x, y) > 1.12 && y < 5 + spikes(x, 5) * (x > 150 && x < 480 ? 0.62 : 0) || (y < EDGE - 10 && (x < 3 + 7 * noise(y / 13, 2, 3) - max(0, y - 90) * 0.4 || x > W - 3 - 7 * noise(y / 13, 5, 3) + max(0, y - 90) * 0.4)), dark = new Pic(W, H); rockface(dark, edgeRock, { k: 8, base: 0.16, cw: 12, ch: 12 });
   const pool = (x, y) => hypot((x - 256) / 46, (y - 206) / 15); // where the sunbeam meets the planks
   for (let f = 0; f < N; f++) {
-    const p = new Pic(W, H), a = lightUp(A, la, f, 24, 0.6), b = lightUp(B, lb, f, 24, 0.6), c = lightUp(C, lc, f, 32, 0.9, flat, pools), wet = (x, y) => y >= shore && !C.col[y * W + x], K = st.draw(bridge(f)), lk = lamps(K), k = lightUp(K, lk, f, 16); p.d.set(bg.d);
-    sea(p, f, { y0: shore, y1: EDGE + 8, ramp: ['#50bcd6', '#3cb0c8', '#2a98b8', '#1f82a6', '#1a7296', '#186a8c', '#1a7090'], glint: '#c8f6f0', is: wet, gleam: 0.5, tone: (c, x, y) => mix(c, [16, 22, 58], min(0.8, max(0, abs(x - cx - (y - shore) * 0.25) - 84) / 150)) });
-    mirror(p, seen, 0, H, f, { a: 0.4, foot: shore, is: wet, long: 1.2, wob: 1.3 }); mirror(p, b, 0, H, f, { a: 0.4, foot: 146, is: (x, y) => wet(x, y) && x > 390, long: 0.6 });
+    const p = new Pic(W, H), a = lightUp(A, la, f, 24, 0.6), b = lightUp(B, lb, f, 24, 0.6), c = lightUp(C, lc, f, 32, 0.9, flat, pools), wet = (x, y) => y >= hor && !C.col[y * W + x] && !wall(x, y), K = st.draw(bridge(f)), lk = lamps(K), k = lightUp(K, lk, f, 16); p.d.set(bg.d);
+    sea(p, f, { y0: hor, y1: EDGE + 8, far: '#dff4ee', ramp: ['#62c4dc', '#50bcd6', '#3cb0c8', '#2a98b8', '#1f82a6', '#1a7296', '#186a8c', '#1a7090'], glint: '#e2fcf6', is: wet, gleam: 0.9, tone: (c, x, y) => mix(c, [16, 22, 58], min(0.8, max(0, abs(x - cx - (y - shore) * 0.25) - wide + 28) / 150)) });
+    mirror(p, seen, 0, H, f, { a: 0.4, foot: shore, is: wet, long: 1.2, wob: 1.3 }); mirror(p, b, 0, H, f, { a: 0.4, foot: 146, is: (x, y) => wet(x, y) && x > 470, long: 0.6 });
     p.put(k, 0, H); p.put(a, 0, H); p.put(b, 0, H); foam(p, B, f, wet, '#a8e4e4', 0.6); p.put(c, 0, H); shadeOn(p, done.shade, [0.76, 0.74, 0.84]);
     for (let y = 186; y < 226; y++) for (let x = 200; x < 312; x++) { const d = pool(x, y) + (noise(x / 4, y / 2, 3) - 0.5) * 0.12; if (d < 1 && C.col[y * W + x]) { const o = (y * W + x) * 4; p.set(x, y, blend([...p.d.subarray(o, o + 3)], d < 0.72 ? [1.7, 1.62, 1.3] : [1.32, 1.3, 1.14])); } }
     for (let y = 3; y < 208; y++) { const t = y / 206, l = 104 + 110 * t, r = 152 + 146 * t; for (let x = floor(l); x < r; x++) { const q = (x - l) / (r - l), s = q > 0.3 && q < 0.42 || q > 0.72 && q < 0.78 ? 0.5 : 1; if (pool(x, y) < 1) continue; p.set(x, y, [226, 246, 214], 0.36 * s * (1 - t * 0.66) * (q < 0.05 || q > 0.95 ? 0.5 : 1)); } } // the sun, through the roof

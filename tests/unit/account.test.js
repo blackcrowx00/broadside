@@ -421,6 +421,10 @@ test('SAFE-3 ACCT-4 put back, signed out at once and in again: it is still known
   await t.a.signIn(B, P); for (let k = 1; k < 4; k++) { t.earn(1); await t.a.sync(); await p.a.sync(); assert.ok(earlier(p).includes(900), `${k}: ${earlier(p)}`); }
   const q = phone(fb, first), old = JSON.stringify; await q.up(C, P); await q.a.signOut(); assert.equal(JSON.parse(q.st.getItem('broadside.left')).brought, true); await q.a.signIn(C, P); assert.equal(old(JSON.parse(q.st.getItem('broadside.left'))), '{}', 'the mark goes when they are back'); useProgress(q.st, DATA, progressCode(phone(fb, S(7)).st, DATA)); await q.a.sync(); q.a.signOut(); assert.equal(JSON.parse(q.st.getItem('broadside.left')).brought, true);
 }));
+test('ACCT-9 ACCT-3 an answer that a full phone couldn\'t write down doesn\'t count for what is put back in another window since', async () => run(async fb => {
+  const p = phone(fb, S(900)), one = p.a; await one.signUp(B, P); p.reopen(); await p.a.look(); const set = p.st.setItem; p.st.setItem = (k, v) => { if (k === 'broadside.account') throw new Error('full'); set(k, v); }; fb.down = true; await one.choose('new'); p.st.setItem = set; fb.down = false; assert.equal(p.coins(), BLANK);
+  assert.equal(p.a.view().state, 'whose'); assert.equal(goesIn(p.a.state()), false, 'nothing is said about the account there'); back(p, 900); await one.sync(); assert.equal(cloudOf(fb, B), null); assert.equal(one.view().state, 'whose', 'so it asks again'); await one.choose('mine'); assert.equal(cloudOf(fb, B), 900);
+}));
 test('SAFE-3 a window left open knows who is signed in on the phone by now', async () => run(async fb => {
   const p = phone(fb, S(900)), one = p.a; assert.equal(goesIn(one.state()), false); p.reopen(); await p.up(E, P); assert.equal(goesIn(one.view().state), false); assert.equal(goesIn(one.state()), true); p.a.signOut(); assert.equal(goesIn(one.state()), false);
 }));

@@ -239,9 +239,10 @@ export function useProgress(storage, data, text, day = '') {
 }
 // CODE-4, SAFE-3: progress that a player brings here, by a code or "Put back". It may be somebody else's, so an account that the cloud
 // has signed out here no longer counts as its owner: signing in asks (ACCT-6). One that is signed in gets it, and the record says that it
-// was `brought`: what the account's next newer save takes the place of stays for good (ACCT-4). { save }, or { error } and nothing has changed.
+// was `brought`, counted up so that another window sees it too: what the account's next newer save takes the place of stays for good (ACCT-4).
+// { save }, or { error } and nothing has changed.
 function bring(storage, data, save, day, raw) {
-  const was = readAccount(storage), now = was && (was.refresh ? { ...was, brought: true } : { email: was.email, refresh: '', uid: was.uid }), text = JSON.stringify(now);
+  const was = readAccount(storage), now = was && (was.refresh ? { ...was, brought: (Number(was.brought) || 0) + 1 } : { email: was.email, refresh: '', uid: was.uid }), text = JSON.stringify(now);
   if (was) { writeAccount(storage, now); if (JSON.stringify(readAccount(storage)) !== text) return { error: 'notSaved' }; }
   const r = replaceSave(storage, data, save, { day, leaves: raw });
   if (r.error && was) writeAccount(storage, was);

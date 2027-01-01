@@ -18,6 +18,7 @@
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // The update button, a waiting run's two choices and broken-off downloads, with two versions really served (SAFE-7 to SAFE-10): update-checks.js.
+// The longest results a run can have, on every size of phone (RUN-9): results-checks.js, in the misc part.
 // --shots also saves a picture of each new weapon (weapon-<key>.png), real play on legs 2 and 3, their swarms, leg 2's storm and the boss, at iPhone 15 size.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +41,7 @@ import { checkAccount } from './account-checks.js';
 import { checkUpdate } from './update-checks.js';
 import { checkSound } from './sound-checks.js';
 import { checkMotion } from './motion-checks.js';
+import { checkResults } from './results-checks.js';
 import { checkBoss, checkAdmiral, checkStrikers } from './boss-checks.js';
 import { setSail } from './set-sail.js';
 
@@ -974,6 +976,8 @@ if (part('misc')) for (const want of [8, 12, 14]) {
   if (shotsDir) await page.screenshot({ path: join(shotsDir, `results-full-${want}.png`) });
   await context.close();
 }
+
+if (part('misc')) await checkResults({ browser, base, ok, shotsDir });
 
 // --- Frames per second with a crowd -------------------------------------
 // The later rows carry all six new weapons at level 8 (GUN-12 to GUN-17), then six evolved ones.

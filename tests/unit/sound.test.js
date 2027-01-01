@@ -93,6 +93,7 @@ test('SND-1 the caves have their own sounds for a blow, a sharper blade and a sh
   const heard = (x, k = 'spark') => { f.ctx.currentTime += 5; s.ev = [{ k, x, y: 8 }]; sound.cave(s); const { last } = sound.now; return Object.keys(last).filter(n => last[n] === f.ctx.currentTime).join(); };
   for (const x of [15, 88, 104, -3]) assert.equal(heard(x), 'stone', `at ${x}: rock, a cracked wall, a boulder, beyond the edge`);
   for (const x of [24, 40, 56, 72]) assert.equal(heard(x), 'hit', `at ${x}: a creature, a crate, over the water, a door`);
+  for (const x of [15, 24, 72]) assert.equal(heard(x, 'spent'), '', `at ${x}: a shot that hit nothing is silent`);
   assert.equal(heard(15, 'ouch'), 'ouch', 'only a shot'); assert.equal(heard(24, 'sharper'), 'whet');
 });
 

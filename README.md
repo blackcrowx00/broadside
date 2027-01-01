@@ -10,6 +10,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.39: three small fixes (2026-12-31)
+
+- **Health bars no longer cover each other** in a crowd. Where there is no room for two, you see the bigger enemy's.
+- **In the caves a shot that hits nothing is silent,** and leaves only a little dust.
+- **The longest results fit** on every phone, with both buttons whole.
+
 ### 1.4.38: signs that stay behind you (2026-12-30)
 
 - **On the island and in the ports you walk in front of the signs.** They never cover you or the cat any more.

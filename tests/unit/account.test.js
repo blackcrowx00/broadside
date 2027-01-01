@@ -7,7 +7,7 @@ import * as cloud from '../../web/js/cloud.js';
 import { createAccount, decide, mark } from '../../web/js/account.js';
 import { entryProblem, accountLine, whoseWords, freshWords, goesIn, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
 import { backupWords, putBackWords } from '../../web/js/backups.js';
-import { emptySave, loadSave, bankRun, earlierSaves, putBack, useProgress, progressCode, backUp } from '../../web/js/save.js';
+import { emptySave, loadSave, bankRun, earlierSaves, putBack, useProgress, progressCode, backUp, buyInYard } from '../../web/js/save.js';
 import { keepRun, keptRun, endKept } from '../../web/js/midrun.js';
 import { finishRun } from '../../web/js/results.js';
 import { createRun, command, step } from '../../web/engine/sim.js';
@@ -17,11 +17,12 @@ import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { fakeFirebase } from './cloud-kit.js';
 
 const KEY = DATA.save.key, E = 'a@b.co', P = 'secret123';
+let runs = 0;
 const S = (doubloons, more = {}) => ({ version: 3, doubloons, captainXp: 900, ...more });
 function phone(fb, save, o = {}) {
   const m = new Map(save ? [[KEY, JSON.stringify(save)]] : []), st = { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }, timers = [], got = [], flags = { off: false, take: true, now: 1e12 };
   const make = () => createAccount({ data: DATA, storage: st, cloud, version: '1', today: () => '2026-12-26', isOff: () => flags.off, canTake: () => flags.take, onSave: s => got.push(s), onNew: s => { got.push(s); p.began++; }, onChange() { p.drawn++; if (p.a) p.a.changed(); } /* as main.js does */, now: () => flags.now, wait: f => timers.push(f), ...o });
-  const p = { drawn: 0, began: 0, st, flags, got, timers, a: null, reopen() { p.a = make(); }, coins: () => loadSave(st, DATA).doubloons, earn: n => bankRun(st, DATA, n), tick: async () => { for (const f of timers.splice(0)) f(); await p.a.sync(); }, rounds: async n => { for (let k = 0; k < n; k++) { for (const f of timers.splice(0)) f(); await new Promise(r => setTimeout(r)); await new Promise(r => setTimeout(r)); } } };
+  const p = { drawn: 0, began: 0, st, flags, got, timers, a: null, reopen() { p.a = make(); }, coins: () => loadSave(st, DATA).doubloons, earn: n => bankRun(st, DATA, n, { id: `run${++runs}` }) /* each run has its own, as in the game */, tick: async () => { for (const f of timers.splice(0)) f(); await p.a.sync(); }, rounds: async n => { for (let k = 0; k < n; k++) { for (const f of timers.splice(0)) f(); await new Promise(r => setTimeout(r)); await new Promise(r => setTimeout(r)); } } };
   // Signing up, and "Yes, it's mine" if ACCT-9 asks.
   p.up = async (e, pw) => { const r = await p.a.signUp(e, pw); if (!r.error && p.a.view().state === 'whose') await p.a.choose('mine'); return r; };
   p.reopen(); return p;
@@ -378,3 +379,36 @@ test('ACCT-9 SAFE-3 "it goes into your account too" is said when it does, and on
   for (const s of ['ok', 'took', 'waiting', 'offline', 'later', 'server', 'full', 'phoneFull', 'newer']) assert.equal(goesIn(s), true, s);
   for (const s of ['out', 'expired', 'whose', 'ask']) assert.equal(goesIn(s), false, `${s}: signing in or an answer comes first`);
 });
+
+// Two phones, both with "Put back". `old(p, save)`: what a phone that still runs 1.4.38 does then: the save is replaced, and nothing is written down.
+const old = (p, n) => p.st.setItem(KEY, JSON.stringify({ ...S(n), runsPaid: [] })), signs = async (p, e) => { p.a.signOut(); await p.a.signIn(e, P); };
+test('SAFE-3 ACCT-4 what somebody played on a phone stays there, whatever is put back on the other one', async () => run(async fb => {
+  for (const tablet of ['this game', '1.4.38']) for (const how of ['put back', 'code']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), t = phone(fb); await startsNew(p, B, 50); await t.a.signIn(B, P);
+    if (how === 'code') useProgress(p.st, DATA, progressCode(phone(fb, S(900)).st, DATA)); else back(p, 900); p.earn(300); await p.a.sync(); await t.a.sync(); assert.equal(t.coins(), 1200); if (tablet === '1.4.38') old(t, 50); else back(t, 50); await t.a.sync(); await p.a.sync(); assert.equal(p.coins(), 50, 'the phone follows unasked');
+    for (let k = 0; k < 70; k++) { t.earn(40); await t.a.sync(); await p.a.sync(); assert.ok(earlier(p).includes(1200), `${tablet}, ${how}, ${k}: ${earlier(p)}`); } assert.ok(earlier(p).length <= 5, String(earlier(p))); }
+}));
+test('ACCT-4 SAFE-3 what was brought to an account stays for good where the account\'s next change replaces it, also if that goes on from it', async () => run(async fb => {
+  const first = S(900, { runsPaid: ['r0'] }), code = progressCode(phone(fb, first).st, DATA);
+  for (const how of ['Yes, it\'s mine', 'Use this one', 'Put back', 'a code', 'a sign-in']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, first), t = phone(fb), other = phone(fb, S(50));
+    if (how === 'Yes, it\'s mine') await p.up(B, P); else if (how === 'Use this one') { await other.up(B, P); await p.a.signIn(B, P); await p.a.choose('here'); } else if (how === 'a sign-in') { const q = phone(fb, first); await q.up(B, P); await p.a.signIn(B, P); } else { await startsNew(p, B, 50); if (how === 'a code') useProgress(p.st, DATA, code); else back(p, 900); await p.a.sync(); }
+    assert.equal(p.a.view().state, 'ok', how); await t.a.signIn(B, P); assert.equal(t.coins(), 900); for (let k = 1; k < 6; k++) { t.earn(1); await t.a.sync(); await p.a.sync(); assert.equal(p.coins(), 900 + k); assert.ok(earlier(p).includes(900), `${how}, ${k}: ${earlier(p)}`); }
+    assert.ok(earlier(p).filter(n => n >= 900).length === 2, `${how}: and of those after it only the newest (${earlier(p)})`); assert.deepEqual(earlier(t), [], 'played on the tablet alone'); }
+}));
+test('SAFE-3 ACCT-9 an account that is deleted elsewhere: what it had got to here stays, whatever comes after', async () => run(async fb => {
+  const p = phone(fb, S(900)), t = phone(fb); await p.up(B, P); backUp(p.st, DATA, '9', ''); await signs(p, B); p.earn(500); await p.a.sync(); await t.a.signIn(B, P); await t.a.remove(P); await p.a.look(); assert.equal(p.a.view().state, 'expired');
+  const code = n => useProgress(p.st, DATA, progressCode(phone(fb, S(n)).st, DATA)); code(7); putBack(p.st, DATA, earlierSaves(p.st, DATA).find(b => b.v)); code(8); assert.ok(earlier(p).includes(1400), String(earlier(p)));
+}));
+test('SAFE-3 a year of taking turns leaves a handful of copies, not hundreds', async () => run(async fb => {
+  { const a = phone(fb, S(5)), b = phone(fb); await a.up(E, P); await b.a.signIn(E, P); let most = 0, bought = 0; // one person with two phones: 1 to 9 runs, then the other one; what there is for it is bought now and then
+    for (let k = 0; k < 365; k++) { const p = k % 2 ? a : b; await p.a.look(); for (let j = 0; j <= k % 9; j++) p.earn(20); if (k % 10 === 9) for (const id of Object.keys(DATA.meta.shipyard)) if (!buyInYard(p.st, DATA, id).error) bought++; await p.a.sync(); assert.ok(['ok', 'took'].includes(p.a.view().state)); most = Math.max(most, earlier(a).length, earlier(b).length); } assert.ok(bought > 20 && most <= 3, `${bought} ${most}`); }
+  for (const both of [false, true]) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900, { runsPaid: ['a0'] })), t = phone(fb); if (both) await p.up(C, P); p.a.signOut(); await startsNew(p, B, 50); await t.a.signIn(B, P); let most = 0, mine = 900; // two children on one phone, and one of them has a tablet too
+    for (let k = 0; k < 365; k++) { p.a.signOut(); if (both) { await p.a.signIn(C, P); if (p.a.view().state === 'ask') await p.a.choose('there'); } else back(p, mine); assert.equal(p.coins(), mine, `${k}`); p.earn(1); mine++; await p.a.sync(); await p.a.signIn(B, P); if (both) { p.a.signOut(); await p.a.signIn(B, P); } assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); p.earn(1); await p.a.sync(); await t.a.sync(); t.earn(1); await t.a.sync(); await p.a.sync(); assert.ok(earlier(p).includes(mine), `${k}: ${earlier(p)}`); most = Math.max(most, earlier(p).length, earlier(t).length); }
+    assert.ok(most <= 6, `${both}: ${most}`); }
+}));
+test('ACCT-9 an answer in a window left open doesn\'t count for somebody who has signed in since', async () => run(async fb => {
+  for (const which of ['mine', 'new']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), one = p.a; await one.signUp(B, P); p.reopen(); p.a.signOut(); await p.a.signUp(C, P); assert.equal(one.view().email, B); await one.choose(which);
+    assert.deepEqual([p.coins(), cloudOf(fb, B), cloudOf(fb, C), one.view().email, one.view().state, earlier(p).length], [900, null, null, C, 'whose', 0], which); await one.choose(which); assert.equal(cloudOf(fb, C), which === 'mine' ? 900 : BLANK, 'asked again, it does'); }
+}));
+test('SAFE-3 a window left open knows who is signed in on the phone by now', async () => run(async fb => {
+  const p = phone(fb, S(900)), one = p.a; assert.equal(goesIn(one.state()), false); p.reopen(); await p.up(E, P); assert.equal(goesIn(one.view().state), false); assert.equal(goesIn(one.state()), true); p.a.signOut(); assert.equal(goesIn(one.state()), false);
+}));

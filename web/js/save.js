@@ -238,21 +238,21 @@ export function useProgress(storage, data, text, day = '') {
   return r.error ? r : bring(storage, data, r.save, day, JSON.stringify(r.save));
 }
 // CODE-4, SAFE-3: progress that a player brings here, by a code or "Put back". It may be somebody else's, so an account that the cloud
-// has signed out here no longer counts as its owner: signing in asks (ACCT-6). { save }, or { error } and nothing has changed.
+// has signed out here no longer counts as its owner: signing in asks (ACCT-6). One that is signed in gets it, and the record says that it
+// was `brought`: what the account's next newer save takes the place of stays for good (ACCT-4). { save }, or { error } and nothing has changed.
 function bring(storage, data, save, day, raw) {
-  const was = readAccount(storage), expired = was && !was.refresh, step = inStep(storage, readRaw(storage, data));
-  const of = was && !expired && was.uid === step ? '' : step; // signed in, its account gets what comes, and no longer holds this
-  if (expired) { writeAccount(storage, { email: was.email, refresh: '', uid: was.uid }); const now = readAccount(storage) || {}; if (now.own || now.time || now.sent) return { error: 'notSaved' }; }
-  const r = replaceSave(storage, data, save, { day, of, leaves: raw });
-  if (r.error && expired) writeAccount(storage, was);
+  const was = readAccount(storage), now = was && (was.refresh ? { ...was, brought: true } : { email: was.email, refresh: '', uid: was.uid }), text = JSON.stringify(now);
+  if (was) { writeAccount(storage, now); if (JSON.stringify(readAccount(storage)) !== text) return { error: 'notSaved' }; }
+  const r = replaceSave(storage, data, save, { day, leaves: raw });
+  if (r.error && was) writeAccount(storage, was);
   return r;
 }
 // `save` in place of the one here (`raw`, as it was written), which goes into the put-aside list first; the entry it came from
 // (`leaves`) goes out of it last. So whatever fails, and wherever the game is closed, both are on the phone.
-export function replaceSave(storage, data, save, { day = '', raw = readRaw(storage, data), of = inStep(storage, raw), leaves = null } = {}) {
+export function replaceSave(storage, data, save, { day = '', raw = readRaw(storage, data), good = false, leaves = null } = {}) {
   const k = data.save.putAsideKey, old = data.save.replacedKey;
   let was = null; try { was = storage.getItem(k); } catch { return { error: 'notSaved' }; }
-  if ((raw == null || !parse(raw).ok || putAside(storage, data, day, raw, of)) && writeSave(storage, data, save)) { // one that can't be read is kept by writeSave
+  if ((raw == null || !parse(raw).ok || putAside(storage, data, day, raw, good)) && writeSave(storage, data, save)) { // one that can't be read is kept by writeSave
     if (leaves != null) try {
       const list = savesUnder(storage, k); if (list.some(b => b.raw === leaves && b.raw !== raw)) storage.setItem(k, JSON.stringify(list.filter(b => b.raw !== leaves)));
       if (storage.getItem(old) === leaves) storage.setItem(old, '');
@@ -280,23 +280,41 @@ function savesUnder(storage, key) {
   } catch { return []; }
 }
 const backupList = (storage, data) => savesUnder(storage, data.save.backupsKey).filter(b => typeof b.v === 'string');
-// SAFE-3: the put-aside list: the saves (as they were written) that another took the place of, { day, raw }, the newest first.
-// Nothing that comes later takes their place, but for one: `of` names the account whose cloud holds just this, and of each account only
-// the newest such copy stays, as those before it are its own older ones. False if there is no room; then the list is as it was.
-export function putAside(storage, data, day, raw, of = '') {
-  const k = data.save.putAsideKey, list = savesUnder(storage, k); if (list.some(b => b.raw === raw && !b.of)) of = '';
-  try { const text = JSON.stringify([{ day, raw, ...(of ? { of } : {}) }, ...list.filter(b => b.raw !== raw && !(of && b.of === of))]); storage.setItem(k, text); return storage.getItem(k) === text; } catch { return false; }
+// SAFE-3: is a copy overtaken? Only if it can be proved, whoever's it is. First, the other save goes on from it: it holds the id of the
+// copy's newest run, which is given once and for ever (`runsPaid`), and nobody has started new since. Second, it has all that the copy
+// has: what it counts is as high, what it collects is there, and it is worth as much: its doubloons, and what was paid for the things it has.
+// A choice (a flag, which ship) is nothing to lose, nor is a trip into a cave but for its gold. A key this game doesn't know is something to lose.
+const NEW = 'new:'; // ACCT-9: the empty save of somebody new has the runs before it in its list (MID-4), and then this
+const newest = save => paidRuns(save).slice(-1)[0] || '';
+const goesOn = (save, id) => { const ids = paidRuns(save), k = id ? ids.lastIndexOf(id) : -1; return k >= 0 && !ids.slice(k + 1).some(x => x.startsWith(NEW)); };
+const CHOICES = new Set(['version', 'hull', 'guns', 'storm', 'skipper', 'isle', 'paint', 'runsPaid', 'fittings.on', 'bottle.on', 'cat.hat', 'cat.bow', 'cave.day', 'cave.trip']);
+const atLeast = (x, was, at = '') => CHOICES.has(at) || (typeof was === 'number' ? (Number(x) || 0) >= was
+  : Array.isArray(was) ? Array.isArray(x) && (was.every(v => typeof v === 'string') ? was.every(v => x.includes(v)) : x.length >= was.length)
+    : was && typeof was === 'object' ? Object.keys(was).every(k => atLeast(plain(x)[k], was[k], at ? `${at}.${k}` : k)) : x === was);
+const sum = v => (typeof v === 'number' ? v : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + sum(x), 0) : 0);
+const worth = (data, s) => s.doubloons + doubloonsFor(data, count(plain(plain(s.cave).trip).gold)) + sum([s.paid, s.hullLevels, plain(s.fittings).paid, plain(s.bottle).paid])
+  + sum((plain(s.cat).own || []).map(id => plain(data.cat.things[id]).price)) + (Array.isArray(s.salvage) ? s.salvage.length : 0) * Math.min(data.badges.haulCost, data.badges.haulPick);
+function holds(data, x, was) {
+  const [a, b] = [x, was].map(v => { const s = migrateSave(v, data); return { ...s, doubloons: worth(data, s) }; });
+  return atLeast(a, b);
 }
-// The account whose cloud holds just this save, as far as the phone knows: the one that is signed in, or was signed out by the cloud,
-// or the last that signed out. Or ''.
-export function inStep(storage, raw) {
-  if (raw == null) return ''; const at = mark(parse(raw).v), a = readAccount(storage), l = readLeft(storage);
-  return a && a.time && a.last === at ? a.uid : l.safe && l.at === at ? l.uid : '';
+// SAFE-3: the put-aside list: the saves (as they were written) that another took the place of, { day, raw }, the newest first. One more
+// goes in, and in the same write those go out that it has overtaken: they live on in it. Nothing else ever takes one out but "Put back".
+// `good`: it stays whatever comes (ACCT-4). False if there is no room; then the list is as it was.
+export function putAside(storage, data, day, raw, good = false) {
+  const k = data.save.putAsideKey, v = parse(raw).v, at = mark(v), list = [];
+  for (const b of savesUnder(storage, k)) {
+    const was = parse(b.raw).v;
+    if (b.raw === raw || mark(was) === at) good = good || !!b.good;
+    else if (b.good || !goesOn(v, newest(was)) || !holds(data, v, was)) list.push(b);
+  }
+  try { const text = JSON.stringify([{ day, raw, ...(good ? { good } : {}) }, ...list]); storage.setItem(k, text); return storage.getItem(k) === text; } catch { return false; }
 }
 // ACCT-9: an empty save in place of the one here, which is put aside as `raw`. { save }, or { error } and nothing has changed.
-// The ids of the runs that are paid stay, so that one which is still open in another window isn't paid into the empty save (MID-4).
+// The ids of the runs that are paid stay, so that one which is still open in another window isn't paid into the empty save (MID-4), and
+// a mark of its own after them says that what comes now doesn't go on from them (SAFE-3).
 export function beginAnew(storage, data, day, raw) {
-  return replaceSave(storage, data, { ...blank(data), runsPaid: paidRuns(plain(parse(raw).v)) }, { day, raw });
+  return replaceSave(storage, data, { ...blank(data), runsPaid: [...paidRuns(plain(parse(raw).v)), NEW + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)].slice(-data.save.runsPaid) }, { day, raw });
 }
 // A copy in memory of what the phone holds under these keys, to try something out on.
 export function inMemory(storage, keys) {
@@ -313,7 +331,7 @@ export function earlierSaves(storage, data) {
 // Put one back: a swap. What is here goes into the list, so this can be undone, and what is put back leaves it (a backup stays).
 export const putBack = (storage, data, b, day = '') => bring(storage, data, b.save, day, b.raw);
 
-// ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, google, last, time, sent }
+// ACCT rules: the save as it is written here, and the account this phone is signed in to, { uid, email, refresh, google, last, time, sent, own, whose, brought }
 // or null, under its own key: it is no part of the save, so it never moves with a code and is in no backup.
 export function rawSave(storage, data) { const p = parse(readRaw(storage, data)); return p.ok ? p.v : null; }
 export const saveText = readRaw; // the same, as text
@@ -330,7 +348,7 @@ export function readAccount(storage) {
   try { const v = JSON.parse(storage.getItem(ACCOUNT_KEY)); return v && typeof v.email === 'string' && (!v.refresh || (typeof v.refresh === 'string' && typeof v.uid === 'string')) ? v : null; } catch { return null; }
 }
 export function writeAccount(storage, me) { try { storage.setItem(ACCOUNT_KEY, me ? JSON.stringify(me) : ''); } catch { /* storage is off or full: signed in until the game is closed */ } }
-// ACCT-9: which account signed out here last, and the mark of the progress it left: { uid, at, safe }. `safe`: its cloud holds just that.
+// ACCT-9: which account signed out here last, and the mark of the progress it left: { uid, at, brought }.
 const LEFT_KEY = 'broadside.left';
 export function readLeft(storage) { try { return JSON.parse(storage.getItem(LEFT_KEY)) || {}; } catch { return {}; } }
 export function writeLeft(storage, left) { try { storage.setItem(LEFT_KEY, JSON.stringify(left)); } catch { /* storage is off or full: it may be asked once more */ } }

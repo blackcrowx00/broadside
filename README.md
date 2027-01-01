@@ -14,7 +14,7 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 - **A new account asks first** if somebody has already played on the phone: "Yes, it's mine" or "No, start new". Until then nothing is sent and nothing is replaced.
 - **"Start new" loses nothing.** What was there stays on the phone under "Move progress", "Earlier saves", and a run that was waiting is paid into it.
-- **Two who share a phone can take turns.** "Put back" under "Earlier saves" swaps: what was there goes into the list, and nothing that comes later pushes it out.
+- **Two who share a phone can take turns.** "Put back" under "Earlier saves" swaps: what was there goes into the list. A copy leaves it only when a newer one holds everything that was in it, so nobody's progress is pushed out by somebody else's.
 - "Earlier saves" and "Move progress" say when what you bring goes into your account too. If the phone was signed out in between, signing in asks first.
 
 ### 1.4.39: three small fixes (2026-12-31)

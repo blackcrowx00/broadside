@@ -16,6 +16,6 @@ Accounts and their saves live in the owner's Google Firebase project `broadside-
   and the document with the same id under Firestore Database > saves.
 - **Free limits:** past them Firestore refuses until the next day. The game says so and goes on; progress stays on the phone.
 - **A shared phone:** signing in to an account without a save, on a phone where somebody has played, asks whose the progress is (ACCT-9).
-  What is put aside, there or by "Put back", a code or ACCT-4's question, stays on that phone only (SAFE-3); nothing more goes to the cloud, and `firestore.rules` is as it was. After a sign-out the phone
+  What is put aside, there or by "Put back", a code or ACCT-4's question, stays on that phone only (SAFE-3); nothing else goes to the cloud, and `firestore.rules` is as it was. (Since 1.4.40 a save remembers the ids of its last 60 runs, 12 before.) After a sign-out the phone
   remembers the account's id (not the email), so that the same account isn't asked when it comes back.
 - **What is kept:** the email, and the game progress. The game never keeps the password; Firebase holds only a scrambled form of it.

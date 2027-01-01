@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { DATA } from '../../web/data/index.js';
 import { isNewer, createHold } from '../../web/js/hold.js';
 import { backupWords } from '../../web/js/backups.js';
-import { loadSave, bankRun, backUp, earlierSaves, putBack, progressCode, useProgress } from '../../web/js/save.js';
+import { loadSave, bankRun, backUp, earlierSaves, putBack, progressCode, useProgress, putAside, beginAnew, keepTrip, buyInYard, changeShips, changeFittings, changeCat, haul } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 
 const { key, backupsKey, backups, replacedKey } = DATA.save, DIR = new URL('../fixtures/saves/', import.meta.url);
@@ -221,6 +221,29 @@ test('SAFE-3 CODE-4 a write that fails, or the game closed there: neither of the
       if (all[0] !== 50 && account) assert.ok(!JSON.parse(st.getItem('broadside.account')).own, `${at}: and the account that was signed out is asked`);
     } assert.ok(n > 2 && n < 20);
   }
+});
+test('SAFE-3 an earlier save leaves the list only when what is put aside is proved to go on from it, with all that it has', () => {
+  const kept = st => earlierSaves(st, DATA).map(b => b.save.doubloons); let n = 0;
+  const run = (st, coins, o = {}) => bankRun(st, DATA, coins, { id: `r${++n}`, xp: 10, ...o }), fork = st => { const s = store(JSON.parse(st.getItem(key))); return s; };
+  // `a` is put aside, and then `b`: what stays?
+  const after = (a, b, good) => { const st = store(S3(0)); assert.ok(putAside(st, DATA, '', a.getItem(key), good)); assert.ok(putAside(st, DATA, '', b.getItem(key))); return kept(st); };
+  const first = store(S3(100)); run(first, 1); const on = (f, from = first) => { const s = fork(from); f(s); return s; }, change = (s, f) => { const v = JSON.parse(s.getItem(key)); f(v); s.m.set(key, JSON.stringify(v)); };
+  assert.deepEqual(after(first, on(s => run(s, 5))), [106], 'one more run: it lives on in that one'); assert.deepEqual(after(first, on(() => {})), [101], 'the same is listed once'); assert.deepEqual(after(first, on(s => run(s, 5)), true), [106, 101], 'for good is for good');
+  const spent = on(s => { run(s, 5); change(s, v => { v.doubloons = 6; v.hulls = ['junkyardRaft', 'sloop', 'galleon']; }); }); assert.deepEqual(after(first, spent), [6, 101], 'fewer doubloons, and nothing says what was bought for them');
+  for (const buy of [s => buyInYard(s, DATA, Object.keys(DATA.meta.shipyard)[0]), s => changeShips(s, DATA, 'buy', 'brigantine'), s => changeFittings(s, DATA, 'buy', Object.keys(DATA.fittings.parts)[0]), s => changeCat(s, DATA, 'buy', 'hatCrown'), s => haul(s, DATA, 0.5)])
+    { const from = on(s => run(s, 20000, { xp: 90000, win: true })), b = on(s => assert.ok(!buy(s).error), from); assert.ok(loadSave(b, DATA).doubloons < 20101); assert.equal(after(from, b).length, 1, 'but here it does'); assert.equal(after(b, on(s => run(s, 30000), from)).length, 2, 'and what was bought is something to lose'); }
+  { const st = store(S3(0)); for (const s of [first, spent, on(x => run(x, 200), spent)]) putAside(st, DATA, '', s.getItem(key)); assert.deepEqual(kept(st), [206], 'until they are there again'); }
+  const rich = s => { for (let k = 0; k < 5; k++) run(s, 900, { xp: 9000, win: true }); };
+  for (const [what, f] of [['a ship', v => { v.hulls = ['junkyardRaft', 'sloop', 'galleon']; v.doubloons = 1; }], ['a rank', v => { v.ranks = { ...v.ranks, hullPlanks: 1 }; }], ['a look', v => { v.salvage = ['flag:x']; }], ['a relic', v => { v.cave = { best: 3, treasures: 0, relics: [Object.keys(DATA.cave.relics)[0]] }; }], ['a part', v => { v.fittings = { paid: { [Object.keys(DATA.fittings.parts)[0]]: 5 }, on: [] }; }], ['something a newer game wrote', v => { v.medal = 'x'; }]])
+    { const a = on(s => change(s, f)), b = on(rich); assert.equal(after(a, b).length, 2, `${what} that the other one hasn't: it stays, however rich that one is`); assert.equal(after(a, on(rich, a)).length, 1, `and ${what} that it has`); }
+  { const a = on(s => change(s, v => { v.hull = 'sloop'; v.storm = 2; v.paint = { sail: 'x' }; v.cave = { best: 3, treasures: 0, day: { day: '2026-12-31', deepest: 3, gold: 9 } }; })), b = on(s => { run(s, 5); change(s, v => { v.cave = { best: 3, treasures: 0 }; }); }); assert.equal(after(a, b).length, 1, 'a choice is nothing to lose'); }
+  { const cards = { level: 3, gold: 60 * DATA.meta.goldPerDoubloon, deepest: 3 }, a = on(() => {}); keepTrip(a, DATA, { ...cards }); const has = loadSave(a, DATA).cave.trip; if (has) { assert.equal(after(a, on(s => run(s, 5), a)).length, 1); const b = on(s => run(s, 5)); change(b, v => { v.cave = { best: 9, treasures: 0 }; }); assert.equal(after(a, b).length, 2, 'the gold of a trip that waits counts'); } }
+  // Somebody else's, whatever it is worth.
+  assert.equal(after(first, (() => { const s = store(S3(5000)); rich(s); return s; })()).length, 2, 'another progress'); const B = fork(first); beginAnew(B, DATA, '', B.getItem(key)); const blank = fork(B); rich(B); assert.ok(loadSave(B, DATA).runsPaid.includes('r1')); assert.equal(after(first, B).length, 2, 'who started new goes on from nothing'); assert.equal(after(blank, B).length, 1, 'but from there');
+  { const c = fork(first); beginAnew(c, DATA, '', c.getItem(key)); rich(c); assert.equal(after(blank, c).length, 2, 'two who started new'); }
+  // What can't be known.
+  assert.equal(after(store(S3(1)), (() => { const s = store(S3(1)); run(s, 5); return s; })()).length, 2, 'no run in it'); const far = on(s => { for (let k = 0; k < DATA.save.runsPaid; k++) run(s, 1); }), near = on(s => { for (let k = 1; k < DATA.save.runsPaid; k++) run(s, 1); }); assert.equal(after(first, far).length, 2, 'too long ago'); assert.equal(after(first, near).length, 1);
+  for (const old of ['7', '{"doubloons":9}']) { const st = store(S3(0)); putAside(st, DATA, '', old); putAside(st, DATA, '', B.getItem(key)); putAside(st, DATA, '', old); assert.equal(kept(st).length, 2, `a save from long ago: ${old}`); }
 });
 test('SAFE-3 the words, and the way there: from "Move progress" only', () => {
   assert.equal(backupWords({ v: '1.4.8', day: '2026-12-06' }), 'Before 1.4.8, Dec 6'); assert.equal(backupWords({ v: '1.4.8', day: '' }), 'Before 1.4.8'); assert.equal(backupWords({ v: '', day: '' }), 'Replaced earlier');

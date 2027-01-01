@@ -39,7 +39,10 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   const owns = a => !!(a.own || a.time || a.sent);
   const enter = s => {
     const kept = readAccount(storage), old = kept && kept.uid === s.uid ? kept : {}, left = readLeft(storage); // as the phone has it: "Put back" may have changed it (ACCT-6)
-    me = { last: '', time: '', sent: '', ...old, own: owns(old) || clean() || (left.uid === s.uid && left.at === stored()), uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write();
+    const mine = left.uid === s.uid && left.at === stored(), none = clean(); // none: nothing has been earned here
+    // `brought` (ACCT-4): what is here came from elsewhere than this account, as far as the phone knows.
+    me = { last: '', time: '', sent: '', brought: !none && (!mine || !!left.brought), ...old, own: owns(old) || none || mine, uid: s.uid, email: s.email, refresh: s.refresh, google: !!s.google }; token = s.token; until = s.until; write();
+    if (left.uid === s.uid) writeLeft(storage, {}); // the record has it now
     if (kept && kept.uid !== s.uid && (readAccount(storage) || s).uid !== s.uid) { writeAccount(storage, null); wrote = JSON.stringify(readAccount(storage)); } // no room: signed in until the game is closed, and then nobody is
   };
 
@@ -80,14 +83,14 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     if (what === 'ask') { show('ask', { save: there, day: got.day, time: got.time }); return; }
     if (what === 'take') {
       if (!canTake()) return 'later';
-      // What was here is put aside first (SAFE-3): unasked, it is this account's own older copy; picked against, whose it is isn't known.
-      if (replaceSave(storage, data, there, { day: today(), ...(picked ? {} : fresh(save) ? { raw: null } : { of: who.uid }) }).error) return 'phoneFull';
-      keep({ last: stored(), time: got.time, sent: '' }); show('took'); onSave(loadSave(storage, data)); return;
+      // What was here is put aside first (SAFE-3), and unasked it stays for good if it was brought here: whose it is isn't known.
+      if (replaceSave(storage, data, there, { day: today(), ...(picked ? {} : fresh(save) ? { raw: null } : { good: !!who.brought }) }).error) return 'phoneFull';
+      keep({ last: stored(), time: got.time, sent: '', brought: false }); show('took'); onSave(loadSave(storage, data)); return;
     }
     let time = got.time;
     if (what === 'send') {
       if (choice === 'here' && there && !putAside(storage, data, today(), JSON.stringify(there))) return 'phoneFull'; // it can still be put back (SAFE-3), or it isn't written over
-      keep({ sent: here, whose: false }); // so that one which arrives without an answer is known as ours
+      keep({ sent: here, whose: false, ...(picked ? { brought: true } : {}) }); // so that one which arrives without an answer is known as ours
       const r = await cloud.putSave(who.uid, token, { code: progressCode(storage, data), day: today(), game: version }, got.none ? '' : got.time);
       if (gone(who)) return 'gone';
       if (r.error === 'changed') { again = true; return; } // another phone was first: look again
@@ -135,21 +138,23 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
   }
   // ACCT-9: 'mine' or 'new', the answer to 'whose'. It counts at once and on this phone alone; the cloud hears of it as soon as it can.
   async function answer(which) {
-    while (busy) await busy;
-    reread(); // it may have been answered in another window
-    if (!on() || isOff()) return {};
+    const asked = me && me.uid; while (busy) await busy;
+    reread(); // it may have been answered in another window, or somebody else has signed in there: then the question was not for them
+    if (!on() || isOff() || me.uid !== asked) return {};
     if (state !== 'whose') { await sync(); return {}; }
     if (which === 'new') {
       if (!canTake()) return { error: 'later' };
       const r = startNew(storage, data, version, today()); if (r.error) return { error: 'noRoom' };
       onNew(r.save);
     }
-    keep({ own: true, whose: false }); state = 'waiting'; await sync();
+    keep({ own: true, whose: false, brought: which === 'mine' }); state = 'waiting'; await sync();
     return { started: which === 'new' };
   }
   return {
     view: () => ({ state, email: me ? me.email : '', google: !!(me && me.google), other }),
     sync,
+    // Where it stands on the phone by now, whichever window did it.
+    state() { reread(); return state; },
     look() { reread(); return now() < notBefore ? Promise.resolve() : sync(); }, // by itself: the game opened, came to the front, or got internet
     // ACCT-3: something may have changed: send it soon, all of a moment's changes together.
     changed() {
@@ -159,7 +164,7 @@ export function createAccount({ data, storage, cloud, version, today, isOff, can
     signIn: (e, p) => come('signIn', e, p), signUp: (e, p) => come('signUp', e, p), google: (cameBackTo, session) => come('googleFinish', cameBackTo, session), reset: e => cloud.sendReset(e),
     signOut() {
       const kept = readAccount(storage); if (!isOff() && moved() && kept && me && kept.uid !== me.uid) { reread(); return; } // somebody else has signed in in another window: not them
-      if (me && owns(me)) writeLeft(storage, { uid: me.uid, at: stored(), safe: !!me.time && me.last === stored() }); forget('out');
+      if (me && owns(me)) writeLeft(storage, { uid: me.uid, at: stored(), brought: !!me.brought }); forget('out');
     },
     // ACCT-6: the password again (or Google again: `google` is what came back, { url, session }), then the save, then the account itself. The phone's progress stays.
     async remove(password, google) {

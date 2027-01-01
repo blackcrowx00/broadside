@@ -281,13 +281,19 @@ function savesUnder(storage, key) {
   } catch { return []; }
 }
 const backupList = (storage, data) => savesUnder(storage, data.save.backupsKey).filter(b => typeof b.v === 'string');
-// SAFE-3: is a copy overtaken? Only if it can be proved, whoever's it is. First, the other save goes on from it: it holds the id of the
-// copy's newest run, which is given once and for ever (`runsPaid`), and nobody has started new since. Second, it has all that the copy
+// SAFE-3: is a copy overtaken? Only if it can be proved, whoever's it is. First, the other save goes on from it, which the chains of run ids
+// say (`runsPaid`): up to the copy's newest run they are the same, as far back as the other one remembers, and nobody has started new since.
+// One run alone proves nothing, as it may have been paid into two people's progress (MID-4); the mark of a new start does. Second, it has all that the copy
 // has: what it counts is as high, what it collects is there, and it is worth as much: its doubloons, and what was paid for the things it has.
 // A choice (a flag, which ship) is nothing to lose, nor is a trip into a cave but for its gold. A key this game doesn't know is something to lose.
 const NEW = 'new:'; // ACCT-9: the empty save of somebody new has the runs before it in its list (MID-4), and then this
-const newest = save => paidRuns(save).slice(-1)[0] || '';
-const goesOn = (save, id) => { const ids = paidRuns(save), k = id ? ids.lastIndexOf(id) : -1; return k >= 0 && !ids.slice(k + 1).some(x => x.startsWith(NEW)); };
+const SAILED = ['voyages', 'deeds', 'log', 'openRuns', 'sailed', 'bossWins', 'stormWon']; // what only a run changes
+function goesOn(data, save, was) {
+  const ids = paidRuns(save), old = paidRuns(was), last = old[old.length - 1], k = old.length ? ids.lastIndexOf(last) : -1, n = k + 1;
+  if (k < 0 || ids.slice(n).some(x => x.startsWith(NEW)) || n > old.length || ids.slice(0, n).some((x, i) => x !== old[old.length - n + i])) return false;
+  if (n < old.length && ids.length < data.save.runsPaidLeast) return false; // it remembers all its runs, and the copy has others
+  return n > 1 || last.startsWith(NEW) || (ids.length === 1 && old.length === 1 && SAILED.every(x => mark(save[x] ?? null) === mark(was[x] ?? null))); // one run in all, and none since
+}
 const CHOICES = new Set(['version', 'hull', 'guns', 'storm', 'skipper', 'isle', 'paint', 'runsPaid', 'fittings.on', 'bottle.on', 'cat.hat', 'cat.bow', 'cave.day', 'cave.trip']);
 const atLeast = (x, was, at = '') => CHOICES.has(at) || (typeof was === 'number' ? (Number(x) || 0) >= was
   : Array.isArray(was) ? Array.isArray(x) && (was.every(v => typeof v === 'string') ? was.every(v => x.includes(v)) : x.length >= was.length)
@@ -307,7 +313,7 @@ export function putAside(storage, data, day, raw, good = false) {
   for (const b of savesUnder(storage, k)) {
     const was = parse(b.raw).v;
     if (b.raw === raw || mark(was) === at) good = good || !!b.good;
-    else if (b.good || !goesOn(v, newest(was)) || !holds(data, v, was)) list.push(b);
+    else if (b.good || !goesOn(data, v, was) || !holds(data, v, was)) list.push(b);
   }
   try { const text = JSON.stringify([{ day, raw, ...(good ? { good } : {}) }, ...list]); storage.setItem(k, text); return storage.getItem(k) === text; } catch { return false; }
 }

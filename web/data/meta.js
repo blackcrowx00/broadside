@@ -43,6 +43,7 @@ export const save = {
   backups: 3, // how many
   runKey: 'broadside.run', // MID-2: the run in progress, apart from the save
   runsPaid: 60, // MID-4: how many of the last paid runs the save remembers, so that none is paid twice; and SAFE-3: an earlier save that is further back than this can't be proved to be overtaken, and stays
+  runsPaidLeast: 12, // SAFE-3: how many the games before 1.4.40 remembered: a shorter list was never cut
   replacedKey: 'broadside.save.before-code', // where the games before 1.4.40 kept the last save that another took the place of: only read now (SAFE-3)
   putAsideKey: 'broadside.save.put-aside', // SAFE-3: every save that another took the place of, until it is put back
   // What the ranks cost while games kept saves without a record of what was paid (every

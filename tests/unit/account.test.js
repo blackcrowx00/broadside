@@ -7,7 +7,7 @@ import * as cloud from '../../web/js/cloud.js';
 import { createAccount, decide, mark } from '../../web/js/account.js';
 import { entryProblem, accountLine, whoseWords, freshWords, goesIn, ACCOUNT_WORDS } from '../../web/js/account-ui.js';
 import { backupWords, putBackWords } from '../../web/js/backups.js';
-import { emptySave, loadSave, bankRun, earlierSaves, putBack, useProgress, progressCode, backUp, buyInYard } from '../../web/js/save.js';
+import { emptySave, loadSave, bankRun, earlierSaves, putBack, useProgress, progressCode, backUp, buyInYard, endTrip } from '../../web/js/save.js';
 import { keepRun, keptRun, endKept } from '../../web/js/midrun.js';
 import { finishRun } from '../../web/js/results.js';
 import { createRun, command, step } from '../../web/engine/sim.js';
@@ -381,11 +381,11 @@ test('ACCT-9 SAFE-3 "it goes into your account too" is said when it does, and on
   for (const s of ['out', 'expired', 'whose', 'ask']) assert.equal(goesIn(s), false, `${s}: signing in or an answer comes first`);
 });
 
-// Two phones, both with "Put back". `old(p, save)`: what a phone that still runs 1.4.38 does then: the save is replaced, and nothing is written down.
-const old = (p, n) => p.st.setItem(KEY, JSON.stringify({ ...S(n), runsPaid: [] })), signs = async (p, e) => { p.a.signOut(); await p.a.signIn(e, P); };
+// Two phones, both with "Put back". `old(p, text)`: what a phone that still runs 1.4.38 does then: the save is replaced, and nothing is written down.
+const old = (p, text) => p.st.setItem(KEY, text), signs = async (p, e) => { p.a.signOut(); await p.a.signIn(e, P); };
 test('SAFE-3 ACCT-4 what somebody played on a phone stays there, whatever is put back on the other one', async () => run(async fb => {
-  for (const tablet of ['this game', '1.4.38']) for (const how of ['put back', 'code']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), t = phone(fb); await startsNew(p, B, 50); await t.a.signIn(B, P);
-    if (how === 'code') useProgress(p.st, DATA, progressCode(phone(fb, S(900)).st, DATA)); else back(p, 900); p.earn(300); await p.a.sync(); await t.a.sync(); assert.equal(t.coins(), 1200); if (tablet === '1.4.38') old(t, 50); else back(t, 50); await t.a.sync(); await p.a.sync(); assert.equal(p.coins(), 50, 'the phone follows unasked');
+  for (const tablet of ['this game', '1.4.38']) for (const how of ['put back', 'code']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), t = phone(fb); await startsNew(p, B, 50); await t.a.signIn(B, P); const was = t.st.getItem(KEY);
+    if (how === 'code') useProgress(p.st, DATA, progressCode(phone(fb, S(900)).st, DATA)); else back(p, 900); p.earn(300); await p.a.sync(); await t.a.sync(); assert.equal(t.coins(), 1200); if (tablet === '1.4.38') old(t, was); else back(t, 50); await t.a.sync(); await p.a.sync(); assert.equal(p.coins(), 50, 'the phone follows unasked');
     for (let k = 0; k < 70; k++) { t.earn(40); await t.a.sync(); await p.a.sync(); assert.ok(earlier(p).includes(1200), `${tablet}, ${how}, ${k}: ${earlier(p)}`); } assert.ok(earlier(p).length <= 5, String(earlier(p))); }
 }));
 test('ACCT-4 SAFE-3 what was brought to an account stays for good where the account\'s next change replaces it, also if that goes on from it', async () => run(async fb => {
@@ -405,6 +405,14 @@ test('SAFE-3 a year of taking turns leaves a handful of copies, not hundreds', a
   for (const both of [false, true]) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900, { runsPaid: ['a0'] })), t = phone(fb); if (both) await p.up(C, P); p.a.signOut(); await startsNew(p, B, 50); await t.a.signIn(B, P); let most = 0, mine = 900; // two children on one phone, and one of them has a tablet too
     for (let k = 0; k < 365; k++) { p.a.signOut(); if (both) { await p.a.signIn(C, P); if (p.a.view().state === 'ask') await p.a.choose('there'); } else back(p, mine); assert.equal(p.coins(), mine, `${k}`); p.earn(1); mine++; await p.a.sync(); await p.a.signIn(B, P); if (both) { p.a.signOut(); await p.a.signIn(B, P); } assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); p.earn(1); await p.a.sync(); await t.a.sync(); t.earn(1); await t.a.sync(); await p.a.sync(); assert.ok(earlier(p).includes(mine), `${k}: ${earlier(p)}`); most = Math.max(most, earlier(p).length, earlier(t).length); }
     assert.ok(most <= 6, `${both}: ${most}`); }
+}));
+test('SAFE-3 MID-4 a run paused in a second window is paid into both people\'s progress: each keeps their own', async () => run(async fb => {
+  const dad = phone(fb, S(3000, { captainXp: 90000 })), p = phone(fb), ends = (x, id, n) => bankRun(x.st, DATA, n, { id, xp: 10 }); for (const k of [1, 2, 3]) { ends(dad, `dad${k}`, 500); ends(p, `kid${k}`, 30); } await dad.up(B, P);
+  ends(p, 'both', 7); assert.equal(p.coins(), 97); await p.a.signIn(B, P); assert.equal(p.a.view().state, 'ask'); await p.a.choose('there'); assert.equal(p.coins(), 4500); ends(p, 'both', 7); assert.equal(p.coins(), 4507, 'the other window ends it into what is here now'); await p.a.sync();
+  for (let k = 0; k < 70; k++) { await dad.a.sync(); dad.earn(5); await dad.a.sync(); await p.a.sync(); assert.equal(p.coins(), dad.coins()); assert.ok(earlier(p).includes(97), `${k}: ${earlier(p)}`); } assert.ok(earlier(p).length <= 3, String(earlier(p)));
+}));
+test('SAFE-3 a child who has sailed once and then only goes into the caves, on two phones: still a handful', async () => run(async fb => {
+  const a = phone(fb), b = phone(fb); await a.up(E, P); a.earn(5); await a.a.sync(); await b.a.signIn(E, P); for (let k = 0; k < 60; k++) { const p = k % 2 ? a : b; await p.a.look(); endTrip(p.st, DATA, { gold: 200, deepest: 1 + (k % 5) }); await p.a.sync(); } assert.ok(earlier(a).length <= 2 && earlier(b).length <= 2, `${earlier(a)} / ${earlier(b)}`);
 }));
 test('ACCT-9 an answer in a window left open doesn\'t count for somebody who has signed in since', async () => run(async fb => {
   for (const which of ['mine', 'new']) { fb.accounts.clear(); fb.saves.clear(); const p = phone(fb, S(900)), one = p.a; await one.signUp(B, P); p.reopen(); p.a.signOut(); await p.a.signUp(C, P); assert.equal(one.view().email, B); await one.choose(which);

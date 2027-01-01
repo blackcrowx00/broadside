@@ -70,7 +70,7 @@ export const sound = {
   // The same for the cave's events (`say` in web/engine/cave.js and cavepuzzle.js).
   cave: {
     arrive: 'stairs', ate: 'heal', barred: 'nope', beaten: 'sink', bites: 'crack', blast: 'boom', boss: 'horn', bossBeaten: 'win', bought: 'buy', burst: 'boom', calls: 'warn', chest: 'chest', chip: 'clang', dead: '', deal: 'find',
-    fell: 'lob', fire: 'shot', gift: 'chest', gone: 'chatter', got: 'gem', home: 'rumble', lever: 'clang', lit: 'lob', locked: 'nope', ouch: 'ouch', push: 'rumble', relic: 'find', secret: 'find', sharper: 'whet', smash: 'crack', spark: 'hit',
+    fell: 'lob', fire: 'shot', gift: 'chest', gone: 'chatter', got: 'gem', home: 'rumble', lever: 'clang', lit: 'lob', locked: 'nope', ouch: 'ouch', push: 'rumble', relic: 'find', secret: 'find', sharper: 'whet', smash: 'crack', spark: 'hit', spent: '',
     stole: 'chatter', sunk: 'splash', swing: 'swing', took: 'clang', vault: 'find', wake: '', warn: 'warn', way: 'find', wrongLever: 'nope',
   },
   inRock: { spark: 'stone' }, // instead, where it happens in the rock: a shot that hits a creature or a crate still thuds

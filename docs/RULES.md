@@ -21,6 +21,7 @@ Skua, 2026-12-20. v1: the run frame plus enough rules for the vertical slice (on
 - **RUN-7** Quit run (from the pause menu) ends the run as a loss.
 - **RUN-8** However the run ends, its doubloons (META-1) and captain XP (CPT-1) are banked and saved together, before the results screen shows. Everything else from the run (gold, weapons, crew, level) is gone.
 - **RUN-9** The results screen shows: the ending, time at sea, level, foes sunk, gold earned at sea, tavern net as its own line, doubloons earned, the run seed, and damage per weapon (total and per second).
+  - **All of it is whole on the screen** from 568 × 320 up, clear of the notch and the home bar, with every button at least 44 px (1.4.39). Where the usual layout is too tall for what a run has to tell, a tighter one shows: the title over the run, the weapons beside both, and the ship and the seed beside the buttons. A run that fits keeps the usual layout. The longest there is today is hours on the Open Sea with a Galleon: 17 lines of damage, several captain levels, a badge and new captains.
 - **RUN-10** The run in progress is kept on the phone, so closing the app doesn't lose it (MID rules; until 1.3.3 it did). The save itself still holds nothing of it.
 
 ### The Storm Front (how legs 1 and 2 end)
@@ -222,6 +223,7 @@ How the new foes move (each kept simple; their numbers are in the foe table and 
 - **FOE-24** Crab Nest: at each whole multiple of `foes.crabNest.everySec` (60) on the leg timer from leg 2 on, a nest appears in the middle of the island nearest the ship that is `foes.crabNest.nearPx` (250, out of sight) to `foes.crabNest.farPx` (450) away and has no nest yet; with no such island, none comes. It ignores the caps like tuna (CAP-5, FOE-15) and draws nothing from the sea stream. It never moves, isn't dragged by a hook, and touches nobody. While the ship is within `foes.crabNest.broodRangePx` (260), a Crab comes out every `foes.crabNest.broodSec` (4) on the shore nearest the ship, under the caps (a capped one is skipped). Further than `foe.recycleDistPx` from the ship it is gone, with no drops. Sunk, its loot lies on the shore nearest the ship (TERR-8). The ship's own shots reach it, as they fly over islands (TERR-4).
 - **FOE-25** The other elites are giants of foes the player knows, with their tricks and their own numbers. The Great White charges as a Whale does (FOE-13). Old Snapper shuts its shell as a Snapper Turtle does (FOE-23). The Queen Jelly splits into `foes.queenJelly.splitCount` (8) Little Jellies (FOE-20). Each drops an elite's chest (FOE-5).
 - **FOE-26** A foe that takes a hit and lives shows a small health bar over it from then on. Foes with a bar at the top of the screen (Fort Barnacle, whirlpool bosses, the Bounty Captain) and those under water have none. Drawing only.
+  - **In a crowd** no bar lies on another for longer than a short fade (1.4.39, `hud.foeBars`). Where there is no room for two, the larger foe's shows, and of two alike the one's that came first; the other makes way. This order never changes while they are afloat, so a crowd doesn't make them take turns. A bar that made way comes back once there has been clear room for it for `waitSec` (0.5). A foe with room round it shows its bar from the first hit, as ever. Which one makes way is our reading and may change.
 - **HP-1** The ship's health shows as a bar and in numbers, health now and at most: "180/200 HP". The same in the caves.
 - **HEAL-1** A health pack is collected like a gem (XP-2) and repairs `healthPack.hull` (20) hull, never above max hull. A pack picked up at full hull is used up and gives nothing. It never despawns, and the storm pulls it in like gems and coins (STORM-2).
 
@@ -990,7 +992,7 @@ From the owner's idea of 2026-12-22, with Corvin's picks. The owner played the f
 - **CAVE-40** More than half of all places have one level that is a place of its own (`cave.sites`): a wrecked ship, a lake or a mine. It is never the first level, a boss's level or a special one (CAVE-17), and you can always go on without the raft or the cart. The wrecked ship comes from level 6 on: cabins full of crates, more skeletons, ghosts, crabs and bats, and 1.5 times the gold.
 - **CAVE-41** The lake has an island with a prize as from a chest and 2 gems, which the parrot leaves to you. Nobody walks on the water, but shots, bats and ghosts cross it. A raft waits at the shore: "Take the raft", steer it with your thumb, and "Step ashore" wherever there is land beside it. The raft stays where you leave it. What a foe drops over the water lands by you, or on the shore nearest you if you are on the raft.
 - **CAVE-42** The mine has rails with a cart. "Ride the cart" takes you to the other end, along 6 coins, and back again if you like. It runs down each foe in its way once a ride (40 damage), and nothing hurts or robs you in it.
-- **CAVE-43** A foe that takes a hit and lives shows a small health bar over it from then on (as FOE-26). A boss has its own at the top.
+- **CAVE-43** A foe that takes a hit and lives shows a small health bar over it from then on (as FOE-26, also in a crowd). A boss has its own at the top.
 
 ## The start island (0.7.1)
 
@@ -1074,7 +1076,7 @@ Asked for by the owner on 2026-12-24. The game makes every sound itself from the
 
 - **SND-1** What happens is heard: shots, hits, foes going under, pickups, being hurt, a level, chests, bosses, the storm, and the same for the cave, the shop, the Shipyard and the tavern. Every event of the game has its sound or is silent on purpose. The Wheel is heard only when it stops, so it never gives the result away.
   - **The rogue wave** is heard twice: the water draws back when its path shows (`sound.sea.WAVE`), and it breaks at the moment the wave itself rolls (`sound.breaks`, WILD-2). A pause or a card pick in between moves both together, and a wave that never rolls doesn't break. A whirlpool has the whole sound in one.
-  - **On foot in a cave** a blow, a weapon that gets sharper and a shot in the rock have sounds of their own, not the ship's. Any other shot that ends there thuds as at sea: one that hits a creature, a crate or a door, and also one that runs out in the open air (`sound.inRock`). Which sounds these are is our reading and may change.
+  - **On foot in a cave** a blow, a weapon that gets sharper and a shot in the rock have sounds of their own, not the ship's. A shot that hits a creature, a crate or a door thuds as at sea (`sound.inRock`), at the moment it hits, also when it flies on. One that runs out in the open air is silent: it shows no hit, only a little dust where it falls. Which sounds these are, and the dust, is our reading and may change.
 - **SND-2** Nothing sounds before the first touch (phones don't allow it). With the iPhone's silent switch on, it is silent too, and it plays along with your own music instead of stopping it, on phones new enough to be told so. It stops when the game is out of sight and goes on when you are back.
 - **SND-3** "Sound" and "Music" are switched on and off apart, on the title and on both pause screens. Both start on. The phone remembers it. It isn't part of the progress, so it doesn't move with a code and playtest mode doesn't change it.
 - **SND-4** Each place has its own music (`sound.turns`, 1.4.34 to 1.4.37). The owner picked the tunes of every place, and that the ghost ship always has its own. The rest is our reading and may change: that the port's earlier two are gone from it, the ghost ship being the Ghost Admiral, his tune counting as heard, the end of a run ending the visit, and what the shared screens play (`docs/DECISIONS.md`, 2026-12-30):
@@ -1699,6 +1701,8 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `gamepad.deadZone`, `gamepad.full`, `gamepad.menuAt` | 0.2, 0.9, 0.5 | `web/data/input.js` |
 | `gamepad.repeatFirstSec`, `gamepad.repeatSec` | 0.4, 0.14 | `web/data/input.js` |
 | `hud.buoyArrowInsetPx` | 16 (CSS px) | `web/data/hud.js` |
+| `hud.foeBars.fadeSec`, `hud.foeBars.waitSec` | 0.2, 0.5 (1.4.39) | `web/data/hud.js` |
+| `hud.foeBars.roomX`, `hud.foeBars.roomY` | 3, 2 (game px; 1.4.39) | `web/data/hud.js` |
 | `ship.hull` | 100 | `web/data/ship.js` |
 | `ship.speedPxPerSec` | 80 | `web/data/ship.js` |
 | `ship.accelPxPerSec2` | 400 | `web/data/ship.js` |

@@ -251,9 +251,9 @@ function moveBalls(s) {
   for (const b of s.balls) {
     b.left--;
     b.x += b.vx; b.y += b.vy;
-    let done = b.left <= 0;
+    let done = b.left <= 0, struck = false;
     if (blocked(s.map, b.x, b.y) && s.map.block[tileAt(s.map, b.x, b.y)] !== WATER) {
-      done = true;
+      done = struck = true;
       const t = tileAt(s.map, b.x, b.y), o = b.mine && !b.blast && solid(s).find(o => o.t === t);
       if (o) hitThing(s, o, b.damage);
       if (b.blast) { b.x -= b.vx; b.y -= b.vy; }
@@ -263,12 +263,13 @@ function moveBalls(s) {
         if (b.blast) { done = true; break; }
         b.hits.push(f.id);
         hurtFoe(s, f, gunHurts(s, f, b.damage), Math.atan2(b.vy, b.vx), 5);
-        if (b.hits.length > b.pierce) { done = true; break; }
+        if (b.hits.length > b.pierce) { done = struck = true; break; }
+        say(s, 'spark', b.x, b.y); // it flies on: this hit is heard here (SND-1)
       }
-    } else if (Math.hypot(s.me.x - b.x, s.me.y - b.y) <= s.me.r + b.r) { hurtMe(s, b.damage); done = true; }
+    } else if (Math.hypot(s.me.x - b.x, s.me.y - b.y) <= s.me.r + b.r) { hurtMe(s, b.damage); done = struck = true; }
     if (!done) continue;
     b.done = true;
-    if (b.blast) blast(s, b); else say(s, 'spark', b.x, b.y);
+    if (b.blast) blast(s, b); else say(s, struck ? 'spark' : 'spent', b.x, b.y); // 'spent': it ran out in the open air (SND-1)
   }
   s.balls = s.balls.filter(b => !b.done);
 }

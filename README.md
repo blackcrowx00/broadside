@@ -17,6 +17,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - **Two who share a phone can take turns.** "Put back" under "Earlier saves" swaps: what was there goes into the list, and nothing that comes later pushes it out.
 - "Earlier saves" and "Move progress" say when what you bring goes into your account too. If the phone was signed out in between, signing in asks first.
 
+### 1.4.39: three small fixes (2026-12-31)
+
+- **Health bars no longer cover each other** in a crowd. Where there is no room for two, you see the bigger enemy's.
+- **In the caves a shot that hits nothing is silent,** and leaves only a little dust.
+- **The longest results fit** on every phone, with both buttons whole.
+
 ### 1.4.38: signs that stay behind you (2026-12-30)
 
 - **On the island and in the ports you walk in front of the signs.** They never cover you or the cat any more.

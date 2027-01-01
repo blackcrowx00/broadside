@@ -504,6 +504,14 @@ const xpNow = () => cleanXp(save.captainXp);
 const voyageUI = createVoyageUI({ data: DATA, flow, getXp: xpNow }); // the Voyage log (CPT-7)
 showBank();
 
+// RUN-9: every line and button of the results is whole on the screen. Where the usual layout is too tall for what this run has to tell, the tight one shows.
+function fitOver() {
+  const o = $('over'); if (o.hidden) return;
+  o.classList.remove('tight');
+  const s = getComputedStyle(o), room = o.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+  o.classList.toggle('tight', o.lastElementChild.getBoundingClientRect().bottom - o.firstElementChild.getBoundingClientRect().top > room + 0.5);
+}
+
 // The Shipyard (META rules), from the title and the results; every change is saved at once.
 const shipyardUI = createShipyardUI({ data: DATA, storage, flow, getSave: () => save, setSave: s => { save = s; showBank(); } });
 for (const btn of document.querySelectorAll('[data-yard]')) btn.addEventListener('click', () => shipyardUI.open());
@@ -622,7 +630,7 @@ portrait.addEventListener ? portrait.addEventListener('change', orient) : portra
 orient();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { flowEvent(flow, 'hidden'); input.reset(); putAway(); } });
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
-addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); portUI.resize(); });
+addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); portUI.resize(); fitOver(); });
 
 const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', update: 'update', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, port: portUI, cave: caveUI }); // GPAD rules
@@ -671,7 +679,7 @@ function showScreen() {
   else if (flow.mode === 'account') { accountUI.show(); $('accountback').focus({ preventScroll: true }); } // not a box: that would open the keyboard
   else if (flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'backups') focusFirst(flow.mode);
   else if (now === 'news') { paintNews(); focusFirst('news'); }
-  else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } focusFirst('over'); }
+  else if (now === 'over') { $('overcoins').textContent = coinLine(); if (caveNews) { caveNews = false; cardShown(true); flowEvent(flow, 'news'); showScreen(); return; } fitOver(); focusFirst('over'); }
 }
 
 function fmtTime(t) { return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }

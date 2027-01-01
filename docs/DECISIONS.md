@@ -25,6 +25,22 @@ How we read it, open to change:
 - **After a sign-out the phone remembers the account's id and a mark of the progress it left.** Reason: an account whose progress never reached the cloud isn't asked about its own when it comes back.
 - **"Put back" says, while somebody is signed in, that it goes into the account too.** Reason: what is put back may be somebody else's now. It always went there; only the words are new. A pasted code says the same, for the same reason.
 
+## 2026-12-31 (three small fixes, 1.4.39)
+
+The owner said "1-3 and 5 please" to a list of Corvin's. This is one of its points, in Corvin's words: "Small fixes you'd notice: Enemy health bars overlap in a crowd. Cave shots that hit nothing still make a hit sound. The longest results screen gets cut off on some small phones."
+
+What the owner decided:
+- **All three are fixed.** How is ours:
+
+How we read it, open to change:
+- **Where two health bars have no room, one makes way; none moves aside (FOE-26, CAVE-43).** Reason: Tern's pick. Bars that step aside stack up over a crowd, no longer sit over their own foe and jump as it moves.
+- **The larger foe's bar stays, and of two alike the one's that came first.** Reason: Tern's pick. That order never changes. "The nearest" or "the most hurt" changes all the time, so bars would take turns.
+- **A bar fades out and in over 0.2 seconds, and comes back after half a second of clear room.** Reason: in bot runs with no such rule, 86 of 100 bars that came or went turned round again within half a second; with it, 2 of 100.
+- **A cave shot that runs out hits nothing, so it is silent and shows no hit (SND-1).** It did show one, a bright star in the open air; now a little dust rises where it falls, the same as under the pirate's feet. Reason: Tern's pick. It goes for what creatures throw as well.
+- **The Swivel Gun's ball is heard at each creature it goes through.** Reason: the only sound of its first hit was the one at the end of its flight, often in the open air. Without this, a hit would now be silent.
+- **A run that tells more than the screen holds gets a tighter layout; every other run looks as before (RUN-9).** Reason: Tern's pick. Smaller words on every small phone would have made the usual results harder to read for the sake of a few. The game measures the screen as it shows the results.
+- **The case first found (two captain levels, a badge, a bounty, on screens 341 to 365 px high) was already mended in 1.3.1, when the limit for the smaller words went from 340 to 400 px.** Reason: measured on 1.4.38, where it fits on twenty sizes of screen. What was still cut: a win with a lot of news, and a long Open Sea run with up to 17 lines of damage. That was on phones in the browser with its bars showing, on larger ones 402 to 430 px high, and for the 17 lines on most phones.
+
 ## 2026-12-30 (signs that stay behind the pirate, 1.4.38)
 
 The owner's words: "Also noticed island that the text for various things sits above the character and when you walk over it it covers the character please fix".

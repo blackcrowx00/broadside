@@ -1037,18 +1037,18 @@ Asked for by the owner on 2026-12-23: the browser's bars stay on screen on an iP
 
 The other way to set sail (asked for by the owner on 2026-12-27): one long voyage with no legs. Everything not named here is as on the three legs. "A tide" is one of its three stretches of 10 minutes; wherever a rule speaks of leg 1, 2 or 3, on the Open Sea it means tide 1, 2 or 3.
 
-- **OSEA-1** Set sail, on the title and on the island, asks which voyage: **Three Legs** (the run of RUN-1, unchanged) or the **Open Sea**. A run that is waiting comes first (MID-3).
-- **OSEA-2** An Open Sea run uses the same ships, foes, weapons, crew and upgrades. Only the numbers under `openSea.change` differ, and only in its own runs. The Storm level's steps (DIAL-1) are laid over them.
+- **OSEA-1** Set sail, on the title and on the island, asks which voyage: **Three Legs** (the run of RUN-1, unchanged) or the **Open Sea**, which asks for a strength next (OSEA-20). A run that is waiting comes first (MID-3).
+- **OSEA-2** An Open Sea run uses the same ships, foes, weapons, crew and upgrades. Only the numbers under `openSea.change` and those of its strength (OSEA-22, OSEA-23) differ, and only in its own runs. The strength's are laid over `openSea.change`, and the Storm level's steps (DIAL-1) over both.
 - **OSEA-3** It lasts three tides of 10 minutes (`openSea.change.leg.durationSec`). At 10:00 and 20:00 the tide turns: the map changes to the next look (`leg.palette`: Sunny, Moonlit, Dusk), and a banner says "Tides are changing: Moonlit" (`openSea.tides`). There is no storm, no port and no stop: the ship, the foes, the loot and the islands already near stay as they are.
-- **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute. Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`), and the rate never falls when the tide turns. Levels take more XP than on the legs (`xp.curve`).
+- **OSEA-4** Foes that come have the tide's share of hit points (`leg.hpMult`), growing by `leg.hpGrowPerMin` of it each minute; both are the strength's (OSEA-22). Each tide has its own spawn tables of 10 minutes (`openSea.change.waves`), the same for every strength but for the shooters (OSEA-23), and the rate never falls when the tide turns. Levels take more XP than on the legs (`xp.curve`).
 - **OSEA-5** Two whirlpools open each tide, each at a drawn time in its window (`whirl.windows`), and are as free to skip as ever. Only the chest of a sunk whirlpool boss can turn a weapon into its final form, one a boss; every other chest gives ordinary upgrades. The six bosses' hit points are `whirl.bossHp`, by whirlpool.
 - **OSEA-6** Once a tide, at `openSea.market.atSec` (330), the **Floating Market** drops anchor `openSea.market.distPx` (150) from the ship, its whole dock clear of rocks and islands (`openSea.market.touchPx`). It is drawn under all that floats. A banner says so, and the arrow points to it.
 - **OSEA-7** It stays `openSea.market.staySec` (45) seconds, then sails off. Missing it costs nothing. The clock stands still in a boss's arena, as for all the sea.
 - **OSEA-8** Coming within `openSea.market.touchPx` (66, just past the ends of its piers) of it stops play and opens it. It is a port in everything (PORT, SHOP, TAV rules): the free repair, the Shipwright and the tavern, with fresh offers and limits each time.
 - **OSEA-9** Cast Off goes back to the same sea at the same moment. Foes near the ship are pushed out of its way and nothing hurts it for a moment, as after a whirlpool (WHIRL-17). A wager taken there is on the next elite. It lasts over the turn of the tide, until the next market or the end of the run; WAGE-3's end of a leg doesn't lose it.
-- **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has `openSea.change.boss.hp` hit points there.
-- **OSEA-11** The clock on the screen and in the results counts the whole voyage. It is worth `openSea.change.meta.goldPerDoubloon` gold a doubloon, because it finds far more gold; each tide passed counts as a leg cleared.
-- **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the higher Storm level, then who lasted longest. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
+- **OSEA-10** At 30:00 Fort Barnacle comes, as at the end of leg 3. Sinking it wins the run. It has the strength's `boss.hp` hit points there (OSEA-22).
+- **OSEA-11** The clock on the screen and in the results counts the whole voyage. It pays one doubloon for each `meta.goldPerDoubloon` gold of its strength (OSEA-22): 15 on Gentle and 14 on Medium, because a voyage finds far more gold than three legs do, and 10 on Hard, as on Three Legs (META-1), because fewer voyages there end in a win. Each tide passed counts as a leg cleared.
+- **OSEA-12** The Captain's Log keeps the Open Sea's `logbook.bestRuns` best runs on a page of their own: wins first, then the harder strength, then the higher Storm level, then who lasted longest. Each names its strength. A run from before 1.4.43 had none: it shows as it did, with no strength, and comes after Gentle where strengths are compared. So does one whose strength is no longer in the list. They are a part of the save of their own (`openRuns`), so a phone on an older version hands them on untouched.
 
 - **OSEA-13** With no port to clear it, the sea fills with gems left behind. At the cap (XP-3) the gem furthest from the ship goes into the gem nearest to it, value and all, and the new one lies where the foe sank. If the new one would lie further off than all the rest, it joins its nearest instead. So foes near the ship always drop their gems, and no XP is lost. Coins do the same.
 - **OSEA-14** Every `openSea.swarms.everySec` (180) seconds of the voyage a **swarm** comes: nine in all, from 3:00 to 27:00, each a kind and number of its own (`openSea.swarms.list`), more each time. `warnSec` (4) after its banner they start to come, evenly over `comeSec` (20), each at a point of its own on the spawn ring (WAVE-1). They come on top of the other foes. One the screen has no room for (CAP-1, CAP-3) waits its turn. They take the place of WAVE-13's swarms there; Three Legs keeps those.
@@ -1057,6 +1057,31 @@ The other way to set sail (asked for by the owner on 2026-12-27): one long voyag
 - **OSEA-17** Rogue waves come at every captain level (the owner, 2026-12-28), by the voyage's clock instead of WILD-2's times: the first between 5:00 and 7:00, and each next one 5 to 7 minutes after the one before, at random (`openSea.wild.waveGapSec`, 300 to 420): four or five a voyage. One that is on the water when the tide turns rolls on, and the last is over before Fort Barnacle comes. Each has its banner. The rest is as WILD-2 and WILD-3 say.
 - **OSEA-18** Spiky rocks come at every captain level from tide `openSea.wild.rocksFromTide` (2) on, so none before the first turn of the tide at 10:00 (the owner, 2026-12-28). From then on they are as WILD-4 to WILD-6 say, the tide counting as the leg.
 - **OSEA-19** Tornadoes come at every captain level from 15:00 of the voyage on (`openSea.wild.tornadoFromSec`, 900; the owner, 2026-12-28): the first within `jitterSec` (30) of it, then one every `everySec` (110) as in WILD-8. After 20:00 the first comes `fromSec` (75) into the tide.
+
+The strengths (1.4.43). The owner, 2027-01-02: "Open sea let's do an option when starting."
+
+- **OSEA-20** Every new Open Sea voyage, from wherever it starts, first asks for its **strength**: those in `openSea.strengths`, in that order, each with its name and its line (`words`): Gentle, Medium, Hard. A tap on one sets sail. Nothing is chosen for the player: without a tap nothing sails, however long the question stands. Back goes to the question before it (OSEA-1). The one last sailed is marked; if there is none yet, or it is no longer in the list, none is. The save keeps it (`seaStrength`), as it keeps the Storm level: a choice, and nothing to lose (SAFE-3).
+- **OSEA-21** All of them are open from the first voyage on, whatever the ship and the captain level, and none opens or closes anything. A win counts the same on each, for Storm levels (DIAL-2), captain XP (CPT-1), ship stars (LOG-4) and badges. If only one is left in the list, it is the one sailed, and nothing asks for it, marks it or names it.
+- **OSEA-22** A strength is a set of numbers (`change`: `leg.hpMult`, `leg.hpGrowPerMin`, `leg.hitMult`, `leg.hitGrowPerMin`, `boss.hp`, `meta.goldPerDoubloon`) and its shooters (OSEA-23), the same keys in each. A harder one is never softer in its numbers: at every moment of the voyage foes have at least as much health and hit at least as hard, the fort has at least as much hull, and the same gold never pays fewer doubloons. Until 5:00 a voyage is tick for tick the same on all of them, and as it was before 1.4.43.
+- **OSEA-23** **Shooters.** On every strength Pirate Sloops (FOE-12) and Bomb Barges (FOE-22) come from minute `openSea.shooters.fromMin` (5) of the voyage on and none before, so they may come from tide 1 on there (`openSea.change.foes`). `shooters.sloop` and `shooters.barge` say how many they are in 100 of the foes that come, one number for each minute from 5 to 29. The rest of that minute's row (`openSea.change.waves`) makes room:
+  - A row that already has exactly these two shares stays as it is.
+  - Otherwise every other foe of the row gets its share × (100 − the two new shares) ÷ (the sum of the other foes' shares in the row), rounded to a whole number, and at least 1.
+  - The row keeps its order, then come the Sloops, then the Barges; a foe with a share of 0 isn't in it. Last, `openSea.shooters.makesUp` (the Rowboat Raider) gets or gives what is missing or too much, so that the row adds up to 100.
+  - How many foes come, the elites and the swarms stay the same.
+- **OSEA-24** **Harder hits.** What a foe does to the ship (its touch, its shot, its bomb) is multiplied by the tide's `leg.hitMult`, growing by `leg.hitGrowPerMin` of it each minute, by the clock at the moment it hits. That goes for elites, swarms and the Bounty Captain too. CREW-7 and the Storm level's harder hits (DIAL-1) multiply it as before. It doesn't count in a whirlpool's arena, from the moment Fort Barnacle comes, or for what isn't a foe: rogue waves, spiky rocks, tornadoes and a treasure's bite. Three Legs has none of it.
+- **OSEA-25** A run keeps its strength: nothing changes it during the run, and a run put away and taken up again has the same (MID-1). A replay needs it (DET-7). It is named with the voyage ("Open Sea, Hard") in the results, won, lost or left, and where a waiting run is described (MID-3), and in the Captain's Log (OSEA-12).
+
+What each strength should come out as, for measuring with the bot; these are targets, not rules. The ships are the three of `docs/PLAYTESTS.md` (2027-01-01): new (Sloop, no upgrades), middle (half upgraded) and strong (fully upgraded). Forty voyages are good to about 15 in 100.
+
+| | Gentle | Medium | Hard |
+|---|---|---|---|
+| New ship | wins at least 1 in 4 (before 1.4.43: 2 in 3) | lasts 14 to 20 minutes (middle value) | lasts 12 to 15 minutes (middle value) |
+| Middle ship wins | at least 19 in 20 | 45 to 75 in 100 | 5 to 20 in 100 |
+| Strong ship wins | at least 19 in 20 | at least 9 in 10 | 55 to 77 in 100 |
+| A middle or strong ship that stops for good at 5:00, 8:00, 12:00, 18:00 or 24:00 | at each time half of them sink within 2 minutes; over all five, 4 in 5 | the same | the same |
+| Fort Barnacle, middle and strong ship (middle value) | 1 to 2 minutes | 2 to 4 minutes | 2 to 4 minutes |
+| Doubloons a minute for the strong ship (give or take 1) | about 17 | no fewer than on Gentle, at most a quarter more | no fewer than on Medium, at most a quarter more than on Gentle |
+| The one number to turn first | `shooters.sloop` from 10:00 to 19:59, all ten together, by 1 or 2 up or down | the third `leg.hitMult` (1.9), from 1.6 to 2.3, never above Hard's | the third `leg.hitMult` (2.3), from 2 to 2.6, never below Medium's |
 
 ## Playtest mode (0.4.6)
 
@@ -1229,7 +1254,7 @@ Asked for by the owner on 2026-12-26: people can sign in, and don't lose their p
 
 ## Open items (for the owner)
 
-None. The last ones were answered on 2026-12-23 (see `docs/DECISIONS.md`).
+- The Open Sea's strengths (OSEA-20): does the choice stay, or does one of the three become the only one? The owner plays all three first (2027-01-02).
 
 ## Starting values
 
@@ -1258,9 +1283,31 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `openSea.market.atSec`, `openSea.market.distPx`, `openSea.market.staySec`, `openSea.market.touchPx` | 330, 150, 45, 66 | `web/data/opensea.js` |
 | `openSea.swarms.everySec`, `openSea.swarms.warnSec`, `openSea.swarms.comeSec`, `openSea.swarms.beatSec`, `openSea.swarms.beatShare` | 180, 4, 20, 50, 0.8 | `web/data/opensea.js` |
 | `openSea.change.leg.durationSec` | [600, 600, 600] | `web/data/opensea.js` |
-| `openSea.change.leg.hpMult` | [1, 2.1, 3.5] | `web/data/opensea.js` |
-| `openSea.change.leg.hpGrowPerMin` | [0.12, 0.07, 0.06] | `web/data/opensea.js` |
-| `openSea.change.xp.curve`, `openSea.change.boss.hp`, `openSea.change.meta.goldPerDoubloon` | 0.46, 60000, 15 | `web/data/opensea.js` |
+| `openSea.change.xp.curve` | 0.46 | `web/data/opensea.js` |
+| `openSea.change.foes.sloop.firstLeg`, `openSea.change.foes.barge.firstLeg` | 1, 1 | `web/data/opensea.js` |
+| `openSea.shooters.fromMin` | 5 | `web/data/opensea.js` |
+| `openSea.shooters.makesUp` | "raider" | `web/data/opensea.js` |
+| `openSea.strengths.gentle.change.leg.hpMult` | [1, 2.1, 3.5] (as before 1.4.43) | `web/data/opensea.js` |
+| `openSea.strengths.gentle.change.leg.hpGrowPerMin` | [0.12, 0.07, 0.06] (as before 1.4.43) | `web/data/opensea.js` |
+| `openSea.strengths.gentle.change.leg.hitMult` | [1, 1, 1] | `web/data/opensea.js` |
+| `openSea.strengths.gentle.change.leg.hitGrowPerMin` | [0, 0, 0] | `web/data/opensea.js` |
+| `openSea.strengths.gentle.change.boss.hp`, `openSea.strengths.gentle.change.meta.goldPerDoubloon` | 60000, 15 (as before 1.4.43) | `web/data/opensea.js` |
+| `openSea.strengths.gentle.shooters.sloop` | [3, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 10, 12, 12, 12, 12, 13, 13, 14, 14, 14] | `web/data/opensea.js` |
+| `openSea.strengths.gentle.shooters.barge` | [6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.leg.hpMult` | [1, 2.3, 5] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.leg.hpGrowPerMin` | [0.12, 0.11, 0.11] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.leg.hitMult` | [1, 1.3, 1.9] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.leg.hitGrowPerMin` | [0, 0.046, 0.032] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.boss.hp`, `openSea.strengths.medium.change.meta.goldPerDoubloon` | 125000, 14 | `web/data/opensea.js` |
+| `openSea.strengths.medium.shooters.sloop` | [5, 5, 6, 6, 7, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14] | `web/data/opensea.js` |
+| `openSea.strengths.medium.shooters.barge` | [4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6] | `web/data/opensea.js` |
+| `openSea.strengths.hard.change.leg.hpMult` | [1, 2.4, 6] | `web/data/opensea.js` |
+| `openSea.strengths.hard.change.leg.hpGrowPerMin` | [0.12, 0.15, 0.14] | `web/data/opensea.js` |
+| `openSea.strengths.hard.change.leg.hitMult` | [1, 1.5, 2.3] | `web/data/opensea.js` |
+| `openSea.strengths.hard.change.leg.hitGrowPerMin` | [0, 0.055, 0.04] | `web/data/opensea.js` |
+| `openSea.strengths.hard.change.boss.hp`, `openSea.strengths.hard.change.meta.goldPerDoubloon` | 125000, 10 | `web/data/opensea.js` |
+| `openSea.strengths.hard.shooters.sloop` | [5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 5, 6, 6, 7, 7, 10, 12, 12, 12, 12, 13, 13, 14, 14, 14] | `web/data/opensea.js` |
+| `openSea.strengths.hard.shooters.barge` | [4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 0, 3, 3, 4, 4, 5, 5, 5, 5, 5] | `web/data/opensea.js` |
 | `openSea.change.whirl.windows` | [[150, 210], [450, 510]] | `web/data/opensea.js` |
 | `openSea.change.whirl.bossHp` | [1000, 2200, 4000, 6500, 9500, 13000] | `web/data/opensea.js` |
 | `sim.tickHz` | 60 | `web/data/sim.js` |

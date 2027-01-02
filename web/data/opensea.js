@@ -1,7 +1,8 @@
 // The Open Sea (OSEA rules): one 30-minute run with no legs, the other way to set sail. Inside, its three
 // tides of 10 minutes are the run's legs 1 to 3, so every rule that goes by the leg works here too.
-// `change` replaces those parts of the game data for an Open Sea run (web/engine/opensea.js); all the
-// rest is the same as on the three legs. Skua owns these numbers (docs/RULES.md).
+// `change` replaces those parts of the game data for an Open Sea run (web/engine/opensea.js), and the chosen
+// strength's own `change` is laid over that; all the rest is the same as on the three legs. Skua owns these
+// numbers (docs/RULES.md).
 export const openSea = {
   name: 'Open Sea',
   tides: ['Sunny', 'Moonlit', 'Dusk'], // OSEA-3: by leg.palette
@@ -34,17 +35,62 @@ export const openSea = {
     rocksFromTide: 2,       // from the first turn of the tide on, as often and as many as hazards.rocks says
     tornadoFromSec: 900,    // of the voyage: the first forms from here on, then as often as hazards.tornado says
   },
+  // OSEA-23: who shoots, by minute of the voyage. Each strength's `shooters` has one number a minute from `fromMin`
+  // on: how many in 100 of the foes that come. The rest of the row shrinks, and `makesUp` takes what rounding leaves over.
+  shooters: { fromMin: 5, makesUp: 'raider' },
+  // OSEA-20 to OSEA-24: the strengths, softest first, all in the same form. With only one left in the list, nothing is asked (OSEA-21).
+  strengths: {
+    gentle: {
+      name: 'Gentle', words: 'Best for a new ship. Keep moving!',
+      change: {
+        leg: {
+          hpMult: [1, 2.1, 3.5],            // OSEA-4: foes' health as each tide begins (RUN-4)
+          hpGrowPerMin: [0.12, 0.07, 0.06], // and this share of it more each minute
+          hitMult: [1, 1, 1],               // OSEA-24: how much harder foes hit, as each tide begins
+          hitGrowPerMin: [0, 0, 0],         // and this share of it more each minute
+        },
+        boss: { hp: 60000 },                // OSEA-10
+        meta: { goldPerDoubloon: 15 },      // OSEA-11
+      },
+      // Mostly Bomb Barges: a bomb falls where the ship was, so it costs a ship that sails on next to nothing.
+      shooters: {
+        sloop: [3, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 10, 12, 12, 12, 12, 13, 13, 14, 14, 14],
+        barge: [6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+      },
+    },
+    medium: {
+      name: 'Medium', words: 'Foes get tougher and hit harder. Bring some upgrades.',
+      change: {
+        leg: { hpMult: [1, 2.3, 5], hpGrowPerMin: [0.12, 0.11, 0.11], hitMult: [1, 1.3, 1.9], hitGrowPerMin: [0, 0.046, 0.032] },
+        boss: { hp: 125000 },
+        meta: { goldPerDoubloon: 14 },
+      },
+      shooters: {
+        sloop: [5, 5, 6, 6, 7, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14],
+        barge: [4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+      },
+    },
+    hard: {
+      name: 'Hard', words: 'A real fight, even with every upgrade.',
+      change: {
+        leg: { hpMult: [1, 2.4, 6], hpGrowPerMin: [0.12, 0.15, 0.14], hitMult: [1, 1.5, 2.3], hitGrowPerMin: [0, 0.055, 0.04] },
+        boss: { hp: 125000 },
+        meta: { goldPerDoubloon: 10 },
+      },
+      shooters: { // the third tide's are the table's own
+        sloop: [5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 5, 6, 6, 7, 7, 10, 12, 12, 12, 12, 13, 13, 14, 14, 14],
+        barge: [4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 0, 3, 3, 4, 4, 5, 5, 5, 5, 5],
+      },
+    },
+  },
   change: {
     leg: {
       durationSec: [600, 600, 600],
-      hpMult: [1, 2.1, 3.5],           // as each tide begins (RUN-4)
-      hpGrowPerMin: [0.12, 0.07, 0.06], // OSEA-4: and this share of it more each minute
       rateMult: [1, 1, 1],            // the tables below hold the whole rate
     },
+    foes: { sloop: { firstLeg: 1 }, barge: { firstLeg: 1 } }, // OSEA-23: here they may come from the first tide on
     xp: { curve: 0.46 },              // OSEA-4: levels come slower than on the legs (0.3)
     evo: { minLeg: 1 },               // OSEA-5: what counts here is the boss, not the leg
-    boss: { hp: 60000 },              // OSEA-10
-    meta: { goldPerDoubloon: 15 },    // OSEA-11: a longer run finds far more gold; this keeps the pay for the time about even
     shop: { portPriceMult: [1, 1.25, 1.5] },
     whirl: {
       // OSEA-5: two whirlpools a tide, each opening at a drawn time in its window

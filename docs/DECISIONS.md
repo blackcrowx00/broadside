@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2027-01-02 (three strengths on the Open Sea, 1.4.43)
+
+The owner's words, 2027-01-01: "Open sea - seams too easy I could literally sit and not love and kill things when I had my weapons upgrade. Should enemy health scale". 2027-01-02, when Corvin offered Gentle, Medium or Hard: "Open sea let's do an option when starting. Ill play all and let you know".
+
+What the owner decided:
+- **The Open Sea gets a choice of strength when setting sail (OSEA-20).** The owner plays all three and says how they are.
+
+What Petrel found (`docs/PLAYTESTS.md`, 2027-01-01): an upgraded ship that stops for good lives four to seven minutes more, and a few sat still to the end and won. Shooters end the sitting; tougher foes that also hit harder make the sailing a contest; health alone does neither.
+
+How we read it, open to change:
+- **Three strengths: Gentle, where an upgraded ship still always wins; Medium, where a half upgraded one wins about 6 in 10; Hard, where a fully upgraded one wins about 2 in 3.** Reason: those are what Corvin described to the owner. One sea can't be a contest for a ship with every upgrade and still be won by one with none.
+- **All three have foes that shoot from 5:00 on. The first five minutes and Three Legs don't change.** Reason: the sitting still was the complaint, and it goes for every strength.
+- **Hard is Petrel's recommended set. Medium is the set Petrel called D, in the same form as the others:** its health is within about 6% of D's at every minute, and its hits are the same from 10:00 on. From 5:00 to 10:00 foes don't hit harder yet, where D's rose slowly to 1.3 times: a tide's hits can't start to grow in the middle of it. Its shooters are D's too, so from 7:00 on more of them come than on Hard, where each hits harder.
+- **Gentle keeps the old health, hits and fort, and its shooters are mostly Bomb Barges.** Reason: a bomb falls where the ship was when it was thrown, so it costs a ship that sits dearly and one that sails on almost nothing. By our sums from Petrel's runs a barge cost a still ship about one and a half times what a Pirate Sloop did. So from 5:00 to 20:00 Gentle gets by with about four in ten fewer Sloops than set B, Petrel's shooters alone; we take it that Sloops are what hurts a small ship under way.
+- **The fort has 125,000 on Medium as on Hard; D had 110,000.** Reason: with that, half of the fights were over in two minutes or less, and they should last two to four.
+- **A doubloon takes 15 gold on Gentle, as before, 14 on Medium and 10 on Hard.** Reason: a minute at sea should pay a ship about the same on each, and a harder one never worse. For a fully upgraded ship we expect about 17, 19 and 20 doubloons a minute (15 before). A ship that mostly sinks on a strength still earns less there, because the part for the win is missing: a half upgraded one about 17, 15 and 13. Evening that out too would pay the best ships half as much again on Hard.
+- **Nothing is chosen for the player, the last one sailed is marked, and nothing is locked (OSEA-20, OSEA-21).** Reason: the owner wants to play all three, and a new player shouldn't land on Hard by tapping on.
+- **The best runs go by win, then strength, then Storm level, then time (OSEA-12).** Reason: a win on Hard is worth more than one on Gentle, as a higher Storm level already is. Runs from before today keep their place as runs with no strength, after Gentle: that sea was easier still.
+
+Still open:
+- **Whether the choice stays, or one strength becomes the only one.** The owner says after playing. Taking the others out of `openSea.strengths` is all it takes (OSEA-21).
+- **How a new ship, and one that sits still, really fare on Gentle.** Nobody has measured it yet; Medium's numbers in this form aren't measured either. Tern measures all three before the release; the targets are under OSEA-25 in `docs/RULES.md`.
+
 ## 2027-01-01 (the ship in the cave, and five answers, 1.4.41)
 
 The owner's words: "Ports: keep as is, however boat seemed off center in the cave and not in water". "Captains log - yes down to 100". "Keep font". "Names are good don't change". "Shipyard- keep as is".

@@ -17,7 +17,7 @@ import { keptWords } from '../../web/js/midrun.js';
 import { logPage, PAGES } from '../../web/js/logbook.js';
 import { legToPrepare } from '../../web/js/seas.js';
 
-const O = DATA.openSea, D = openSeaData(DATA), HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
+const O = DATA.openSea, IDS = Object.keys(O.strengths), D = openSeaData(DATA), HZ = DATA.sim.tickHz, STILL = { mx: 0, my: 0 };
 const quiet = () => { const d = structuredClone(DATA); d.xp.first = 1e9; d.hazards.enabled = false; for (const w of Object.values(d.openSea.change.waves)) { w.ratePerMin = w.ratePerMin.map(() => 0); w.elitesAtSec = []; delete w.swarm; } return d; };
 const sea = (o = {}, d = quiet()) => createRun(d, { seed: 5, openSea: true, god: true, noBounty: true, ...o });
 const go = (s, sec) => { for (let k = 0; k < sec * HZ; k++) { step(s, STILL); s.ev.n = 0; } return s; };
@@ -34,10 +34,14 @@ test('OSEA-1 Set sail asks which voyage, from the title and the island, and goes
   }
 });
 
-test('OSEA-2 only the numbers under openSea.change differ, and a run of three legs has none of them', () => {
-  const { leg, xp, evo, boss, shop, whirl, waves, meta, ...same } = D;
-  for (const k of Object.keys(same)) assert.equal(same[k], DATA[k], k);
-  assert.deepEqual(Object.keys(O.change).sort(), ['boss', 'evo', 'leg', 'meta', 'shop', 'waves', 'whirl', 'xp']);
+test('OSEA-2 only the numbers under openSea.change and the strength\'s own differ, and a run of three legs has none of them', () => {
+  for (const id of IDS) {
+    const { leg, xp, evo, boss, shop, whirl, waves, meta, foes, ...same } = openSeaData(DATA, id);
+    for (const k of Object.keys(same)) assert.equal(same[k], DATA[k], k);
+    for (const f of Object.keys(DATA.foes)) { const { firstLeg, ...now } = foes[f], { firstLeg: then, ...was } = DATA.foes[f]; assert.deepEqual(now, was, f); assert.equal(firstLeg, O.change.foes[f] ? 1 : then); }
+    assert.deepEqual(Object.keys(O.strengths[id].change).sort(), ['boss', 'leg', 'meta']);
+  }
+  assert.deepEqual(Object.keys(O.change).sort(), ['evo', 'foes', 'leg', 'shop', 'waves', 'whirl', 'xp']); assert.deepEqual(Object.keys(O.change.foes).sort(), ['barge', 'sloop']);
   assert.equal(D.xp.first, DATA.xp.first); assert.equal(D.whirl.fightSec, DATA.whirl.fightSec); assert.deepEqual(D.leg.palette, DATA.leg.palette);
   const s = createRun(DATA, { seed: 5 }); assert.deepEqual(s.data.leg, DATA.leg); assert.equal(s.openSea, false); assert.equal(s.market, null);
   const calm = createRun(DATA, { seed: 5, openSea: true }), rough = createRun(DATA, { seed: 5, openSea: true, storm: 8 });
@@ -60,16 +64,20 @@ test('OSEA-3 the tide turns at 10:00 and 20:00 without a stop, and what is there
 });
 
 test('OSEA-4 foes grow tougher by the minute and by the tide, and levels take more XP', () => {
-  const s = sea(); let last = 0;
-  for (const tide of [1, 2, 3]) for (const min of [0, 5, 9.9]) {
-    s.leg = tide; s.legTick = Math.round(min * 60 * HZ); const m = foeMult(s);
-    assert.ok(Math.abs(m - D.leg.hpMult[tide - 1] * (1 + D.leg.hpGrowPerMin[tide - 1] * min)) < 1e-9);
-    if (min || tide === 1) assert.ok(m > last); last = m;
-    spawnFoe(s, 'raider', 900, 0); const i = s.foes.n - 1; assert.ok(Math.abs(s.foes.hp[i] - DATA.foes.raider.hp * m) < 1e-9); assert.equal(s.foes.full[i], s.foes.hp[i]);
+  for (const strength of IDS) {
+    const s = sea({ strength }), { leg } = O.strengths[strength].change; let last = 0;
+    for (const tide of [1, 2, 3]) for (const min of [0, 5, 9.9]) {
+      s.leg = tide; s.legTick = Math.round(min * 60 * HZ); const m = foeMult(s);
+      assert.ok(Math.abs(m - leg.hpMult[tide - 1] * (1 + leg.hpGrowPerMin[tide - 1] * min)) < 1e-9);
+      if (min || tide === 1) assert.ok(m > last); last = m;
+      spawnFoe(s, 'raider', 900, 0); const i = s.foes.n - 1; assert.ok(Math.abs(s.foes.hp[i] - DATA.foes.raider.hp * m) < 1e-9); assert.equal(s.foes.full[i], s.foes.hp[i]);
+    }
   }
   assert.ok(D.xp.curve > DATA.xp.curve);
-  for (const w of Object.values(D.waves)) { assert.equal(w.ratePerMin.length, 10); assert.equal(w.mixPerMin.length, 10); for (const m of w.mixPerMin) assert.equal(Object.values(m).reduce((a, b) => a + b), 100); }
-  for (const [i, w] of [D.waves.leg1, D.waves.leg2, D.waves.leg3].entries()) for (const m of w.mixPerMin) for (const f of Object.keys(m)) assert.ok(DATA.foes[f].firstLeg <= i + 1, f);
+  for (const S of IDS.map(id => openSeaData(DATA, id))) {
+    for (const w of Object.values(S.waves)) { assert.equal(w.ratePerMin.length, 10); assert.equal(w.mixPerMin.length, 10); for (const m of w.mixPerMin) assert.equal(Object.values(m).reduce((a, b) => a + b), 100); }
+    for (const [i, w] of [S.waves.leg1, S.waves.leg2, S.waves.leg3].entries()) for (const m of w.mixPerMin) for (const f of Object.keys(m)) assert.ok(S.foes[f].firstLeg <= i + 1, f);
+  }
   const legs = createRun(DATA, { seed: 1, leg: 2 }); legs.legTick = 9999; assert.equal(foeMult(legs), DATA.leg.hpMult[1], 'on the legs only by the leg (RUN-4)');
 });
 
@@ -126,19 +134,21 @@ test('OSEA-9 Cast Off goes back to the same sea and moment, foes pushed away, an
 });
 
 test('OSEA-10 at 30:00 Fort Barnacle comes, and sinking it wins', () => {
-  const s = sea({ leg: 3 }); at(s, 600); assert.equal(s.phase, 'boss'); assert.equal(D.boss.hp, O.change.boss.hp);
+  for (const strength of IDS) { const s = sea({ leg: 3, strength }); at(s, 600); assert.equal(s.phase, 'boss'); assert.equal(s.data.boss.hp, O.strengths[strength].change.boss.hp); }
+  const s = sea({ leg: 3 }); at(s, 600);
   for (let k = 0; k < 40 * HZ && !(s.foes.n && s.boss && s.boss.maxHp && s.tick > s.boss.stageAt + 20 * HZ); k++) { step(s, STILL); s.ev.n = 0; }
-  assert.equal(s.boss.maxHp, O.change.boss.hp); for (let k = 0; k < 60 * HZ && running(s); k++) { for (let i = 0; i < s.foes.n; i++) s.foes.hp[i] = Math.min(s.foes.hp[i], 0.01); s.ship.x = s.foes.n ? s.foes.x[0] - 60 : s.ship.x; s.ship.y = s.foes.n ? s.foes.y[0] : s.ship.y; step(s, STILL); s.ev.n = 0; }
+  assert.equal(s.boss.maxHp, O.strengths[IDS[0]].change.boss.hp); for (let k = 0; k < 60 * HZ && running(s); k++) { for (let i = 0; i < s.foes.n; i++) s.foes.hp[i] = Math.min(s.foes.hp[i], 0.01); s.ship.x = s.foes.n ? s.foes.x[0] - 60 : s.ship.x; s.ship.y = s.foes.n ? s.foes.y[0] : s.ship.y; step(s, STILL); s.ev.n = 0; }
   assert.equal(s.ending, 'victory'); const r = results(s); assert.equal(r.legsDone, 3); assert.ok(r.openSea);
 });
 
 test('OSEA-11 the clock counts the whole voyage, and the results say how long it lasted', () => {
   const s = sea({ leg: 2, god: false }); at(s, 452); assert.equal(Math.floor(runSec(s)), 1052); s.ship.gold = s.goldEarned = 300; command(s, 'quit'); const r = results(s);
-  assert.equal(r.lastedSec, Math.floor(runSec(s))); assert.equal(r.legsDone, 1); assert.match(resultText(DATA, r).line, /^Left after 17:3\d of the Open Sea · level/);
-  assert.match(resultText(DATA, { ...r, ending: 'victory', win: true, timeAtSeaSec: 2700 }).line, / · 17:3\d at sea/, 'a win says the same time as the clock'); assert.match(keptWords(DATA, r), /^Open Sea · level 1 · 17:3\d at sea/); assert.ok(D.meta.goldPerDoubloon > DATA.meta.goldPerDoubloon);
+  assert.equal(r.lastedSec, Math.floor(runSec(s))); assert.equal(r.legsDone, 1); assert.match(resultText(DATA, r).line, /^Left after 17:3\d of the Open Sea, Gentle · level/);
+  assert.match(resultText(DATA, { ...r, ending: 'victory', win: true, timeAtSeaSec: 2700 }).line, / · 17:3\d at sea/, 'a win says the same time as the clock'); assert.match(keptWords(DATA, r), /^Open Sea, Gentle · level 1 · 17:3\d at sea/);
+  for (const id of IDS) { const e = sea({ leg: 2, strength: id }), per = O.strengths[id].change.meta.goldPerDoubloon; e.ship.gold = e.goldEarned = 300; command(e, 'quit'); assert.equal(results(e).doubloons, Math.floor(300 / per)); assert.ok(per >= DATA.meta.goldPerDoubloon, 'never more than on Three Legs'); }
 });
 
-test('OSEA-12 the log keeps its best runs on their own page: wins, then the Storm level, then who lasted longest', () => {
+test('OSEA-12 the log keeps its best runs on their own page: on one strength wins, then the Storm level, then who lasted longest', () => {
   const r = o => ({ ...results(createRun(DATA, { seed: 1, openSea: true })), ending: 'sunk', ...o }), day = '2026-12-27'; let list;
   for (const o of [{ lastedSec: 700 }, { lastedSec: 1500 }, { lastedSec: 900, storm: 2 }, { lastedSec: 1890, win: true, ending: 'victory' }]) list = addOpenRun(DATA, list, r(o), day);
   assert.deepEqual(list.map(x => x.sec), [1890, 900, 1500, 700]); assert.deepEqual(cleanOpenRuns(DATA, JSON.parse(JSON.stringify(list))), list); assert.deepEqual(cleanOpenRuns(DATA, 'junk'), []);
@@ -146,7 +156,7 @@ test('OSEA-12 the log keeps its best runs on their own page: wins, then the Stor
   assert.ok(PAGES.open); assert.deepEqual(logPage(DATA, { openRuns: list }, 'open').map(e => e.title.split(' · ')[0]).slice(0, 2), ['1. Fort Barnacle sunk', '2. Lasted 15:00']);
   const kept = new Map(), st = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: k => { kept.delete(k); } }, legs = { ...results(createRun(DATA, { seed: 1 })), ending: 'sunk' };
   bankRun(st, DATA, 5, { run: r({ lastedSec: 700 }), day }); bankRun(st, DATA, 5, { run: legs, day });
-  const s = loadSave(st, DATA); assert.deepEqual([s.openRuns.length, s.log.best.length], [1, 1]); assert.equal(s.log.ships[legs.hull].runs, 2, 'the rest of the log counts both');
+  const s = loadSave(st, DATA); assert.deepEqual([s.seaRuns.length, s.log.best.length], [1, 1]); assert.equal(s.log.ships[legs.hull].runs, 2, 'the rest of the log counts both');
   assert.deepEqual(Object.keys(s.log).sort(), ['best', 'foes', 'have', 'ships'], 'nothing new inside `log`: a game from before 1.4.13 would drop it');
 });
 

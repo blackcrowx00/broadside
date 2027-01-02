@@ -29,7 +29,7 @@ import { newTavern, tavernCommand, settleTavern, TAVERN_COMMANDS } from './taver
 import { cleanRanks, shipyardBonus, cleanGuns } from './shipyard.js';
 import { knownHull, hullBase, startingWeapons, hullBonus, cleanLevel, armShip } from './hulls.js';
 import { planTreasure, updateTreasure, treasureCommand, isHunter, mixTreasure } from './treasure.js';
-import { openSeaData, turnTide, planMarket, updateMarket, leaveMarket, mixMarket, updateSwarm, swarmSunk, swarmLost } from './opensea.js';
+import { openSeaData, cleanStrength, foeHits, turnTide, planMarket, updateMarket, leaveMarket, mixMarket, updateSwarm, swarmSunk, swarmLost } from './opensea.js';
 import { planWild, updateWild, mixWild } from './hazards.js';
 import { planBounty, updateBounty, bountyMind, bountyOver, bountyWon } from './bounty.js';
 import { cleanFitted, fittingBonus } from './fittings.js';
@@ -174,10 +174,10 @@ export function seaPools(data) {
 // already alive that long; for testing), hull (the hull class, HULL-3; the Sloop if left out or unknown),
 // whirlSec (each leg's whirlpool opens at this second) and whirlBoss (the boss in it), for testing; lockedBosses (none of these is drawn, CPT-4);
 // fittings (the parts fitted, FIT-3) and bountySec (the Bounty Captain comes on this leg at this second; for testing), and noBounty (none comes, CPT-4);
-// openSea (the Open Sea instead of three legs, OSEA-1; `leg` is then the tide);
+// openSea (the Open Sea instead of three legs, OSEA-1; `leg` is then the tide) and its strength (OSEA-20; the first in the list if left out);
 // wildSec (each leg's first rogue wave, spiky rocks and tornado come at this second; for testing).
 export function createRun(plain, opts = {}) {
-  const stormLevel = cleanStorm(plain, opts.storm), openSea = !!opts.openSea, data = stormData(openSea ? openSeaData(plain) : plain, stormLevel); // DIAL-1, OSEA-2
+  const stormLevel = cleanStorm(plain, opts.storm), openSea = !!opts.openSea, strength = openSea ? cleanStrength(plain, opts.strength) : null, data = stormData(openSea ? openSeaData(plain, strength) : plain, stormLevel); // DIAL-1, OSEA-2
   const L = data.limits;
   const seed = (opts.seed ?? 1) >>> 0;
   const leg = Math.min(Math.max(1, opts.leg | 0 || 1), data.run.legs);
@@ -197,7 +197,7 @@ export function createRun(plain, opts = {}) {
   const cols = Math.round(data.view.refW / data.coverage.cellPx), rows = Math.round(data.view.refH / data.coverage.cellPx);
   const hull = knownHull(data, opts.hull), base = hullBase(data, hull);
   const s = {
-    data, seed, leg, openSea, whirlNth: 0, market: null, swarm: null, // OSEA rules: the whirlpools planned this tide, its Floating Market, and the swarm (opensea.js)
+    data, seed, leg, openSea, strength, whirlNth: 0, market: null, swarm: null, // OSEA rules: the whirlpools planned this tide, its Floating Market, and the swarm (opensea.js)
     stormLevel, stormHit: stormHitPct(plain, stormLevel), // DIAL-1
     hull, // HULL-3: the run's hull class, for the whole run (HULL-2)
     hullLevel: cleanLevel(data, opts.hullLevel), hullBonus: hullBonus(data, hull, opts.hullLevel), // SHIP-1: its level, and what the ship and level add
@@ -901,7 +901,7 @@ function updateBombs(s) {
     b.age[i] += dt;
     if (b.age[i] < b.flight[i] - EPS) continue;
     emit(s, EV.BOMB, b.x[i], b.y[i], b.r[i]);
-    if (Math.hypot(b.x[i] - p.x, b.y[i] - p.y) <= b.r[i] + R) hitShip(s, b.dmg[i], b.x[i], b.y[i]);
+    if (Math.hypot(b.x[i] - p.x, b.y[i] - p.y) <= b.r[i] + R) hitShip(s, b.dmg[i] * foeHits(s), b.x[i], b.y[i]); // OSEA-24
     removeAt(b, i);
   }
 }
@@ -1103,7 +1103,7 @@ function updateFoes(s) {
     const reach = f.r[i] + R;
     // FOE-3, FOE-4: touch damage, at most once per touchCooldownSec for each foe.
     if (nd <= reach + slack && f.dmg[i] > 0 && f.touchCd[i] <= EPS) {
-      if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i], p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
+      if (s.boss && f.uid[i] === s.boss.uid) { hitByBoss(s, f.dmg[i], p.x, p.y); s.boss.touched = true; } else { hitShip(s, f.dmg[i] * foeHits(s), p.x, p.y); if (mv === MOVE.sail && def.whirlHead) s.arena.mind.touched = true; } // ADM-7
       f.touchCd[i] = d.foe.touchCooldownSec;
       if (def.body || (def.whirlHead && s.arena.mind.path)) for (let j = 0; j < f.n; j++) if (s.defs[f.type[j]].body || s.defs[f.type[j]].whirlHead) f.touchCd[j] = d.foe.touchCooldownSec; // LEV-2: one body, one touch
       if (ram) ramFoe(s, ram, i);
@@ -1433,7 +1433,7 @@ function updateFoeShots(s) {
     fs.left[i] -= Math.hypot(sx, sy);
     const reach = fs.r[i] + R;
     const dx = fs.x[i] - p.x, dy = fs.y[i] - p.y;
-    if (dx * dx + dy * dy <= reach * reach) { (s.boss && s.defs[fs.kind[i]].move === 'boss' ? hitByBoss : hitShip)(s, fs.dmg[i], fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
+    if (dx * dx + dy * dy <= reach * reach) { (s.boss && s.defs[fs.kind[i]].move === 'boss' ? hitByBoss : hitShip)(s, fs.dmg[i] * foeHits(s), fs.x[i], fs.y[i]); removeAt(fs, i); continue; }
     const land = fs.left[i] > EPS && solidAt(s, fs.x[i], fs.y[i], 0);
     if (fs.left[i] <= EPS || (land && land !== haunted) || outsideArena(s, fs.x[i], fs.y[i])) { emit(s, EV.SPLASH, fs.x[i], fs.y[i]); removeAt(fs, i); }
   }
@@ -1876,13 +1876,13 @@ export function results(s) {
     damage.push({ id, name: def.name || id, total, perSec: total / (s.dmgTicks[k] / hz) });
   });
   return {
-    ending: s.ending, win, leg: s.leg, openSea: s.openSea, lastedSec: runSec(s), // OSEA-11
+    ending: s.ending, win, leg: s.leg, openSea: s.openSea, strength: s.strength, lastedSec: runSec(s), // OSEA-11, OSEA-25
     timeAtSeaSec: s.tick / hz, level: s.ship.level, foesSunk: s.ship.sunk, sunkBy: Object.fromEntries(s.types.map((t, i) => [t, s.sunkBy[i]]).filter(([, n]) => n)), // LOG-2
     aboard: [...new Set([...s.weapons.flatMap(w => [w.id, w.from, w.also]), ...s.crew.map(c => c.id), ...s.curses].filter(Boolean))], // LOG-3
     goldAtSea: s.goldEarned, tavernNet: s.tavernNet,
     legsDone: win ? d.run.legs : s.openSea ? s.leg - 1 : s.ports, whirlsWon: s.whirls.filter(w => w.result === 'win').length, // CPT-1
     doubloons: stormPay(d, s.stormLevel, doubloonsFor(d, s.goldEarned, win)) + bountyWon(s), storm: s.stormLevel, bounty: bountyWon(s), // BNTY-5
-    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings and whether a captain may come
+    seed: s.seed, ranks: { ...s.ranks }, hull: s.hull, hullLevel: s.hullLevel, fittings: [...s.fittings], guns: [...s.startGuns], captain: s.skipper, keepsake: s.keepsake, noBounty: s.noBounty, lockedBosses: [...s.lockedBosses], damage, // DET-7, HULL-6, SHIP-7, FIT-3, CPT-4, OSEA-25: a replay needs the seed, the inputs, the ranks, the hull, its level, the fittings, the Open Sea's strength and whether a captain may come
   };
 }
 

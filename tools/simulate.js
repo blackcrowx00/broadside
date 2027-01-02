@@ -1,7 +1,7 @@
 // Seeded bot runs through the real engine, to find stuck runs and to report
 // how whole runs end and the screen coverage of each leg (CAP-2, CAP-7).
 //   npm run simulate                 (default: 6 seeds, whole runs)
-//   node tools/simulate.js --seeds 20 [--start 2]
+//   node tools/simulate.js --seeds 20 [--start 2] [--strength hard]   (the Open Sea on this strength only; otherwise on each, OSEA-20)
 // Each seed plays a whole run (every leg, the Storm Fronts, the ports and the
 // boss) twice:
 //   - "play": the autopilot sails until Victory or it sinks;
@@ -19,6 +19,7 @@ import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { DATA } from '../web/data/index.js';
 import { createRun, step, running, results } from '../web/engine/sim.js';
+import { voyageName } from '../web/engine/opensea.js';
 import { botInput } from '../web/engine/bot.js';
 import { createCave, caveStep, caveResults } from '../web/engine/cave.js';
 import { caveBot } from '../web/engine/cavebot.js';
@@ -54,8 +55,8 @@ function check(s) {
   return null;
 }
 
-function runOne({ seed, god, start, openSea }) {
-  const s = createRun(DATA, { seed, god, leg: start, openSea }), LIMIT = openSea ? SEA_LIMIT : LEGS_LIMIT;
+function runOne({ seed, god, start, openSea, strength }) {
+  const s = createRun(DATA, { seed, god, leg: start, openSea, strength }), LIMIT = openSea ? SEA_LIMIT : LEGS_LIMIT;
   const legs = {};
   let err = null, calls = 0, bossAt = -1, portCalls = 0;
   const leg = () => (legs[s.leg] ||= { maxCover: 0, sumCover: 0, ticks: 0, maxFoes: 0, lullMisses: [], levelAtEnd: 0 });
@@ -82,7 +83,7 @@ function runOne({ seed, god, start, openSea }) {
   if (!err && running(s)) err = `never ended (still going after ${s.tick} ticks, leg ${s.leg}, ${s.mode}, ${s.phase})`;
   if (!err && s.ending !== 'victory' && s.ending !== 'sunk') err = `ended as "${s.ending}"`;
   const r = results(s);
-  return { seed, god, openSea, lasted: r.lastedSec, err, ending: s.ending, leg: s.leg, sec: s.tick / HZ, level: s.ship.level, sunk: s.ship.sunk,
+  return { seed, god, openSea, strength: r.strength, lasted: r.lastedSec, err, ending: s.ending, leg: s.leg, sec: s.tick / HZ, level: s.ship.level, sunk: s.ship.sunk,
     gold: r.goldAtSea, doubloons: r.doubloons, ports: s.ports, bossSec: bossAt >= 0 ? (s.tick - bossAt) / HZ : null, legs };
 }
 
@@ -93,9 +94,11 @@ if (!isMainThread) {
   const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const nSeeds = Number(arg('seeds', 6));
   const start = Number(arg('start', 1));
+  const strengths = Object.keys(DATA.openSea.strengths).filter(id => id === arg('strength', id));
+  if (!strengths.length) throw new Error(`--strength: one of ${Object.keys(DATA.openSea.strengths).join(', ')}`);
   const jobs = [];
   for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) jobs.push({ seed: 1000 + k * 7919, god, start });
-  for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) if (start === 1) jobs.push({ seed: 1000 + k * 7919, god, start, openSea: true });
+  for (const strength of strengths) for (let k = 0; k < nSeeds; k++) for (const god of [false, true]) if (start === 1) jobs.push({ seed: 1000 + k * 7919, god, start, openSea: true, strength });
   const t0 = Date.now();
   const out = [];
   await new Promise(done => {
@@ -133,11 +136,11 @@ if (!isMainThread) {
   const covers = out.filter(r => r.god && !r.err), coverWins = covers.filter(r => r.ending === 'victory').length;
   console.log(`\nHow runs end: play ${wins} Victory, ${plays.length - wins} sunk (${plays.map(r => r.ending === 'victory' ? 'V' : r.leg).join(' ')}); unsinkable ${coverWins} of ${covers.length} sank the boss.`);
   console.log(`${stuck} stuck runs. ${flags} lull balance flags (CAP-7: coverage still at or above ${pct(DATA.caps.lullTargetCoverage)} as a lull ended; not a failure). ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
-  if (seas.length) {
-    let bad = 0;
-    for (const r of seas) if (r.err) { bad++; stuck++; console.log(`  STUCK Open Sea seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`); }
-    const of = god => seas.filter(r => !r.err && r.god === god), won = l => l.filter(r => r.ending === 'victory').length;
-    console.log(`The Open Sea: play ${won(of(false))} of ${of(false).length} won (${of(false).map(r => `${r.ending === 'victory' ? 'V ' : ''}${fmt(r.lasted)} lvl ${r.level} ${r.doubloons} dbl`).join(' · ')}); unsinkable ${won(of(true))} of ${of(true).length} sank the boss; ${bad} stuck.`);
+  for (const id of seas.length ? strengths : []) {
+    const here = seas.filter(r => r.strength === id), missing = nSeeds * 2 - here.length; let bad = missing; stuck += missing;
+    for (const r of here) if (r.err) { bad++; stuck++; console.log(`  STUCK ${voyageName(DATA, id)} seed ${r.seed}${r.god ? ' (unsinkable)' : ''}: ${r.err}`); }
+    const of = god => here.filter(r => !r.err && r.god === god), won = l => l.filter(r => r.ending === 'victory').length;
+    console.log(`${voyageName(DATA, id)}: play ${won(of(false))} of ${of(false).length} won (${of(false).map(r => `${r.ending === 'victory' ? 'V ' : ''}${fmt(r.lasted)} lvl ${r.level} ${r.doubloons} dbl`).join(' · ')}); unsinkable ${won(of(true))} of ${of(true).length} sank the boss; ${bad} stuck.`);
   }
   // The cave (CAVE rules): every trip must end within 25 minutes of play.
   let lost = 0, trips = 0;

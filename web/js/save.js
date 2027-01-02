@@ -8,7 +8,8 @@
 //     sailed: { hullId: seconds } (once a run is banked, BDG-1),
 //     skipper: captainId (once one is chosen, CAPN-2), deeds: { sunk, legs, whirls, gold, level, wins } (once a run is banked, CAPN-3),
 //     log: the Captain's Log (once a run is banked, LOG-1; web/engine/logbook.js),
-//     openRuns: the Open Sea's best runs (once one is banked, OSEA-12),
+//     seaRuns: the Open Sea's best runs, each with its strength (once one is banked, OSEA-12), openRuns: those from before 1.4.43, which have none,
+//     seaStrength: the strength last sailed there (OSEA-20),
 //     bottle: { found: [itemId], paid: { itemId: doubloons }, on } (once a keepsake is stowed, KEEP-1),
 //     cat: { own: [thingId], hat, bow } (only once something is bought, CAT-4),
 //     isle: no longer read (1.4.14 kept a look for the start island there),
@@ -53,9 +54,9 @@ export function migrateSave(raw, data) {
   const paid = plain(raw.paid);
   // A damaged save whose list of hulls is gone gets its bought ones back from what was paid for them.
   const hulls = cleanHulls(data, Array.isArray(raw.hulls) ? raw.hulls : Object.keys(cleanCosts(paid.hulls)));
-  const { hullLevels, fittings, guns, cat, cave, deeds, bottle, log, openRuns, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
+  const { hullLevels, fittings, guns, cat, cave, deeds, bottle, log, openRuns, seaRuns, ...rest } = raw, picks = cleanGuns(data, cleanRanks(data, raw.ranks), guns), levels = cleanHullLevels(data, hullLevels), parts = cleanFittings(data, fittings);
   return {
-    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(openRuns ? { openRuns: cleanOpenRuns(data, openRuns) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(cat ? { cat: cleanCat(data, cat) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
+    ...rest, ...(deeds ? { deeds: cleanDeeds(deeds) } : {}), ...(log ? { log: cleanLog(data, log) } : {}), ...(openRuns ? { openRuns: cleanOpenRuns(data, openRuns) } : {}), ...(seaRuns ? { seaRuns: cleanOpenRuns(data, seaRuns) } : {}), ...(bottle ? { bottle: cleanBottle(data, bottle) } : {}), ...(cave ? { cave: cleanCave(data, cave) } : {}), ...(cat ? { cat: cleanCat(data, cat) } : {}), ...(Object.keys(levels).length ? { hullLevels: levels } : {}), ...(Object.keys(parts.paid).length ? { fittings: parts } : {}), ...(picks.some(Boolean) ? { guns: picks } : {}), version: Math.max(data.save.version, raw.version | 0),
     doubloons: count(raw.doubloons), ranks: cleanRanks(data, raw.ranks),
     hulls, hull: pickedHull(data, { hulls, hull: raw.hull, captainXp: raw.captainXp }), paint: cleanPaint(data, raw.paint), // META-7
     paid: { ...paid, ranks: cleanPaid(data, raw), hulls: cleanCosts(paid.hulls) },
@@ -131,8 +132,14 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
   if (win && run && run.storm > cleanStorm(data, save.stormWon)) save.stormWon = run.storm; // DIAL-2
   if (hull) save.sailed = addSailed(save, hull, sec); // BDG-1
   if (run) save.voyages = count(save.voyages) + 1; // SEA-1
-  if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); if (run.openSea) save.openRuns = addOpenRun(data, save.openRuns, run, day); } // CAPN-3, LOG-1
+  if (run) { save.deeds = addDeeds(save.deeds, run); save.log = addToLog(data, save.log, run, day); if (run.openSea) bankVoyage(data, save, run, day); } // CAPN-3, LOG-1
   return { save, saved: writeSave(storage, data, save) };
+}
+// OSEA-12, OSEA-20: an Open Sea run's place among the best, and its strength as the one last sailed. A run that waited under an older game has none.
+function bankVoyage(data, save, run, day) {
+  const k = run.strength ? 'seaRuns' : 'openRuns';
+  save[k] = addOpenRun(data, save[k], run, day);
+  if (run.strength) save.seaStrength = run.strength;
 }
 const paidRuns = save => (Array.isArray(save.runsPaid) ? save.runsPaid.filter(x => x && typeof x === 'string') : []);
 export const isPaid = (save, id) => !!id && paidRuns(save).includes(id);
@@ -287,14 +294,14 @@ const backupList = (storage, data) => savesUnder(storage, data.save.backupsKey).
 // has: what it counts is as high, what it collects is there, and it is worth as much: its doubloons, and what was paid for the things it has.
 // A choice (a flag, which ship) is nothing to lose, nor is a trip into a cave but for its gold. A key this game doesn't know is something to lose.
 const NEW = 'new:'; // ACCT-9: the empty save of somebody new has the runs before it in its list (MID-4), and then this
-const SAILED = ['voyages', 'deeds', 'log', 'openRuns', 'sailed', 'bossWins', 'stormWon']; // what only a run changes
+const SAILED = ['voyages', 'deeds', 'log', 'openRuns', 'seaRuns', 'sailed', 'bossWins', 'stormWon']; // what only a run changes
 function goesOn(data, save, was) {
   const ids = paidRuns(save), old = paidRuns(was), last = old[old.length - 1], k = old.length ? ids.lastIndexOf(last) : -1, n = k + 1;
   if (k < 0 || ids.slice(n).some(x => x.startsWith(NEW)) || n > old.length || ids.slice(0, n).some((x, i) => x !== old[old.length - n + i])) return false;
   if (n < old.length && ids.length < data.save.runsPaidLeast) return false; // it remembers all its runs, and the copy has others
   return n > 1 || last.startsWith(NEW) || (ids.length === 1 && old.length === 1 && SAILED.every(x => mark(save[x] ?? null) === mark(was[x] ?? null))); // one run in all, and none since
 }
-const CHOICES = new Set(['version', 'hull', 'guns', 'storm', 'skipper', 'isle', 'paint', 'runsPaid', 'fittings.on', 'bottle.on', 'cat.hat', 'cat.bow', 'cave.day', 'cave.trip']);
+const CHOICES = new Set(['version', 'hull', 'guns', 'storm', 'seaStrength', 'skipper', 'isle', 'paint', 'runsPaid', 'fittings.on', 'bottle.on', 'cat.hat', 'cat.bow', 'cave.day', 'cave.trip']);
 const atLeast = (x, was, at = '') => CHOICES.has(at) || (typeof was === 'number' ? (Number(x) || 0) >= was
   : Array.isArray(was) ? Array.isArray(x) && (was.every(v => typeof v === 'string') ? was.every(v => x.includes(v)) : x.length >= was.length)
     : was && typeof was === 'object' ? Object.keys(was).every(k => atLeast(plain(x)[k], was[k], at ? `${at}.${k}` : k)) : x === was);

@@ -849,11 +849,12 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 #stormsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; margin: 0; padding-left: 22px; font-size: 12px; font-weight: 700; text-align: left; color: #b9c6d8; }
 #stormsteps li.on { color: var(--gold-l); } #stormsteps li.shut { opacity: .75; }
 
-/* Where to sail (OSEA-1). */
-#sail { gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
-#sail p { margin: 0; } #sail .row { flex-wrap: nowrap; align-items: stretch; }
-#sail .voyage { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; max-width: 290px; padding: 12px 14px; text-align: left; }
-#sailend { font-style: normal; } #sail .voyage b { font-size: 20px; } #sail .voyage span { font-size: 13px; line-height: 1.3; font-weight: 600; }
+/* Where to sail (OSEA-1), and how strong the Open Sea is to be (OSEA-20). */
+#sail, #strength { gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(42, 54, 84, .8), rgba(10, 14, 32, .95) 75%); }
+#sail p { margin: 0; } #sail .row, #strength .row { flex-wrap: nowrap; align-items: stretch; }
+#sail .voyage, #strength .voyage { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; max-width: 290px; padding: 12px 14px; text-align: left; }
+#sailend { font-style: normal; } .voyage b { font-size: 20px; } .voyage span { font-size: 13px; line-height: 1.3; font-weight: 600; }
+#strength .row { align-self: stretch; } #strength .voyage { max-width: 230px; } .voyage i { margin-top: auto; font-size: 13px; line-height: 1.3; font-style: normal; font-weight: 800; }
 
 /* The Captain's Log (LOG rules). */
 #logbtn { justify-self: end !important; }
@@ -878,7 +879,7 @@ button.foot { position: fixed; z-index: 20; font: inherit; font-weight: 900; col
 @media (max-width: 620px), (max-height: 340px) { #title #rankbtn { min-width: 0; width: 150px; padding: 4px 6px; font-size: 12px; } #title #stormbtn { padding: 0 8px; font-size: 14px; } #title .bankline { font-size: 13px; } #title .row:has(#rankbtn) { gap: 8px; } }
 @media (max-height: 340px) { #captaincards .part { padding: 4px 6px; } #captaincards .part .icon { margin: -2px 0; } #captains { gap: 3px; } #bottle { gap: 6px; } #bottle h2 { font-size: 21px; } #bottle p { font-size: 13px; line-height: 1.25; } }
 @media (max-height: 310px) { #treasure { gap: 4px; } #treasure .prize { min-height: 140px; padding: 6px 10px; } #captains { gap: 1px; } #captaincards .part { padding: 2px 6px; } }
-@media (max-width: 620px) { #over .sum p { font-size: 11px; line-height: 1.2; } #over .row button { min-height: 44px; font-size: 15px; } }
+@media (max-width: 620px) { #over .sum p { font-size: 11px; line-height: 1.2; } #over .row button { min-height: 44px; font-size: 15px; } #over.tight .row { gap: 8px; } #over.tight .row button { padding: 0 14px; } }
 
 /* A gamepad is in use (GPAD-6): the button it is on stands out, and the pause menus say what its buttons do. */
 body.padon .screen :focus { outline: 3px solid #7ee8ff; outline-offset: 1px; box-shadow: 0 0 0 6px var(--ink); }

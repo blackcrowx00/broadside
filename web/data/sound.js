@@ -90,7 +90,7 @@ export const sound = {
   screens: {
     island: ['island', 'museum', 'combos', 'cat'],
     port: ['port', 'shop', 'bottle', 'tavern', 'tide', 'wheel', 'wheelPick', 'bones', 'kegs', 'wager'],
-    either: ['ships', 'shipyard', 'fittings', 'hauls', 'captains', 'voyage', 'log', 'caveStart', 'sail', 'kept'],
+    either: ['ships', 'shipyard', 'fittings', 'hauls', 'captains', 'voyage', 'log', 'caveStart', 'sail', 'strength', 'kept'],
   },
 
   tunes: {

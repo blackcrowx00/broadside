@@ -4,6 +4,7 @@
 // the Shipwright, the tavern (tavern-ui.js), the Shipyard (shipyard-ui.js), the Ships screen (ships-ui.js), turn your phone, the results), and the save (save.js).
 //
 // URL options (for testing):
+//   ?opensea=1    the Open Sea (OSEA-1); with &strength=hard at that strength (OSEA-20), otherwise at the first in the list
 //   ?seed=7       which run to play (otherwise a fresh seed each run)
 //   ?leg=2        start the run on leg 2 or 3 (for testing the later foes, the second port and the boss)
 //   ?auto=1       autopilot steers
@@ -24,7 +25,7 @@
 //   ?cave=3       go straight into the cave, as a test trip, at this level (with ?gun=grape, ?seed, ?god and ?auto)
 //   ?port=cove    every port of the run is this one (PORT-6): sunny, lantern or cove
 //   ?debug=1      show frames per second and counts
-// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild, ?fit, ?captain or ?keep is a test run: its doubloons are not banked.
+// A run with ?leg, ?auto, ?god, ?target, ?weapon, ?hull, ?boss, ?whirl, ?whirlboss, ?bounty, ?wild, ?fit, ?captain, ?keep or ?opensea is a test run: its doubloons are not banked.
 import { createSpriteBank } from './sprites.js';
 import { hpWords } from './hurt.js';
 import { caveMouth } from '../art/sprites/foot.js';
@@ -37,6 +38,7 @@ import { createCaptainsUI } from './captains-ui.js';
 import { pickedStorm, stormOpen } from '../engine/tempest.js';
 import { dayOf } from './cave.js';
 import { createStormUI } from './tempest-ui.js';
+import { createStrengthUI } from './strength.js';
 import { createLogUI } from './logbook-ui.js';
 import { keepRun, keptRun, takeUp, endKept, keptWords, endedWords, opensAt, NO_ROOM } from './midrun.js';
 import { botInput, botPick, botPort } from '../engine/bot.js';
@@ -66,7 +68,7 @@ import { bossWords, arenaWords, whirlNotice, openSeaNotice, tideWords, bountyNot
 import { levelOf } from '../engine/hulls.js';
 import { riseShare } from './motion.js';
 import { arenaLeft } from '../engine/whirl.js';
-import { tideSoon } from '../engine/opensea.js';
+import { tideSoon, asksStrength } from '../engine/opensea.js';
 import { runSec } from '../engine/rarity.js';
 import { legToPrepare } from './seas.js';
 import { waterOf } from './water.js';
@@ -102,7 +104,7 @@ const urlOpts = {
   leg: Number(q.get('leg') || 1),
   auto: q.get('auto') === '1',
   god: q.get('god') === '1',
-  openSea: q.get('opensea') === '1', // OSEA-1
+  openSea: q.get('opensea') === '1', strength: q.get('strength'), // OSEA-1, OSEA-20
   target: Number(q.get('target') || 0),
   weapons: q.has('weapon') ? startWeapons(q.get('weapon'), DATA, DATA.slots.weapons + (((DATA.hulls[(q.get('hull') || '').split(':')[0]] || {}).special || {}).weaponSlots || 0)) : null,
   hull: Object.hasOwn(DATA.hulls, hullName) ? hullName : null, hullLevel: hullLevel || 0,
@@ -137,10 +139,10 @@ let sim = newRun(opts.leg);
 const nextWater = () => opts.sea || waterOf(DATA, save); // SEA-1
 renderer.setWater(nextWater());
 
-function newRun(leg, openSea = opts.openSea) {
+function newRun(leg, openSea = opts.openSea, strength = opts.strength) {
   // The browser may pick a fresh seed; the engine itself never uses randomness.
   const seed = opts.seed ?? ((Math.random() * 2 ** 32) >>> 0);
-  return createRun(DATA, { seed, leg, openSea, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, lockedBosses: opts.auto ? [] : lockedBosses(DATA, save.captainXp), bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), storm: opts.storm != null ? opts.storm : opts.auto ? 0 : pickedStorm(DATA, save), captain: opts.captain || (opts.auto ? null : pickedCaptain(DATA, save)), keepsake: opts.keepsake || (opts.auto ? null : keepsakeOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
+  return createRun(DATA, { seed, leg, openSea, strength, god: opts.god, portGold: opts.portGold, stressTarget: opts.target, bossAge: opts.bossAge, whirlSec: opts.whirl, whirlBoss: opts.whirlBoss, lockedBosses: opts.auto ? [] : lockedBosses(DATA, save.captainXp), bountySec: opts.bounty, noBounty: opts.bounty == null && !opts.auto && !featureOpen(DATA, save.captainXp, 'bounty'), wildSec: opts.wild, fittings: opts.fittings || (opts.auto ? [] : fittedOn(DATA, save)), storm: opts.storm != null ? opts.storm : opts.auto ? 0 : pickedStorm(DATA, save), captain: opts.captain || (opts.auto ? null : pickedCaptain(DATA, save)), keepsake: opts.keepsake || (opts.auto ? null : keepsakeOn(DATA, save)), weapons: opts.weapons, ranks: opts.auto ? {} : save.ranks, guns: save.guns, hull: opts.hull || (opts.auto ? null : save.hull), hullLevel: opts.hull ? opts.hullLevel : opts.auto ? 0 : levelOf(DATA, save, save.hull) }); // META-5, HULL-3; the autopilot sails the Sloop with 0 ranks, like `npm run simulate`
 }
 
 const input = createInput(DATA.pad, {
@@ -155,7 +157,7 @@ const input = createInput(DATA.pad, {
     else if (k >= 0 && flow.mode === 'levelUp' && !e.repeat) { cardTap(k); e.preventDefault(); } // LVL-6
     else if (flow.mode === 'chest' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) { closeChest(); e.preventDefault(); } // CHEST-3
     else if (k >= 0 && flow.mode === 'wheelPick' && !e.repeat) { tavernUI.pick(k); e.preventDefault(); } // the Free Upgrade cards
-    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'port' || flow.mode === 'shop' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'log' || flow.mode === 'bottle' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'update' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
+    else if (e.repeat && (TAVERN_MODES.includes(flow.mode) || flow.mode === 'port' || flow.mode === 'shop' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'strength' || flow.mode === 'log' || flow.mode === 'bottle' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'update' || flow.mode === 'caveStart') && (e.code === 'Enter' || e.code === 'Space')) e.preventDefault(); // a held key never plays or buys twice
   },
 });
 
@@ -597,14 +599,16 @@ $('keptend').addEventListener('click', () => {
 for (const [id, openSea] of [['saillegs', false], ['sailopen', true]]) $(id).addEventListener('click', () => { if (flow.mode === 'sail') start(opts.leg, openSea); });
 $('sailend').textContent = fmtTime(DATA.openSea.change.leg.durationSec.reduce((a, b) => a + b));
 $('sailback').addEventListener('click', () => flowEvent(flow, 'sailBack'));
+const strengthUI = createStrengthUI({ data: DATA, flow, getSave: () => save, sail: id => start(opts.leg, true, id) });
 $('keptback').addEventListener('click', () => flowEvent(flow, 'keptBack'));
 
 let keptStuck = false; // the pay couldn't be banked, and the player has been told
-// A run that is waiting comes first (MID-3); then the choice of voyage (OSEA-1), which a test run from the address skips.
-function start(leg, openSea = null) {
+// A run that is waiting comes first (MID-3); then the choice of voyage (OSEA-1) and the Open Sea's strength (OSEA-20), which a test run from the address skips.
+function start(leg, openSea = null, strength = null) {
   const k = waiting();
   if (!k && openSea === null && !isTestRun(urlOpts)) flowEvent(flow, 'sail');
-  else if (!k) begin(newRun(leg, openSea ?? opts.openSea));
+  else if (!k && openSea && !strength && asksStrength(DATA)) flowEvent(flow, 'strength');
+  else if (!k) begin(newRun(leg, openSea ?? opts.openSea, strength ?? opts.strength));
   else if (flowEvent(flow, 'kept') === 'kept') { portUI.fetchAhead(portAt(DATA, k.end.seed, k.end.leg), k.end.hull); keptStuck = false; $('keptgo').hidden = !k.fits; $('keptend').textContent = 'End it, start anew'; $('keptline').textContent = keptWords(DATA, k.end); $('keptpays').textContent = `Ending it banks ${k.end.doubloons} doubloons, as if you had quit.`; }
 }
 function begin(run, id = newId()) {
@@ -632,7 +636,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flo
 addEventListener('blur', () => { flowEvent(flow, 'blur'); input.reset(); });
 addEventListener('resize', () => { renderer.resize(); caveUI.resize(); islandUI.resize(); portUI.resize(); fitOver(); });
 
-const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', update: 'update', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
+const screens = { news: 'news', title: 'title', full: 'full', move: 'move', account: 'account', backups: 'backups', paused: 'pause', levelUp: 'levelup', chest: 'chest', treasure: 'treasure', rotate: 'rotate', over: 'over', port: 'port', shop: 'shop', tavern: 'tavernmenu', tide: 'tide', wheel: 'wheel', wheelPick: 'wheelpick', bones: 'bones', kegs: 'kegs', wager: 'wager', shipyard: 'shipyard', ships: 'ships', fittings: 'fittings', hauls: 'hauls', storm: 'storm', kept: 'kept', sail: 'sail', strength: 'strength', update: 'update', log: 'log', captains: 'captains', bottle: 'bottle', playtest: 'playtest', voyage: 'voyage', museum: 'museum', combos: 'combos', cat: 'cat', caveStart: 'cavestart', caveAsk: 'caveask', caveDeal: 'cavedeal', cavePaused: 'cavepause', caveOver: 'caveover' };
 const gamepad = createGamepad({ data: DATA, flow, input, screens, island: islandUI, port: portUI, cave: caveUI }); // GPAD rules
 let shownMode = null;
 // EVO-17: what the ship has, and what each weapon can become.
@@ -651,7 +655,7 @@ function showScreen() {
   const left = inCave; inCave = caveMode(); if (left && !inCave && account) account.changed(); // ACCT-5: what waited for the end of the trip
   shownMode = now;
   for (const [mode, id] of Object.entries(screens)) $(id).hidden = now !== mode && !(id === 'port' && now === 'portList');
-  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'update' || flow.mode === 'sail' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
+  $('hud').hidden = flow.mode === 'title' || flow.mode === 'news' || flow.mode === 'rotate' || flow.mode === 'shipyard' || flow.mode === 'ships' || flow.mode === 'fittings' || flow.mode === 'hauls' || flow.mode === 'captains' || flow.mode === 'storm' || flow.mode === 'kept' || flow.mode === 'update' || flow.mode === 'sail' || flow.mode === 'strength' || flow.mode === 'log' || flow.mode === 'playtest' || flow.mode === 'full' || flow.mode === 'move' || flow.mode === 'account' || flow.mode === 'backups' || flow.mode === 'voyage' || flow.mode === 'museum' || flow.mode === 'combos' || flow.mode === 'cat' || flow.mode === 'island' || flow.mode.startsWith('cave') || TAVERN_MODES.includes(flow.mode); // the tavern shows its own gold
   $('pausebtn').hidden = flow.mode !== 'play' && flow.mode !== 'cave';
   $('hud').classList.toggle('quay', quay);
   caveUI.show(flow.mode); islandUI.show(flow.mode); portUI.show(quay);
@@ -670,6 +674,7 @@ function showScreen() {
   else if (flow.mode === 'cat') { catUI.show(); focusFirst('cat'); }
   else if (flow.mode === 'hauls') { haulsUI.render(); focusFirst('hauls'); }
   else if (flow.mode === 'kept' || flow.mode === 'sail' || flow.mode === 'update') focusFirst(flow.mode);
+  else if (flow.mode === 'strength') { strengthUI.render(); focusFirst('strength'); }
   else if (flow.mode === 'log') { logUI.render(); focusFirst('log'); }
   else if (flow.mode === 'storm') { stormUI.render(); focusFirst('storm'); }
   else if (flow.mode === 'captains') { captainsUI.render(); focusFirst('captains'); }
@@ -722,7 +727,7 @@ function hud() {
   if (opts.debug) $('debug').textContent = `${stats.fps} fps · ${sim.foes.n} foes · cover ${(100 * sim.coverage).toFixed(0)}% · sim ${stats.simMs.toFixed(2)} ms · draw ${stats.drawMs.toFixed(2)} ms · ×${renderer.info.scale}`;
 }
 
-const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'update', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
+const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'strength', 'update', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, get port() { return portUI; }, version: VERSION };
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;

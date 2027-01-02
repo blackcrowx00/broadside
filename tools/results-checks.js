@@ -14,6 +14,7 @@ const SIZES = [[568, 320, 0, 0], [568, 320, 59, 21], [640, 360, 0, 0], [667, 300
 const both = id => [id, DATA.evo.recipes.find(r => r.weapon === id).becomes];
 const LONE = ['deckCannons', 'swivelGun', 'grapeshot', 'chainShot', 'harpoonLine', 'boardingCrew'].flatMap(both), UNIONS = ['mortar', 'powderKegs', 'parrot', 'signalFlares', 'volcanoMortar', 'firebird'];
 const ALL = { hull: 'galleon', hullLevel: DATA.hullLevels.costs.length, skipper: 'polly', stormLevel: 10, keepsake: 'boardingCrew', fittings: ['ramBow', 'copperBottom'], startGuns: ['harpoonLine', 'boardingCrew'] };
+const LONGEST = Object.entries(DATA.openSea.strengths).sort((a, b) => a[1].name.length - b[1].name.length).at(-1)[0]; // OSEA-25: the longest name of a strength
 const upTo = l => { const c = DATA.captain; let xp = c.firstCost; for (let k = 3; k <= l; k++) xp += c.costBase + c.costStep * (k - 3); return xp; }; // the XP that reaches level l
 const RUNS = { // `xp` and `sailed`: what the save had before; `sim`: how the run ended
   'an ordinary run': { xp: upTo(9) + 20, sailed: 0, rows: LONE.slice(0, 6), sunk: 800, gold: 420, min: 9, sim: { hull: 'sloop' } },
@@ -21,6 +22,7 @@ const RUNS = { // `xp` and `sailed`: what the save had before; `sim`: how the ru
   'the first win, three levels at once': { xp: 0, sailed: 9, rows: LONE.slice(0, 9), sunk: 1100, gold: 2500, min: 16, whirls: 3, level: 30, win: true, up: 3, sim: { hull: 'junkyardRaft' } },
   'a win on a Galleon with everything': { xp: upTo(8) - 1, sailed: 80, rows: [...LONE, ...both('parrot')], sunk: 2345, gold: 12345, min: 16, whirls: 3, bounty: true, level: 33, win: true, up: 2, sim: { ...ALL, stormLevel: 9 } },
   'hours on the Open Sea, and 17 weapons\' lines': { xp: upTo(6) - 1, sailed: 84, rows: [...LONE.slice(0, 10), ...UNIONS, 'ramBow'], sunk: 12345, gold: 23456, min: 75, whirls: 6, level: 44, openSea: true, up: 4, sim: ALL },
+  'the Open Sea won with everything': { xp: upTo(8) - 1, sailed: 80, rows: [...LONE.slice(0, 10), ...UNIONS, 'ramBow'], sunk: 12345, gold: 23456, min: 38, whirls: 6, bounty: true, level: 44, openSea: true, win: true, up: 2, sim: { ...ALL, stormLevel: 9 } },
 };
 
 export async function checkResults({ browser, base, ok, shotsDir }) {
@@ -33,14 +35,14 @@ export async function checkResults({ browser, base, ok, shotsDir }) {
     await page.evaluate(r => {
       const g = window.__game.sim; Object.assign(g, r.sim, { seed: 4294967295, goldEarned: r.gold, tavernNet: -r.gold >> 1, tick: 3600 * r.min + 59, leg: 3, ports: 2 }); g.ship.level = r.level || 12; g.ship.sunk = r.sunk;
       g.dmgIds.forEach((id, k) => { const on = r.rows.includes(id); g.dmgTicks[k] = on ? 9999 : 0; g.dmgTotal[k] = on ? 123456 : 0; });
-      for (let k = 0; k < (r.whirls || 0); k++) g.whirls.push({ result: 'win' }); if (r.bounty) g.bounty = { state: 'sunk' }; if (r.openSea) { g.openSea = true; g.leg = 8; }
+      for (let k = 0; k < (r.whirls || 0); k++) g.whirls.push({ result: 'win' }); if (r.bounty) g.bounty = { state: 'sunk' }; if (r.openSea) { g.openSea = true; g.strength = r.strength; g.leg = 8; }
       g.mode = 'over'; g.result = r.win ? 'win' : 'loss'; g.ending = r.win ? 'victory' : 'sunk';
-    }, r);
+    }, { ...r, strength: LONGEST });
     await page.waitForFunction(() => window.__game.flow.mode === 'news' || !document.getElementById('over').hidden, null, { timeout: 8000 }); // CAVE-20: the caves' card may come first
     if (await page.evaluate(() => window.__game.flow.mode === 'news')) { await page.waitForTimeout(450); await page.tap('#newslater'); }
     await page.waitForSelector('#over:not([hidden])');
     const said = await page.evaluate(() => [...document.querySelectorAll('#over .sum p, #overseed')].filter(e => e.offsetParent).map(e => e.textContent).join(' | ')), rows = await page.locator('#overdmg tbody tr').count();
-    ok(rows === r.rows.length && (!r.up || /Opened: /.test(said)) && (!r.bounty || /for the bounty/.test(said)) && (!r.win || /Storm level \d+ is open/.test(said)) && (!r.up || /New for your ships/.test(said)), `RUN-9 ${name}: ${rows} lines of damage, and "${said}"`);
+    ok(rows === r.rows.length && (!r.up || /Opened: /.test(said)) && (!r.bounty || /for the bounty/.test(said)) && (!r.win || /Storm level \d+ is open/.test(said)) && (!r.up || /New for your ships/.test(said)) && (!r.openSea || said.includes(`Open Sea, ${DATA.openSea.strengths[LONGEST].name}`)), `RUN-9 ${name}: ${rows} lines of damage, and "${said}"`);
     for (const [width, height, side, low] of SIZES) {
       await page.evaluate(([side, low]) => { const s = document.getElementById('insets') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'insets' })); s.textContent = `:root { --safe-l: ${side}px; --safe-r: ${side}px; --safe-b: ${low}px; }`; }, [side, low]);
       await page.setViewportSize({ width: width + 1, height }); await page.setViewportSize({ width, height }); await page.waitForFunction(w => innerWidth === w, width); await page.waitForTimeout(60);

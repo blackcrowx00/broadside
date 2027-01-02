@@ -27,6 +27,12 @@ export function coverScale(cssW, cssH, dpr, picW, picH) {
   return { scale, devW, devH, bufW: Math.ceil(devW / scale), bufH: Math.ceil(devH / scale) };
 }
 
+// Where a view `size` dots long starts when `at` is in its middle (ISLE-11). `at` goes to its own whole dot first, as whoever stands there is
+// drawn. Rounded together with half the view they part on every view with an odd number of dots, such as an iPhone's: the pirate shook as he walked.
+export const startOf = (at, size) => Math.round(Math.round(at) - size / 2);
+// The same, but the view stops at the edge of the land, and a land smaller than it lies in its middle.
+export const startIn = (at, size, land) => (land <= size ? Math.round((land - size) / 2) : Math.min(Math.max(startOf(at, size), 0), land - size));
+
 // FULL-5: what a view was last sized for: a phone can report a wrong size while the game opens and say nothing
 // when it changes, and the sea, the caves and the island share one canvas. True when the view must be sized again.
 export const screenOf = (canvas, w = globalThis) => ({ w: canvas.clientWidth || w.innerWidth, h: canvas.clientHeight || w.innerHeight, dpr: w.devicePixelRatio || 1 });

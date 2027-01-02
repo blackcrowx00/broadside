@@ -14,7 +14,8 @@ import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import * as FOOT from '../../web/art/sprites/foot.js';
-import { createFront } from '../../web/js/walk-draw.js';
+import { createFront, placeSigns, keepSigns } from '../../web/js/walk-draw.js';
+import { startOf } from '../../web/js/view.js';
 
 const I = DATA.island, px = DATA.foot.tilePx, HZ = DATA.sim.tickHz;
 // Walks to a place as a player would, one tick at a time; the seconds it took.
@@ -228,4 +229,18 @@ test('ISLE-10 the layer lies over the signs and under the buttons and the bank, 
   const html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), at = t => { const i = html.indexOf(t); assert.ok(i > 0, t); return i; };
   assert.ok(at('id="islesigns"') < at('<canvas id="islefront"') && at('<canvas id="islefront"') < at('id="islebank"') && at('id="islebank"') < at('id="isledo"'));
   assert.ok(at('id="portsigns"') < at('id="portsay"') && at('id="portsay"') < at('<canvas id="portfront"') && at('<canvas id="portfront"') < at('id="castoff"'));
+});
+test('ISLE-11 a sign goes by exactly as far as the land it stands on, to the dot of the screen, in the ports too', () => {
+  for (const [dpr, scale] of [[3, 8], [2, 7], [2, 9], [2, 4], [1, 2]]) for (const [name, place] of [['island', placeSigns], ['port', (...a) => keepSigns(...a, { left: -1e4, right: 1e4, top: -1e4 })]]) {
+    globalThis.devicePixelRatio = dpr;
+    const signs = Object.values(I.places).map((p, i) => { const [x, y] = p.sign || [p.at[0], p.base - 2.6]; return { el: { dataset: {}, style: {}, hidden: false, offsetWidth: 41 + i * 7, offsetHeight: 21 + i % 2 }, x: x * px, y: y * 30 * px }; }); // far apart, so that none moves out of another's way
+    const where = () => signs.map(g => /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(g.el.style.transform).slice(1).map(Number)), rest = new Set();
+    for (let n = 0; n < 200; n++) {
+      const cx = startOf(150 + n * 1.2, 317), cy = startOf(90 + n * 0.72, 147); place(signs, { scale }, cx, cy);
+      const off = where().map(([x, y]) => [x * dpr + cx * scale, y * dpr + cy * scale]); // where each is on the land, in dots of the screen
+      assert.ok(where().flat().every(v => Math.abs(v * dpr - Math.round(v * dpr)) < 1e-6), 'on whole dots'); rest.add(off.flat().map(v => Math.round(v * 1000) / 1000 + 0).join());
+    }
+    assert.equal(rest.size, 1, `${name}, ${scale} dots a pixel: the signs slide on the land`);
+  }
+  globalThis.devicePixelRatio = 2;
 });

@@ -57,7 +57,7 @@ import { shipPicture } from './ship-sprites.js';
 import { coins } from './shipyard.js';
 import { wagerNotice } from './games-ui.js';
 import { createTavernUI, TAVERN_MODES } from './tavern-ui.js';
-import { createClock, advance } from './loop.js';
+import { createClock, createPace, advance } from './loop.js';
 import { endMoment, wantsCalm } from './motion.js';
 import { createInput, drawPad } from './input.js';
 import { createGamepad } from './gamepad-ui.js';
@@ -725,6 +725,7 @@ function hud() {
 const BETWEEN_RUNS = ['title', 'ships', 'fittings', 'hauls', 'captains', 'storm', 'kept', 'sail', 'update', 'log', 'shipyard', 'playtest', 'full', 'move', 'account', 'backups', 'voyage', 'museum', 'combos', 'cat', 'caveStart', 'island']; // no ship is drawn behind these; the one the next run sails is made ready
 const stats = { fps: 0, simMs: 0, drawMs: 0, frames: 0, ticks: 0, drawn: 0 };
 window.__game = { stats, flow, sound, renderer, pad: input.pad, get sim() { return sim; }, get save() { return save; }, get cave() { return caveUI.cave; }, get island() { return islandUI.island; }, get port() { return portUI; }, version: VERSION };
+const pace = createPace(HZ);
 let last = performance.now(), fpsFrames = 0, fpsT = 0, simAcc = 0, drawAcc = 0, hudT = 0;
 const readInput = s => (opts.auto ? botInput(s) : input.read());
 
@@ -733,6 +734,7 @@ function frame(now) {
   let dt = Math.max(0, (now - last) / 1000); // the first frame's time can be earlier than `last`
   last = now;
   if (dt > 0.25) dt = 0.25;
+  dt = pace(dt); // MOVE-13
   if (portrait.matches !== (flow.mode === 'rotate')) orient(); // MOVE-1: seen every frame, should the phone not say that it was turned
   gamepad.frame(dt);
   const t0 = performance.now();

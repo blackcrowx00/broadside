@@ -1,7 +1,7 @@
 // Drawing on land: a small buffer of game pixels that follows the pirate, copied to the screen at a
 // whole-number scale like the sea's (render.js). The cave, the island and the ports draw into it.
 // `fits(cssW, cssH, dpr)`: the scale and the buffer's size (view.js); left out, the cave's and the island's.
-import { pixelScale, screenOf, misfits } from './view.js';
+import { pixelScale, screenOf, misfits, startOf, startIn } from './view.js';
 
 export function createFootView(canvas, data, fits = (w, h, dpr) => pixelScale(w, h, dpr, data.foot.viewWPx, data.foot.viewHPx)) {
   const ctx = canvas.getContext('2d', { alpha: false }), buf = document.createElement('canvas'), b = buf.getContext('2d', { alpha: false });
@@ -14,15 +14,14 @@ export function createFootView(canvas, data, fits = (w, h, dpr) => pixelScale(w,
     if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
   }
   resize();
-  // Where the view starts, so (x, y) is in the middle and the land's edge stays at the screen's.
-  const along = (at, size, land) => Math.round(land <= size ? (land - size) / 2 : Math.min(Math.max(at - size / 2, 0), land - size));
   return {
     b, resize,
     fit() { if (misfits(canvas, fitted, screenOf(canvas))) resize(); }, // FULL-5: before every picture
     get w() { return w; }, get h() { return h; }, get scale() { return scale; },
-    camera: (map, x, y) => [along(x, w, map.w * map.px), along(y, h, map.h * map.px)],
+    // Where the view starts, so (x, y) is in the middle and the land's edge stays at the screen's.
+    camera: (map, x, y) => [startIn(x, w, map.w * map.px), startIn(y, h, map.h * map.px)],
     // The same, but (x, y) is always in the middle, even at the land's edge: nothing you walk to is under a button.
-    centred: (x, y) => [Math.round(x - w / 2), Math.round(y - h / 2)],
+    centred: (x, y) => [startOf(x, w), startOf(y, h)],
     // Darkness in rings round (x, y), in view pixels: none inside `near`, `most` from `far` out.
     dark(x, y, near, far, most, color = '31, 18, 32') {
       const g = b.createRadialGradient(x, y, 0, x, y, far), rings = 4;

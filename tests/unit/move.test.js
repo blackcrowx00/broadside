@@ -6,7 +6,8 @@ import { step, command, fingerprint } from '../../web/engine/sim.js';
 import { createPad, padDown, padMove, padUp, padVector, padOutput } from '../../web/js/pad.js';
 import { keyVector, isPauseKey } from '../../web/js/keys.js';
 import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
-import { createClock, advance } from '../../web/js/loop.js';
+import { createClock, createPace, advance, advanceFoot } from '../../web/js/loop.js';
+import { makeRng, rand } from '../../web/engine/rng.js';
 import { run, ticks, near } from './helpers.js';
 
 const PAD = DATA.pad;
@@ -195,4 +196,38 @@ test('MOVE-10 no ticks run while paused; the pause menu offers Continue and Quit
   flowEvent(f, 'quit');
   assert.equal(f.mode, 'quitting');
   assert.equal(f.menu.length, 0);
+});
+
+// What a page is told on a screen that shows `hz` pictures a second: each picture's time in whole `grainMs` (an iPhone's are whole
+// milliseconds), and up to `lateMs` after the screen's own beat. Gives the seconds between two pictures, as main.js works them out.
+function screenTimes(hz, sec, { grainMs = 1, lateMs = 0, from = 0.4 } = {}) {
+  const rng = makeRng(Math.round(hz * 1000) + lateMs * 10), at = n => { const t = from + n * 1000 / hz + rand(rng) * lateMs; return grainMs ? Math.floor(t / grainMs) * grainMs : t; }, out = [];
+  let last = at(0); for (let n = 1; n <= hz * sec; n++) { const t = Math.max(last, at(n)); out.push((t - last) / 1000); last = t; }
+  return out;
+}
+const ticksOf = dts => { const pace = createPace(DATA.sim.tickHz), clock = createClock(DATA.sim.tickHz); return dts.map(dt => advanceFoot(clock, () => true, pace(dt))); };
+const seaTicksOf = dts => { const pace = createPace(DATA.sim.tickHz), clock = createClock(DATA.sim.tickHz), s = run(), f = createFlow(); f.mode = 'play'; return dts.map(dt => advance(clock, s, f, () => ({ mx: 0, my: 0 }), pace(dt), 4)); };
+
+test('MOVE-13 on a screen with 60 pictures a second every picture is one tick further, however roughly the phone tells the time', () => {
+  for (const grainMs of [0, 0.1, 1]) for (const lateMs of [0, 1, 3]) for (const from of [0, 0.4, 0.99]) {
+    const dts = screenTimes(60, 20, { grainMs, lateMs, from }), n = ticksOf(dts).slice(1); // the first picture can be half a tick
+    assert.deepEqual([...new Set(n)], [1], `whole ${grainMs} ms, up to ${lateMs} ms late, from ${from}: ${n.slice(0, 20)}`);
+  }
+  const sea = seaTicksOf(screenTimes(60, 5, { lateMs: 1 })).slice(1); assert.deepEqual([...new Set(sea)], [1], 'at sea too');
+  // The check itself: without it, times in whole milliseconds give none, one and two in turn.
+  const clock = createClock(60), raw = screenTimes(60, 1).map(dt => advanceFoot(clock, () => true, dt)); assert.deepEqual([...new Set(raw)].sort(), [0, 1, 2]);
+});
+test('MOVE-13 other screens: 30 pictures a second are two ticks each, 120 one every other, and nowhere does the picture stand longer than it must', () => {
+  for (const lateMs of [0, 1]) {
+    assert.deepEqual([...new Set(ticksOf(screenTimes(30, 20, { lateMs })).slice(1))], [2], 'Low Power Mode');
+    const fast = ticksOf(screenTimes(120, 20, { lateMs })).slice(2); assert.ok(fast.every((n, i) => !i || n + fast[i - 1] === 1), `120: ${fast.slice(0, 24)}`);
+  }
+  for (const hz of [50, 75, 90, 144, 240]) { const most = Math.max(...ticksOf(screenTimes(hz, 20))); assert.ok(most <= Math.ceil(60 / hz), `${hz}: up to ${most} in one`); }
+});
+test('MOVE-13 no time is lost or won: after any while the ticks are those of the clock on the wall, to within one', () => {
+  for (const hz of [30, 50, 59.94, 60, 60.06, 75, 90, 120, 144, 165, 240]) {
+    const dts = screenTimes(hz, 60, { lateMs: 1 }), all = dts.reduce((a, b) => a + b, 0) * 60, n = ticksOf(dts).reduce((a, b) => a + b, 0); assert.ok(Math.abs(all - n) <= 1.5, `${hz}: ${n} ticks in ${all.toFixed(1)}`);
+  }
+  const off = ticksOf(screenTimes(59.94, 60)).slice(1).filter(n => n !== 1).length; assert.ok(off <= 4, `a screen a little slower than 60: ${off} pictures of 3596 are not one tick`);
+  const pace = createPace(60); assert.ok(Math.abs(pace(0.1) - 0.1) < 0.005, 'a picture that came late is made up for at once'); assert.equal(pace(0), 0); for (let n = 0; n < 2000; n++) assert.ok(pace(n % 7 / 1000) >= 0);
 });

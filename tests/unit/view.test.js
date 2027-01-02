@@ -1,7 +1,7 @@
 // Drawing helpers (not rules): whole-number pixel scale and ship headings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pixelScale, seaScale, dirIndex, screenOf, misfits } from '../../web/js/view.js';
+import { pixelScale, coverScale, seaScale, dirIndex, screenOf, misfits, startOf, startIn } from '../../web/js/view.js';
 import { DATA } from '../../web/data/index.js';
 
 const { refW, refH } = DATA.view;
@@ -69,4 +69,20 @@ test('FULL-5 a view is sized again when the screen is another, or when another v
   canvas.clientHeight = 873; canvas.height = 1290; assert.equal(misfits(canvas, was, screenOf(canvas, w)), true, 'the island sized the canvas');
   canvas.height = 2619; assert.equal(misfits(canvas, was, screenOf(canvas, { ...w, devicePixelRatio: 2 })), true);
   assert.deepEqual(screenOf({ clientWidth: 0, clientHeight: 0 }, w), { w: 932, h: 430, dpr: 3 }, 'not laid out yet');
+});
+
+test('ISLE-11 whoever walks stays on one dot of the screen while the land goes by, on every size of screen', () => {
+  const step = DATA.foot.speedPxPerSec / DATA.sim.tickHz, screens = [[568, 320, 2], [667, 375, 2], [844, 390, 3], [852, 393, 3], [932, 430, 3], [1180, 820, 2], [1024, 768, 2], [1366, 1024, 2]];
+  for (const [w, h, dpr] of screens) for (const v of [pixelScale(w, h, dpr, DATA.foot.viewWPx, DATA.foot.viewHPx), coverScale(w, h, dpr, 448, 272)]) for (const size of [v.bufW, v.bufH]) for (const k of [1, 0.6, 0.35]) {
+    const land = 2000, free = new Set(), inside = new Set(); let last = null;
+    for (let n = 0; n < 300; n++) {
+      const x = 1000 + n * step * k, a = startOf(x, size), c = startIn(x, size, land); free.add(Math.round(x - a)); inside.add(Math.round(x - c));
+      assert.ok(Number.isInteger(a) && (last === null || (a - last >= 0 && a - last <= 2)), 'whole dots, never back'); last = a;
+    }
+    assert.deepEqual([[...free].length, [...inside].length], [1, 1], `${w} x ${h}, ${size} dots: at ${[...free]}`);
+    assert.ok(Math.abs([...free][0] - size / 2) <= 0.5, 'in the middle');
+  }
+});
+test('ISLE-11 the view stops at the edge of the land, and a land smaller than the view lies in its middle', () => {
+  for (const size of [146, 147]) { assert.equal(startIn(10, size, 272), 0); assert.equal(startIn(270, size, 272), 272 - size); assert.equal(startIn(50, size, 100), Math.round((100 - size) / 2)); }
 });

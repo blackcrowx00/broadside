@@ -18,6 +18,12 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 - **The results, a run that is waiting and the Captain's Log say which one it was.** The log puts a win first, then the harder sea. Your runs from before are still there.
 - Three Legs plays as before.
 
+### 1.4.42: walking without the stutter (2027-01-02)
+
+- **Walking on the island is even.** Sometimes the picture stood still for a moment and then jumped, many times a second. Now every picture goes on a little. The same is mended in the ports, in the caves and at sea.
+- **The pirate no longer shivers** while the island goes by, and the signs no longer slide on the ground.
+- You walk as fast as before, and the thumb works as before.
+
 ### 1.4.41: your ship in the cave's mouth (2027-01-01)
 
 - **In the Pirate cove your ship lies in the open water,** in the middle of the cave's mouth. It used to lie half in front of the rocks. The cave's mouth is wider and further to the right for it; the huts up on the right, and the cook who stood there, made way.

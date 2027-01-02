@@ -15,6 +15,7 @@
 // Each new weapon has its own check (weapon-checks.js), started with ?weapon=.
 // The ports to walk about in (PORT-5 to PORT-11): port-checks.js.
 // No sign covers the pirate at any spot of the island or a port (ISLE-10, PORT-12): sign-checks.js, in the island and port parts.
+// Walking is even, on the island, in a port and in a cave (MOVE-13, ISLE-11): even-checks.js, in those three parts.
 // The Ships screen, each hull at sea with its parts and paint, and the save's move to version 2: ships-checks.js.
 // Fort Barnacle's warnings (BOSS-7), at two phone sizes: boss-checks.js.
 // The update button, a waiting run's two choices and broken-off downloads, with two versions really served (SAFE-7 to SAFE-10): update-checks.js.
@@ -41,6 +42,7 @@ import { checkAccount } from './account-checks.js';
 import { checkUpdate } from './update-checks.js';
 import { checkSound } from './sound-checks.js';
 import { checkMotion } from './motion-checks.js';
+import { checkEven } from './even-checks.js';
 import { checkResults } from './results-checks.js';
 import { checkBoss, checkAdmiral, checkStrikers } from './boss-checks.js';
 import { setSail } from './set-sail.js';
@@ -798,9 +800,9 @@ if (part('ships')) await checkShips({ browser, base, ok, shotsDir });
 if (part('games')) { await checkGames({ browser, base, ok, shotsDir }); await checkCaptains({ browser, base, ok, shotsDir }); }
 if (part('boss')) await checkBoss({ browser, base, ok, shotsDir });
 if (part('admiral')) await checkAdmiral({ browser, base, ok, shotsDir });
-if (part('cave')) await checkCave({ browser, base, ok, shotsDir });
-if (part('island')) { await checkIsland({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'island' }); }
-if (part('port')) { await checkPort({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'port' }); }
+if (part('cave')) { await checkCave({ browser, base, ok, shotsDir }); await checkEven({ browser, base, ok, where: 'cave' }); }
+if (part('island')) { await checkIsland({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'island' }); await checkEven({ browser, base, ok, where: 'island' }); }
+if (part('port')) { await checkPort({ browser, base, ok, shotsDir }); await checkSigns({ browser, base, ok, shotsDir, where: 'port' }); await checkEven({ browser, base, ok, where: 'port' }); }
 if (part('full')) await checkFull({ browser, base, ok, shotsDir });
 if (part('motion')) await checkMotion({ browser, base, ok, shotsDir });
 if (part('account')) await checkAccount({ browser, base, ok, shotsDir });

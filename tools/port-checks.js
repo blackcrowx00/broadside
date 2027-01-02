@@ -100,6 +100,13 @@ export async function checkPort({ browser, base, ok, shotsDir }) {
     ok(await page.isHidden('#portwalk') && await page.isHidden('#listback') && asked > 0 && asked <= 9, `PORT-9 without its pictures the quick list shows (${asked} requests)`);
     await page.tap('#shipwright'); await k.until('shop'); await sleep(200); await page.tap('#shopback'); await page.waitForSelector('#port:not([hidden])'); off = false;
     await page.waitForSelector('#portwalk:not([hidden])', { timeout: 15000 }); await k.frames(100); ok(await page.evaluate(() => window.__game.port.shipLook.startsWith('small')), 'PORT-9 they come in the end: the walk, with the ordinary ship as the large one is missing'); if (shotsDir) await page.screenshot({ path: join(shotsDir, 'port-small-ship.png') });
+    const small = await page.evaluate(async () => { // the quay right under the ship, and her side, with her there and with her away: for longer than the four frames of the water and the lamps take
+      const [{ coverScale }, { SIZE, WATER_END }] = await Promise.all([import('./js/view.js'), import('./art/port.js')]), { land, me } = window.__game.port.place, ship = [...land.ship], [X, Y] = ship.map(q => q * 16), { scale, bufW, bufH } = coverScale(innerWidth, innerHeight, devicePixelRatio, ...SIZE), g = document.getElementById('game').getContext('2d');
+      const from = (at, size, all) => Math.round(Math.min(Math.max(at - size / 2, 0), all - size)), cx = from(me.x, bufW, SIZE[0]), cy = from(me.y, bufH, SIZE[1]), strip = (y, h) => g.getImageData((X - 50 - cx) * scale, (y - cy) * scale, 100 * scale, h * scale).data.reduce((a, q) => (a * 31 + q) >>> 0, 7);
+      const look = async () => { const quay = new Set(), side = new Set(), end = performance.now() + 2500; await new Promise(r => setTimeout(r, 300)); while (performance.now() < end) { await new Promise(r => requestAnimationFrame(r)); quay.add(strip(WATER_END, 10)); side.add(strip(Y - 20, 20)); } return { quay, side }; };
+      const there = await look(); land.ship = [-40, ship[1]]; const away = await look(); land.ship = ship; return { quay: [...there.quay].filter(q => !away.quay.has(q)).length, side: [...there.side].filter(q => away.side.has(q)).length, seen: [there.quay.size, away.quay.size, there.side.size, away.side.size] };
+    });
+    ok(small.quay === 0 && small.side === 0, `PORT-7 the ordinary ship's shadow stops at the quay too (${JSON.stringify(small)})`);
     await sleep(LOCK); await page.tap('#castoff'); await k.until('play'); await context.close();
   }
 

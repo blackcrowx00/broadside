@@ -1,17 +1,17 @@
 // Draws the player's nine ships large, moored in port (PORT-7): node art/tools/portships.js (art/tools/ports.js runs it too)
 // The same models, colours and file format as the ships at sea (shippics.js), but one direction, seen from the quay, with
 // the sails drawn halfway up. Each comes with her own gangway and mooring ropes, so that every hull, from the raft to the
-// galleon, meets the same quay: its edge is QUAY px below the anchor, the gangway's foot FOOT px to the left, the bollards at BOLLARDS.
+// galleon, meets the same quay: its edge is QUAY px below the anchor (and its lip LIP px nearer: the water ends there), the gangway's foot FOOT px to the left, the bollards at BOLLARDS.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { Mesh, turned, render, hash } from '../review/sketches/r3.js';
+import { Mesh, turned, render, hash, noise } from '../review/sketches/r3.js';
 import { CLASSES, PALETTE, FRAMES, model, materials, figure, stemOf, pennant, mastTop } from './shipmodel.js';
 import { hullW } from './fleet.js';
 
-export const SCALE = 3.6, HEADING = -2.8, VIEW = 19, QUAY = 18, FOOT = -62, BOLLARDS = [-104, 78];
+export const SCALE = 3.6, HEADING = -2.8, VIEW = 19, QUAY = 18, LIP = 4, FOOT = -62, BOLLARDS = [-104, 78];
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), HULLS = ['junkyardRaft', 'sloop', 'schooner', 'brigantine', 'bombKetch', 'frigate', 'turtleShip', 'galleon', 'flyingDutchman'];
 const PARTS = { stripes: { stripes: 1 }, emblem: { emblem: 1 }, fullSails: { full: 1, emblem: 1 }, armour: { armour: 1 }, cannons: { cannons: 1 }, figurehead: { figurehead: 1 } }, BOWS = ['mermaid', 'serpent', 'swan'];
 const W = 300, H = 240, AX = 160, AY = 176, S = Math.sin(VIEW * Math.PI / 180), C = Math.cos(VIEW * Math.PI / 180), FURL = 0.62, BOB = [0, 0, -1, -1]; // she lies quiet, and breathes
@@ -36,17 +36,27 @@ function ashore(K) { // the gangway, and the ropes to the bollards
   return M;
 }
 const O = { w: W, h: H, ax: AX, ay: AY, view: VIEW, sun: [-1, -0.5, 1.2], outline: 1, amb: 0.3, dif: 0.66 }, ids = img => Uint8Array.from(img.col, q => (q ? q[2] : 0));
-function bodyOf(hull, o, land = true) {
+function bodyOf(hull, o, land = true, line = null) { // `line`: where she meets the water (lineOf); the dark edge goes there, and the water laps at her planks
   const K = moored(hull), M = pose(model(K, o, HEADING)), mats = paints(K, o); mats.gang = { ...mats.deck, edge: mats.hull.edge, tex: (u, v) => (hash(u * 8, v * 3) - 0.5) * 0.1 + 0.05 };
   M.t = M.t.filter(t => !['shirt', 'shirt2', 'skin'].includes(t.m)); if (land) M.add(ashore(K)); // her crew has gone to the tavern
   const ix = ids(render(M, { ...O, mats, lines: 2.6 })), kind = o.bow || (o.figurehead && !K.raft && 'gilded');
   if (kind) { const F = new Mesh(); figure(F, kind, stemOf(K)); ids(render(pose(F), { ...O, mats, shadows: false })).forEach((v, i) => { if (v) ix[i] = v; }); }
-  return ix;
+  if (line) line.y.forEach((y, x) => { if (y > 0 && ix[y * W + x] === line.was[x]) ix[y * W + x] = 0; }); return ix;
 }
 const flagOf = (K, f) => { const M = new Mesh(); pennant(M, mastTop(K), 2 * Math.PI * f / FRAMES, 7); return ids(render(pose(M), { ...O, mats: materials(K, {}), shadows: false })); };
-function waterOf(ix, f) { // her dark reflection, broken up by the ripples: number 1, the shadow
-  const out = new Uint8Array(W * H), ph = 2 * Math.PI * f / FRAMES, foot = Array.from({ length: W }, (_, x) => { for (let y = H - 1; y > AY - 40; y--) if (ix[y * W + x]) return y; return -1; });
-  for (let x = 0; x < W; x++) { if (foot[x] < AY - 12) continue; const deep = 11 + 3 * Math.sin(x * 0.11); for (let k = 0; k < deep; k++) { const y = foot[x] + k, s = Math.sin(y * 1.5 + ph) * 1.6; if (y >= AY + QUAY || x + s < 1 || x + s > W - 2) continue; if (k < 3 || hash(y * 3 + (f % 2), (x + 13 * hash(y, 5)) / 14, 3) > 0.12 + k * 0.045) out[y * W + Math.round(x + s)] = 1; } }
+// Where the hull meets the water: for every column its lowest dot (0: no hull there), and what was drawn there. `wet`: the ship without gangway and ropes.
+function lineOf(hull, wet) {
+  const K = CLASSES[hull], { W: w } = sideOf(K), end = []; for (let i = 0; i <= 40; i++) for (const s of [-1, 1]) { const x = K.xs + (K.xb - K.xs) * i / 40, p = spot([x, s * w(x), 0]); end.push(AX + p[0]); }
+  const x0 = Math.ceil(Math.min(...end)), x1 = Math.floor(Math.max(...end)), y = Array.from({ length: W }, (_, x) => { if (x < x0 || x > x1) return 0; for (let y = H - 1; y > AY - 30; y--) if (wet[y * W + x]) return y; return 0; });
+  return { x0, x1, y, was: y.map((v, x) => wet[v * W + x]) };
+}
+// The water round her: her dark reflection, broken up by the ripples (number 1, the shadow), the foam that laps along her side
+// (2 and 3, the whites) and a few ripples that run out from it (4 and 5, the light blues). The body lies over it.
+function waterOf({ x0, x1, y: foot }, f) {
+  const out = new Uint8Array(W * H), ph = 2 * Math.PI * f / FRAMES, set = (x, y, v) => { x = Math.round(x); if (x > 0 && x < W - 1 && y < AY + QUAY - LIP) out[y * W + x] = v; }, sway = f === 1 || f === 2 ? 1 : 0;
+  for (let x = x0; x <= x1; x++) { const deep = 12 + 3 * Math.sin(x * 0.11); for (let k = -1; k < deep; k++) { const y = foot[x] + k, s = k < 2 ? 0 : Math.sin(y * 1.5 + ph) * 1.6; if (k < 4 || hash(y * 3 + (f % 2), (x + 13 * hash(y, 5)) / 14, 3) > 0.02 + k * 0.045) set(x + s, y, 1); } }
+  for (const [d, n, v] of [[9, 0.56, 5], [5, 0.5, 4]]) for (let x = x0 - 3; x <= x1 + 3; x++) { const X = Math.max(x0, Math.min(x1, x)), y = foot[X] + d - (X === x ? 0 : 2); if (noise((x + d * 7) / 6 + f * 0.35, d + Math.floor(y / 2) * 0.9, 21) > n + 0.1 * Math.sin(ph + d)) set(x, y, v); }
+  for (let x = x0 - 2; x <= x1 + 2; x++) { const X = Math.max(x0, Math.min(x1, x)), y = foot[X], n = noise(x / 4.5 + sway * 0.6, 3 + sway * 0.4, 17); if (X !== x) { set(x, y, 3); continue; } if (n > 0.3) set(x, y, n > 0.42 ? 2 : 3); if (n > 0.56 + 0.06 * Math.sin(ph)) set(x, y + 1, n > 0.7 ? 2 : 3); }
   return out;
 }
 
@@ -57,10 +67,10 @@ function build(hull) {
     if (!x0 || !y0 || x1 === W - 1 || y1 === H - 1) throw new Error(`${hull}: a picture runs out of its cell (${[x0, y0, x1, y1]})`);
     for (let y = y0; y <= y1; y++) bytes.push(...px.subarray(y * W + x0, y * W + x1 + 1)); return [x0 - AX, y0 - AY, x1 - x0 + 1, y1 - y0 + 1];
   };
-  const base = bodyOf(hull, {}), wet = bodyOf(hull, {}, false), patch = px => px.map((v, o) => (v === base[o] ? 0 : v));
+  const dressed = o => { const line = lineOf(hull, bodyOf(hull, o, false)); return { line, ix: bodyOf(hull, o, true, line) }; }, { line, ix: base } = dressed({}), patch = px => px.map((v, o) => (v === base[o] ? 0 : v));
   const each = fn => Array.from({ length: FRAMES }, (_, f) => keep(fn(f)));
-  const at = { body: [keep(base)], water: [each(f => waterOf(wet, f))], flag: [each(f => flagOf(K, f))], parts: {}, bows: {} };
-  for (const [p, o] of Object.entries(PARTS)) at.parts[p] = [keep(patch(bodyOf(hull, o)))]; for (const bow of BOWS) at.bows[bow] = [keep(patch(bodyOf(hull, { bow })))];
+  const at = { body: [keep(base)], water: [each(f => waterOf(line, f))], flag: [each(f => flagOf(K, f))], parts: {}, bows: {} };
+  for (const [p, o] of Object.entries(PARTS)) at.parts[p] = [keep(patch(dressed(o).ix))]; for (const bow of BOWS) at.bows[bow] = [keep(patch(dressed({ bow }).ix))];
   const all = [...at.body, ...at.water[0], ...at.flag[0], ...Object.values(at.parts).flat(), ...Object.values(at.bows).flat()].filter(Boolean), x = Math.max(...all.map(b => Math.max(-b[0], b[0] + b[2]))), y = Math.max(...all.map(b => b[1] + b[3])), top = Math.max(...all.map(b => -b[1])) + 1;
   const m = spot(mastTop(K)), file = zlib.deflateRawSync(Buffer.from(bytes), { level: 9 });
   const spr = { w: 2 * x, h: top + y, anchor: [x, top], fps: 2, dirs: 1, bob: BOB, size: bytes.length, mast: [[Math.round(m[0]) + x, Math.round(-(m[1] * S + m[2] * C)) + top]], at };

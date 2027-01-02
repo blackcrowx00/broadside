@@ -2,7 +2,7 @@
 // <id>-ground.png: everything without the ship and the walkers; <id>-moves.png: 4 frames, 2 across, 4 a second, of what changes, over it.
 // things, in <id>-things.png: y: what it is sorted by (null: under the rest); frames (a door's go from shut to open): [x, y, w, h in the sheet, left, top in the scene].
 // tint: multiplied over the ship and the walkers, so they stand in the scene's light.
-export const SIZE = [512, 256], FRAMES = 4;
+export const SIZE = [512, 256], FRAMES = 4, WATER_END = 162; // the first line of the quay, in every port
 export const PORTS = {
   sunny: { tint: null, things: [
     {"y":174,"frames":[[89,96,32,33,260,144]]},
@@ -15,20 +15,24 @@ export const PORTS = {
     {"y":172,"door":"tavern","frames":[[0,49,32,47,121,126],[32,49,32,47,121,126],[64,49,32,47,121,126],[96,49,32,47,121,126]]},
   ] },
   lantern: { tint: "#b79cce", things: [
-    {"y":174,"frames":[[0,99,32,34,238,143]]},
-    {"y":236,"frames":[[26,0,58,48,277,189]]},
-    {"y":250,"frames":[[96,52,71,37,3,217]]},
-    {"y":250,"frames":[[167,52,72,37,431,216]]},
-    {"y":180,"frames":[[76,99,26,19,81,164]]},
-    {"y":231,"frames":[[32,99,44,25,65,208]]},
+    {"y":166,"frames":[[174,99,74,10,415,156]]},
+    {"y":170,"frames":[[26,0,13,50,477,121]]},
+    {"y":174,"frames":[[72,99,32,34,238,143]]},
+    {"y":236,"frames":[[39,0,58,48,277,189]]},
+    {"y":250,"frames":[[128,52,71,37,3,217]]},
+    {"y":250,"frames":[[0,99,72,37,431,216]]},
+    {"y":180,"frames":[[148,99,26,19,81,164]]},
+    {"y":231,"frames":[[104,99,44,25,65,208]]},
     {"y":244,"frames":[[0,0,13,52,198,193]]},
     {"y":244,"frames":[[13,0,13,52,387,193]]},
-    {"y":172,"door":"tavern","frames":[[220,0,32,47,29,126],[0,52,32,47,29,126],[32,52,32,47,29,126],[64,52,32,47,29,126]]},
-    {"y":172,"door":"shipwright","frames":[[84,0,34,48,168,126],[118,0,34,48,168,126],[152,0,34,48,168,126],[186,0,34,48,168,126]]},
+    {"y":172,"door":"tavern","frames":[[0,52,32,47,29,126],[32,52,32,47,29,126],[64,52,32,47,29,126],[96,52,32,47,29,126]]},
+    {"y":172,"door":"shipwright","frames":[[97,0,34,48,168,126],[131,0,34,48,168,126],[165,0,34,48,168,126],[199,0,34,48,168,126]]},
   ] },
   cove: { tint: "#b9c2dc", things: [
-    {"y":174,"frames":[[0,93,32,34,238,143]]},
-    {"y":236,"frames":[[0,0,53,52,297,192]]},
+    {"y":166,"frames":[[77,93,36,10,389,156]]},
+    {"y":174,"frames":[[0,93,32,34,223,143]]},
+    {"y":172,"frames":[[65,93,12,22,358,152]]},
+    {"y":236,"frames":[[0,0,53,52,281,192]]},
     {"y":250,"frames":[[84,52,72,37,17,216]]},
     {"y":250,"frames":[[156,52,75,36,422,218]]},
     {"y":231,"frames":[[32,93,33,25,106,208]]},

@@ -3,7 +3,7 @@
    with hard, pixel-style edges and drop shadows, colours from the Sunny
    palette (web/art/palettes.js), icons from web/art/sprites/icons.js.
    Phone first, sideways only: safe areas on both sides, tap targets of at
-   least 44 px, nothing on hover. The game's font is Pirata One, made to fit (art/tools/font.py), on trial (LOOK-15):
+   least 44 px, nothing on hover. The game's font is Pirata One, made to fit (art/tools/font.py); the owner keeps it (LOOK-15):
    to go back to the phone's own, set --font to system-ui, sans-serif. */
 @font-face { font-family: Letters; src: url(./fonts/letters.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
 :root {

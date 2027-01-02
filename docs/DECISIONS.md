@@ -2,6 +2,28 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2027-01-01 (the ship in the cave, and five answers, 1.4.41)
+
+The owner's words: "Ports: keep as is, however boat seemed off center in the cave and not in water". "Captains log - yes down to 100". "Keep font". "Names are good don't change". "Shipyard- keep as is".
+
+What the owner decided:
+- **The ports stay as they are, but the boat in the cave has to lie in the middle and in the water (PORT-7).**
+- **The Captain's Log's star for sailing takes 100 minutes (LOG-4).**
+- **The font stays.**
+- **The names stay.**
+- **The Shipyard stays as it is.**
+
+How we read it, open to change:
+- **"Keep as is": the ports stay docks seen from the quay; the view from above isn't wanted.** Reason: that was the question. The sample of it stays unmerged, in pull request #139.
+- **"Keep font": Pirata One is the game's font for good, no longer on trial (LOOK-15).** Reason: the owner had put it on trial on 2026-12-29 to decide after playing.
+- **"Names": the seven captains' names (CAPN-1).** Reason: they were ours, as stand-ins until the owner had others. The game's own name is another question and still open.
+- **"Shipyard": a rank is bought with one tap, without asking once more.** Reason: that was the question.
+- **In the cave the mouth and the ship both moved: the mouth is wider and further to the right, the ship 3 and a half tiles to the left, and the middle of the one is the middle of the other.** Reason: Heron's pick. With the ship where the other ports have it, the galleon's stern is at the screen's edge, so there would have been no room for rock on that side and it would no longer have been a cave. The gangway, the ropes, "Your ship" and where you start moved with the ship, so they lie to it as in the other ports. The two huts up on the right, the cook before them, their ladder and one lamp, which the ship and the buttons mostly hid anyway, made way; everybody and everything else is still there.
+- **In all three ports the ship got a waterline: foam, a dark reflection and a few ripples; the hull's dark edge at the water is gone.** Reason: Heron's. The same pictures of the ships are used in every port, and without it they seemed to stand on the water in the others too.
+- **The reflection is darker than the sea in every port's light.** Reason: Jack found it pale in the cave and lighter than the sea in the evening. The port's light was mixed into see-through dots instead of multiplied; only the ships in port have such dots, so nothing else looks different.
+- **The posts on the quay, and in the Lantern evening the lamp by the stern, are in front of the ship now.** Reason: Heron's; the galleon used to cover the lamp all but its foot.
+- **Whoever had sailed 100 to 239 minutes in a ship has the star at once.** Reason: the star is worked out from the minutes in the save, not handed out.
+
 ## 2026-12-31 (whose progress is it? 1.4.40)
 
 The owner's words: "1-3 and 5 please". One of the four they answer was Corvin's: "Shared phones: a new account made on a phone someone else has used starts with that person's progress, without asking. We'd make the game ask first."

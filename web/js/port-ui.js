@@ -4,7 +4,7 @@
 import { ashoreStep, ashoreNear, ashoreEnter, ashoreLeave, ashoreDoors } from '../engine/ashore.js';
 import { createPort } from '../engine/ports.js';
 import { SHIPS as MOORED } from '../art/portships.js';
-import { PORTS, SIZE, FRAMES } from '../art/port.js';
+import { PORTS, SIZE, FRAMES, WATER_END } from '../art/port.js';
 import { createFootView } from './foot-view.js';
 import { createSpriteBank } from './sprites.js';
 import { createFleet, unpackShip } from './ship-pics.js';
@@ -20,6 +20,7 @@ import { flowEvent } from './flow.js';
 import { onTap } from './tap.js';
 
 const FLAG_TIMES = 2;             // a badge's flag (BDG-4) at the large ship's size
+const inWater = (g, end, draw) => { if (end === Infinity) { draw(); return; } g.save(); g.beginPath(); g.rect(0, 0, SIZE[0], end); g.clip(); draw(); g.restore(); }; // the ordinary ship's shadow is longer than the water before the quay
 const TIED_UP = 8;                // the ordinary ship, when the large one isn't in: its bow to the left as well (8 of 16 is west)
 const FPS = 4, CALM_FPS = 1;      // the water, the lamps and the gulls; with reduced motion slower, as on the island
 
@@ -57,10 +58,10 @@ export function createPortUI({ data, flow, canvas, input, getSim, getSave, inPor
     const f = Math.floor(time * (calm ? CALM_FPS : FPS)) % FRAMES;
     b.drawImage(pic.ground, -cx, -cy); b.drawImage(pic.moves, (f % 2) * W, (f >> 1) * H, W, H, -cx, -cy, W, H);
     addThings(all, things, pic.things, doors, b, cx, cy);
-    // PORT-7: your own ship, large, in its paint and with this run's parts.
+    // PORT-7: your own ship, large, in its paint and with this run's parts. The large one's water ('sailing': all of it) is what laps at her hull.
     const big = !!fleet.art(sim.hull), key = `${big ? 'large' : 'small'} ${paintKey(sim.hull, save.paint)}`;
-    if (key !== shipKey) { if (ship) for (const [rows] of ship.jobs) bank.forget(rows); shipKey = key; ship = big ? { ...dressShip(sim.hull, save.paint, 'moored', fleet), flagTimes: FLAG_TIMES, sternRight: true } : dressShip(sim.hull, save.paint, 'moored'); }
-    const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: g => drawShip(g, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim)) });
+    if (key !== shipKey) { if (ship) for (const [rows] of ship.jobs) bank.forget(rows); shipKey = key; ship = big ? { ...dressShip(sim.hull, save.paint, 'sailing', fleet), flagTimes: FLAG_TIMES, sternRight: true } : dressShip(sim.hull, save.paint, 'moored'); }
+    const [X, Y] = s.land.ship; all.push({ y: Y * px, draw: g => inWater(g, big ? Infinity : WATER_END - cy, () => drawShip(g, bank, ship, X * px - cx, Y * px - cy, big ? 0 : TIED_UP, Math.floor(time * (calm ? ship.fps / 4 : Math.min(2, ship.fps))) % ship.bob.length, lookOf(data, sim))) });
     addWalkers(all, s, data, save, put, cx, cy);
     drawSorted(all, b); view.show();
     if (flow.mode !== 'port' || flow.list || $('portwalk').hidden) return;

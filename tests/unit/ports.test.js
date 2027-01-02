@@ -16,6 +16,15 @@ import { createRetry } from '../../web/js/retry.js';
 import { coverScale } from '../../web/js/view.js';
 import { legToPrepare } from '../../web/js/seas.js';
 import { tuneFor } from '../../web/js/sound.js';
+import { inflateRawSync } from 'node:zlib';
+import { SHIPS as MOORED } from '../../web/art/portships.js';
+import { createHash } from 'node:crypto';
+import { SIZE, FRAMES, PORTS, WATER_END } from '../../web/art/port.js';
+import { WET, COLORS } from '../../web/art/ships.js';
+import { cutShip, createFleet } from '../../web/js/ship-pics.js';
+import { dressShip } from '../../web/js/ship-sprites.js';
+import { createSpriteBank } from '../../web/js/sprites.js';
+import { readPng } from './helpers.js';
 
 const P = DATA.ports, IDS = Object.keys(P.list), px = DATA.foot.tilePx, HZ = DATA.sim.tickHz, W = 32, H = 16;
 const PLACES = ['shipwright', 'tavern', 'bottle', 'castOff'];
@@ -40,6 +49,115 @@ test('PORT-11 every port has a map the size of its picture, and the pirate start
     assert.deepEqual([s.me.x, s.me.y], start.map(v => v * px)); assert.deepEqual(Object.keys(places), PLACES, id);
     assert.ok(Math.hypot(ship[0] - start[0], ship[1] - start[1]) < 9 && Math.hypot(places.castOff.at[0] - start[0], places.castOff.at[1] - start[1]) < 5, `${id}: begins at the ship`);
   }
+});
+
+// PORT-7, from the pictures themselves. A dot of a port's picture is water if it moves from one frame to the next, or is far bluer than it is red;
+// in the Lantern evening the sea is pink, so there only moving counts. `water`: is a cell of 12 by 8 dots water? (Lamplight moves a little too.)
+const [PW, PH] = SIZE, CELL = [12, 8], SHARE = { sunny: 0.8, lantern: 0.35, cove: 0.8 };
+const portSea = id => {
+  const ground = readPng(`web/art/port/${id}-ground.png`).px, over = readPng(`web/art/port/${id}-moves.png`).px, sea = new Uint8Array(PW * PH);
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const g = (y * PW + x) * 4, all = Array.from({ length: FRAMES }, (_, f) => { const o = (((f >> 1) * PH + y) * PW * 2 + (f & 1) * PW + x) * 4; return over[o + 3] ? over.subarray(o, o + 3) : ground.subarray(g, g + 3); });
+    sea[y * PW + x] = ground[g + 2] - ground[g] > 60 || [0, 1, 2].reduce((n, i) => { const v = all.map(c => c[i]); return n + Math.max(...v) - Math.min(...v); }, 0) > 15 ? 1 : 0;
+  }
+  return { water: (x, y) => { let n = 0; for (let j = 0; j < CELL[1]; j++) for (let i = 0; i < CELL[0]; i++) n += sea[(y + j) * PW + x + i]; return n > SHARE[id] * CELL[0] * CELL[1]; }, bright: (x, y) => { const o = (y * PW + x) * 4; return ground[o] * 0.3 + ground[o + 1] * 0.59 + ground[o + 2] * 0.11; } };
+};
+const shipFile = readFileSync(new URL('../../web/art/portships.bin', import.meta.url)), HULLS = Object.keys(DATA.hulls);
+const portFile = hull => { const [at, n] = MOORED[hull].pack; return new Uint8Array(inflateRawSync(shipFile.subarray(at, at + n))); };
+const moored = hull => { // her body (gangway and ropes too), and for each column of her hull the first dot of water below it
+  const art = cutShip(portFile(hull), MOORED[hull]), line = new Map();
+  const wet = (x, y) => art.water[0].every(f => x >= f.x && x < f.x + f.w && y >= f.y && f.ix[(y - f.y) * f.w + x - f.x]); for (let x = -99; x < 99; x++) for (let y = -40; y < 14; y++) if (wet(x, y)) { line.set(x, y + 1); break; }
+  return { art, body: art.body[0], water: art.water[0], line, x0: Math.min(...line.keys()) + 3, x1: Math.max(...line.keys()) - 3 }; // the ripples run on for 3 dots at each end
+};
+
+test('PORT-7 all nine ships lie wholly in the water in every port: under the hull, before the bow, and behind the stern as far as the picture goes', () => {
+  assert.deepEqual(Object.keys(MOORED).sort(), [...HULLS].sort());
+  for (const id of IDS) {
+    const sea = portSea(id), [X, Y] = P.list[id].ship.map(v => v * px);
+    for (const hull of HULLS) {
+      const { line, x0, x1 } = moored(hull), dry = []; assert.ok(x1 - x0 > 80, `${hull}: a hull`);
+      for (let x = X + x0 - 2 * CELL[0]; x < X + x1 + 2 * CELL[0]; x += CELL[0]) { // from two cells before the bow to two behind the stern
+        const left = Math.min(x, PW - CELL[0]), foot = Y + (line.get(Math.max(x0, Math.min(x1, left - X + 6))) ?? 0);
+        for (const y of [foot - 2 * CELL[1], foot - CELL[1], Math.min(foot, Y + 5)]) if (!sea.water(left, y)) dry.push(`${left},${y}`);
+      }
+      assert.deepEqual(dry, [], `${hull} at ${id}`);
+    }
+  }
+});
+
+test('PORT-7 in the cave every ship lies in the middle of its mouth, with water on both sides and only the sky and the sea behind her', () => {
+  const sea = portSea('cove'), [X, Y] = P.list.cove.ship.map(v => v * px), row = Y - 40; let a = X, b = X; while (sea.water(a - 1, row)) a--; while (sea.water(b + 1, row)) b++; b += CELL[0]; assert.ok(a > 200 && b < PW - 10, `the mouth has two sides (${a}, ${b})`);
+  for (const [x, y, what] of [[200, 130, 'the left wall'], [496, 120, 'the right wall'], [X, Y + 30, 'the quay']]) assert.ok(!sea.water(x, y), `${what} is not water`);
+  for (const hull of HULLS) {
+    const { body, x0, x1 } = moored(hull), left = X + x0 - a, right = b - X - x1; assert.ok(left > 30 && right > 30, `${hull}: ${left} px of water before her, ${right} behind`); assert.ok(Math.abs(left - right) < 30, `${hull}: in the middle (${left}, ${right})`);
+    let dark = 0, all = 0; for (let j = 0; j < body.h; j++) for (let i = 0; i < body.w; i++) { const x = X + body.x + i, y = Y + body.y + j; if (!body.ix[j * body.w + i] || y < 56 || y >= 96) continue; all++; if (sea.bright(x, y) < 130) dark++; } // below the rope bridge, above the sea
+    assert.ok(all > 1000 && dark === 0, `${hull}: ${dark} of ${all} dots before the rock`);
+  }
+});
+
+test('PORT-7 each ship meets the water: foam and a dark reflection along the whole hull, in every frame, and none of it on the quay', () => {
+  const quay = WATER_END - P.list.sunny.ship[1] * px; // px below the anchor, in all three pictures: the dark line of the quay's lip
+  for (const id of IDS) { const { px: g } = readPng(`web/art/port/${id}-ground.png`), [X, Y] = P.list[id].ship.map(v => v * px), dot = y => { const o = ((Y + y) * PW + X + 20) * 4; return g[o] + g[o + 1] + g[o + 2]; }; assert.ok(dot(quay) < 130 && dot(quay - 1) > 200 && dot(quay + 1) > 200, `${id}: the lip is there`); }
+  for (const hull of HULLS) {
+    const { body, water, line, x0, x1 } = moored(hull); assert.ok(Math.max(...line.values()) < quay, `${hull}: clear of the quay`);
+    for (const f of water) {
+      assert.ok(f.ix.every(v => v <= WET), 'only water'); assert.ok(f.y + f.h <= quay, `${hull}: stops at the quay`);
+      let foam = 0; for (let x = x0; x <= x1; x++) { const at = y => f.ix[(y - f.y) * f.w + x - f.x], y = line.get(x); if ([y - 1, y, y + 1].some(v => v < quay && [2, 3].includes(at(v)))) foam++; }
+      assert.ok(foam > 0.4 * (x1 - x0), `${hull}: foam along ${foam} of ${x1 - x0}`);
+    }
+  }
+});
+
+// The lowest dot of the ship herself in a column, `over` being a part laid on her. Between the gangway's head and the rope at the stern nothing else hangs lower.
+const dot = (p, x, y) => (p && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h ? p.ix[(y - p.y) * p.w + x - p.x] : 0), OPEN = 16, lowest = (body, over, x) => { let y = 30; while (y > -30 && !dot(over, x, y) && !dot(body, x, y)) y--; return y; };
+test('PORT-7 no gap opens between the hull and the water, not even when she rises, and no part brings a hard edge back to her waterline', () => {
+  for (const hull of HULLS) {
+    const { art, body, water, x1 } = moored(hull), { bob } = MOORED[hull], end = x1 - 12; assert.ok(end - OPEN > 10, hull); assert.ok(bob.includes(0) && bob.includes(-1), 'she rises and falls');
+    for (let x = OPEN; x <= end; x++) {
+      const low = lowest(body, null, x);
+      water.forEach((f, k) => { for (let y = low + bob[k] + 1; y <= low + 1; y++) assert.ok(dot(f, x, y), `${hull}, frame ${k}: a gap under the hull at ${x}, ${y}`); assert.ok(!dot(f, x, low - 3), `${hull}: the water reaches no further up than her side does`); });
+    }
+    if (hull !== 'junkyardRaft') for (const [name, [p]] of Object.entries(art.parts)) { let n = 0; for (let x = OPEN; x <= end; x++) if (lowest(body, p, x) > lowest(body, null, x)) n++; assert.ok(n < 0.35 * (end - OPEN), `${hull} with ${name}: a line of ${n} dots under her`); } // the raft's plates do hang lower than her barrels
+  }
+});
+
+// The dots of a ship as the game paints them, in a port's light: a canvas that only keeps its dots.
+function painted(hull, id) {
+  const canvas = () => { const c = { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: i => { c.px = i.data; } }) }; return c; };
+  globalThis.document = { createElement: canvas };
+  try { const fleet = createFleet(MOORED); fleet.use(hull, portFile(hull)); const ship = dressShip(hull, DATA.look.paint, 'sailing', fleet), f = ship.frames[0][0]; return { f, px: createSpriteBank('sunny', undefined, PORTS[id].tint).get(f).px, ax: ship.anchor[0], ay: ship.anchor[1] }; } finally { delete globalThis.document; }
+}
+test('PORT-7 PORT-5 on the screen her reflection is darker than the sea under it, and the foam lighter, in every port', () => {
+  const light = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  for (const id of IDS) for (const hull of HULLS) {
+    const { px: g } = readPng(`web/art/port/${id}-ground.png`), [X, Y] = P.list[id].ship.map(v => v * px), { f, px: on, ax, ay } = painted(hull, id), sum = { 1: [0, 0, 0], 2: [0, 0, 0] };
+    for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) {
+      const v = f.ix[j * f.w + i]; if (v !== 1 && v !== 2) continue;
+      const o = (j * f.w + i) * 4, a = on[o + 3] / 255, s = ((Y + f.y - ay + j) * PW + X + f.x - ax + i) * 4, sea = [...g.subarray(s, s + 3)]; assert.equal(on[o + 3], COLORS[v][3], 'as see-through as it was');
+      sum[v][0]++; sum[v][1] += light(sea); sum[v][2] += light(sea.map((q, k) => q * (1 - a) + on[o + k] * a));
+    }
+    const [n, sea, dark] = sum[1]; assert.ok(n > 200 && dark < 0.8 * sea, `${hull} at ${id}: the sea ${Math.round(sea / n)}, her reflection ${Math.round(dark / n)}`);
+    const [m, calm, foam] = sum[2]; assert.ok(m > 8 && foam > 1.05 * calm, `${hull} at ${id}: the sea ${Math.round(calm / m)}, the foam ${Math.round(foam / m)}`);
+  }
+});
+
+// What the tool that draws the ports laid out in each (art/tools/ports-laid.json). Something missing here is missing in the picture: say so, or put it back.
+const LAID = {
+  sunny: { fisher: 1, grocer: 1, hand: 1, tavern: 1, ribs: 1, house: 13, stall: 1, table: 1, bottle: 1, bollard: 3, coil: 2, basket: 3, barrel: 9, box: 7, net: 1, anchor: 1, cannonballs: 1, palm: 7, bush: 48, gull: 3 },
+  lantern: { fisher: 1, grocer: 1, hand: 1, cook: 1, tavern: 1, ribs: 1, house: 1, tall: 17, stall: 1, table: 1, bottle: 1, bollard: 3, coil: 1, basket: 2, barrel: 7, box: 6, lampPost: 12, skiff: 1 },
+  cove: { fisher: 1, grocer: 1, hand: 1, house: 1, shack: 2, ladder: 1, chest: 1, table: 1, bottle: 1, bollard: 2, coil: 1, barrel: 9, box: 5, cannonballs: 1, lampPost: 3 }, // 1.4.41: two huts, a ladder, the cook, a lamp and a bollard made way for the mouth of the cave
+};
+test('PORT-6 every port has all its people and things, and the count belongs to the pictures in the game', () => {
+  const list = JSON.parse(readFileSync(new URL('../../art/tools/ports-laid.json', import.meta.url), 'utf8')); assert.deepEqual(Object.keys(list).sort(), [...IDS].sort());
+  for (const id of IDS) {
+    assert.deepEqual(list[id].laid, LAID[id], id); const sum = createHash('sha1'); for (const n of ['ground', 'moves', 'things']) sum.update(readFileSync(new URL(`../../web/art/port/${id}-${n}.png`, import.meta.url)));
+    assert.equal(sum.digest('hex'), list[id].pictures, `${id}: drawn by the tool, node art/tools/ports.js ${id}`);
+  }
+});
+
+test('PORT-7 the gangway, the ropes and Cast Off lie the same way at every port', () => {
+  const [first, ...rest] = IDS.map(id => { const { ship, start, places } = P.list[id], to = ([x, y]) => [x - ship[0], y - ship[1]].map(v => Math.round(v * 100) / 100); return [to(start), to(places.castOff.at), to(places.castOff.sign)]; });
+  for (const o of rest) assert.deepEqual(o, first); assert.ok(Math.abs(first[1][0] * px + 62) < 2, 'Cast Off is at the foot of the gangway, 62 px to the left of the anchor (art/tools/portships.js)');
 });
 
 test('PORT-4 PORT-11 nobody arrives beside a place: the first touch or press cannot cast off', () => {

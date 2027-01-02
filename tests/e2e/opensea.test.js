@@ -13,6 +13,9 @@ before(async () => { server = await startServer(0); base = `http://localhost:${s
 after(async () => { await browser.close(); server.close(); });
 const HZ = DATA.sim.tickHz, O = DATA.openSea, sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// OSEA-20: the question is there: the mode changes a frame before its buttons are drawn.
+const asked = page => page.waitForSelector('#strength:not([hidden]) #strengths button');
+
 async function fits(page, id) {
   const bad = await page.evaluate(id => {
     const s = document.getElementById(id), out = [];
@@ -36,9 +39,9 @@ for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     await page.tap('#title [data-leg]'); await page.waitForSelector('#sail:not([hidden])'); await fits(page, 'sail');
     await page.tap('#sailback'); await mode('title'); await setSail(page); await mode('play'); assert.equal(await page.evaluate(() => window.__game.sim.openSea), false, 'Three Legs is the run of before');
     await page.reload(); await page.waitForFunction(() => window.__game); await page.evaluate(() => localStorage.removeItem('broadside.run')); await page.reload(); await page.waitForFunction(() => window.__game);
-    await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await mode('strength'); await fits(page, 'strength'); // OSEA-20
+    await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await asked(page); await fits(page, 'strength'); // OSEA-20
     assert.deepEqual(await page.$$eval('#strengths button', all => all.map(b => [b.querySelector('b').textContent, b.querySelector('span').textContent, b.className])), Object.values(O.strengths).map(s => [s.name, s.words, 'voyage']), 'none is marked before the first voyage');
-    await page.tap('#strengthback'); await mode('sail'); await page.tap('#sailopen'); await mode('strength'); await pickStrength(page, 'hard'); await mode('play'); assert.deepEqual(await page.evaluate(() => [window.__game.sim.openSea, window.__game.sim.strength]), [true, 'hard']);
+    await page.tap('#strengthback'); await mode('sail'); await page.tap('#sailopen'); await asked(page); await pickStrength(page, 'hard'); await mode('play'); assert.deepEqual(await page.evaluate(() => [window.__game.sim.openSea, window.__game.sim.strength]), [true, 'hard']);
     await set({ whirl: null, whirlNth: 2, legTick: O.swarms.everySec * HZ - 5 }); // OSEA-15
     await page.waitForFunction(() => document.getElementById('legendtitle').textContent === 'Swarm! Sharks!' && !document.getElementById('legend').hidden && /^Swarm \d+\/24$/.test(document.getElementById('legno').textContent));
     assert.deepEqual(await page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), a = box('legno'), out = []; for (const id of ['clock', 'pausebtn', 'legend']) { const b = box(id); if (b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(id); } return out; }), [], 'the count covers nothing');
@@ -52,7 +55,7 @@ for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
     await page.waitForFunction(() => document.getElementById('legno').textContent === 'Moonlit' && /^10:0\d$/.test(document.getElementById('clock').textContent)); assert.equal(await page.evaluate(() => window.__game.flow.mode), 'play', 'no stop');
     await sleep(300); await page.tap('#pausebtn'); await mode('paused'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 9000 }); assert.match(await page.textContent('#over'), /Left after 10:0\d of the Open Sea, Hard/); await fits(page, 'over');
     assert.deepEqual(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('broadside.save')); return [s.seaRuns.map(r => r.strength), s.seaStrength, s.openRuns]; }), [['hard'], 'hard', undefined]);
-    await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await mode('strength'); await fits(page, 'strength'); // the one last sailed is marked
+    await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await asked(page); await fits(page, 'strength'); // the one last sailed is marked
     assert.deepEqual(await page.$$eval('#strengths button', all => all.filter(b => b.classList.contains('on') || b.querySelector('i')).map(b => [b.dataset.strength, b.querySelector('i').textContent])), [['hard', 'Sailed last']]);
     assert.deepEqual(page.errors, []); assert.deepEqual(page.remote, []); await context.close();
   });

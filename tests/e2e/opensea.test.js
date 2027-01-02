@@ -77,10 +77,11 @@ test('OSEA-20 a test run from the address asks for nothing: &strength=hard, and 
 });
 
 test('OSEA-21 with a single strength left in the data, "Open Sea" sails at once, and nothing names it', async () => {
-  const { context, page } = await newPage(browser, 1, { width: 844, height: 390 }), mode = m => page.waitForFunction(m => window.__game.flow.mode === m, m), named = () => page.evaluate(names => names.filter(n => new RegExp(`\\b${n}\\b`).test([...document.querySelectorAll('.screen:not([hidden])')].map(e => e.textContent).join(' '))), Object.values(O.strengths).map(s => s.name));
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e))); // no worker: after a reload it would bring the file as it is
+  const mode = m => page.waitForFunction(m => window.__game.flow.mode === m, m), named = () => page.evaluate(names => names.filter(n => new RegExp(`\\b${n}\\b`).test([...document.querySelectorAll('.screen:not([hidden])')].map(e => e.textContent).join(' '))), Object.values(O.strengths).map(s => s.name));
   await page.route('**/data/opensea.js', async r => { const was = await r.fetch(); await r.fulfill({ response: was, body: `${await was.text()}\nfor (const id of Object.keys(openSea.strengths)) if (id !== 'medium') delete openSea.strengths[id];\n` }); });
   await page.goto(base); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await mode('play'); assert.equal(await page.evaluate(() => window.__game.sim.strength), 'medium');
   await page.tap('#pausebtn'); await mode('paused'); await page.reload(); await page.waitForFunction(() => window.__game); await page.tap('#title [data-leg]'); await page.waitForSelector('#kept:not([hidden])'); assert.match(await page.textContent('#keptline'), /^Open Sea · level/); assert.deepEqual(await named(), []);
   await page.tap('#keptgo'); await mode('paused'); await page.tap('#quit'); await page.waitForSelector('#over:not([hidden])', { timeout: 9000 }); assert.match(await page.textContent('#over'), /of the Open Sea · level/); assert.deepEqual(await named(), []);
-  assert.deepEqual(page.errors, []); await context.close();
+  assert.deepEqual(errors, []); await context.close();
 });

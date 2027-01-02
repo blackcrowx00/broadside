@@ -53,6 +53,22 @@ test('OSEA-20 SAFE-3 the strength last sailed is a choice: it never decides whet
   const left = earlierSaves(list, DATA); assert.equal(left.length, 1, 'the one before lives on in it'); assert.equal(left[0].save.seaStrength, 'gentle'); assert.equal(left[0].save.seaRuns.length, 4);
 });
 
+test('OSEA-12 SAFE-3 the runs of a strength are something sailed: of two copies with the same one run paid, neither counts as overtaken if those differ', () => {
+  const st = store(), kept = (...saves) => { const list = store(); for (const s of saves) putAside(list, DATA, DAY, JSON.stringify(s)); return earlierSaves(list, DATA).map(e => e.save.seaRuns[0].strength); };
+  bankRun(st, DATA, 5, { run: { ...results(createRun(DATA, { seed: 1, openSea: true, strength: 'hard' })), ending: 'quit' }, day: DAY, id: 'run1' }); const one = JSON.parse(st.getItem(DATA.save.key)); assert.equal(one.seaRuns.length, 1);
+  assert.deepEqual(kept(one, { ...one, doubloons: one.doubloons + 1 }), ['hard'], 'the same run, and some doubloons more: the one before lives on in it');
+  assert.deepEqual(kept(one, { ...one, doubloons: one.doubloons + 1, seaRuns: [{ ...one.seaRuns[0], strength: 'gentle' }] }).sort(), ['gentle', 'hard'], 'another run: both stay');
+});
+
+test('OSEA-12 a damaged list of runs is mended when the save is read: what is no run goes, the rest is put right and in order, and the game goes on', () => {
+  const st = store(), good = { win: 0, storm: 1, leg: 2, gold: 50, sec: 900, level: 9, sunk: 80, hull: 'sloop', captain: 'pip', day: DAY, strength: 'medium' }, read = seaRuns => { st.setItem(DATA.save.key, JSON.stringify({ version: 3, doubloons: 77, seaRuns })); return loadSave(st, DATA); };
+  for (const junk of ['x', 7, {}, null, true, [], [null, 7, 'x', [], {}, { leg: 0 }]]) { const s = read(junk); assert.equal((s.seaRuns || []).length, 0, JSON.stringify(junk)); assert.equal(s.doubloons, 77, 'and nothing else is touched'); assert.ok(logPage(DATA, s, 'open').every(e => !/undefined|NaN/.test(JSON.stringify(e)))); }
+  const bad = { ...good, win: 'yes', sec: -5, gold: 'lots', storm: null, hull: 7, day: '<b>now</b>', strength: { id: 'hard' }, extra: 1 }, s = read([null, good, bad, ...Array(DATA.logbook.bestRuns + 3).fill({ ...good, sec: 600, strength: 'hard' })]);
+  assert.equal(s.seaRuns.length, DATA.logbook.bestRuns); assert.deepEqual(s.seaRuns[0], { win: 1, storm: 0, leg: 2, gold: 0, sec: 0, level: 9, sunk: 80, hull: '7', captain: 'pip', day: '' }, 'the win first, with what could be read of it'); assert.ok(s.seaRuns.slice(1).every(r => r.strength === 'hard'), 'then by strength');
+  assert.ok(logPage(DATA, s, 'open').every(e => !/undefined|NaN|<b>|object/.test(JSON.stringify(e))));
+  read('x'); bankRun(st, DATA, 5, { run: { ...results(createRun(DATA, { seed: 1, openSea: true, strength: 'hard' })), ending: 'quit' }, day: DAY, id: 'run1' }); assert.deepEqual(loadSave(st, DATA).seaRuns.map(r => r.strength), ['hard'], 'the next run goes in');
+});
+
 test('OSEA-21 with a single strength left it is the one sailed, and nothing asks for it, marks it or names it', () => {
   for (const id of IDS) {
     const d = only(id), s = createRun(d, { seed: 1, openSea: true }), save = { seaStrength: id }; assert.deepEqual(strengthCards(d, save), []); assert.equal(s.strength, id); assert.deepEqual(s.data.leg.hpMult, O.strengths[id].change.leg.hpMult);
@@ -115,7 +131,7 @@ test('OSEA-23 how a row makes room: in proportion, whole numbers, at least 1, Sl
   const row = { raider: 30, sloop: 10, shark: 40, squid: 1, barge: 9, crab: 10 };
   assert.equal(shooterRow(row, 10, 9, 'raider'), row, 'one that has them already stays as it is');
   assert.deepEqual(Object.entries(shooterRow(row, 20, 5, 'raider')), [['raider', 28], ['shark', 37], ['squid', 1], ['crab', 9], ['sloop', 20], ['barge', 5]]);
-  assert.deepEqual(Object.entries(shooterRow({ raider: 99, squid: 1 }, 50, 0, 'raider')), [['raider', 49], ['squid', 1], ['sloop', 50]], 'never to nothing, and a share of 0 is left out');
+  assert.deepEqual(Object.entries(shooterRow({ raider: 99, squid: 1 }, 60, 0, 'raider')), [['raider', 39], ['squid', 1], ['sloop', 60]], 'never to nothing (1 × 40 ÷ 100 rounds to 0), and a share of 0 is left out');
   assert.deepEqual(shooterRow({ raider: 90, sloop: 10 }, 0, 0, 'raider'), { raider: 100 });
 });
 

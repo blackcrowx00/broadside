@@ -4,7 +4,7 @@ Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or mo
 
 ## 2027-01-02: Gentle, Medium and Hard as they ship (1.4.43)
 
-By Tern, with Petrel's players and scripts from the entry below, on the game's own engine and numbers. 40 voyages a ship on each strength (k 60 to 99); the new ship on Medium 100 (k 0 to 99), because its first 40 came out so near the limit (20:47; the limit is 20:00). In each voyage a copy of the ship also stopped for good at 5:00, 8:00, 12:00, 18:00 and 24:00, and was watched for five minutes. The targets are under OSEA-25 in `docs/RULES.md`; all are met.
+By Tern, with Petrel's players and scripts from the entry below, on the game's own engine and numbers. 40 voyages a ship on each strength (k 60 to 99), and 60 more (k 0 to 59) for the new ship on Medium: its first 40 lasted 20:47, over the limit of 20:00. In each voyage a copy of the ship also stopped for good at 5:00, 8:00, 12:00, 18:00 and 24:00, and was watched for five minutes. The targets are under OSEA-25 in `docs/RULES.md`. All are met but one, by a hair: the strong ship on Medium, once Jack's fresh voyages count too (see "One dial was turned").
 
 | | Gentle | Medium | Hard |
 |---|---|---|---|
@@ -27,7 +27,17 @@ By Tern, with Petrel's players and scripts from the entry below, on the game's o
 
 - **The new ship that stops** is sunk in about ten seconds on all three.
 - **Gentle is where sitting still works longest:** of 80 that stopped at 18:00, 11 were still afloat five minutes later, and 6 of 80 at 24:00. None was on Medium or Hard.
-- **One dial was turned:** Medium's third `leg.hitMult`, from 1.9 to 1.7. At 1.9 the middle ship won 14 of 40 and the strong one 33 of 40, both too few. At 1.6 the middle ship won 20 of 40, no more than at 1.7.
+- **One dial was turned:** Medium's third `leg.hitMult`, from 1.9 to 1.7. At 1.9 the middle ship won 14 of 40 and the strong one 33 of 40, both too few. At 1.6 the middle ship won 20 of 40, no more than at 1.7; the strong one wasn't measured there, and nobody tried 1.8.
+- **That 1.7 was chosen on the same 40 voyages (k 60 to 99) it is judged by in the table,** so Jack sailed 40 fresh ones with each of the two ships (k 100 to 139):
+
+| Medium at 1.7 | k 60 to 99 | Fresh, k 100 to 139 | Together | Target |
+|---|---|---|---|---|
+| Middle ship wins | 20 of 40 | 27 of 40 | 47 of 80 (59%) | 45 to 75 in 100 |
+| Strong ship wins | 36 of 40 | 35 of 40 | 71 of 80 (89%) | at least 9 in 10: a hair under |
+| Still middle ships sunk within 2 minutes | 197 of 199 | 199 of 200 | 396 of 399 | 4 in 5 |
+| Still strong ships sunk within 2 minutes | 199 of 200 | 189 of 200 | 388 of 400 | 4 in 5 |
+
+- **The new ship on Medium:** the 20:47 was at 1.9. At 1.7 the same 40 voyages lasted 20:54, and the 60 added later 15:14; all 100 together 18:22, within the 14 to 20 minutes. The dial only counts after 20:00, so it couldn't have brought those 40 under the limit.
 - **The same as before where it should be:** until 5:00 all three go tick for tick as 1.4.41 (27 voyages), and Three Legs to the end (10 runs). Hard replays Petrel's last 60 voyages below (k 80 to 99) exactly. Petrel's k 60 to 79 part from it at 10:00: those were sailed with an earlier draft of the second tide's rows.
 - **What the bot can't say:** it steers by rule and sees every shot. Whether a person on a phone does, late on Hard, only the owner can tell.
 

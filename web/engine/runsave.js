@@ -64,11 +64,11 @@ export function packRun(s) {
     return { n };
   };
   put(s, 'run');
-  return { storm: s.stormLevel, ...(s.openSea ? { sea: 1 } : {}), list };
+  return { storm: s.stormLevel, ...(s.openSea ? { sea: 1, strength: s.strength } : {}), list };
 }
 
 export function unpackRun(data, packed) {
-  const base = createRun(data, { storm: packed.storm, openSea: !!packed.sea, waves: false }), top = roots(base), made = [];
+  const base = createRun(data, { storm: packed.storm, openSea: !!packed.sea, strength: packed.strength, waves: false }), top = roots(base), made = [];
   const get = v => {
     if (v === null || typeof v !== 'object') return v;
     if ('u' in v) return undefined;

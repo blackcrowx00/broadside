@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newPage, openPortList } from './browser-kit.js';
 import { DATA } from '../web/data/index.js';
+import { pickStrength } from './set-sail.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), LOCK = 500;
 const SAVE = { version: 3, captainXp: 8830, bossWins: 1, hull: 'sloop', hulls: ['junkyardRaft', 'sloop', 'galleon'], doubloons: 321 };
@@ -20,7 +21,7 @@ export async function checkPort({ browser, base, ok, shotsDir }) {
       due: () => page.evaluate(async () => { const { portAt } = await import('./engine/ports.js'), s = window.__game.sim; return portAt(s.data, s.seed, s.leg); }),
       id: () => page.evaluate(() => window.__game.port.place.id),
       at: () => page.evaluate(() => { const { me } = window.__game.port.place; return [Math.round(me.x), Math.round(me.y)].join(); }),
-      sail: async (open = false) => { await page.evaluate(() => document.querySelector('#title [data-leg]').click()); await page.waitForSelector('#sail:not([hidden])'); await page.tap(open ? '#sailopen' : '#saillegs'); await until('play'); },
+      sail: async (open = false) => { await page.evaluate(() => document.querySelector('#title [data-leg]').click()); await page.waitForSelector('#sail:not([hidden])'); await page.tap(open ? '#sailopen' : '#saillegs'); if (open) await pickStrength(page, 'gentle'); await until('play'); },
       arrive: async () => { await page.evaluate(() => { const s = window.__game.sim; s.god = true; s.ship.hull = 50; s.ship.gold = 300; s.toPort = true; }); await until('port'); },
       stand: async id => { await page.evaluate(id => { const s = window.__game.port.place, p = s.land.places[id]; [s.me.x, s.me.y] = p.at.map(v => v * s.map.px); }, id); await page.waitForFunction(id => { const b = document.getElementById('portdo'); return !b.hidden && b.textContent === window.__game.port.place.land.places[id].button; }, id, { timeout: 4000 }); } };
   };

@@ -6,6 +6,7 @@ import { runXp } from '../engine/captain.js';
 import { newCaptains } from '../engine/captains.js';
 import { captainWords } from './captains.js';
 import { stormOpen } from '../engine/tempest.js';
+import { strengthName, voyageName } from '../engine/opensea.js';
 import { bankRun, loadSave, dropKept } from './save.js';
 import { badgeWords } from './badges.js';
 import { fittedNames } from './fittings.js';
@@ -51,7 +52,7 @@ const round = v => Math.round(v).toLocaleString('en');
 // The results screen's title and lines.
 export function resultText(data, r, save, banked = true, saved = true) {
   const title = r.ending === 'victory' ? 'Victory!' : r.ending === 'quit' ? 'Run over' : 'Ship sunk';
-  const how = r.ending === 'victory' ? `${data.boss.name} sunk` : r.openSea ? `${r.ending === 'quit' ? 'Left' : 'Sank'} after ${fmtTime(r.lastedSec)} of the ${data.openSea.name}` : r.ending === 'quit' ? `Left on leg ${r.leg}` : `Sank on leg ${r.leg}`;
+  const how = r.ending === 'victory' ? `${data.boss.name} sunk${r.openSea && strengthName(data, r.strength) ? ` · ${voyageName(data, r.strength)}` : ''}` : r.openSea ? `${r.ending === 'quit' ? 'Left' : 'Sank'} after ${fmtTime(r.lastedSec)} of the ${voyageName(data, r.strength)}` : r.ending === 'quit' ? `Left on leg ${r.leg}` : `Sank on leg ${r.leg}`;
   return {
     title,
     line: `${how}${r.openSea && !r.win ? '' : ` · ${fmtTime(r.openSea ? r.lastedSec : r.timeAtSeaSec)} at sea`} · level ${r.level} · ${round(r.foesSunk)} foes sunk`,

@@ -2,13 +2,40 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2027-01-02 (three strengths on the Open Sea, 1.4.43)
+
+The owner's words, 2027-01-01: "Open sea - seams too easy I could literally sit and not love and kill things when I had my weapons upgrade. Should enemy health scale". 2027-01-02, when Corvin offered Gentle, Medium or Hard: "Open sea let's do an option when starting. Ill play all and let you know".
+
+What the owner decided:
+- **The Open Sea gets a choice of strength when setting sail (OSEA-20).** The owner plays all three and says how they are.
+
+What Petrel found (`docs/PLAYTESTS.md`, 2027-01-01): an upgraded ship that stops for good lives four to seven minutes more, and a few sat still to the end and won. Shooters end the sitting; tougher foes that also hit harder make the sailing a contest; health alone does neither.
+
+How we read it, open to change:
+- **Three strengths: Gentle, where an upgraded ship still always wins; Medium, where a half upgraded one wins about 6 in 10; Hard, where a fully upgraded one wins about 2 in 3.** Reason: those are what Corvin described to the owner. One sea can't be a contest for a ship with every upgrade and still be won by one with none.
+- **All three have foes that shoot from 5:00 on. The first five minutes and Three Legs don't change.** Reason: the sitting still was the complaint, and it goes for every strength.
+- **Hard is Petrel's recommended set. Medium is the set Petrel called D, in the same form as the others:** its health is within about 6% of D's at every minute, and its hits are the same from 10:00 to 20:00, and a tenth softer after that (see the next point). From 5:00 to 10:00 foes don't hit harder yet, where D's rose slowly to 1.3 times: a tide's hits can't start to grow in the middle of it. Its shooters are D's too, so from 7:00 on more of them come than on Hard, where each hits harder.
+- **Medium's hits after 20:00 start at 1.7 times, not 1.9.** Reason: Tern measured Skua's first numbers. At 1.9 a half upgraded ship won 14 voyages in 40 and a fully upgraded one 33; the targets are 45 in 100 and 9 in 10. At 1.7 they won 20 and 36, and at 1.6 the half upgraded one still won 20, so we took 1.7, the smaller of the two turns we tried. Nothing else was turned. Because of it, foes hit a tenth softer as the tide turns at 20:00: 1.90 times just before, 1.70 just after.
+- **Gentle keeps the old health, hits and fort, and its shooters are mostly Bomb Barges.** Reason: a bomb falls where the ship was when it was thrown, so it costs a ship that sits dearly and one that sails on almost nothing. By our sums from Petrel's runs a barge cost a still ship about one and a half times what a Pirate Sloop did. So from 5:00 to 20:00 Gentle gets by with about four in ten fewer Sloops than set B, Petrel's shooters alone; we take it that Sloops are what hurts a small ship under way.
+- **The fort has 125,000 on Medium as on Hard; D had 110,000.** Reason: with that, half of the fights were over in two minutes or less, and they should last two to four.
+- **All three were measured before the release, and come out as they should, one of them a hair short** (`docs/PLAYTESTS.md`, 2027-01-02). Short: a fully upgraded ship on Medium won 71 of 80, and the target is 9 in 10. That is 36 of the 40 voyages that 1.7 was chosen on, and 35 of 40 fresh ones that Jack sailed. Exactly at its limit: a fully upgraded ship that stops for good on Gentle sank within two minutes 160 times in 200, and the target is 4 in 5. A ship with no upgrades won 22 of 40 on Gentle, where it won 27 of 40 before.
+- **A doubloon takes 15 gold on Gentle, as before, 14 on Medium and 10 on Hard.** Reason: a minute at sea should pay a ship about the same on each, and a harder one never worse. Measured, in doubloons a minute on Gentle, Medium and Hard: a fully upgraded ship 16.3, 15.9 and 19.2 (15 before), a half upgraded one 16.2, 13.9 and 13.4. So the fully upgraded one earned slightly less on Medium than on Gentle, which is within the target's "give or take 1". A ship that mostly sinks on a strength still earns less there, because the part for the win is missing. Evening that out too would pay the best ships half as much again on Hard.
+- **Nothing is chosen for the player, the last one sailed is marked, and nothing is locked (OSEA-20, OSEA-21).** Reason: the owner wants to play all three, and a new player shouldn't land on Hard by tapping on.
+- **The best runs go by win, then strength, then Storm level, then time (OSEA-12).** Reason: a win on Hard is worth more than one on Gentle, as a higher Storm level already is. Runs from before today keep their place as runs with no strength, after Gentle: that sea was easier still.
+- **Runs with a strength have a part of the save of their own, `seaRuns`; those without stay in `openRuns` (OSEA-12).** Reason: Tern's. The versions 1.4.13 to 1.4.42 tidy the runs in `openRuns` and would drop the strengths, so a newer save that had been on an older phone would have come back without them. A part they don't know they leave alone.
+- **The mark moves when the run is banked, in the same write as its pay (OSEA-20).** Reason: Tern's. A write of its own at the start would make the phone's progress differ from the account's for nothing but a mark, and two phones could then be asked which to keep (ACCT-4).
+- **A tap in the first 0.4 seconds of the question does nothing (OSEA-20).** Reason: a double tap on "Open Sea" would otherwise have picked whatever came up under the finger.
+
+Still open:
+- **Whether the choice stays, or one strength becomes the only one.** The owner says after playing. Taking the others out of `openSea.strengths` is all it takes (OSEA-21).
+
 ## 2027-01-02 (walking without the stutter, 1.4.42)
 
 The owner's words: "Also island walking around seems a but laggy".
 
 How we read it, open to change:
 - **It is the motion, not the work.** Measured in Chromium, nothing on a real phone: a picture of the island takes as long as one of the sea (our part about 1 ms, 5 with the processor slowed four times), no longer than in 1.4.37 or 1.4.38, and walking adds about 1 ms to standing. But on some arrivals up to two thirds of the pictures were none or two ticks further instead of one, so the island stood still and jumped, up to about 20 times a second; on others none were. It depends on the moment of arriving, and is the same in 1.4.37 and 1.4.38, so none of the latest versions brought it.
-- **The time between two pictures is taken as the nearest whole number of half ticks (MOVE-13).** Reason: the browser tells it roughly, and the clock turned that roughness into missing and double ticks. What is left over is kept, so nobody is faster or slower. It is done once for the whole game, so the ports, the caves and the sea have it too: at sea about one picture in eight was uneven.
+- **The time between two pictures is taken as the nearest whole number of half ticks (MOVE-13).** Reason: the browser tells it roughly, and the clock turned that roughness into missing and double ticks. What is left over is kept, so nobody is faster or slower. It is done once for the whole game, so the ports, the caves and the sea have it too: at sea too many pictures were uneven (about one in eight in our runs, 20 to 66 in 100 in Jack's).
 - **The view follows the pirate's own dot (ISLE-11).** Reason: on a screen with an odd number of dots, such as an iPhone's, the two were rounded apart and he shook by one dot, 8 of the screen's. An iPad of 11 inches did it up and down only.
 - **The signs go to the nearest dot of the screen, no longer to the nearest whole CSS px.** Reason: they slid on the land by up to 2 dots of the screen.
 - **Left alone, as the measurements don't ask for it:** the layer over the signs (1.4.38), the sea under the island, the reading of the signs' sizes, and the walking speed and the thumb pad.

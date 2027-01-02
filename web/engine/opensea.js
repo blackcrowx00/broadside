@@ -1,6 +1,6 @@
-// The Open Sea (OSEA rules): 30 minutes with no legs to finish and no port to reach. Pure. A run of it gets
-// its own copy of the game data (openSeaData) and three tides, which are its legs 1 to 3: the tide turns
-// under a sailing ship (turnTide), and once a tide the Floating Market drops anchor nearby.
+// The Open Sea (OSEA rules): 30 minutes with no legs to finish and no port to reach. Pure. A run of it has a
+// strength (Gentle, Medium, Hard), its own copy of the game data (openSeaData) and three tides, which are its legs
+// 1 to 3: the tide turns under a sailing ship (turnTide), and once a tide the Floating Market drops anchor nearby.
 import { rand } from './rng.js';
 import { clearAway, refreshTerrain, solidAbout } from './terrain.js';
 import { closeWhirl, planWhirl, foesClear } from './whirl.js';
@@ -17,7 +17,45 @@ const over = (was, now) => {
   for (const k of Object.keys(now)) out[k] = over(was[k], now[k]);
   return out;
 };
-export const openSeaData = data => over(data, data.openSea.change);
+// OSEA-22, OSEA-23: then the strength's own numbers over those, and its shooters into the spawn tables. The Storm level's steps come last (createRun).
+export function openSeaData(data, strength) {
+  const O = data.openSea, own = O.strengths[cleanStrength(data, strength)], d = over(over(data, O.change), own.change);
+  return { ...d, waves: withShooters(d, own.shooters, O.shooters) };
+}
+
+// OSEA-20: a strength that is in the list: this one, or the first of them (a run made without one).
+const strengthIds = data => Object.keys(data.openSea.strengths);
+export const isStrength = (data, id) => strengthIds(data).includes(id);
+export const cleanStrength = (data, id) => (isStrength(data, id) ? id : strengthIds(data)[0]);
+export const strengthRank = (data, id) => strengthIds(data).indexOf(id); // OSEA-12: how hard; -1 for a run with none, or one that is gone
+export const asksStrength = data => strengthIds(data).length > 1; // OSEA-21: with one left, nothing asks for it or names it
+export const strengthName = (data, id) => (asksStrength(data) && isStrength(data, id) ? data.openSea.strengths[id].name : '');
+export const voyageName = (data, id) => [data.openSea.name, strengthName(data, id)].filter(Boolean).join(', '); // OSEA-25: "Open Sea, Hard"
+
+// OSEA-23: one minute's row of foes with so many Pirate Sloops and Bomb Barges in 100. The others shrink, but never to nothing.
+export function shooterRow(row, sloop, barge, makesUp) {
+  if ((row.sloop || 0) === sloop && (row.barge || 0) === barge) return row;
+  const others = Object.keys(row).filter(f => f !== 'sloop' && f !== 'barge'), was = others.reduce((sum, f) => sum + row[f], 0), out = {};
+  for (const f of others) out[f] = Math.max(1, Math.round(row[f] * (100 - sloop - barge) / was));
+  if (sloop) out.sloop = sloop;
+  if (barge) out.barge = barge;
+  out[makesUp] += 100 - Object.values(out).reduce((sum, n) => sum + n, 0);
+  return out;
+}
+function withShooters(data, { sloop, barge }, { fromMin, makesUp }) {
+  const waves = { ...data.waves };
+  for (let tide = 1, min = -fromMin; tide <= data.run.legs; tide++) { // min: minutes since the first shooters
+    const w = waves[`leg${tide}`];
+    waves[`leg${tide}`] = { ...w, mixPerMin: w.mixPerMin.map(row => { const k = min++; return k < 0 ? row : shooterRow(row, sloop[k], barge[k], makesUp); }) };
+  }
+  return waves;
+}
+
+// OSEA-24: how much harder a foe's touch, shot or bomb hits now. By the clock, so it is asked at each hit. Nothing in an arena, in the last fight or on Three Legs.
+export function foeHits(s) {
+  const L = s.data.leg;
+  return !L.hitMult || s.arena || s.boss ? 1 : L.hitMult[s.leg - 1] * (1 + L.hitGrowPerMin[s.leg - 1] * s.legTick / (60 * tickHz(s)));
+}
 
 // OSEA-3: a tide's 10 minutes are up. The sea stays as it is, foes, loot and all; what comes from now on is the next tide's.
 export function turnTide(s) {

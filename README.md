@@ -10,6 +10,14 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.43: how hard is the Open Sea? (2027-01-02)
+
+- **The Open Sea asks how hard it should be** when you set sail: **Gentle** (best for a new ship), **Medium** (bring some upgrades) or **Hard** (a real fight, even with every upgrade). All three are open from the start, and the one you sailed last is marked.
+- **A ship that sits still gets sunk** now, whatever its upgrades and on all three: from 5:00 on, Pirate Sloops and Bomb Barges come and shoot. Usually it takes less than two minutes, on Gentle now and then longer. The first five minutes are as before.
+- **On Medium and Hard** foes get tougher, hit harder as the voyage goes on, and Fort Barnacle holds out longer. A doubloon takes less gold there.
+- **The results, a run that is waiting and the Captain's Log say which one it was.** The log puts a win first, then the harder sea. Your runs from before are still there.
+- Three Legs plays as before.
+
 ### 1.4.42: walking without the stutter (2027-01-02)
 
 - **Walking on the island is even.** Sometimes the picture stood still for a moment and then jumped, many times a second. Now every picture goes on a little. The same is mended in the ports, in the caves and at sea.

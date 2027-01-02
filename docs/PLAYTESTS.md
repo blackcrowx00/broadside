@@ -2,6 +2,161 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2027-01-02: Gentle, Medium and Hard as they ship (1.4.43)
+
+By Tern, with Petrel's players and scripts from the entry below, on the game's own engine and numbers. 40 voyages a ship on each strength (k 60 to 99), and 60 more (k 0 to 59) for the new ship on Medium: its first 40 lasted 20:47, over the limit of 20:00. In each voyage a copy of the ship also stopped for good at 5:00, 8:00, 12:00, 18:00 and 24:00, and was watched for five minutes. The targets are under OSEA-25 in `docs/RULES.md`. All are met but one, by a hair: the strong ship on Medium, once Jack's fresh voyages count too (see "One dial was turned").
+
+| | Gentle | Medium | Hard |
+|---|---|---|---|
+| New ship | wins 22 of 40, lasts 31:22 | wins 5 of 100, lasts 18:22 | wins 0 of 40, lasts 14:20 |
+| Middle ship | wins 39 of 40, lasts 31:09 | wins 20 of 40, lasts 31:51 | wins 5 of 40, lasts 27:27 |
+| Strong ship | wins 40 of 40, lasts 31:16 | wins 36 of 40, lasts 32:40 | wins 27 of 40, lasts 32:02 |
+| Fort Barnacle, when won: middle, strong | 1:09, 1:16 | 2:28, 2:47 | 2:32, 2:31 |
+| Doubloons a minute: new, middle, strong | 12.6, 16.2, 16.3 | 6.8, 13.9, 15.9 | 6.5, 13.4, 19.2 |
+
+"Lasts", the fort and the still ships below are middle values. **A ship that stops for good** lives this long; in brackets, how many of them all sink within two minutes:
+
+| Stops at | Gentle: middle | strong | Medium: middle | strong | Hard: middle | strong |
+|---|---|---|---|---|---|---|
+| 5:00 | 0:32 | 0:24 | 0:33 | 0:24 | 0:33 | 0:24 |
+| 8:00 | 1:10 | 0:54 | 0:49 | 0:49 | 1:10 | 1:13 |
+| 12:00 | 0:27 | 0:32 | 0:19 | 0:22 | 0:19 | 0:23 |
+| 18:00 | 1:16 | 1:49 | 0:19 | 0:34 | 0:22 | 0:29 |
+| 24:00 | 0:42 | 1:18 | 0:12 | 0:20 | 0:09 | 0:13 |
+| All five | (178 of 200) | (160 of 200) | (197 of 199) | (199 of 200) | (197 of 199) | (189 of 200) |
+
+- **The new ship that stops** is sunk in about ten seconds on all three.
+- **Gentle is where sitting still works longest:** of 80 that stopped at 18:00, 11 were still afloat five minutes later, and 6 of 80 at 24:00. None was on Medium or Hard.
+- **One dial was turned:** Medium's third `leg.hitMult`, from 1.9 to 1.7. At 1.9 the middle ship won 14 of 40 and the strong one 33 of 40, both too few. At 1.6 the middle ship won 20 of 40, no more than at 1.7; the strong one wasn't measured there, and nobody tried 1.8.
+- **That 1.7 was chosen on the same 40 voyages (k 60 to 99) it is judged by in the table,** so Jack sailed 40 fresh ones with each of the two ships (k 100 to 139):
+
+| Medium at 1.7 | k 60 to 99 | Fresh, k 100 to 139 | Together | Target |
+|---|---|---|---|---|
+| Middle ship wins | 20 of 40 | 27 of 40 | 47 of 80 (59%) | 45 to 75 in 100 |
+| Strong ship wins | 36 of 40 | 35 of 40 | 71 of 80 (89%) | at least 9 in 10: a hair under |
+| Still middle ships sunk within 2 minutes | 197 of 199 | 199 of 200 | 396 of 399 | 4 in 5 |
+| Still strong ships sunk within 2 minutes | 199 of 200 | 189 of 200 | 388 of 400 | 4 in 5 |
+
+- **The new ship on Medium:** the 20:47 was at 1.9. At 1.7 the same 40 voyages lasted 20:54, and the 60 added later 15:14; all 100 together 18:22, within the 14 to 20 minutes. The dial only counts after 20:00, so it couldn't have brought those 40 under the limit.
+- **The same as before where it should be:** until 5:00 all three go tick for tick as 1.4.41 (27 voyages), and Three Legs to the end (10 runs). Hard replays Petrel's last 60 voyages below (k 80 to 99) exactly. Petrel's k 60 to 79 part from it at 10:00: those were sailed with an earlier draft of the second tide's rows.
+- **What the bot can't say:** it steers by rule and sees every shot. Whether a person on a phone does, late on Hard, only the owner can tell.
+
+## 2027-01-01: why the Open Sea is too easy (1.4.39)
+
+By Petrel, for Skua to decide from. Nothing in the game is changed. The owner: "I could literally sit and not [move] and kill things when I had my weapons upgrade." **They are right, and it is worse than it looks: a grown ship that stops for good between 8:00 and 18:00 lives about four to seven minutes more. The strong one stopped 24 times at 18:00 or 24:00, and three times it sat still to the end and won.**
+
+**How it was played.** The repo's bot sails. Three players: **new** (Sloop, no ranks; cards picked at random, as the plain bot does), **middle** (Frigate at ship level 2, half the ranks) and **strong** (Galleon at level 5, every rank, two parts fitted, Swivel Gun and Mortar from the Armoury). The last two pick like someone who knows the recipes. Seeds are `1000 + k × 7919`. Today: 40 voyages a player (k 0 to 39), and 12 in which a copy of the ship also stops for good at five times. The set recommended below: 100 voyages a player (k 0 to 99), 40 of them (k 60 to 99) with exactly the numbers in the table. The other 60 had the fort at 110,000, 15 gold a doubloon and the rows of foes rounded a little differently, so what is said about the fort, pay and still ships comes from the 40. A ship that stops still gets its cards picked. The ± is the 95% margin.
+
+### Today
+
+| Player | Wins | Lasts (middle) | Sunk before 10:00 | Fort Barnacle (middle) |
+|---|---|---|---|---|
+| New | 68% ± 14 (27 of 40) | 31:39 | 3 of 40 | 1:48 |
+| Middle | 98% (39 of 40) | 31:09 | 0 | 1:10 |
+| Strong | 100% (40 of 40) | 31:03 | 0 | 1:06 |
+
+**A ship that stops for good** (how long it lives: middle, then longest):
+
+| Stops at | New | Middle | Strong |
+|---|---|---|---|
+| 5:00 | 0:06, 0:37 | 2:56, 6:16 | 0:58, 6:16 |
+| 8:00 | 0:21, 3:14 | 4:25, 13:14 | 5:23, 16:35 |
+| 12:00 | 0:11, 1:27 | 4:21, 9:13 | 7:17, 17:42 |
+| 18:00 | 0:24, 4:38 | 3:41, 7:18 | 5:45, 12:35 (2 of 12 won) |
+| 24:00 | 0:13, 0:28 | 1:13, 2:31 | 2:46, 6:31 (1 of 12 won) |
+
+**What it loses.** The strong still ship loses 45% to 62% of its health a minute between 8:00 and 18:00, and mends 28% to 47%. What hurts it: Pirate Sloops' shots (15% of it at 8:00, 39% at 12:00, half from 18:00), Ghost Ships, the rogue wave, and bombs late on. Plain chasing foes hardly count.
+
+**Why.** Foes' health grows, but the ship grows faster. "Can do" is the damage a second to a crowd of 40 foes around a still ship; "arrives" is the health of all foes that come in a second.
+
+| Minute | Arrives | Strong ship can do | New | Middle | Strong |
+|---|---|---|---|---|---|
+| 2 | 44 | 202 | 0.9 times | 3.0 | 4.5 |
+| 4 | 76 | 482 | 1.3 | 4.8 | 6.4 |
+| 9 | 145 | 1,105 | 2.1 | 6.9 | 7.6 |
+| 14 | 218 | 2,522 | 3.0 | 9.3 | 11.6 |
+| 19 | 421 | 4,545 | 3.1 | 7.3 | 10.8 |
+| 24 | 655 | 4,968 | 2.5 | 5.1 | 7.6 |
+| 29 | 1,131 | 5,621 | 1.6 | 3.0 | 5.0 |
+
+- **It tips over early:** before 2:00 for the middle and strong ships, about 4:00 for the new one. It is at its worst from 14:00 to 19:00.
+- **The first final form (about 8:00) is a real jump:** in the two minutes around it the ship's damage grows 1.4 times; in other two minutes, 1.2 times.
+- **Foes never get near.** From 7:00 to 26:00 an ordinary foe lives about a second once in cannon range (140 px) of the strong ship. Half of them come no closer than about 75 px; about 1 in 1,300 touches it. Until about 15:00 most sink at the first hit.
+- **The sea gets easier when the tide turns:** at 10:00 a third less health arrives than the minute before, and at 20:00 a quarter less, because the new tide starts with many rowboats.
+
+### The set I recommend
+
+All in `web/data/opensea.js`. Three Legs plays tick for tick the same (3 whole runs), and so does the Open Sea up to 5:00 (12 of 12).
+
+| Number | Today | New |
+|---|---|---|
+| `leg.hpMult` | 1, 2.1, 3.5 | 1, **2.4, 6** |
+| `leg.hpGrowPerMin` | 0.12, 0.07, 0.06 | 0.12, **0.15, 0.14** (health at 10:00, 20:00, 30:00: 2.4, 6, 14.4; today 2.1, 3.5, 5.6) |
+| `leg.hitMult` (a new key) | none | **1, 1.5, 2.3**: how much harder foes' touches, shots and bombs hit |
+| `leg.hitGrowPerMin` (a new key) | none | **0, 0.055, 0.04** (at 20:00 2.3, at 30:00 3.2) |
+| Pirate Sloops, in 100 foes | 5:00 to 14:59 none, then 2 to 4 | 5:00 to 9:59 **5**; from 10:00, by minute, **4, 4, 4, 5, 5, 5, 6, 6, 7, 7** |
+| Bomb Barges, in 100 foes | none before 21:00 | 5:00 to 9:59 **4**; from 10:00 **3**, from 17:00 **4** |
+| `foes.sloop.firstLeg`, `foes.barge.firstLeg` | 2, 3 | **1, 1**, under `openSea.change` |
+| `boss.hp` | 60,000 | **125,000** |
+| `meta.goldPerDoubloon` | 15 | **12** |
+
+The other foes in those rows shrink in proportion, so that each row still adds up to 100. Minutes 0 to 4 and all of tide 3's table stay, and so do the swarms' list and the number of foes that come.
+
+The two new keys need a small change in `web/engine/sim.js` (three places where a foe hurts the ship) and a rule. They don't count in a whirlpool's arena, against the fort, or for the sea's own dangers. In a scratch copy three of the 1,136 unit tests then want the new numbers: OSEA-2 (its list of what may differ), OSEA-4 (who may come in tide 1) and the one that compares `RULES.md` with the data.
+
+| | New, today | New | Middle, today | Middle | Strong, today | Strong |
+|---|---|---|---|---|---|---|
+| Wins | 68% | 0 of 100 | 98% | 12% ± 6 | 100% | **66% ± 9** |
+| Lasts (middle) | 31:39 | **13:30** | 31:09 | 27:27 | 31:03 | 31:43 |
+| Worst tenth lasts | 11:24 | 9:11 | 30:57 | 24:20 | 30:44 | 28:07 |
+| Sunk before 10:00 | 3 of 40 | 12 of 100 | 0 | 0 | 0 | 0 |
+| Level at 10:00, 20:00 | 23, 38 | 24, 40 | 27, 41 | 28, 42 | 26, 40 | 27, 42 |
+| Fort Barnacle (middle) | 1:48 | none got there | 1:10 | 2:59 (4 fights) | 1:06 | **2:25** |
+| Doubloons, a voyage | 330 | 76 | 464 | 301 | 461 | 519 |
+
+**A ship that stops for good, with the new numbers** (40 voyages a player; fewer new ones get far):
+
+| Stops at | New | Middle | Strong |
+|---|---|---|---|
+| 5:00 | 0:07, 0:12 | 0:33, 1:33 | 0:23, 1:32 |
+| 8:00 | 0:05, 1:14 | 1:10, 2:15 | 1:12, 3:11 |
+| 12:00 | 0:06, 0:16 | 0:20, 1:41 | 0:21, 1:25 |
+| 18:00 | 0:10, 0:24 | 0:20, 3:14 | 0:32, 2:19 |
+| 24:00 | 0:05, 0:07 | 0:07, 0:28 | 0:12, 1:19 |
+
+- **Who can still sit for over 2 minutes:** about 1 in 5 strong ships that stop at 8:00 (9 of 40). At the other times 1 in 40 at most.
+- **Weapons stay strong.** An ordinary foe in range of the strong ship lives about a second until 20:00, 1.6 s at 24:00 and 2.9 s in the last minute (today 0.7, 0.8 and 1.1). In that last minute a quarter of them take about 6 s or more from the first hit.
+- **Where ships sink now:** a middle ship from 21:00 on, a strong one from 25:00 on, most of them between 26:00 and 30:00. The fort itself sank 1 of the 30 strong ships that reached it.
+- **Picks count more.** With cards picked at random the strong ship won 2 of 16, not 66%; the new player with good picks won none of 16 but lasted 24:52.
+- **Pay.** Today's number would give a strong player about 15% less a voyage than now; 12 gives 6% to 13% more. A new player earns 5 doubloons a minute (today 12), because the voyage ends sooner.
+
+**If it feels wrong in the hand, turn only the last tide:** softer, `hpGrowPerMin` 0.12 and `hitGrowPerMin` 0.025 there (strong 13 of 16, middle 3 of 16); harder, hits of 1, 1.4, 2.2 growing by 0, 0.06, 0.05 (strong 8 of 16, middle 1 of 16). Both were tried with a few more shooters and the fort at 110,000.
+
+### How full the screen gets
+
+Worst moment today: 31% covered (new, seed 222732, 28:02; middle, seed 183137, 27:39); for the strong ship 22% (seed 278165, 27:16). With the new numbers: **36% (strong, seed 784981, 29:39, 164 foes)**, and 20 of 100 strong voyages pass 25% at some time (today none of 40). On average 2.8% is covered (today 2.0%). Most foes at once: 222 for a grown ship (today 176) and 240 for the new one (today 248). In the last five minutes a tick costs half as much computer time again as today, which is as much as the first five minutes cost already. That is the game's rules alone, in Node; drawing on an older phone wasn't measured.
+
+### What didn't work
+
+| Tried | Still ship | Sailing ship |
+|---|---|---|
+| Health alone, 13% more each minute from 5:00 | At 8:00 the strong one still lives 3:53 | Strong 8 of 8, middle 6 of 8; foes live 15 s in range at the end: sponges |
+| Shooters alone (Sloops 5 to 14, Barges 4 to 6 in 100) | Mostly fixed: 68 of 80 sink within 2 minutes | 16 of 16 win |
+| Shooters and health 10% a minute | Fixed: 78 of 80 sink within 1:40 | 16 of 16 win |
+| The set above without the harder hits | Not measured | Strong 12 of 12, middle 10 of 12 |
+| Health 8%, hits up to 4 times by 30:00 | Not measured | Strong 9 of 10, middle 2 of 10; the new player lasts only 11:49 |
+| No change to the engine: only foes that never come before 5:00 hit 1.6 to 2.5 times as hard | Mostly fixed (strong at 18:00: 3 of 32 live over 4 minutes) | Strong 30 of 32, middle 11 of 32 |
+
+So the two halves of the complaint need two cures. **Shooters end the sitting still; health and harder hits together make sailing a contest.** Health alone does neither without turning foes into sponges. The last row is the fallback if the engine shouldn't change: it cures the sitting, but a strong player still nearly always wins. More foes, faster foes and bigger swarms were not tried: they cost speed and fill the screen.
+
+### What the bot can't tell
+
+- **How hard it feels.** The bot sees every shot and bomb at once and never tires, but it doesn't plan a way through a crowd. A person may do better or worse than 66%. The owner's ship, ranks and picks aren't known here; they decide whether the owner is nearer 12% or 66%.
+- **Whether bombs and shots can be read on a small screen** in a full sea after 25:00.
+- **Whether a short stop feels fair.** From 12:00 on a ship that stands still sinks in about 20 seconds, and after 24:00 in about 10.
+- **Fun.** A new player no longer wins with no upgrades at all. That follows from making it hard for the others, but it is a big step: worth a question to the owner.
+- Nothing here was tried on a real phone.
+
 ## 2026-12-24: full screen and moving progress (0.8.1)
 
 By Corvin, in Chromium only: `npm run check:browser -- --only full`. The button goes full screen and back; with full screen taken away, as on an iPhone, it shows the steps; a code carried a save from one game to another and it was there after a reload. The new screens fit an iPhone SE and an iPhone 15, with and without the browser's bars. The game's play is unchanged. Not tried on a real iPhone: the icon, "Add to Home Screen" and the paste.

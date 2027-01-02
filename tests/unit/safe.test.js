@@ -272,8 +272,8 @@ test('SAFE-4 the saves of earlier versions open with everything in them (one fro
   }
   assert.equal(DATA.save.freshFrom, 3, 'no more fresh starts');
 });
-test('SAFE-4 the full 1.4.13 save has something in every part a save can have', () => {
-  const full = JSON.parse(readFileSync(new URL('1.4.13-full.json', DIR), 'utf8')), src = ['web/js/save.js', 'web/js/badges.js', 'web/js/looks.js', ...readdirSync(new URL('../../web/engine/', import.meta.url)).map(f => `web/engine/${f}`)].map(f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
+test('SAFE-4 the full 1.4.43 save has something in every part a save can have', () => {
+  const full = JSON.parse(readFileSync(new URL('1.4.43-full.json', DIR), 'utf8')), src = ['web/js/save.js', 'web/js/badges.js', 'web/js/looks.js', ...readdirSync(new URL('../../web/engine/', import.meta.url)).map(f => `web/engine/${f}`)].map(f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
   const parts = new Set(['paid', 'hull', 'version', ...[...src.matchAll(/\bsave\.(\w+) \+?= /g)].map(m => m[1]), ...[...src.matchAll(/\{ \.\.\.bank, ([^\n]*?) \}/g)].flatMap(m => [...m[1].replace(/\{.*/, '').matchAll(/(?:^|, )(\w+)(?=:|,|$| )/g)].map(x => x[1]))]);
   const known = Object.keys(full); assert.ok(parts.size >= 20, [...parts].join());
   for (const k of parts) assert.ok(known.includes(k), `add "${k}" to a full save, written by the game`);

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DATA } from '../../web/data/index.js';
 import { fullKind, progressWords } from '../../web/js/fullscreen.js';
 import { toCode, fromCode, CODE_WORDS } from '../../web/js/savecode.js';
-import { loadSave, progressCode, readProgress, useProgress, playtestStorage, emptySave } from '../../web/js/save.js';
+import { loadSave, progressCode, readProgress, useProgress, playtestStorage, emptySave, earlierSaves } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 
 const KEY = DATA.save.key, web = f => new URL(`../../web/${f}`, import.meta.url);
@@ -90,13 +90,13 @@ test('CODE-3 the words say what a code holds', () => {
 test('CODE-4 the save it replaces is kept aside, and if the phone can\'t write, nothing changes', () => {
   const st = store({ version: 3, doubloons: 77 }), before = st.getItem(KEY);
   useProgress(st, DATA, toCode(RICH));
-  assert.equal(st.getItem(DATA.save.replacedKey), before);
+  assert.deepEqual(earlierSaves(st, DATA).map(b => b.raw), [before]);
   assert.equal(loadSave(st, DATA).doubloons, 1234);
-  for (const full of [DATA.save.replacedKey, KEY]) {
+  for (const full of [DATA.save.putAsideKey, KEY]) {
     const s = store({ version: 3, doubloons: 77 }), put = s.setItem;
     s.setItem = (k, v) => { if (k === full) throw new Error('full'); put(k, v); };
     assert.equal(useProgress(s, DATA, toCode(RICH)).error, 'notSaved');
-    assert.equal(s.getItem(KEY), before);
+    assert.equal(s.getItem(KEY), before); assert.deepEqual(earlierSaves(s, DATA), []);
   }
 });
 

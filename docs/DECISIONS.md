@@ -24,6 +24,35 @@ How we read it, open to change:
 - **The posts on the quay, and in the Lantern evening the lamp by the stern, are in front of the ship now.** Reason: Heron's; the galleon used to cover the lamp all but its foot.
 - **Whoever had sailed 100 to 239 minutes in a ship has the star at once.** Reason: the star is worked out from the minutes in the save, not handed out.
 
+## 2026-12-31 (whose progress is it? 1.4.40)
+
+The owner's words: "1-3 and 5 please". One of the four they answer was Corvin's: "Shared phones: a new account made on a phone someone else has used starts with that person's progress, without asking. We'd make the game ask first."
+
+What the owner decided:
+- **On a phone somebody has played on, the game asks before a new account gets that progress (ACCT-9).**
+
+How we read it, open to change:
+- **"New" is an account that holds no save, whatever the way in:** a sign-up, a first sign-in by email, or Google. Reason: the phone can't tell who is holding it, but it can tell that this account has never played.
+- **One tap, "Yes, it's mine", for somebody who has played alone so far.** It is the gold button. Tapped by mistake it takes nothing from anybody: deleting the account and making it again asks again.
+- **"No, start new" keeps what was there in a place of its own, and nothing pushes it out.** Reason: "Earlier saves" had one place for a replaced save. The new player's own progress, coming from another phone, would have taken it the first time, and with it the only copy of somebody who has no account. What ACCT-4's question puts aside is kept there too now, for the same reason.
+- **So is everything else that is replaced, and "Put back" is a swap (SAFE-3, CODE-4).** Reason: Jack's review. On a shared phone nobody's only copy may be pushed out by what somebody else does; the old place for one save lost the first player's progress when two of them took turns. What is put back leaves the list, or two children who swap every day would have 366 saves there in a year. What the old place still holds is listed, and never written over.
+- **A copy leaves the list only when it is proved that another one has overtaken it, never because of whose account it is (SAFE-3).** Reason: Jack's second review. Until then only the newest copy of each account stayed, and a tablet where somebody had put back their own progress pushed out what another child had played on the phone. Now the other save must go on from the copy, which the ids of the runs say, and hold everything the copy holds. What can't be proved is kept for good.
+- **"Start new" leaves a mark of its own among the run ids.** Reason: the empty save takes over the ids of the runs before it, so that none is paid twice, and would look as if it went on from them.
+- **Doubloons count together with what was paid for the things in the save.** Reason: whoever buys a ship has fewer doubloons and has lost nothing. Without this a copy stayed for every big purchase.
+- **One run that both remember proves nothing; the runs before it must be the same too.** Reason: Jack's third review. A run that is open in a second window is paid into whatever progress is there when it ends, so a child's run was in dad's list as well, and dad's save, richer in everything, pushed the child's out.
+- **The save remembers its last 60 runs, not 12 (`save.runsPaid`).** Reason: that is how far back the proof reaches. Tried on a year of 1100 runs on a phone and an iPad: taking turns every run, every day or every week leaves 1 or 2 copies on each (and, on the phone the account was made on, the one from before its first change for good); now one and now the other for up to 60 runs at a time, 3 to 8; the iPad only on holidays, 4 to 6. With 12 it was up to 33. It makes a save about 700 letters longer, here and in the account; they are the same kind of ids as before.
+- **What was brought into an account stays for good where the account's next change replaces it, even if that goes on from it.** Reason: Corvin's. It may be somebody else's, and they may want it as it was.
+- **Signed out by the cloud, the account no longer owns what "Put back" or a code brings (ACCT-6).** Reason: Jack's review. It counted as the account's own newer progress and was sent without a question. Whoever only played on is still asked nothing.
+- **A window left open follows whoever is signed in on the phone, before it sends anything (ACCT-3).** Reason: Jack's review. It sent the new player's progress into the old player's account.
+- **An answer counts only for the account it was asked of (ACCT-9, ACCT-4).** Reason: Jack's second review. In a window left open it counted for whoever had signed in since. The same went for a pick of ACCT-4's made while the game was asking the cloud.
+- **A phone with no room to write down who has signed in keeps them signed in until the game is closed, and then nobody.** Reason: it would otherwise open again as the account before, with the new player's progress.
+- **A waiting run is ended and paid into the progress it was sailed with.** Reason: it belongs to whoever sailed it. Left waiting, it would pay the new player, or be theirs to sail on with. Put aside whole, it would be ended by the next update anyway (MID-5). So only the sailing on is lost, as when they quit, and not the pay. This goes for a run that is still open in another window too.
+- **A phone with nothing but a first run waiting asks as well, if that run would pay anything.** Reason: that is something earned.
+- **The answer counts at once, without internet.** Reason: it is about this phone. If another phone has given the account a save meanwhile, ACCT-4 decides as always.
+- **The question stands on the title before "A run is waiting", which follows it in the same line.** Reason: the run may be somebody else's. The same for ACCT-4's question.
+- **After a sign-out the phone remembers the account's id and a mark of the progress it left.** Reason: an account whose progress never reached the cloud isn't asked about its own when it comes back.
+- **"Put back" says, while somebody is signed in, that it goes into the account too.** Reason: what is put back may be somebody else's now. It always went there; only the words are new. A pasted code says the same, for the same reason.
+
 ## 2026-12-31 (three small fixes, 1.4.39)
 
 The owner said "1-3 and 5 please" to a list of Corvin's. This is one of its points, in Corvin's words: "Small fixes you'd notice: Enemy health bars overlap in a crowd. Cave shots that hit nothing still make a hit sound. The longest results screen gets cut off on some small phones."

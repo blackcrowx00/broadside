@@ -29,7 +29,7 @@ async function fits(page, id) {
 }
 
 for (const [width, height] of [[568, 320], [667, 375], [852, 393]]) {
-  test(`OSEA-1 OSEA-3 OSEA-6 OSEA-8 OSEA-11 OSEA-15 the Open Sea at ${width} × ${height}: the choice, a swarm, the market, the tide, going on later and the results`, async () => {
+  test(`OSEA-1 OSEA-3 OSEA-6 OSEA-8 OSEA-11 OSEA-15 OSEA-20 OSEA-25 the Open Sea at ${width} × ${height}: the voyage and its strength, a swarm, the market, the tide, going on later and the results`, async () => {
     const { context, page } = await newPage(browser, 1, { width, height }), set = (o) => page.evaluate(o => { const s = window.__game.sim; s.god = true; s.ship.xpNext = 1e9; Object.assign(s, o); }, o);
     const mode = m => page.waitForFunction(m => window.__game.flow.mode === m, m);
     await page.goto(base); await page.waitForFunction(() => window.__game); await fits(page, 'title');
@@ -64,7 +64,7 @@ test('OSEA-20 nothing is chosen for the player: a double tap on "Open Sea" sails
     await page.tap('#title [data-leg]'); await page.tap('#sailopen'); await page.waitForSelector('#strengths button'); const box = await page.evaluate(() => { const r = document.querySelector('#strengths').getBoundingClientRect(); return [r.left, r.width, r.top + r.height / 2]; });
     await page.touchscreen.tap(box[0] + box[1] * at, box[2]); await sleep(60); assert.equal(await now(), 'strength'); await page.tap('#strengthback'); await page.tap('#sailback');
   }
-  await page.focus('#title [data-leg]'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__game.flow.mode === 'sail'); await sleep(100); await page.focus('#sailopen'); await page.keyboard.down('Enter'); await page.waitForFunction(() => window.__game.flow.mode === 'strength'); await sleep(500);
+  await page.waitForSelector('#title:not([hidden])'); await page.focus('#title [data-leg]'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__game.flow.mode === 'sail'); await sleep(100); await page.focus('#sailopen'); await page.keyboard.down('Enter'); await page.waitForFunction(() => window.__game.flow.mode === 'strength'); await sleep(500);
   for (let k = 0; k < 5; k++) { await page.keyboard.down('Enter'); await sleep(40); } assert.equal(await now(), 'strength', 'Enter is still held'); await page.keyboard.up('Enter'); await sleep(2000); assert.equal(await now(), 'strength', 'and it waits');
   await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__game.flow.mode === 'play'); assert.equal(await page.evaluate(() => window.__game.sim.strength), Object.keys(O.strengths)[1]);
   assert.deepEqual(page.errors, []); await context.close();

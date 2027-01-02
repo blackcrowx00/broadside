@@ -137,9 +137,9 @@ export function bankRun(storage, data, doubloons, { xp = 0, win = false, hull = 
 }
 // OSEA-12, OSEA-20: an Open Sea run's place among the best, and its strength as the one last sailed. A run that waited under an older game has none.
 function bankVoyage(data, save, run, day) {
-  const k = run.strength ? 'seaRuns' : 'openRuns';
-  save[k] = addOpenRun(data, save[k], run, day);
-  if (run.strength) save.seaStrength = run.strength;
+  if (!run.strength) { save.openRuns = addOpenRun(data, save.openRuns, run, day); return; }
+  save.seaRuns = addOpenRun(data, save.seaRuns, run, day);
+  save.seaStrength = run.strength;
 }
 const paidRuns = save => (Array.isArray(save.runsPaid) ? save.runsPaid.filter(x => x && typeof x === 'string') : []);
 export const isPaid = (save, id) => !!id && paidRuns(save).includes(id);

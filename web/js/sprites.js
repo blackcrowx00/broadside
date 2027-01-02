@@ -72,13 +72,10 @@ function turnPic({ data, sw, x: X, y: Y, w, h }, turns) {
 // The white (hit flash) canvases are the same in every palette, so all banks share them.
 const whites = new Map(); // grid -> { pw, fw }
 
-// PORT-5: a picture in a coloured light: every pixel times that colour, and as see-through as it was.
-function inLight(c, light) {
-  const out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
-  const g = out.getContext('2d'); g.drawImage(c, 0, 0);
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = light; g.fillRect(0, 0, c.width, c.height);
-  g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0);
-  c.width = c.height = 0; return out;
+// PORT-5: dots in a coloured light: each times that colour, and as see-through as it was. Done here, before the canvas gets them, not with the
+// canvas's own "multiply": that mixes the light itself into a see-through dot, and made a ship's dark reflection as light as the sea (PORT-7).
+function litDots(px, light) {
+  const by = hexToRgb(light); for (let o = 0; o < px.length; o += 4) for (let i = 0; i < 3; i++) px[o + i] = px[o + i] * by[i] / 255; return px;
 }
 
 // `steady`: grids that keep the sunny colours whatever the palette (RUN-11: the ship and the gems).
@@ -87,7 +84,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
   const own = PALETTES[paletteName].colors.map(hexToRgb), sunny = PALETTES.sunny.colors.map(hexToRgb);
   const cache = new Map(); // grid -> { p, f } (plain, flipped)
   let painted = 0;
-  const tint = tintFor(paletteName);
+  const tint = tintFor(paletteName), finish = (g, img, white) => { if (light && !white) litDots(img.data, light); g.putImageData(img, 0, 0); };
 
   // One frame of a picture (foe-pics.js). Its shadow and foam are see-through, and stay out of the white hit flash.
   function paintPic(frame, flip, white) {
@@ -101,7 +98,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
       for (let i = 0; i < 3; i++) px[o + i] = white ? 255 : to ? to[i] : data[s + i];
       px[o + 3] = a;
     }
-    g.putImageData(img, 0, 0);
+    finish(g, img, white);
     return c;
   }
 
@@ -115,7 +112,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
       const v = look.sew ? look.sew(ix[o], X + o % w, Y + Math.floor(o / w)) : ix[o];
       for (let i = 0; i < 4; i++) px[o * 4 + i] = look.rgba[v * 4 + i];
     }
-    g.putImageData(img, 0, 0);
+    finish(g, img, white);
     return c;
   }
 
@@ -129,9 +126,9 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
     const img = g.createImageData(w, h);
     const px = img.data;
     if (!white && isRelit(rows)) { // LOOK-9
-      if (flip) { const p = light ? paint(rows, false, false) : get(rows); g.translate(w, 0); g.scale(-1, 1); g.drawImage(p, 0, 0); return c; } // the light stays with the thing
+      if (flip) { const p = get(rows); g.translate(w, 0); g.scale(-1, 1); g.drawImage(p, 0, 0); return c; } // the light stays with the thing
       relight(rows, rgb, (x, y, r, gg, b) => { const o = (y * w + x) * 4; px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255; });
-      g.putImageData(img, 0, 0); return c;
+      finish(g, img, white); return c;
     }
     for (let y = 0; y < h; y++) {
       const row = rows[y];
@@ -145,7 +142,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
         px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = 255;
       }
     }
-    g.putImageData(img, 0, 0);
+    finish(g, img, white);
     return c;
   }
 
@@ -155,7 +152,7 @@ export function createSpriteBank(paletteName = 'sunny', steady = new WeakSet(), 
     let e = m.get(rows);
     if (!e) { e = {}; m.set(rows, e); }
     const key = flip ? 'f' : 'p';
-    if (!e[key]) { const c = paint(rows, flip, white); e[key] = light && !white ? inLight(c, light) : c; painted++; }
+    if (!e[key]) { e[key] = paint(rows, flip, white); painted++; }
     return e[key];
   }
 

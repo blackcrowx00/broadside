@@ -10,7 +10,7 @@ import { coins } from './shipyard.js';
 export const fullKind = ({ installed, canSwitch }) => (installed ? 'none' : canSwitch ? 'switch' : 'steps');
 export const progressWords = (data, save) => `Level ${levelAt(data, cleanXp(save.captainXp))}, ${coins(save.doubloons)}, ${save.hulls.length} ship${save.hulls.length === 1 ? '' : 's'}`;
 
-export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSave }) {
+export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSave, hasAccount = () => false, today = () => '' }) {
   const $ = id => document.getElementById(id), doc = document, root = doc.documentElement;
   const isFull = () => !!(doc.fullscreenElement || doc.webkitFullscreenElement);
   const ask = root.requestFullscreen || root.webkitRequestFullscreen, leave = doc.exitFullscreen || doc.webkitExitFullscreen;
@@ -40,7 +40,7 @@ export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSa
     const r = readProgress(data, box.value);
     found = r.save || null;
     $('moveuse').disabled = !found;
-    say(r.error ? CODE_WORDS[r.error] : `This code: ${progressWords(data, found)}. It takes the place of what is here.`);
+    say(r.error ? CODE_WORDS[r.error] : `This code: ${progressWords(data, found)}. It takes the place of what is here${hasAccount() ? ', and goes into your account too' : ''}.`);
   }
   function open() {
     if (flowEvent(flow, 'move') !== 'move') return;
@@ -66,7 +66,7 @@ export function createFullscreenUI({ data, flow, storage, isTest, getSave, setSa
   }
   function use() {
     if (!found || isTest()) return;
-    const r = useProgress(storage, data, box.value);
+    const r = useProgress(storage, data, box.value, today());
     if (r.error) { say(CODE_WORDS[r.error]); return; }
     setSave(r.save);
     box.value = ''; found = null; $('moveuse').disabled = true;

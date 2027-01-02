@@ -215,7 +215,7 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.29 | done: tornadoes on leg 3 and after 15:00 on the Open Sea, at every captain level (WILD-8, OSEA-19) | the owner, 2026-12-28 |
 | 1.4.30 | done: zoomed out one step at sea, 420 × 195 (DET-6); the owner playtests it | the owner, 2026-12-29 |
 | 1.4.31 | done: ports to walk about in, a random one at each stop, with your own ship at the dock (PORT-5 to PORT-11) | the owner, 2026-12-29 |
-| 1.4.32 | done: three cave tunes, two each for bosses and land (SND-4), and Pirata One as the game's font, on trial (LOOK-15) | the owner, 2026-12-29 |
+| 1.4.32 | done: three cave tunes, two each for bosses and land (SND-4), and Pirata One as the game's font (LOOK-15; the owner keeps it, 2027-01-01) | the owner, 2026-12-29 |
 | 1.4.33 | done: every tavern screen scales to the phone and always shows its game (TAV-14), and a zoom at sea for each screen, so foes come up outside the picture (DET-6) | the owner, 2026-12-29 |
 | 1.4.34 | done: the owner's music picks: steel drums for the island and the title, the fast fiddle at sea, five boss tunes by chance and the Ghost Admiral's own (SND-4) | the owner, 2026-12-30 |
 | 1.4.35 | done: twenty-three of the owner's sounds, four songs for the port with a crew that sings, and two more tunes at sea (SND-1, SND-4, SND-9) | the owner, 2026-12-30 |
@@ -223,8 +223,11 @@ Asked for by the owner on 2026-12-23 ("for everything else, put a version out th
 | 1.4.37 | done: a heartbeat for healing, a big wave that breaks when it comes, three sounds for the caves, and another tune at sea about every five minutes (SND-1, SND-4, SND-9) | the owner, 2026-12-30 |
 | 1.4.38 | done: on the island and in the ports the pirate and the cat walk in front of the signs, never behind them (ISLE-10, PORT-12) | the owner, 2026-12-30 |
 | 1.4.39 | done: health bars that don't lie on one another in a crowd, silence for a cave shot that hits nothing, and the longest results whole on every phone (FOE-26, CAVE-43, SND-1, RUN-9) | the owner, 2026-12-31 |
+| 1.4.40 | done: a new account on a phone where somebody has played asks whose the progress is, and "start new" keeps what was there (ACCT-9); nothing that is replaced on a shared phone is pushed out any more, and "Put back" is a swap (SAFE-3, CODE-4) | the owner, 2026-12-31 |
+| 1.4.41 | done: in the Pirate cove every ship lies in the open water in the middle of the cave's mouth, and in all three ports the water laps at the hull (PORT-7); the Captain's Log's star for sailing after 100 minutes instead of 240 (LOG-4) | the owner, 2027-01-01 |
+| later | a run that is waiting stays on the phone when the progress under it is replaced in any other way (ACCT-4's question, a phone where only a run is waiting, a code, "Put back"), and then pays the progress that is there. ACCT-4's question has no "Sign out" of its own (Tern, 2026-12-31). `captainXp` belongs in `SAILED` in `web/js/save.js`, and a mark of its own for every new progress at its first run would close the last, very rare case of SAFE-3 (Jack, 2027-01-02) | not asked for yet |
 | later | small follow-ups to 1.4.36: if one file never comes, the button says "Getting ... 99%" for up to 3 minutes before "It broke off, try again"; `web/js/hold.js` should clear `./tries` before it writes `./page`; the test for a game opened over and over has no upper limit; SAFE-10 should say "put off four times at most" (Jack, 2026-12-30) | not asked for yet |
-| next | does the owner like the three cave sounds (S32 to S34 on the page, `node art/tools/picks.js <folder>`) and the big wave's new warning? Also: does the owner want the ports drawn as a real island seen from above? | the owner |
+| next | does the owner like the three cave sounds (S32 to S34 on the page, `node art/tools/picks.js <folder>`) and the big wave's new warning? | the owner |
 | 1.5.0 | The finished game: last balance pass and its final name (was 1.0.0) | |
 
 ## Later phases (from the Lab build plan)

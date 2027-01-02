@@ -8,7 +8,7 @@ import { createFlow, flowEvent, canTick } from '../../web/js/flow.js';
 import { comboList, comboHow, comboCount } from '../../web/js/combos.js';
 import { allRecipes } from '../../web/engine/sim.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { readPng } from './helpers.js';
 import { emptySave, bankRun, loadSave } from '../../web/js/save.js';
 import { createRetry } from '../../web/js/retry.js';
 import { THINGS, SIZE, FOAM_FRAMES } from '../../web/art/island.js';
@@ -220,13 +220,7 @@ test('ISLE-10 near a sign what can be seen of who walks there is shown once more
 });
 test('ISLE-10 PORT-12 the pictures of what can stand before the pirate have no see-through dots, so none leaves him half behind a sign', () => {
   for (const f of ['island/green', 'port/sunny', 'port/lantern', 'port/cove']) {
-    const png = readFileSync(new URL(`../../web/art/${f}-things.png`, import.meta.url)), w = png.readUInt32BE(16), h = png.readUInt32BE(20), parts = []; assert.deepEqual([...png.subarray(24, 26)], [8, 6], 'red, green, blue and how solid, 8 bits each');
-    for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
-    const raw = inflateSync(Buffer.concat(parts)), row = w * 4 + 1, px = Buffer.alloc(row * h); let soft = 0;
-    for (let y = 0; y < h; y++) for (let i = 1; i < row; i++) { // each line is written as what differs from its neighbours
-      const a = i > 4 ? px[y * row + i - 4] : 0, b = y ? px[(y - 1) * row + i] : 0, c = i > 4 && y ? px[(y - 1) * row + i - 4] : 0, d = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
-      const v = px[y * row + i] = raw[y * row + i] + [0, a, b, (a + b) >> 1, d[0] <= d[1] && d[0] <= d[2] ? a : d[1] <= d[2] ? b : c][raw[y * row]]; if (i % 4 === 0 && (v & 255) > 0 && (v & 255) < 255) soft++;
-    }
+    const { px } = readPng(`web/art/${f}-things.png`), soft = px.filter((v, i) => i % 4 === 3 && v > 0 && v < 255).length;
     assert.equal(soft, 0, f);
   }
 });

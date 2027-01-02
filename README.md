@@ -10,6 +10,19 @@ A solo, sideways pirate survivors-style game for the family's phones, by the Cro
 
 ## What's new
 
+### 1.4.41: your ship in the cave's mouth (2027-01-01)
+
+- **In the Pirate cove your ship lies in the open water,** in the middle of the cave's mouth. It used to lie half in front of the rocks. The cave's mouth is wider and further to the right for it; the huts up on the right, and the cook who stood there, made way.
+- **In every port your ship lies in the water,** with foam and a dark reflection along its side.
+- **The Captain's Log has its star for sailing after 100 minutes** in a ship; it was 240. If you have sailed that much already, you have the star.
+
+### 1.4.40: a shared phone (2026-12-31)
+
+- **A new account asks first** if somebody has already played on the phone: "Yes, it's mine" or "No, start new". Until then nothing is sent and nothing is replaced.
+- **"Start new" loses nothing.** What was there stays on the phone under "Move progress", "Earlier saves", and a run that was waiting is paid into it.
+- **Two who share a phone can take turns.** "Put back" under "Earlier saves" swaps: what was there goes into the list. A copy leaves it only when a newer one holds everything that was in it, so nobody's progress is pushed out by somebody else's.
+- "Earlier saves" and "Move progress" say when what you bring goes into your account too. If the phone was signed out in between, signing in asks first.
+
 ### 1.4.39: three small fixes (2026-12-31)
 
 - **Health bars no longer cover each other** in a crowd. Where there is no room for two, you see the bigger enemy's.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DATA } from '../../web/data/index.js';
 import { createRun, step, command, results, allRecipes, bossIndex } from '../../web/engine/sim.js';
 import { addToLog, cleanLog, shipStars } from '../../web/engine/logbook.js';
-import { loadSave, bankRun, progressCode, useProgress } from '../../web/js/save.js';
+import { emptySave, loadSave, bankRun, progressCode, useProgress } from '../../web/js/save.js';
 import { createFlow, flowEvent } from '../../web/js/flow.js';
 import { bountyIndex } from '../../web/engine/bounty.js';
 import { whirlOpen } from '../../web/engine/whirl.js';
@@ -25,11 +25,21 @@ test('LOG-1 LOG-2 LOG-3 a finished run writes what it sank, what it had aboard a
   const again = addToLog(DATA, f.save.log, r); for (const k in r.sunkBy) assert.equal(again.foes[k], 2 * r.sunkBy[k]); assert.equal(new Set(again.have).size, again.have.length);
 });
 
-test('LOG-4 each ship has five stars of its own: leg 3, a whirlpool boss, a win, 240 minutes and a win at Storm 3', () => {
+test('LOG-4 each ship has five stars of its own: leg 3, a whirlpool boss, a win, 100 minutes and a win at Storm 3', () => {
   const got = (log, sailed) => shipStars(DATA, { log, sailed }, 'sloop').map(s => (s.got ? 1 : 0)).join('');
   assert.equal(got(undefined), '00000'); assert.equal(got(addToLog(DATA, null, R({ leg: 3 }))), '10000'); assert.equal(got(addToLog(DATA, null, R({ whirlsWon: 1 }))), '01000');
   assert.equal(got(addToLog(DATA, null, R({ leg: 3, win: true, storm: 2 }))), '10100'); assert.equal(got(addToLog(DATA, null, R({ leg: 3, win: true, storm: 3 }))), '10101'); assert.equal(got(addToLog(DATA, null, R({ leg: 3, storm: 9 }))), '10000', 'a loss at a high level');
-  assert.equal(got(null, { sloop: 240 * 60 - 1 }), '00000'); assert.equal(got(null, { sloop: 240 * 60 }), '00010'); assert.equal(got(addToLog(DATA, null, R({ hull: 'frigate', leg: 3 }))), '00000', 'another ship');
+  assert.equal(got(null, { sloop: 100 * 60 - 1 }), '00000'); assert.equal(got(null, { sloop: 100 * 60 }), '00010'); assert.equal(got(addToLog(DATA, null, R({ hull: 'frigate', leg: 3 }))), '00000', 'another ship');
+});
+
+test('LOG-4 the star for sailing takes 100 minutes, and whoever had sailed 100 to 239 when it still took 240 has it at once, without another run', () => {
+  assert.deepEqual(DATA.logbook.stars.find(s => s.key === 'minutes'), { key: 'minutes', count: 100, words: 'Sail 100 minutes' });
+  for (const [min, has] of [[99, false], [100, true], [150, true], [239, true], [240, true]]) {
+    const st = store(), save = { ...emptySave(DATA), sailed: { sloop: min * 60 } }; st.setItem(DATA.save.key, JSON.stringify(save)); // as an older version wrote it, with no run since
+    const now = loadSave(st, DATA), star = shipStars(DATA, now, 'sloop').find(s => s.words === 'Sail 100 minutes'), page = logPage(DATA, now, 'ships').find(e => e.id === 'sloop');
+    assert.equal(star.got, has, `${min} minutes`); assert.equal(page.stars, has ? 1 : 0, 'and the page counts it');
+  }
+  const last = shipStars(DATA, { log: { ships: { sloop: { leg: 3, whirls: 1, wins: 1, storm: 2 } } }, sailed: {} }, 'sloop').filter(s => !s.got); assert.equal(last[0].words, 'Sail 100 minutes', 'the next star is said as it is written');
 });
 
 test('LOG-5 the ten best runs: a win first, then Storm level, leg, gold, and the shorter time', () => {

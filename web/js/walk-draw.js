@@ -16,9 +16,12 @@ export function addSign(root, text, at, px, data = {}, cls = 'islesign') {
   el.className = cls; el.textContent = text; Object.assign(el.dataset, data); root.append(el);
   return { el, x: at[0] * px, y: at[1] * px };
 }
+// ISLE-11: to the nearest dot of the screen, not of the page: a dot of the land is no whole number of CSS px on most phones, and the signs slid
+// on it. The last bit is for a sign that lies just between two dots: it always goes to the same one.
+const onDot = v => { const dpr = devicePixelRatio || 1; return Math.round(v * dpr + 1e-6) / dpr; };
 // Both of these give back where the signs that show are now, as [left, top, width, height] in CSS px.
 export function placeSigns(signs, view, cx, cy) {
-  const k = view.scale / (devicePixelRatio || 1), at = signs.map(g => [Math.round((g.x - cx) * k), Math.round((g.y - cy) * k), g.el.offsetWidth, g.el.offsetHeight]);
+  const k = view.scale / (devicePixelRatio || 1), at = signs.map(g => [onDot((g.x - cx) * k), onDot((g.y - cy) * k), g.el.offsetWidth, g.el.offsetHeight]);
   signs.forEach((g, i) => { g.el.style.transform = `translate(${at[i][0]}px, ${at[i][1]}px) translate(-50%, -100%)`; });
   return at.filter((_, i) => !signs[i].el.hidden).map(([x, y, w, h]) => [x - w / 2, y - h, w, h]);
 }
@@ -30,7 +33,7 @@ export function keepSigns(signs, view, cx, cy, area) {
     if ((g.el.dataset.away || '') !== away) g.el.dataset.away = away;
   }
   const all = spread(signs.filter(g => !g.el.hidden).map(g => ({ el: g.el, x: (g.x - cx) * k, y: (g.y - cy) * k, w: g.el.offsetWidth, h: g.el.offsetHeight })), area);
-  for (const r of all) r.el.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px)`;
+  for (const r of all) r.el.style.transform = `translate(${onDot(r.left)}px, ${onDot(r.top)}px)`;
   return all.map(r => [r.left, r.top, r.w, r.h]);
 }
 // ISLE-10, PORT-12: the signs lie over the picture, so what can be seen of whoever walks there is shown once more on `el`, a canvas over the

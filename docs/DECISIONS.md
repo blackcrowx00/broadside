@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2027-01-02 (walking without the stutter, 1.4.42)
+
+The owner's words: "Also island walking around seems a but laggy".
+
+How we read it, open to change:
+- **It is the motion, not the work.** Measured in Chromium, nothing on a real phone: a picture of the island takes as long as one of the sea (our part about 1 ms, 5 with the processor slowed four times), no longer than in 1.4.37 or 1.4.38, and walking adds about 1 ms to standing. But on some arrivals up to two thirds of the pictures were none or two ticks further instead of one, so the island stood still and jumped, up to about 20 times a second; on others none were. It depends on the moment of arriving, and is the same in 1.4.37 and 1.4.38, so none of the latest versions brought it.
+- **The time between two pictures is taken as the nearest whole number of half ticks (MOVE-13).** Reason: the browser tells it roughly, and the clock turned that roughness into missing and double ticks. What is left over is kept, so nobody is faster or slower. It is done once for the whole game, so the ports, the caves and the sea have it too: at sea about one picture in eight was uneven.
+- **The view follows the pirate's own dot (ISLE-11).** Reason: on a screen with an odd number of dots, such as an iPhone's, the two were rounded apart and he shook by one dot, 8 of the screen's. An iPad of 11 inches did it up and down only.
+- **The signs go to the nearest dot of the screen, no longer to the nearest whole CSS px.** Reason: they slid on the land by up to 2 dots of the screen.
+- **Left alone, as the measurements don't ask for it:** the layer over the signs (1.4.38), the sea under the island, the reading of the signs' sizes, and the walking speed and the thumb pad.
+- **What is left:** the land goes by in whole pixels of the game, as the sea does. At this speed that is one pixel a picture, and two in every fifth. Finer steps would be smoother still, but then the pirate's pixels no longer lie in line with the land's while he walks. Not done without asking: it changes the look.
+
 ## 2027-01-01 (the ship in the cave, and five answers, 1.4.41)
 
 The owner's words: "Ports: keep as is, however boat seemed off center in the cave and not in water". "Captains log - yes down to 100". "Keep font". "Names are good don't change". "Shipyard- keep as is".

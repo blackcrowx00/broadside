@@ -20,7 +20,9 @@ const S = DATA.sound, read = f => readFileSync(new URL(`../../web/${f}`, import.
 
 const dice = seed => { const r = makeRng(seed); return () => rand(r); };
 // A stand-in AudioContext: it notes what starts, and its clock moves only when told to.
-function fake({ fails = false, breaks = '' } = {}) { // breaks: the one call that goes wrong
+// breaks: the one call that goes wrong. piece: the ms one piece of work takes by the pretend clock, whatever the machine (SND-9): 0.1 is a phone
+// that does some 30 in `sound.sliceMs`, 1 one that does three.
+function fake({ fails = false, breaks = '', piece = 0.1 } = {}) {
   const log = [], all = [], buffers = [], bad = name => { if (breaks === name) throw new Error(`${name} failed`); };
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime(v, t) { this.ramp = [v, t]; }, setTargetAtTime(v) { this.value = v; } });
   class Context {
@@ -32,10 +34,11 @@ function fake({ fails = false, breaks = '' } = {}) { // breaks: the one call tha
     createBuffer(n, length) { bad('createBuffer'); buffers.push(length); const a = new Float32Array(length); return { length, getChannelData: () => a }; }
     createBufferSource() { bad('createBufferSource'); const ctx = this, src = { loop: false, connect(to) { src.to = to; }, start() { bad('start'); src.at = ctx.currentTime; log.push(src); }, stop(t) { src.stopped = t; } }; return src; }
   }
-  return { Context, log, buffers, get ctx() { return all[0]; }, made: all };
+  const clock = { ms: 0 }, now = () => (clock.ms += piece);
+  return { Context, log, buffers, clock, now, get ctx() { return all[0]; }, made: all };
 }
 function setUp(prefs = { fx: true, music: true }, opts, random = dice(1)) {
-  const f = fake(opts), kept = [], sound = createSound({ data: DATA, prefs, keep: p => kept.push({ ...p }), Context: f.Context, random });
+  const f = fake(opts), kept = [], sound = createSound({ data: DATA, prefs, keep: p => kept.push({ ...p }), Context: f.Context, now: f.now, random });
   return { f, sound, kept };
 }
 const at = (sound, mode, more = {}) => sound.frame({ mode, before: null, sim: { phase: 'waves', arena: null }, cave: null, money: 0, ...more });
@@ -233,17 +236,15 @@ test('SND-4 one tune at a time, going round; the last one fades out; each starts
 test('SND-4 at sea the tune changes about every five minutes, where it comes round; a boss or a port in between starts them anew', () => {
   assert.equal(S.seaTuneSec, 300); const long = name => Math.round(tuneSec(S.tunes[name]) * S.rate) / S.rate;
   const on = (f, sound, mode, sec, more) => { for (let i = 0; i < sec * 60; i++) { f.ctx.currentTime += 1 / 60; at(sound, mode, more); } }, loops = f => f.log.filter(s => s.loop);
-  const clock = globalThis.performance.now; let slow = 0;
-  try { // all four go by, each for a whole number of rounds, and nothing in between, on a phone that does three pieces of work a frame
-    globalThis.performance.now = () => (slow += 1);
-    const { f, sound } = setUp({ fx: false, music: true }); sound.wake(); untilTune(f, sound, 'play', 'sea'); on(f, sound, 'play', 1700); const l = loops(f), names = ['sea', 'sea2', 'sea3', 'sea4', 'sea', 'sea2'];
+  { // all four go by, each for a whole number of rounds, and nothing in between, on a phone that does three pieces of work a frame
+    const { f, sound } = setUp({ fx: false, music: true }, { piece: 1 }); sound.wake(); untilTune(f, sound, 'play', 'sea'); on(f, sound, 'play', 1700); const l = loops(f), names = ['sea', 'sea2', 'sea3', 'sea4', 'sea', 'sea2'];
     assert.equal(l.length, 6); assert.equal(sound.now.tune, 'sea2');
     for (let i = 0; i < 5; i++) {
       const L = long(names[i]), sec = l[i].stopped - l[i].at, rounds = Math.round(sec / L); assert.equal(l[i].buffer.length, Math.round(tuneSec(S.tunes[names[i]]) * S.rate));
       assert.ok(Math.abs(sec - rounds * L) <= 1 / 60 + 1e-6, `${names[i]}: it ends where it comes round (${sec} s)`); assert.ok(Math.abs(sec - S.seaTuneSec) <= L / 2 + 0.1, `about five minutes: ${sec}`);
       assert.ok(l[i + 1].at - l[i].stopped >= 0 && l[i + 1].at - l[i].stopped <= 1 / 60 + 1e-6, 'the next one is ready'); assert.deepEqual(l[i].to.gain.ramp, [0, l[i].stopped]);
     }
-  } finally { globalThis.performance.now = clock; }
+  }
   { // a boss at four minutes: after it the next one, for its own five minutes; a pause doesn't change the tune
     const { f, sound } = setUp({ fx: false, music: true }); sound.wake(); untilTune(f, sound, 'play', 'sea'); on(f, sound, 'play', 240); nextTune(f, sound, 'play', { sim: fort }); on(f, sound, 'play', 400, { sim: fort }); assert.ok(BOSSES.includes(sound.now.tune) && loops(f).length === 2, 'a boss keeps its own, however long');
     untilTune(f, sound, 'play', 'sea2'); on(f, sound, 'play', 240); assert.equal(sound.now.tune, 'sea2'); on(f, sound, 'paused', 400); assert.equal(sound.now.tune, 'sea2', 'not under a pause'); assert.equal(loops(f).length, 3);
@@ -410,31 +411,23 @@ test('SND-9 the quick way to make a tune or a sound gives what the plain way giv
 });
 
 test('SND-9 the next tune is made while the last one fades, so what is ready in time starts as soon as it is gone', () => {
-  const clock = globalThis.performance.now; let t = 0;
-  const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour');
-  try {
-    globalThis.performance.now = () => (t += 0.1); // a phone that does some 30 pieces of work in `sound.sliceMs`
-    const from = f.ctx.currentTime; while (sound.now.tune !== 'port' && f.ctx.currentTime < from + 9) { f.ctx.currentTime += 1 / 60; at(sound, 'port'); }
-    const gap = f.log.at(-1).at - f.log.at(-2).stopped; assert.equal(sound.now.tune, 'port'); assert.ok(gap >= 0 && gap <= 1 / 60 + 1e-9, `${gap} s of silence`);
-  } finally { globalThis.performance.now = clock; }
+  const { f, sound } = setUp(undefined, { piece: 0.1 }); sound.wake(); untilTune(f, sound, 'title', 'harbour');
+  const from = f.ctx.currentTime; while (sound.now.tune !== 'port' && f.ctx.currentTime < from + 9) { f.ctx.currentTime += 1 / 60; at(sound, 'port'); }
+  const gap = f.log.at(-1).at - f.log.at(-2).stopped; assert.equal(sound.now.tune, 'port'); assert.ok(gap >= 0 && gap <= 1 / 60 + 1e-9, `${gap} s of silence`);
 });
 
 test('SND-9 the port\'s next tune is made in the storm before it (or while the Floating Market is here), so it starts as soon as the sea\'s is gone', () => {
-  const clock = globalThis.performance.now; let t = 0;
   const leg = (sound, f, sim, sec) => { for (let i = 0; i < sec * 60; i++) { f.ctx.currentTime += 1 / 60; at(sound, 'play', { sim }); } };
   const calm = { mode: 'sea', phase: 'waves', openSea: false, arena: null, seed: 5, leg: 1, market: null };
   const dock = (before, prefs) => { // the silence between the sea's tune and the port's, on a phone that does three pieces of work a frame
-    const { f, sound } = setUp(prefs); sound.wake(); leg(sound, f, calm, 9); leg(sound, f, before, 9);
+    const { f, sound } = setUp(prefs, { piece: 1 }); sound.wake(); leg(sound, f, calm, 9); leg(sound, f, before, 9);
     if (!prefs) assert.equal(sound.now.tune, 'sea', 'the sea\'s plays on');
     const from = f.ctx.currentTime; while (sound.now.tune !== 'port' && f.ctx.currentTime < from + 20) { f.ctx.currentTime += 1 / 60; at(sound, 'port', { sim: { ...before, mode: 'port' } }); }
     return prefs ? f.log.length : f.log.at(-1).at - f.log.at(-2).stopped;
   };
-  try {
-    globalThis.performance.now = () => (t += 1);
-    for (const near of [{ ...calm, phase: 'storm' }, { ...calm, openSea: true, market: { state: 'here' } }]) { const gap = dock(near); assert.ok(gap >= 0 && gap <= 1 / 60 + 1e-9, `${gap} s of silence`); }
-    for (const far of [calm, { ...calm, openSea: true, market: { state: 'waits' } }]) assert.ok(dock(far) > 1, 'not before it is near');
-    assert.equal(dock({ ...calm, phase: 'storm' }, { fx: true, music: false }), 0, 'nothing is made with the music off');
-  } finally { globalThis.performance.now = clock; }
+  for (const near of [{ ...calm, phase: 'storm' }, { ...calm, openSea: true, market: { state: 'here' } }]) { const gap = dock(near); assert.ok(gap >= 0 && gap <= 1 / 60 + 1e-9, `${gap} s of silence`); }
+  for (const far of [calm, { ...calm, openSea: true, market: { state: 'waits' } }]) assert.ok(dock(far) > 1, 'not before it is near');
+  assert.equal(dock({ ...calm, phase: 'storm' }, { fx: true, music: false }), 0, 'nothing is made with the music off');
 });
 
 test('SND-9 the last four tunes are kept, never without the one that plays or the one made ahead; going back to one of them makes nothing', () => {
@@ -448,29 +441,28 @@ test('SND-9 the last four tunes are kept, never without the one that plays or th
   for (let k = 0; k < 4; k++) { for (let i = 0; i < 400; i++) { one.f.ctx.currentTime += 1 / 60; at(one.sound, 'play', { sim: near }); } if (!k) { assert.ok(one.sound.now.kept.includes('port')); } nextTune(one.f, one.sound, 'play', { sim: { ...near, arena: { boss: 'kraken' } } }); assert.ok(one.sound.now.kept.length <= 4 && one.sound.now.kept.includes('port') && one.sound.now.kept.includes(one.sound.now.tune), one.sound.now.kept.join()); }
   assert.equal(one.f.buffers.length, 9, 'four at sea, four bosses and the port\'s, each made once');
   made = one.f.buffers.length; for (let i = 0; i < 90; i++) { one.f.ctx.currentTime += 1 / 60; at(one.sound, 'port', { sim: { ...near, mode: 'port' } }); } assert.equal(one.sound.now.tune, 'port'); assert.equal(one.f.buffers.length, made, 'nothing to make on arriving');
-  const { f: g, sound: bare } = (() => { const f = fake(); return { f, sound: createSound({ data: { ...DATA, sound: { ...S, keepTunes: 1 } }, prefs: { fx: false, music: true }, Context: f.Context, random: dice(1) }) }; })(); bare.wake();
+  const { f: g, sound: bare } = (() => { const f = fake(); return { f, sound: createSound({ data: { ...DATA, sound: { ...S, keepTunes: 1 } }, prefs: { fx: false, music: true }, Context: f.Context, now: f.now, random: dice(1) }) }; })(); bare.wake();
   untilTune(g, bare, 'title', 'harbour'); untilTune(g, bare, 'play', 'sea', { sim: near }); for (let i = 0; i < 400; i++) { g.ctx.currentTime += 1 / 60; at(bare, 'play', { sim: near }); } assert.deepEqual(bare.now.kept, ['sea', 'port'], 'whatever the number, what plays and what is made ahead stay');
 });
 
 test('SND-9 the sounds are made ahead, a little each frame, once the music is there: none is made at the moment it is heard', () => {
-  const clock = globalThis.performance.now, long = Object.keys(S.fx).map(n => makeFx(S, n).length); let t = 0;
+  const long = Object.keys(S.fx).map(n => makeFx(S, n).length), slow = { piece: 1 }; // three pieces of work a frame
   const frames = (f, sound, n, each = () => {}) => { for (let i = 0; i < n; i++) { f.ctx.currentTime += 1 / 60; const had = f.buffers.length; at(sound, 'title'); each(f.buffers.length - had); } };
-  try {
-    globalThis.performance.now = () => (t += 1); // three pieces of work a frame
-    const busy = setUp(); busy.sound.wake(); for (const [mode, phase, n] of [['title', 'waves', 900], ['play', 'waves', 900], ['play', 'storm', 900]]) for (let i = 0; i < n; i++) { busy.f.ctx.currentTime += 1 / 60; const had = t; at(busy.sound, mode, { sim: { mode: 'sea', phase, arena: null } }); assert.ok(t - had <= 1 + S.sliceMs, `one frame, one bite: ${t - had}`); }
-    const { f, sound } = setUp(); sound.wake(); untilTune(f, sound, 'title', 'harbour'); assert.equal(f.buffers.length, 1, 'the tune goes first');
-    let quiet = 0, most = 0; frames(f, sound, 900, made => { assert.ok(made <= 1, 'at most one a frame'); quiet = made ? 0 : quiet + 1; if (f.buffers.length <= long.length) most = Math.max(most, quiet); });
-    assert.deepEqual(f.buffers.slice(1).sort((a, b) => a - b), long.sort((a, b) => a - b), 'every sound, once'); assert.ok(most >= 5, `one of many layers is spread over frames too: ${most}`);
-    for (const n of ['win', 'level', 'hurt', 'coin']) { assert.equal(sound.play(n), true); assert.equal(f.log.at(-1).buffer.length, makeFx(S, n).length); } assert.equal(f.buffers.length, 1 + long.length, 'they were ready');
-    const early = setUp(); early.sound.wake(); assert.equal(early.sound.play('win'), true, 'one that is wanted before that is made there and then'); frames(early.f, early.sound, 2500); assert.equal(early.f.buffers.length, 1 + long.length, 'and not again');
-    const off = setUp({ fx: false, music: true }); off.sound.wake(); untilTune(off.f, off.sound, 'title', 'harbour'); frames(off.f, off.sound, 300); assert.equal(off.f.buffers.length, 1, 'none with the sound off');
-    const alone = setUp({ fx: true, music: false }); alone.sound.wake(); frames(alone.f, alone.sound, 900); assert.equal(alone.f.buffers.length, long.length, 'with the music off too');
-  } finally { globalThis.performance.now = clock; }
+  const busy = setUp(undefined, slow); busy.sound.wake(); for (const [mode, phase, n] of [['title', 'waves', 900], ['play', 'waves', 900], ['play', 'storm', 900]]) for (let i = 0; i < n; i++) { busy.f.ctx.currentTime += 1 / 60; const had = busy.f.clock.ms; at(busy.sound, mode, { sim: { mode: 'sea', phase, arena: null } }); const took = busy.f.clock.ms - had; assert.ok(took <= 1 + S.sliceMs, `one frame, one bite: ${took}`); }
+  const { f, sound } = setUp(undefined, slow); sound.wake(); untilTune(f, sound, 'title', 'harbour'); assert.equal(f.buffers.length, 1, 'the tune goes first');
+  let quiet = 0, most = 0; frames(f, sound, 900, made => { assert.ok(made <= 1, 'at most one a frame'); quiet = made ? 0 : quiet + 1; if (f.buffers.length <= long.length) most = Math.max(most, quiet); });
+  assert.deepEqual(f.buffers.slice(1).sort((a, b) => a - b), long.sort((a, b) => a - b), 'every sound, once'); assert.ok(most >= 5, `one of many layers is spread over frames too: ${most}`);
+  for (const n of ['win', 'level', 'hurt', 'coin']) { assert.equal(sound.play(n), true); assert.equal(f.log.at(-1).buffer.length, makeFx(S, n).length); } assert.equal(f.buffers.length, 1 + long.length, 'they were ready');
+  const early = setUp(undefined, slow); early.sound.wake(); assert.equal(early.sound.play('win'), true, 'one that is wanted before that is made there and then'); frames(early.f, early.sound, 2500); assert.equal(early.f.buffers.length, 1 + long.length, 'and not again');
+  const off = setUp({ fx: false, music: true }, slow); off.sound.wake(); untilTune(off.f, off.sound, 'title', 'harbour'); frames(off.f, off.sound, 300); assert.equal(off.f.buffers.length, 1, 'none with the sound off');
+  const alone = setUp({ fx: true, music: false }, slow); alone.sound.wake(); frames(alone.f, alone.sound, 900); assert.equal(alone.f.buffers.length, long.length, 'with the music off too');
 });
 
 test('SND-9 the player makes a tune in small bites too: never whole in one frame', () => {
   for (const [mode, name] of [['title', 'harbour'], ['play', 'sea']]) {
-    const { f, sound } = setUp(); sound.wake(); at(sound, mode); assert.equal(sound.now.tune, '', 'not after one frame'); untilTune(f, sound, mode, name);
+    const piece = 0.1, { f, sound } = setUp(undefined, { piece }); sound.wake(); // by the pretend clock: a fast machine would make the whole tune in `sound.sliceMs`
+    for (let i = 0; i < 3; i++) { const had = f.clock.ms; at(sound, mode); const took = f.clock.ms - had; assert.ok(took >= S.sliceMs && took <= S.sliceMs + 2 * piece, `one bite a frame: ${took} ms`); assert.equal(sound.now.tune, '', `not after frame ${i + 1}`); assert.equal(f.buffers.length, 0); }
+    untilTune(f, sound, mode, name);
   }
 });
 

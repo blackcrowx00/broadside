@@ -50,7 +50,8 @@ export const nearness = (sound, px) => Math.max(0, Math.min(1, (sound.farPx - px
 
 const inRock = (map, x, y) => { const t = tileAt(map, x, y); return t < 0 || [WALL, CRACK, STONE].includes(map.block[t]); };
 
-export function createSound({ data, prefs, keep = () => {}, random = Math.random, Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
+// `now`: the clock, in ms, that says when a frame has done enough (SND-9); a test brings its own.
+export function createSound({ data, prefs, keep = () => {}, random = Math.random, now = () => performance.now(), Context = globalThis.AudioContext || globalThis.webkitAudioContext }) {
   const S = data.sound, made = {}, tunes = {}, last = {}, bosses = shuffler(S.turns.boss, random); // never the simulation's own chance
   let broken = false, clearAt = 0, ctx = null, fxOut, musicOut, playing = 0, job = null, fxJob = null, on = null, onName = '', mode = '', purse = null, trip = null, gold = 0, place = '', drawn = '', coming = null, ahead = [];
   const visits = {};
@@ -115,7 +116,7 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
   // SND-9: a tune is made a little each frame, the first time it is wanted. Is it there?
   function atHand(name) {
     if (tunes[name]) return true;
-    if (!job || job.name !== name) job = startTune(S, name);
+    if (!job || job.name !== name) job = startTune(S, name, now);
     const out = job.work(S.sliceMs);
     if (out) { tunes[name] = buffer(out); job = null; letGo(); }
     return !!out;
@@ -128,7 +129,7 @@ export function createSound({ data, prefs, keep = () => {}, random = Math.random
   function soundsAhead() {
     const name = fxJob ? fxJob.name : Object.keys(S.fx).find(n => !made[n]);
     if (!name) return;
-    fxJob ||= startFx(S, name);
+    fxJob ||= startFx(S, name, now);
     const out = fxJob.work(S.sliceMs);
     if (out) { made[name] ||= buffer(out); fxJob = null; }
   }

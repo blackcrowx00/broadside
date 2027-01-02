@@ -4,14 +4,18 @@
 // walkers can go behind, with the doors. web/art/port.js says where each thing lies and goes; web/data/ports.js holds the maps.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Mesh, turned, noise, hash, fbm, Pic, hex } from '../review/sketches/r3.js';
-import { barrel, bush, palm, house, door, win, lantern, coil, openDoors } from '../review/sketches/island.js';
+import * as I from '../review/sketches/island.js';
 import { person } from '../review/sketches/people.js';
 import * as T from '../review/sketches/port.js';
-import { QUAY, BOLLARDS, drawShips } from './portships.js';
+import { QUAY, LIP, BOLLARDS, drawShips } from './portships.js';
 import { ports as MAPS } from '../../web/data/ports.js';
-const { mix, code, step, allMats, sky, cloud, sea, mirror, gull, layer, stand, made, post, bollard, box, stall, basket, tavern, ribs, foam, lamps, halo, tall, lampPost, skiff, strings, rockface, spikes, ladder, crags, planks, chest } = T;
+// What is laid out in a port is counted, each thing once: art/tools/ports-laid.json, which a test reads (PORT-5). So nothing goes missing without a word.
+const LAID = { on: false, n: {} }, counted = (from, names) => Object.fromEntries(names.map(k => [k, (...a) => { laid(k); return from[k](...a); }])), laid = k => { if (LAID.on) LAID.n[k] = (LAID.n[k] || 0) + 1; };
+const { mix, code, step, allMats, sky, cloud, sea, mirror, layer, stand, made, post, foam, lamps, halo, strings, rockface, spikes, crags, planks } = T, { door, win, lantern, openDoors } = I;
+const { bollard, box, stall, basket, tavern, ribs, tall, shack, lampPost, skiff, ladder, chest, gull } = counted(T, ['bollard', 'box', 'stall', 'basket', 'tavern', 'ribs', 'tall', 'shack', 'lampPost', 'skiff', 'ladder', 'chest', 'gull']), { barrel, bush, palm, house, coil } = counted(I, ['barrel', 'bush', 'palm', 'house', 'coil']);
 
 const W = 512, H = 256, N = 4, PI = Math.PI, { sin, cos, max, min, floor, abs, hypot } = Math; T.size(W, H);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../web/art'), berth = id => MAPS.list[id].ship[0] * 16, EDGE = MAPS.list.sunny.ship[1] * 16 + QUAY, BASE = 172; // px: where the ship's anchor lies across, the quay's far edge, the foot of the buildings' front walls
@@ -22,11 +26,11 @@ const SKIN = '#f0b890', TAN = '#c98a5c', DEEP = '#8a5638', FOLK = {
   grocer: { skin: DEEP, coat: '#e0963a', vest: '#f4eee0', legs: '#6b4a34', hat: 'scarf', hatC: '#d8483e', hair: '#3a2030', long: true }, fisher: { skin: TAN, coat: '#4c8a8c', vest: '#e8d8b0', legs: '#5a4a3a', hat: 'scarf', hatC: '#e6c25a', hair: '#8a8088', beard: 'long' },
   hand: { skin: SKIN, coat: '#e6e2da', stripes: '#c8463e', vest: null, legs: '#46506e', hat: 'scarf', hatC: '#3f7a56', hair: '#4a3020', beard: 'short', bare: true }, cook: { skin: SKIN, coat: '#9a5a8c', vest: '#f4eee0', legs: '#4a3a5a', hat: 'scarf', hatC: '#f4eee0', hair: '#a8582c', long: true },
 };
-const folk = (M, n, x, y, z, heading, o) => stand(M, person(FOLK[n], o), x, y, z, { heading });
+const folk = (M, n, x, y, z, heading, o) => laid(n) ?? stand(M, person(FOLK[n], o), x, y, z, { heading });
 
 // ---------- things ----------
 const MORE = { bottle: { ramp: ['#1c5a48', '#2f8a62', '#5cc48a', '#b4f0c4', '#f2fff0'], pri: 1.6, edge: '#123a34' }, cork: { ramp: ['#8a5a34', '#c08c54', '#e0b47c'], pri: 1.6 }, scroll: { ramp: ['#c9a878', '#f0dcb0', '#fff6dc'], pri: 1.8 }, soot: { ramp: ['#1b1420', '#2a1f2c', '#3c2e3a'] } };
-const bottleSpot = lamp => M => { // the message in a bottle: it stands on a barrel, with paper and more bottles beside it
+const bottleSpot = lamp => M => { laid('bottle'); // the message in a bottle: it stands on a barrel, with paper and more bottles beside it
   barrel(M, 0, 0, 0, 1.2); const B = (x, y, z, s) => { M.group().tube([[x, y, z], [x, y, z + 0.6 * s], [x, y, z + 6.4 * s], [x, y, z + 7.8 * s], [x, y, z + 8.6 * s], [x, y, z + 11 * s]], t => (t < 0.62 ? 3 : t < 0.8 ? 2.2 : 1.35) * s, 'bottle', 12); M.group().tube([[x, y, z + 11 * s], [x, y, z + 13 * s]], 1.1 * s, 'cork', 7); };
   B(-0.6, -1, 13, 1.15); M.group().tube([[-2.3, -4.6, 15.4], [1.4, -4.6, 19.4]], 1.25, 'scroll', 7);
   box(M, 8, -3, 0, 12, 8); B(11.6, 2, 8, 0.72); if (lamp) { M.group().tube([[17, 4, 8], [17, 4, 9.6]], 2.4, 'iron', 7); M.group().ball([17, 4, 12.4], [2.1, 2.1, 2.7], 'lamp', 0, 0, 7); M.group().tube([[17, 4, 15], [17, 4, 16.6]], t => 2.4 - 1.6 * t, 'iron', 7); } else B(16.4, 3, 8, 0.72); 
@@ -40,11 +44,11 @@ function yard(M, { walls = 'board', roof = 'blue', stone = false } = {}) { // th
   const U = new Mesh(); house(U, { w: 94, d: 28, wall: 3, ridge: 25, roof, walls, base: 'beam', eave: 4 }); M.add(U, p => [p[0], p[1], p[2] + 36]);
 }
 const inn = (M, o) => { tavern(M, o); for (const x of [-3, 24.5]) { M.group().tube([[x, -4, 24], [x, -4, 21]], 0.4, 'iron', 4); M.group().ball([x, -4, 19.4], [1.5, 1.5, 2], 'lamp', 0, 0, 6); } };
-const table = (M, x, y) => { M.group().tube([[x, y, 0], [x, y, 9]], 1.6, 'beam', 7); M.group().tube([[x, y, 9], [x, y, 10.6]], 8.5, 'board', 16); M.group().surf((u, v) => { const a = u * 2 * PI; return [x + cos(a) * 8.5 * v, y + sin(a) * 8.5 * v, 10.7]; }, 16, 2, 'board', (u, v) => [cos(u * 2 * PI) * v * 9, sin(u * 2 * PI) * v * 9]); for (const [a, b] of [[-3, -2], [3.5, 1]]) M.group().tube([[x + a, y + b, 10.6], [x + a, y + b, 14]], 1.5, 'gold', 8); };
+const table = (M, x, y) => { laid('table'); M.group().tube([[x, y, 0], [x, y, 9]], 1.6, 'beam', 7); M.group().tube([[x, y, 9], [x, y, 10.6]], 8.5, 'board', 16); M.group().surf((u, v) => { const a = u * 2 * PI; return [x + cos(a) * 8.5 * v, y + sin(a) * 8.5 * v, 10.7]; }, 16, 2, 'board', (u, v) => [cos(u * 2 * PI) * v * 9, sin(u * 2 * PI) * v * 9]); for (const [a, b] of [[-3, -2], [3.5, 1]]) M.group().tube([[x + a, y + b, 10.6], [x + a, y + b, 14]], 1.5, 'gold', 8); };
 const cask3 = M => { barrel(M, 0, 0); barrel(M, 11, 3); barrel(M, 5, -8); barrel(M, 5.5, 0, 11, 0.95); }, crates = M => { box(M, 0, 0, 0, 16); box(M, 18, 3, 0, 12); box(M, 2, 2, 14.4, 11); };
-const cannonballs = (M, x, y) => { for (const [a, b, c] of [[0, 0, 0], [5, 0, 0], [2.5, 4, 0], [2.5, 1.4, 4]]) M.group().ball([x + a, y + b, c + 2.6], 2.6, 'iron', 0, 0, 8); };
-const anchor = (M, x, y) => { M.group().tube([[x + 4, y, 1.6], [x + 30, y + 6, 1.6]], 1.4, 'iron', 7); M.group().tube([[x, y + 11, 1.4], [x, y + 3, 1.4], [x + 4, y - 1, 1.4], [x + 8, y - 8, 1.4], [x + 15, y - 9, 1.4]], 1.6, 'iron', 7); M.group().tube([[x + 25, y - 3, 2.6], [x + 23, y + 13, 2.6]], 1.3, 'board', 6); M.group().tube(Array.from({ length: 13 }, (_, i) => [x + 32 + 2.6 * cos(i / 6 * PI), y + 6 + 5 * sin(i / 6 * PI), 1.4]), 0.8, 'iron', 5); };
-const net = (M, x0, y0, w, d) => { M.group().surf((u, v) => { const x = x0 + w * u, y = y0 + d * v; return [x, y, 0.8 + 5 * sin(PI * u) * sin(PI * v) * (0.5 + noise(x / 7, y / 7, 3))]; }, 20, 14, 'net', (u, v) => [u * w, v * d]); for (const [a, b] of [[0.1, 0.12], [0.45, 0], [0.86, 0.2], [0.72, 0.86]]) M.group().ball([x0 + a * w, y0 + b * d, 2.4], 2.2, 'red2', 0, 0, 6); };
+const cannonballs = (M, x, y) => { laid('cannonballs'); for (const [a, b, c] of [[0, 0, 0], [5, 0, 0], [2.5, 4, 0], [2.5, 1.4, 4]]) M.group().ball([x + a, y + b, c + 2.6], 2.6, 'iron', 0, 0, 8); };
+const anchor = (M, x, y) => { laid('anchor'); M.group().tube([[x + 4, y, 1.6], [x + 30, y + 6, 1.6]], 1.4, 'iron', 7); M.group().tube([[x, y + 11, 1.4], [x, y + 3, 1.4], [x + 4, y - 1, 1.4], [x + 8, y - 8, 1.4], [x + 15, y - 9, 1.4]], 1.6, 'iron', 7); M.group().tube([[x + 25, y - 3, 2.6], [x + 23, y + 13, 2.6]], 1.3, 'board', 6); M.group().tube(Array.from({ length: 13 }, (_, i) => [x + 32 + 2.6 * cos(i / 6 * PI), y + 6 + 5 * sin(i / 6 * PI), 1.4]), 0.8, 'iron', 5); };
+const net = (M, x0, y0, w, d) => { laid('net'); M.group().surf((u, v) => { const x = x0 + w * u, y = y0 + d * v; return [x, y, 0.8 + 5 * sin(PI * u) * sin(PI * v) * (0.5 + noise(x / 7, y / 7, 3))]; }, 20, 14, 'net', (u, v) => [u * w, v * d]); for (const [a, b] of [[0.1, 0.12], [0.45, 0], [0.86, 0.2], [0.72, 0.86]]) M.group().ball([x0 + a * w, y0 + b * d, 2.4], 2.2, 'red2', 0, 0, 6); };
 
 // ---------- lamplight ----------
 // On walls a lamp shines sideways and down, not up onto the roof; on the floor it lies as a flat pool around where the lamp stands.
@@ -56,7 +60,7 @@ function lightUp(img, L, f, r, k = 1, floorAt = null, pools = []) {
     else L.forEach((l, i) => { const R = r * (0.55 + 0.6 * l.k) * (l.k === 1 ? blink(f, i) : 1), dy = y - l.y, d = hypot(x - l.x, dy < 0 ? dy * 2.6 : dy * 1.15) / R; if (d < 1) s += (1 - d) * l.k; });
     return warm(c, bands(s, x, y) * k); }) };
 }
-const poolsOf = (lc, st, r) => [...lc.filter(l => l.k === 1).map(l => ({ x: l.x, y: l.y > 125 ? BASE + 6 : EDGE + 8, r, k: 0.85 })), ...st.things.flatMap(t => lamps(t.imgs[0]).filter(l => l.k === 1).map(l => ({ x: l.x, y: t.y - 4, r: r * 1.15, k: 0.8 })))];
+const poolsOf = (lc, things, r) => [...lc.filter(l => l.k === 1).map(l => ({ x: l.x, y: l.y > 125 ? BASE + 6 : EDGE + 8, r, k: 0.85 })), ...things.flatMap(t => lamps(t.imgs[0]).filter(l => l.k === 1).map(l => ({ x: l.x, y: t.y - 4, r: r * 1.15, k: 0.8 })))];
 const floorOf = (walk, img) => Uint8Array.from(img.col, (c, o) => (c && walk.col[o] && o >= (EDGE - 2) * W && code(c) === code(walk.col[o]) ? 1 : 0));
 
 // ---------- putting a port together ----------
@@ -68,7 +72,7 @@ class Stage {
   put(px, fn) { const M = new Mesh(); fn(M, this.y(px)); const t = { y: px, M, imgs: [this.draw(M)] }; this.things.push(t); return t; }
   // a building stands in the ground picture; only the door and the wall around it lie over whoever goes in. `build` draws everything that touches it.
   way(id, build, x, w = 34, h = 46) { this.doors.push({ id, build, x, w, h }); }
-  finish(cover, L = [], r = 40) { // the door pictures, all lit by the lamps, and the shadows of the things on the ground
+  finish(cover, L = [], r = 40) { LAID.on = false; // the door pictures, all lit by the lamps, and the shadows of the things on the ground
     const cut = (img, x0, y0, x1, y1) => ({ ...img, col: img.col.map((c, o) => { const x = o % W, y = (o - x) / W; return x >= x0 && x < x1 && y >= y0 && y < y1 ? c : null; }) });
     const all = this.things.map(t => ({ y: t.y, imgs: t.imgs })), shade = new Uint8Array(W * H); for (const t of this.things) t.imgs[0].shadow.forEach((v, o) => { if (v && o > (EDGE + 5) * W && cover[o]) shade[o] = 1; });
     for (const d of this.doors) all.push({ y: BASE, door: d.id, imgs: [0, 0.35, 0.7, 1].map(o => { openDoors(o); const img = this.draw(d.build()); openDoors(0); return cut(img, d.x - d.w / 2, BASE - d.h, d.x + d.w / 2, BASE + 3); }) });
@@ -113,7 +117,7 @@ function sunny() {
   st.put(BASE + 7, (M, y) => { stand(M, made(B => { barrel(B, 0, 0); barrel(B, 9, 4, 0, 0.9); }), 172, y + 6, 0, { scale: 1.2 }); });
   st.put(231, (M, y) => { stand(M, made(B => table(B, 0, 0)), 146, y, 0, { scale: 1.15 }); folk(M, 'hand', 160, y + 6, 0, -1.2); });
   const A = st.draw(town), B = st.draw(low), done = st.finish(cover(quay)), wet = (x, y) => !B.col[y * W + x] && y > hor, frames = [];
-  for (let f = 0; f < N; f++) {
+  for (let f = 0; f < N; f++) { LAID.on = !f;
     const p = new Pic(W, H); p.d.set(bg.d);
     sea(p, f, { y0: hor, y1: EDGE + 6, far: '#d4eef0', ramp: ['#58b8dc', '#3fa9d6', '#2f9bd0', '#2a94c6', '#2fa3c4', '#3fb8c6', '#5accc8', '#7adccc'], glint: '#eefcff', is: wet, gleam: 1 });
     mirror(p, A, 0, H, f, { a: 0.3, foot: 112, is: (x, y) => wet(x, y) && x > 190 && x < 322, long: 0.7 }); p.put(A, 0, H); foam(p, A, f, (x, y) => wet(x, y) && x > 196);
@@ -143,7 +147,7 @@ function evening() {
   low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 214, edge, base + 80, -4, 0, 'beam', 'walk'); low.group().box(214, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); posts(low, st, 'lantern', [214, 248, 282, 316, 418, 452, 486], 2.2); const walk = st.draw(low);
   const front = () => { const M = new Mesh(); stand(M, made(B => inn(B, { walls: 'rose', roof: 'blue' })), 56, base, 0, { scale: 1.4 }); stand(M, made(B => yard(B, { walls: 'wall', roof: 'tile', stone: true })), 152, base, 0, { scale: 1.06 }); return M; };
   low.add(front()); st.way('tavern', front, 56 - 8 * 1.4, 32); st.way('shipwright', front, 152 + 31 * 1.06); bollards(low, st, 'lantern');
-  for (const [a, w] of [[224, -1], [304, 1]]) lampPost(low, a, st.y(EDGE + 4), 0, 50, w); const near = st.put(EDGE + 4, (M, y) => lampPost(M, 488, y, 0, 50, -1)); // before her stern stand(low, made(M => coil(M, 0, 0)), 456, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 284, st.y(EDGE + 4), 0, 2.3);
+  for (const [a, w] of [[224, -1], [304, 1]]) lampPost(low, a, st.y(EDGE + 4), 0, 50, w); const near = st.put(EDGE + 4, (M, y) => lampPost(M, 488, y, 0, 50, -1)); /* before her stern */ stand(low, made(M => coil(M, 0, 0)), 456, st.y(EDGE + 8), 0, { scale: 1.4 }); folk(low, 'fisher', 284, st.y(EDGE + 4), 0, 2.3);
   st.put(BASE + 2, (M, y) => stand(M, made(bottleSpot(true)), 246, y, 0, { scale: 1.12 }));
   st.put(236, (M, y) => { stand(M, made(B => { stall(B, 'cloth', [['fish', 1.9], ['red2', 1.8], ['gold', 1.8]]); for (const q of [-14, 14]) { B.group().tube([[q, 0, 26], [q, 0, 23]], 0.4, 'iron', 4); B.group().ball([q, 0, 21], [1.8, 1.8, 2.3], 'lamp', 0, 0, 7); } }), 306, y, 0, { scale: 1.2 }); folk(M, 'cook', 306, y + 26, 0, 0.1); });
   st.put(250, (M, y) => { stand(M, made(cask3), 12, y + 8, 0, { scale: 1.35 }); stand(M, made(B => { box(B, 0, 0, 0, 14); box(B, 16, 2, 0, 11); }), 40, y, 0, { scale: 1.2 }); });
@@ -151,13 +155,13 @@ function evening() {
   st.put(BASE + 8, (M, y) => { stand(M, made(B => { barrel(B, 0, 0); barrel(B, 10, 3); }), 88, y, 0, { scale: 1.15 }); });
   st.put(231, (M, y) => { stand(M, made(B => table(B, 0, 0)), 88, y, 0, { scale: 1.15 }); folk(M, 'hand', 103, y + 8, 0, -1.2); folk(M, 'grocer', 72, y + 6, 0, 1.1); M.group().ball([88, y, 14.6], [1.7, 1.7, 2.3], 'lamp', 0, 0, 7); });
   st.put(244, (M, y) => lampPost(M, 200, y, 0, 52, 1)); st.put(244, (M, y) => lampPost(M, 398, y, 0, 52, -1));
-  const A = st.draw(far), B = st.draw(back), C = st.draw(low), ti = st.things.map(t => lamps(t.imgs[0])).flat(), [la, lb, lc] = [A, B, C].map(lamps), pools = poolsOf(lc, st, 46), flat = floorOf(walk, C), done = st.finish(cover(walk), [...lc, ...ti], 40), frames = [];
-  for (let f = 0; f < N; f++) {
+  const A = st.draw(far), B = st.draw(back), C = st.draw(low), all = { ...C, col: C.col.map((c, o) => near.imgs[0].col[o] || c) }, rest = st.things.filter(t => t !== near), ti = rest.map(t => lamps(t.imgs[0])).flat(), [la, lb, lc] = [A, B, all].map(lamps), pools = poolsOf(lc, rest, 46), flat = floorOf(walk, C), done = st.finish(cover(walk), [...lc, ...ti], 40), frames = [];
+  for (let f = 0; f < N; f++) { LAID.on = !f;
     const p = new Pic(W, H), a = lightUp(A, la, f, 17), b = lightUp(B, lb, f, 24), c = lightUp(C, lc, f, 34, 1, flat, pools), wet = (x, y) => y >= shore && !C.col[y * W + x]; p.d.set(bg.d);
     sea(p, f, { y0: shore, y1: EDGE + 8, far: '#d87a78', ramp: ['#c0607c', '#9c4e84', '#7c4286', '#603880', '#4c3078', '#3e2a70', '#342666', '#2c225c'], glint: '#f2a07c', is: wet, gleam: -0.1 });
     p.put(a, 0, H); mirror(p, a, 0, H, f, { a: 0.62, foot: shore, is: wet, long: 1.15, wob: 1.2 }); const lk = skiff0(p, st, 270, 147, f, { lamp: true, heading: 0.32 }, wet, true, 34);
     p.put(b, 0, H); strings(p, f, [[60, 34, 236, 42, 10], [236, 42, 392, 46, 11], [392, 46, 512, 40, 9]]); p.put(c, 0, H); shadeOn(p, done.shade, [0.8, 0.76, 0.84]); strings(p, f, [[224, 121, 304, 121, 4]]);
-    for (const [L, r] of [[la, 9], [lb, 10], [lc, 17], [lk, 16], [lamps(near.imgs[0]), 17]]) halo(p, L, f, r); frames.push(p);
+    for (const [L, r] of [[la, 9], [lb, 10], [lc, 17], [lk, 16]]) halo(p, L, f, r); frames.push(p);
   }
   return { frames, things: done.things, tint: '#b79cce' };
 }
@@ -180,14 +184,14 @@ function cove() {
   const cool = q => { for (const m of Object.values(q.mats)) if (!m.glow) { m.ramp = m.ramp.map(c => code(grade(hex(c)))); m.edge = '#120e22'; } return q; }, wreck = cool(T.ship('galleon', 2.55, 3.5, { bare: true })), Y = 280, side = wreck.mats['ship hull'], planking = side.tex, left = new Mesh(), right = new Mesh(), low = new Mesh();
   side.tex = (u, v, P) => { const d = hypot((u - 0.5) / 0.17, (v - 0.52) / 0.3) + (noise(u * 34, floor(v * 9), 4) - 0.5) * 0.7; return d < 1 ? (floor(u / 0.055) !== floor(u / 0.055 - 0.24) ? -0.12 : { m: 'ship dark', d: -0.2 }) : planking(u, v, P); };
   crags(left, [[-4, Y + 40, 4, 40, 26, 46], [44, Y + 34, -4, 40, 24, 34], [84, Y + 26, -6, 24, 18, 26], [130, Y + 40, -6, 34, 20, 40], [172, Y + 46, -8, 30, 18, 26], [112, Y + 60, 0, 30, 20, 60], [204, Y + 96, -8, 30, 20, 40], [222, Y + 78, -8, 18, 14, 26], [236, Y + 92, -10, 13, 12, 14], [246, Y + 70, -12, 9, 8, 9]]);
-  left.add(turned(wreck.M, { roll: 0.05, pitch: -0.05, at: [34, Y + 14, 30] })); planks(left, -10, 62, Y + 40, 26, 90, [[4, 50], [56, 40]]); stand(left, made(M => T.shack(M, 34, 21, { roof: 'thatch', k: 1 })), 24, Y + 48, 90); planks(left, 20, 112, Y + 46, 24, 118, [[100, 40]]);
-  for (const x of [22, 58]) post(left, x, Y + 48, 90, 118, 1.5); stand(left, made(M => T.shack(M, 31, 18, { roof: 'cloth2', walls: 'wall' })), 46, Y + 54, 118, { scale: 0.94 }); ladder(left, 68, Y + 44, 80, 121); stand(left, made(M => { barrel(M, 0, 0); }), 72, Y + 52, 118, { scale: 0.8 });
+  left.add(turned(wreck.M, { roll: 0.05, pitch: -0.05, at: [34, Y + 14, 30] })); planks(left, -10, 62, Y + 40, 26, 90, [[4, 50], [56, 40]]); stand(left, made(M => shack(M, 34, 21, { roof: 'thatch', k: 1 })), 24, Y + 48, 90); planks(left, 20, 112, Y + 46, 24, 118, [[100, 40]]);
+  for (const x of [22, 58]) post(left, x, Y + 48, 90, 118, 1.5); stand(left, made(M => shack(M, 31, 18, { roof: 'cloth2', walls: 'wall' })), 46, Y + 54, 118, { scale: 0.94 }); ladder(left, 68, Y + 44, 80, 121); stand(left, made(M => { barrel(M, 0, 0); }), 72, Y + 52, 118, { scale: 0.8 });
   // on the right: the foot of the arch, and the landing of the bridge up on it
   crags(right, [[520, Y + 74, 0, 30, 26, 92], [506, Y + 54, -8, 18, 16, 44], [524, Y + 26, -6, 24, 18, 40], [492, Y + 42, -12, 11, 9, 12]]); planks(right, 488, 540, Y + 44, 26, 118, []); for (const y of [45, 64]) right.group().tube([[491, Y + y, 115], [508, Y + y, 97]], 1.5, 'beam', 6);
   // the rope bridge under the arch
   const [b0, b1] = [108, 490], deck = t => [b0 + (b1 - b0) * t, Y + 54, 121 - 12 * 4 * t * (1 - t)], sway = f => 0.9 * sin(2 * PI * f / N), bridge = f => { const M = new Mesh(), P = (t, dy = 0, dz = 0) => { const p = deck(t); return [p[0], p[1] + dy, p[2] + dz + sway(f) * sin(PI * t * 2)]; }; for (let i = 0; i < 70; i++) { const [x, y, z] = P((i + 0.5) / 70); if (hash(i, 77) > 0.06) M.group().box(x - 1.9, x + 1.9, y - 6, y + 6, z - 1, z + 0.4, 'board'); }
     for (const s of [-6, 6]) { M.group().tube(Array.from({ length: 41 }, (_, i) => P(i / 40, s, 9 - 2.4 * sin(PI * (i / 40 * 5 % 1)))), 0.55, 'rope', 4); for (let i = 0; i <= 20; i++) M.ropes.push({ a: P(i / 20, s, 0), b: P(i / 20, s, 8), c: '#6e5a50' }); }
-    for (const t of [0.16, 0.5, 0.84]) { const q = P(t, -6.4, -2); M.group().tube([q, [q[0], q[1], q[2] - 3]], 0.4, 'iron', 4); M.group().ball([q[0], q[1], q[2] - 5.4], [1.9, 1.9, 2.5], 'lamp', 0, 0, 7); } stand(M, person(FOLK.hand, { step: f % 2 ? 1 : 0, armR: 2 }), ...P(0.3), { heading: 1.1, scale: 0.8 }); return M; };
+    for (const t of [0.16, 0.5, 0.84]) { const q = P(t, -6.4, -2); M.group().tube([q, [q[0], q[1], q[2] - 3]], 0.4, 'iron', 4); M.group().ball([q[0], q[1], q[2] - 5.4], [1.9, 1.9, 2.5], 'lamp', 0, 0, 7); } laid('hand'); stand(M, person(FOLK.hand, { step: f % 2 ? 1 : 0, armR: 2 }), ...P(0.3), { heading: 1.1, scale: 0.8 }); return M; };
   // the landing
   low.group().box(-20, 540, -30, edge, -4, 0, 'beam', 'walk'); low.group().box(-20, 204, edge, base + 30, -4, 0, 'beam', 'walk'); low.group().box(204, 540, edge - 4, edge + 1, -3, 2.2, 'beam'); posts(low, st, 'cove', [204, 392, 422], 2.3); const walk = st.draw(low);
   const front = () => { const M = new Mesh(); // the shop: ship's planks between two old ribs, under a scrap of sail; and the tavern, a hut of driftwood
@@ -202,10 +206,10 @@ function cove() {
   st.put(250, (M, y) => { stand(M, made(cask3), 474, y + 8, 0, { scale: 1.3 }); stand(M, made(B => { box(B, 0, 0, 0, 14); }), 448, y, 0, { scale: 1.2 }); cannonballs(M, 426, y); });
   st.put(231, (M, y) => { stand(M, made(B => table(B, 0, 0)), 128, y, 0, { scale: 1.15 }); folk(M, 'grocer', 113, y + 6, 0, 1.1); M.group().ball([128, y, 14.6], [1.7, 1.7, 2.3], 'lamp', 0, 0, 7); });
   st.put(244, (M, y) => lampPost(M, 388, y, 0, 50, -1)); crags(low, [[-6, 4, -8, 40, 20, 20], [520, 4, -8, 40, 20, 20]]);
-  const wreckMats = { ...mats, ...wreck.mats }, A = layer(left, wreckMats, V, O), B = st.draw(right), C = st.draw(low), ti = st.things.map(t => lamps(t.imgs[0])).flat(), [la, lb, lc] = [A, B, C].map(lamps), pools = poolsOf(lc, st, 42), flat = floorOf(walk, C), done = st.finish(cover(walk), [...lc, ...ti], 34), frames = [];
+  const wreckMats = { ...mats, ...wreck.mats }, A = layer(left, wreckMats, V, O), B = st.draw(right), C = st.draw(low), ti = st.things.map(t => lamps(t.imgs[0])).flat(), [la, lb, lc] = [A, B, C].map(lamps), pools = poolsOf(lc, st.things, 42), flat = floorOf(walk, C), done = st.finish(cover(walk), [...lc, ...ti], 34), frames = [];
   const edgeRock = (x, y) => hole(x, y) > 1.12 && y < 5 + spikes(x, 5) * (x > 150 && x < 480 ? 0.62 : 0) || (y < EDGE - 10 && (x < 3 + 7 * noise(y / 13, 2, 3) - max(0, y - 90) * 0.4 || x > W - 3 - 7 * noise(y / 13, 5, 3) + max(0, y - 90) * 0.4)), dark = new Pic(W, H); rockface(dark, edgeRock, { k: 8, base: 0.16, cw: 12, ch: 12 });
   const pool = (x, y) => hypot((x - 256) / 46, (y - 206) / 15); // where the sunbeam meets the planks
-  for (let f = 0; f < N; f++) {
+  for (let f = 0; f < N; f++) { LAID.on = !f;
     const p = new Pic(W, H), a = lightUp(A, la, f, 24, 0.6), b = lightUp(B, lb, f, 24, 0.6), c = lightUp(C, lc, f, 32, 0.9, flat, pools), wet = (x, y) => y >= hor && !C.col[y * W + x] && !wall(x, y), K = st.draw(bridge(f)), lk = lamps(K), k = lightUp(K, lk, f, 16); p.d.set(bg.d);
     sea(p, f, { y0: hor, y1: EDGE + 8, far: '#dff4ee', ramp: ['#62c4dc', '#50bcd6', '#3cb0c8', '#2a98b8', '#1f82a6', '#1a7296', '#186a8c', '#1a7090'], glint: '#e2fcf6', is: wet, gleam: 0.9, tone: (c, x, y) => mix(c, [16, 22, 58], min(0.8, max(0, abs(x - cx - (y - shore) * 0.25) - wide + 28) / 150)) });
     mirror(p, seen, 0, H, f, { a: 0.4, foot: shore, is: wet, long: 1.2, wob: 1.3 }); mirror(p, b, 0, H, f, { a: 0.4, foot: 146, is: (x, y) => wet(x, y) && x > 470, long: 0.6 });
@@ -228,12 +232,17 @@ function save(id, { frames, things, tint }) {
   fs.mkdirSync(dir, { recursive: true }); for (const [n, p] of [['ground', g], ['moves', moves], ['things', sheet]]) { p.save(path.join(dir, `${id}-${n}.png`)); console.log(`${id}-${n}.png ${Math.round(fs.statSync(path.join(dir, `${id}-${n}.png`)).size / 1024)} KB`); }
   return { things: things.map((t, i) => ({ y: t.y, ...(t.door ? { door: t.door } : {}), frames: cells.filter(c => c.i === i).sort((a, b) => a.f - b.f).map(c => [c.x, c.y, c.b[2], c.b[3], c.b[0], c.b[1]]) })), tint };
 }
-const SCENES = { sunny, lantern: evening, cove }, only = process.argv.slice(2), file = path.join(root, 'port.js'), PORTS = fs.existsSync(file) ? { ...(await import(file)).PORTS } : {};
-for (const [id, draw] of Object.entries(SCENES)) if (!only.length || only.includes(id)) PORTS[id] = save(id, draw());
+const SCENES = { sunny, lantern: evening, cove }, only = process.argv.slice(2), file = path.join(root, 'port.js'), PORTS = fs.existsSync(file) ? { ...(await import(file)).PORTS } : {}, list = new URL('ports-laid.json', import.meta.url), OUT = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : {};
+for (const [id, draw] of Object.entries(SCENES)) if (!only.length || only.includes(id)) {
+  LAID.on = true; LAID.n = {}; PORTS[id] = save(id, draw()); LAID.on = false;
+  const sum = createHash('sha1'); for (const n of ['ground', 'moves', 'things']) sum.update(fs.readFileSync(path.join(root, 'port', `${id}-${n}.png`))); // which pictures the count belongs to
+  OUT[id] = { pictures: sum.digest('hex'), laid: Object.fromEntries(Object.entries(LAID.n).sort()) };
+}
+fs.writeFileSync(list, `{\n${Object.keys(SCENES).filter(id => OUT[id]).map(id => `  "${id}": ${JSON.stringify(OUT[id])}`).join(',\n')}\n}\n`);
 fs.writeFileSync(file, `// Generated by art/tools/ports.js; never edit by hand. The ports to walk about in (PORT-5, PORT-6), in web/art/port/.
 // <id>-ground.png: everything without the ship and the walkers; <id>-moves.png: ${N} frames, 2 across, ${N} a second, of what changes, over it.
 // things, in <id>-things.png: y: what it is sorted by (null: under the rest); frames (a door's go from shut to open): [x, y, w, h in the sheet, left, top in the scene].
 // tint: multiplied over the ship and the walkers, so they stand in the scene's light.
-export const SIZE = [${W}, ${H}], FRAMES = ${N};
+export const SIZE = [${W}, ${H}], FRAMES = ${N}, WATER_END = ${EDGE - LIP}; // the first line of the quay, in every port
 export const PORTS = {\n${Object.keys(SCENES).map(id => `  ${id}: { tint: ${JSON.stringify(PORTS[id].tint)}, things: [\n${PORTS[id].things.map(t => `    ${JSON.stringify(t)},`).join('\n')}\n  ] },`).join('\n')}\n};\n`);
 if (!only.length || only.includes('ships')) await drawShips();

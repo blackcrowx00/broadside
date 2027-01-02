@@ -1,0 +1,5 @@
+{
+  "sunny": {"pictures":"87eb408b8c3a3df64f5493df7f87822c7d335754","laid":{"anchor":1,"barrel":9,"basket":3,"bollard":3,"bottle":1,"box":7,"bush":48,"cannonballs":1,"coil":2,"fisher":1,"grocer":1,"gull":3,"hand":1,"house":13,"net":1,"palm":7,"ribs":1,"stall":1,"table":1,"tavern":1}},
+  "lantern": {"pictures":"f1f89b084bf8fe3b418ac8a650e206d05aaa299d","laid":{"barrel":7,"basket":2,"bollard":3,"bottle":1,"box":6,"coil":1,"cook":1,"fisher":1,"grocer":1,"hand":1,"house":1,"lampPost":12,"ribs":1,"skiff":1,"stall":1,"table":1,"tall":17,"tavern":1}},
+  "cove": {"pictures":"8113f9d1d18f31e3452b6889a3c05cc1c40c8249","laid":{"barrel":9,"bollard":2,"bottle":1,"box":5,"cannonballs":1,"chest":1,"coil":1,"fisher":1,"grocer":1,"hand":1,"house":1,"ladder":1,"lampPost":3,"shack":2,"table":1}}
+}

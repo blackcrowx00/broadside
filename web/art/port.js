@@ -2,7 +2,7 @@
 // <id>-ground.png: everything without the ship and the walkers; <id>-moves.png: 4 frames, 2 across, 4 a second, of what changes, over it.
 // things, in <id>-things.png: y: what it is sorted by (null: under the rest); frames (a door's go from shut to open): [x, y, w, h in the sheet, left, top in the scene].
 // tint: multiplied over the ship and the walkers, so they stand in the scene's light.
-export const SIZE = [512, 256], FRAMES = 4;
+export const SIZE = [512, 256], FRAMES = 4, WATER_END = 162; // the first line of the quay, in every port
 export const PORTS = {
   sunny: { tint: null, things: [
     {"y":174,"frames":[[89,96,32,33,260,144]]},

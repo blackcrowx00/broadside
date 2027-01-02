@@ -67,10 +67,10 @@ function build(hull) {
     if (!x0 || !y0 || x1 === W - 1 || y1 === H - 1) throw new Error(`${hull}: a picture runs out of its cell (${[x0, y0, x1, y1]})`);
     for (let y = y0; y <= y1; y++) bytes.push(...px.subarray(y * W + x0, y * W + x1 + 1)); return [x0 - AX, y0 - AY, x1 - x0 + 1, y1 - y0 + 1];
   };
-  const line = lineOf(hull, bodyOf(hull, {}, false)), base = bodyOf(hull, {}, true, line), patch = px => px.map((v, o) => (v === base[o] ? 0 : v));
+  const dressed = o => { const line = lineOf(hull, bodyOf(hull, o, false)); return { line, ix: bodyOf(hull, o, true, line) }; }, { line, ix: base } = dressed({}), patch = px => px.map((v, o) => (v === base[o] ? 0 : v));
   const each = fn => Array.from({ length: FRAMES }, (_, f) => keep(fn(f)));
   const at = { body: [keep(base)], water: [each(f => waterOf(line, f))], flag: [each(f => flagOf(K, f))], parts: {}, bows: {} };
-  for (const [p, o] of Object.entries(PARTS)) at.parts[p] = [keep(patch(bodyOf(hull, o, true, line)))]; for (const bow of BOWS) at.bows[bow] = [keep(patch(bodyOf(hull, { bow }, true, line)))];
+  for (const [p, o] of Object.entries(PARTS)) at.parts[p] = [keep(patch(dressed(o).ix))]; for (const bow of BOWS) at.bows[bow] = [keep(patch(dressed({ bow }).ix))];
   const all = [...at.body, ...at.water[0], ...at.flag[0], ...Object.values(at.parts).flat(), ...Object.values(at.bows).flat()].filter(Boolean), x = Math.max(...all.map(b => Math.max(-b[0], b[0] + b[2]))), y = Math.max(...all.map(b => b[1] + b[3])), top = Math.max(...all.map(b => -b[1])) + 1;
   const m = spot(mastTop(K)), file = zlib.deflateRawSync(Buffer.from(bytes), { level: 9 });
   const spr = { w: 2 * x, h: top + y, anchor: [x, top], fps: 2, dirs: 1, bob: BOB, size: bytes.length, mast: [[Math.round(m[0]) + x, Math.round(-(m[1] * S + m[2] * C)) + top]], at };

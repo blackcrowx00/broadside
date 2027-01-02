@@ -18,9 +18,12 @@ import { legToPrepare } from '../../web/js/seas.js';
 import { tuneFor } from '../../web/js/sound.js';
 import { inflateRawSync } from 'node:zlib';
 import { SHIPS as MOORED } from '../../web/art/portships.js';
-import { SIZE, FRAMES } from '../../web/art/port.js';
-import { WET } from '../../web/art/ships.js';
-import { cutShip } from '../../web/js/ship-pics.js';
+import { createHash } from 'node:crypto';
+import { SIZE, FRAMES, PORTS, WATER_END } from '../../web/art/port.js';
+import { WET, COLORS } from '../../web/art/ships.js';
+import { cutShip, createFleet } from '../../web/js/ship-pics.js';
+import { dressShip } from '../../web/js/ship-sprites.js';
+import { createSpriteBank } from '../../web/js/sprites.js';
 import { readPng } from './helpers.js';
 
 const P = DATA.ports, IDS = Object.keys(P.list), px = DATA.foot.tilePx, HZ = DATA.sim.tickHz, W = 32, H = 16;
@@ -60,10 +63,11 @@ const portSea = id => {
   return { water: (x, y) => { let n = 0; for (let j = 0; j < CELL[1]; j++) for (let i = 0; i < CELL[0]; i++) n += sea[(y + j) * PW + x + i]; return n > SHARE[id] * CELL[0] * CELL[1]; }, bright: (x, y) => { const o = (y * PW + x) * 4; return ground[o] * 0.3 + ground[o + 1] * 0.59 + ground[o + 2] * 0.11; } };
 };
 const shipFile = readFileSync(new URL('../../web/art/portships.bin', import.meta.url)), HULLS = Object.keys(DATA.hulls);
+const portFile = hull => { const [at, n] = MOORED[hull].pack; return new Uint8Array(inflateRawSync(shipFile.subarray(at, at + n))); };
 const moored = hull => { // her body (gangway and ropes too), and for each column of her hull the first dot of water below it
-  const spr = MOORED[hull], [at, n] = spr.pack, art = cutShip(new Uint8Array(inflateRawSync(shipFile.subarray(at, at + n))), spr), line = new Map();
+  const art = cutShip(portFile(hull), MOORED[hull]), line = new Map();
   const wet = (x, y) => art.water[0].every(f => x >= f.x && x < f.x + f.w && y >= f.y && f.ix[(y - f.y) * f.w + x - f.x]); for (let x = -99; x < 99; x++) for (let y = -40; y < 14; y++) if (wet(x, y)) { line.set(x, y + 1); break; }
-  return { body: art.body[0], water: art.water[0], line, x0: Math.min(...line.keys()) + 3, x1: Math.max(...line.keys()) - 3 }; // the ripples run on for 3 dots at each end
+  return { art, body: art.body[0], water: art.water[0], line, x0: Math.min(...line.keys()) + 3, x1: Math.max(...line.keys()) - 3 }; // the ripples run on for 3 dots at each end
 };
 
 test('PORT-7 all nine ships lie wholly in the water in every port: under the hull, before the bow, and behind the stern as far as the picture goes', () => {
@@ -92,16 +96,62 @@ test('PORT-7 in the cave every ship lies in the middle of its mouth, with water 
 });
 
 test('PORT-7 each ship meets the water: foam and a dark reflection along the whole hull, in every frame, and none of it on the quay', () => {
-  const quay = 14; // px below the anchor, in all three pictures: the dark line of the quay's lip
+  const quay = WATER_END - P.list.sunny.ship[1] * px; // px below the anchor, in all three pictures: the dark line of the quay's lip
   for (const id of IDS) { const { px: g } = readPng(`web/art/port/${id}-ground.png`), [X, Y] = P.list[id].ship.map(v => v * px), dot = y => { const o = ((Y + y) * PW + X + 20) * 4; return g[o] + g[o + 1] + g[o + 2]; }; assert.ok(dot(quay) < 130 && dot(quay - 1) > 200 && dot(quay + 1) > 200, `${id}: the lip is there`); }
   for (const hull of HULLS) {
     const { body, water, line, x0, x1 } = moored(hull); assert.ok(Math.max(...line.values()) < quay, `${hull}: clear of the quay`);
     for (const f of water) {
       assert.ok(f.ix.every(v => v <= WET), 'only water'); assert.ok(f.y + f.h <= quay, `${hull}: stops at the quay`);
-      let foam = 0; for (let x = x0; x <= x1; x++) { const at = y => f.ix[(y - f.y) * f.w + x - f.x], y = line.get(x); assert.ok(at(y - 1), `${hull}: no gap under the hull at ${x}`); if ([y - 1, y, y + 1].some(v => v < quay && [2, 3].includes(at(v)))) foam++; }
+      let foam = 0; for (let x = x0; x <= x1; x++) { const at = y => f.ix[(y - f.y) * f.w + x - f.x], y = line.get(x); if ([y - 1, y, y + 1].some(v => v < quay && [2, 3].includes(at(v)))) foam++; }
       assert.ok(foam > 0.4 * (x1 - x0), `${hull}: foam along ${foam} of ${x1 - x0}`);
     }
-    for (let x = x0; x <= x1; x++) { const o = (line.get(x) - body.y) * body.w + x - body.x; assert.ok(body.ix[o] === 0 || body.ix[o] > WET); }
+  }
+});
+
+// The lowest dot of the ship herself in a column, `over` being a part laid on her. Between the gangway's head and the rope at the stern nothing else hangs lower.
+const dot = (p, x, y) => (p && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h ? p.ix[(y - p.y) * p.w + x - p.x] : 0), OPEN = 16, lowest = (body, over, x) => { let y = 30; while (y > -30 && !dot(over, x, y) && !dot(body, x, y)) y--; return y; };
+test('PORT-7 no gap opens between the hull and the water, not even when she rises, and no part brings a hard edge back to her waterline', () => {
+  for (const hull of HULLS) {
+    const { art, body, water, x1 } = moored(hull), { bob } = MOORED[hull], end = x1 - 12; assert.ok(end - OPEN > 10, hull); assert.ok(bob.includes(0) && bob.includes(-1), 'she rises and falls');
+    for (let x = OPEN; x <= end; x++) {
+      const low = lowest(body, null, x);
+      water.forEach((f, k) => { for (let y = low + bob[k] + 1; y <= low + 1; y++) assert.ok(dot(f, x, y), `${hull}, frame ${k}: a gap under the hull at ${x}, ${y}`); assert.ok(!dot(f, x, low - 3), `${hull}: the water reaches no further up than her side does`); });
+    }
+    if (hull !== 'junkyardRaft') for (const [name, [p]] of Object.entries(art.parts)) { let n = 0; for (let x = OPEN; x <= end; x++) if (lowest(body, p, x) > lowest(body, null, x)) n++; assert.ok(n < 0.35 * (end - OPEN), `${hull} with ${name}: a line of ${n} dots under her`); } // the raft's plates do hang lower than her barrels
+  }
+});
+
+// The dots of a ship as the game paints them, in a port's light: a canvas that only keeps its dots.
+function painted(hull, id) {
+  const canvas = () => { const c = { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: i => { c.px = i.data; } }) }; return c; };
+  globalThis.document = { createElement: canvas };
+  try { const fleet = createFleet(MOORED); fleet.use(hull, portFile(hull)); const ship = dressShip(hull, DATA.look.paint, 'sailing', fleet), f = ship.frames[0][0]; return { f, px: createSpriteBank('sunny', undefined, PORTS[id].tint).get(f).px, ax: ship.anchor[0], ay: ship.anchor[1] }; } finally { delete globalThis.document; }
+}
+test('PORT-7 PORT-5 on the screen her reflection is darker than the sea under it, and the foam lighter, in every port', () => {
+  const light = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  for (const id of IDS) for (const hull of HULLS) {
+    const { px: g } = readPng(`web/art/port/${id}-ground.png`), [X, Y] = P.list[id].ship.map(v => v * px), { f, px: on, ax, ay } = painted(hull, id), sum = { 1: [0, 0, 0], 2: [0, 0, 0] };
+    for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) {
+      const v = f.ix[j * f.w + i]; if (v !== 1 && v !== 2) continue;
+      const o = (j * f.w + i) * 4, a = on[o + 3] / 255, s = ((Y + f.y - ay + j) * PW + X + f.x - ax + i) * 4, sea = [...g.subarray(s, s + 3)]; assert.equal(on[o + 3], COLORS[v][3], 'as see-through as it was');
+      sum[v][0]++; sum[v][1] += light(sea); sum[v][2] += light(sea.map((q, k) => q * (1 - a) + on[o + k] * a));
+    }
+    const [n, sea, dark] = sum[1]; assert.ok(n > 200 && dark < 0.8 * sea, `${hull} at ${id}: the sea ${Math.round(sea / n)}, her reflection ${Math.round(dark / n)}`);
+    const [m, calm, foam] = sum[2]; assert.ok(m > 8 && foam > 1.05 * calm, `${hull} at ${id}: the sea ${Math.round(calm / m)}, the foam ${Math.round(foam / m)}`);
+  }
+});
+
+// What the tool that draws the ports laid out in each (art/tools/ports-laid.json). Something missing here is missing in the picture: say so, or put it back.
+const LAID = {
+  sunny: { fisher: 1, grocer: 1, hand: 1, tavern: 1, ribs: 1, house: 13, stall: 1, table: 1, bottle: 1, bollard: 3, coil: 2, basket: 3, barrel: 9, box: 7, net: 1, anchor: 1, cannonballs: 1, palm: 7, bush: 48, gull: 3 },
+  lantern: { fisher: 1, grocer: 1, hand: 1, cook: 1, tavern: 1, ribs: 1, house: 1, tall: 17, stall: 1, table: 1, bottle: 1, bollard: 3, coil: 1, basket: 2, barrel: 7, box: 6, lampPost: 12, skiff: 1 },
+  cove: { fisher: 1, grocer: 1, hand: 1, house: 1, shack: 2, ladder: 1, chest: 1, table: 1, bottle: 1, bollard: 2, coil: 1, barrel: 9, box: 5, cannonballs: 1, lampPost: 3 }, // 1.4.41: two huts, a ladder, the cook, a lamp and a bollard made way for the mouth of the cave
+};
+test('PORT-6 every port has all its people and things, and the count belongs to the pictures in the game', () => {
+  const list = JSON.parse(readFileSync(new URL('../../art/tools/ports-laid.json', import.meta.url), 'utf8')); assert.deepEqual(Object.keys(list).sort(), [...IDS].sort());
+  for (const id of IDS) {
+    assert.deepEqual(list[id].laid, LAID[id], id); const sum = createHash('sha1'); for (const n of ['ground', 'moves', 'things']) sum.update(readFileSync(new URL(`../../web/art/port/${id}-${n}.png`, import.meta.url)));
+    assert.equal(sum.digest('hex'), list[id].pictures, `${id}: drawn by the tool, node art/tools/ports.js ${id}`);
   }
 });
 

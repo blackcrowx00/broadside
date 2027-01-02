@@ -3,7 +3,7 @@
 import { results, running } from '../engine/sim.js';
 import { packRun, unpackRun } from '../engine/runsave.js';
 import { runXp } from '../engine/captain.js';
-import { bankRun, loadSave, isPaid, readKept, writeKept, dropKept } from './save.js';
+import { bankRun, loadSave, isPaid, readKept, writeKept, dropKept, inMemory, saveText, beginAnew } from './save.js';
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 // MID-2: write the run as it stands, with what it would bank if it ended here (MID-4). `id` is the run's own,
@@ -41,6 +41,15 @@ export function endKept(storage, data, version) {
     if (!b.saved) writeKept(storage, data, text);
     return b;
   } catch { dropKept(storage, data); return null; }
+}
+// ACCT-9: would ending the kept run bring anything?
+export function runPays(storage, data, version) { const k = keptRun(storage, data, version); return !!k && (k.end.doubloons > 0 || runXp(data, k.end).xp > 0); }
+// ACCT-9: somebody new begins on this phone. A run that is waiting belongs to the progress here: it is ended and paid into that
+// one first, on a copy in memory, and it goes only once both saves are on the phone. { save }, or { error } and nothing has changed.
+export function startNew(storage, data, version, day) {
+  const copy = inMemory(storage, [data.save.key, data.save.runKey]); endKept(copy, data, version);
+  const r = beginAnew(storage, data, day, saveText(copy, data)); if (r.save) dropKept(storage, data);
+  return r;
 }
 const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const keptWords = (data, e) => [e.openSea ? data.openSea.name : `Leg ${e.leg}`, `level ${e.level}`, `${time(e.openSea ? e.lastedSec : e.timeAtSeaSec)} at sea`, (data.hulls[e.hull] || {}).name, e.storm ? `Storm ${e.storm}` : ''].filter(Boolean).join(' · ');

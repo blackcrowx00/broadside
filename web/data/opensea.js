@@ -61,7 +61,7 @@ export const openSea = {
     medium: {
       name: 'Medium', words: 'Foes get tougher and hit harder. Bring some upgrades.',
       change: {
-        leg: { hpMult: [1, 2.3, 5], hpGrowPerMin: [0.12, 0.11, 0.11], hitMult: [1, 1.3, 1.9], hitGrowPerMin: [0, 0.046, 0.032] },
+        leg: { hpMult: [1, 2.3, 5], hpGrowPerMin: [0.12, 0.11, 0.11], hitMult: [1, 1.3, 1.7], hitGrowPerMin: [0, 0.046, 0.032] },
         boss: { hp: 125000 },
         meta: { goldPerDoubloon: 14 },
       },

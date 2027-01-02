@@ -1081,7 +1081,7 @@ What each strength should come out as, for measuring with the bot; these are tar
 | A middle or strong ship that stops for good at 5:00, 8:00, 12:00, 18:00 or 24:00 | at each time half of them sink within 2 minutes; over all five, 4 in 5 | the same | the same |
 | Fort Barnacle, middle and strong ship (middle value) | 1 to 2 minutes | 2 to 4 minutes | 2 to 4 minutes |
 | Doubloons a minute for the strong ship (give or take 1) | about 17 | no fewer than on Gentle, at most a quarter more | no fewer than on Medium, at most a quarter more than on Gentle |
-| The one number to turn first | `shooters.sloop` from 10:00 to 19:59, all ten together, by 1 or 2 up or down | the third `leg.hitMult` (1.9), from 1.6 to 2.3, never above Hard's | the third `leg.hitMult` (2.3), from 2 to 2.6, never below Medium's |
+| The one number to turn first | `shooters.sloop` from 10:00 to 19:59, all ten together, by 1 or 2 up or down | the third `leg.hitMult` (1.7), from 1.6 to 2.3, never above Hard's | the third `leg.hitMult` (2.3), from 2 to 2.6, never below Medium's |
 
 ## Playtest mode (0.4.6)
 
@@ -1296,7 +1296,7 @@ Every number above, its starting value and the file it will live in. Tern builds
 | `openSea.strengths.gentle.shooters.barge` | [6, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] | `web/data/opensea.js` |
 | `openSea.strengths.medium.change.leg.hpMult` | [1, 2.3, 5] | `web/data/opensea.js` |
 | `openSea.strengths.medium.change.leg.hpGrowPerMin` | [0.12, 0.11, 0.11] | `web/data/opensea.js` |
-| `openSea.strengths.medium.change.leg.hitMult` | [1, 1.3, 1.9] | `web/data/opensea.js` |
+| `openSea.strengths.medium.change.leg.hitMult` | [1, 1.3, 1.7] | `web/data/opensea.js` |
 | `openSea.strengths.medium.change.leg.hitGrowPerMin` | [0, 0.046, 0.032] | `web/data/opensea.js` |
 | `openSea.strengths.medium.change.boss.hp`, `openSea.strengths.medium.change.meta.goldPerDoubloon` | 125000, 14 | `web/data/opensea.js` |
 | `openSea.strengths.medium.shooters.sloop` | [5, 5, 6, 6, 7, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14] | `web/data/opensea.js` |

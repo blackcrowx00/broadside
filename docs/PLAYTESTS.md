@@ -2,6 +2,35 @@
 
 Petrel's reports, newest first. Seeds are `1000 + k × 7919` (k = 0 to 99, or more), so the first 6 are the ones `npm run simulate` uses. "Cover pass" = the bot with an unsinkable ship, so the whole leg is seen; "play pass" = the bot until it sinks. Coverage is CAP-2 on the 360 × 165 reference view, every tick.
 
+## 2027-01-02: Gentle, Medium and Hard as they ship (1.4.43)
+
+By Tern, with Petrel's players and scripts from the entry below, on the game's own engine and numbers. 40 voyages a ship on each strength (k 60 to 99); the new ship on Medium 100 (k 0 to 99), because its first 40 came out so near the limit (20:47; the limit is 20:00). In each voyage a copy of the ship also stopped for good at 5:00, 8:00, 12:00, 18:00 and 24:00, and was watched for five minutes. The targets are under OSEA-25 in `docs/RULES.md`; all are met.
+
+| | Gentle | Medium | Hard |
+|---|---|---|---|
+| New ship | wins 22 of 40, lasts 31:22 | wins 5 of 100, lasts 18:22 | wins 0 of 40, lasts 14:20 |
+| Middle ship | wins 39 of 40, lasts 31:09 | wins 20 of 40, lasts 31:51 | wins 5 of 40, lasts 27:27 |
+| Strong ship | wins 40 of 40, lasts 31:16 | wins 36 of 40, lasts 32:40 | wins 27 of 40, lasts 32:02 |
+| Fort Barnacle, when won: middle, strong | 1:09, 1:16 | 2:28, 2:47 | 2:32, 2:31 |
+| Doubloons a minute: new, middle, strong | 12.6, 16.2, 16.3 | 6.8, 13.9, 15.9 | 6.5, 13.4, 19.2 |
+
+"Lasts", the fort and the still ships below are middle values. **A ship that stops for good** lives this long; in brackets, how many of them all sink within two minutes:
+
+| Stops at | Gentle: middle | strong | Medium: middle | strong | Hard: middle | strong |
+|---|---|---|---|---|---|---|
+| 5:00 | 0:32 | 0:24 | 0:33 | 0:24 | 0:33 | 0:24 |
+| 8:00 | 1:10 | 0:54 | 0:49 | 0:49 | 1:10 | 1:13 |
+| 12:00 | 0:27 | 0:32 | 0:19 | 0:22 | 0:19 | 0:23 |
+| 18:00 | 1:16 | 1:49 | 0:19 | 0:34 | 0:22 | 0:29 |
+| 24:00 | 0:42 | 1:18 | 0:12 | 0:20 | 0:09 | 0:13 |
+| All five | (178 of 200) | (160 of 200) | (197 of 199) | (199 of 200) | (197 of 199) | (189 of 200) |
+
+- **The new ship that stops** is sunk in about ten seconds on all three.
+- **Gentle is where sitting still works longest:** of 80 that stopped at 18:00, 11 were still afloat five minutes later, and 6 of 80 at 24:00. None was on Medium or Hard.
+- **One dial was turned:** Medium's third `leg.hitMult`, from 1.9 to 1.7. At 1.9 the middle ship won 14 of 40 and the strong one 33 of 40, both too few. At 1.6 the middle ship won 20 of 40, no more than at 1.7.
+- **The same as before where it should be:** until 5:00 all three go tick for tick as 1.4.41 (27 voyages), and Three Legs to the end (10 runs). Hard replays Petrel's last 60 voyages below (k 80 to 99) exactly. Petrel's k 60 to 79 part from it at 10:00: those were sailed with an earlier draft of the second tide's rows.
+- **What the bot can't say:** it steers by rule and sees every shot. Whether a person on a phone does, late on Hard, only the owner can tell.
+
 ## 2027-01-01: why the Open Sea is too easy (1.4.39)
 
 By Petrel, for Skua to decide from. Nothing in the game is changed. The owner: "I could literally sit and not [move] and kill things when I had my weapons upgrade." **They are right, and it is worse than it looks: a grown ship that stops for good between 8:00 and 18:00 lives about four to seven minutes more. The strong one stopped 24 times at 18:00 or 24:00, and three times it sat still to the end and won.**
